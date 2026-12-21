@@ -47,7 +47,7 @@ if (mode === "still") {
   const frameRange = flags.frames ? flags.frames.split("-").map(Number) : null;
   let last = 0;
   await renderMedia({
-    composition, serveUrl, codec: "h264", output, inputProps, scale, browserExecutable, chromiumOptions,
+    composition, serveUrl, codec: "h264", outputLocation: output, inputProps, scale, browserExecutable, chromiumOptions,
     concurrency: Number(flags.concurrency ?? 2), crf: 18, imageFormat: "jpeg", jpegQuality: 92, frameRange,
     timeoutInMilliseconds: 600000,
     onProgress: ({ renderedFrames }) => { if (renderedFrames - last >= 15) { last = renderedFrames; console.log(`  frames ${renderedFrames}`); } },

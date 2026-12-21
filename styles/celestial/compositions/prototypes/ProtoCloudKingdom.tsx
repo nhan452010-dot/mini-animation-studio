@@ -72,7 +72,7 @@ export const ProtoCloudKingdom: React.FC<ProtoCloudKingdomProps> = ({ cloudMode 
   return (
     <AbsoluteFill>
       <ThreeCanvas width={width} height={height} gl={{ antialias: false }} camera={{ fov: 42, near: 0.1, far: 20000 }}>
-        <CameraRig position={cam} target={target} fov={42} roll={bank * 0.35} near={0.1} far={20000} />
+        <CameraRig position={cam} target={target} fov={42} roll={bank * 20} near={0.1} far={20000} />
         <CelestialWorld
           world="celestialBlue"
           overrides={{

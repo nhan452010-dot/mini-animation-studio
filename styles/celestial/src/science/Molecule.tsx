@@ -18,10 +18,10 @@ export type MoleculeData = {
 
 export const ELEMENT_STYLE: Record<string, { color: string; core: string; radius: number }> = {
   // radius = 0.3 × van der Waals radius (Å): H 1.20, C 1.70, N 1.55, O 1.52, S 1.80, P 1.80
-  H: { color: "#EFE9DD", core: "#FFFFFF", radius: 0.36 },
-  C: { color: "#46557E", core: "#9FB4FF", radius: 0.51 },
-  N: { color: "#4F86E8", core: "#CFE3FF", radius: 0.465 },
-  O: { color: "#E2654C", core: "#FFD2B8", radius: 0.456 },
+  H: { color: "#E9E4DA", core: "#FFF8EC", radius: 0.36 },
+  C: { color: "#30323E", core: "#8C90A8", radius: 0.51 },
+  N: { color: "#3F7BEA", core: "#BFD6FF", radius: 0.465 },
+  O: { color: "#E0412F", core: "#FF9C7E", radius: 0.456 },
   S: { color: "#E8C454", core: "#FFF1B8", radius: 0.54 },
   P: { color: "#E9944A", core: "#FFE0B8", radius: 0.54 },
 };
@@ -62,7 +62,7 @@ void main() {
   // soft key + sky/ground ambient (matches CELESTIAL light scaling)
   vec3 lit = celestialLight(albedo, N, 0.6, 1.0);
   // inner core: brightest where we look straight through the sphere (thickness ~ ndv)
-  float core = pow(ndv, 3.0) * uCoreGlow * (1.0 - uIsBond * 0.7);
+  float core = pow(ndv, 3.0) * uCoreGlow * (1.0 - uIsBond * 0.7) * 0.6;
   vec3 col = lit + vCore * core;
   // glassy fresnel rim, tinted by the element colour and the world rim colour
   float fr = pow(1.0 - ndv, 2.5);

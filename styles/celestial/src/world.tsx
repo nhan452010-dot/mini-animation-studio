@@ -81,7 +81,9 @@ export const CelestialWorld: React.FC<CelestialWorldProps> = ({
   const az = overrides.sunAzimuth ?? lighting.sun.azimuthDeg;
   const sunDir = useMemo(() => sunDirection(el, az), [el, az]);
 
-  useLayoutEffect(() => {
+  // Atmosphere uniforms are written during render (not in an effect) so child components that read
+  // them in their own layout effects already see this frame's values (children's effects run first).
+  {
     atmo.uSunDir.value.copy(sunDir);
     atmo.uSunColor.value.set(overrides.sunColor ?? lighting.sun.color);
     atmo.uFogNear.value.set(overrides.fogNear ?? world.fog.near);
@@ -105,7 +107,7 @@ export const CelestialWorld: React.FC<CelestialWorldProps> = ({
     atmo.uCloudShadowCoverage.value = cs?.coverage ?? 0.1;
     atmo.uCloudShadowDrift.value.set(...(cs?.drift ?? [0.6, 0.2]));
     atmo.uCloudShadowOffset.value.set(...(cs?.offset ?? [0, 0]));
-  });
+  }
 
   useLayoutEffect(() => {
     gl.shadowMap.enabled = shadows;

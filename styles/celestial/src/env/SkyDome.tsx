@@ -142,7 +142,7 @@ export const SkyDome: React.FC<SkyDomeProps> = ({
       uZenith: { value: new THREE.Color() },
       uUpper: { value: new THREE.Color() },
       uHorizon: { value: new THREE.Color() },
-      uGround: { value: new THREE.Color() },
+      uGround: atmo.uFogFar, // shared reference: always the world's current far-fog colour
       uSunGlow: { value: new THREE.Color() },
       uSunCore: { value: new THREE.Color() },
       uSunDir: atmo.uSunDir,
@@ -168,7 +168,6 @@ export const SkyDome: React.FC<SkyDomeProps> = ({
     uniforms.uZenith.value.set(sky.zenith);
     uniforms.uUpper.value.set(sky.upper);
     uniforms.uHorizon.value.set(sky.horizon);
-    uniforms.uGround.value.copy(atmo.uFogFar.value);
     uniforms.uSunGlow.value.set(sky.sunGlow);
     uniforms.uSunCore.value.set(sky.sunCore);
     uniforms.uSunCos.value = Math.cos(THREE.MathUtils.degToRad(sunSize));
