@@ -43,7 +43,7 @@ along `extends`. Every resolution reports which pack supplied the value.
 
 ### ADR-005 — Semantic versioning and version locking · Accepted
 
-Packs and the engine (`core/version.ts`, now 0.1.0) use semver. Packs declare an `engine` range and
+Packs and the engine (`core/version.ts`, now 0.2.0) use semver. Packs declare an `engine` range and
 required capabilities. Several versions of one pack can be registered. Projects should pin an exact
 `styleVersion`; a range resolves to the highest match with a `VERSION_NOT_LOCKED` warning. Manifest
 format changes bump `specVersion`.
@@ -102,3 +102,16 @@ TypeScript strict, ESM, `moduleResolution: "bundler"`, no path aliases (relative
 `*.test.ts` next to sources. Node scripts run with `tsx`. Validation: zod 4; versions: `semver`.
 Dependency changes to root config go through the core thread (owner of `package.json`, `tsconfig.json`,
 `remotion.config.ts`, `src/Root.tsx`).
+
+### ADR-015 — Shared assets are published before every bundle · Accepted
+
+Canonical shared models live in `assets/shared/<id>/`; `public/assets/shared/` is generated and
+gitignored. `bundleStudio()` and `remotion.config.ts` call `syncAssets()`, so no command depends on a
+manual sync. Reason: a fresh clone failed with a 404, and because git replaces files instead of editing
+them, an updated model kept rendering from the old hard link. An npm `pre` hook was rejected because
+`npx remotion …` and scripts started with `tsx` skip it. See [ASSETS.md](ASSETS.md).
+
+### ADR-016 — CI runs the unit tests and the render self-test · Accepted
+
+`.github/workflows/ci.yml` runs on every PR and on `main`: typecheck, unit tests and Style Pack checks,
+plus a render of the asset demo and the full `qa:selftest` on software WebGL. It needs no secrets.

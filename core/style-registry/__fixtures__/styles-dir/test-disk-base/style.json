@@ -6,7 +6,7 @@
   "description": "Neutral on-disk fixture for discovery tests.",
   "version": "0.2.0",
   "status": "draft",
-  "engine": "^0.1.0",
+  "engine": ">=0.1.0 <1.0.0",
   "tokens": "tokens/tokens.json",
   "docs": { "readme": "docs/README.md" },
   "provides": {
