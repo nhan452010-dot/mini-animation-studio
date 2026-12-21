@@ -12,9 +12,9 @@ import { checkCameraPath, type CameraSample } from "../camera-check";
 import { mergeThresholds, QaContextSchema, type QaContext, type QaContextInput, type QaThresholds } from "../config";
 import { checkLayout, type LayoutBox } from "../layout-check";
 import { combineStatus, statusOf, type QaCheckId, type QaCheckResult, type QaIssue, type QaStatus } from "../types";
-import { detectBlackFrames, detectDiscontinuities, detectFlicker, detectFrozenFrames, type FrameStats } from "../video-detectors";
+import { detectBlackFrames, detectDiscontinuities, detectFlicker, detectFrozenFrames, detectLocalFlicker, type FrameStats } from "../video-detectors";
 import { analyzeAudio, type AudioAnalysis } from "./analyze-audio";
-import { analyzeVideoFrames } from "./analyze-video";
+import { analyzeVideoFrames, FRAME_CODE_BAND_TOP } from "./analyze-video";
 import { contactSheet, waveformImage } from "./images";
 import { renderReportHtml, renderReportMarkdown } from "./report";
 
@@ -117,9 +117,12 @@ export async function runQa(options: QaRunOptions): Promise<QaReport> {
   t = performance.now();
   let stats: FrameStats[] = [];
   if (v) {
-    stats = (await analyzeVideoFrames(options.video, { excludeFrameCode: ctx.frameCode })).stats;
+    const analysis = await analyzeVideoFrames(options.video, { excludeFrameCode: ctx.frameCode, flicker: th.flicker });
+    stats = analysis.stats;
     const black = detectBlackFrames(stats, th, ctx);
-    const flicker = detectFlicker(stats, th);
+    const strobe = detectFlicker(stats, th, ctx);
+    const strobeFrames = new Set(strobe.flatMap((i) => Array.from({ length: i.frames![1] - i.frames![0] + 1 }, (_, k) => i.frames![0] + k)));
+    const flicker = [...strobe, ...detectLocalFlicker(analysis.flickerTiles, th, ctx, strobeFrames, ctx.frameCode ? FRAME_CODE_BAND_TOP : 1)];
     const skip = new Set<number>();
     for (const i of [...black, ...flicker]) for (let f = i.frames![0] - 1; f <= i.frames![1] + 1; f++) skip.add(f);
     // Black runs are identical frames too; report them once, as black frames.

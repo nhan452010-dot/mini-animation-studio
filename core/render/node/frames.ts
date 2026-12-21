@@ -52,7 +52,7 @@ export function representativeFrames(totalFrames: number, count = 6): number[] {
 }
 
 export interface RawFrameOptions {
-  pixFmt: "gray" | "rgb24";
+  pixFmt: "gray" | "rgb24" | "yuvj444p";
   /** Downscale to this width (height keeps the aspect ratio, rounded to even). */
   width?: number;
   /** Crop before scaling, as fractions of the frame: keeps [top, top + height). Used to mask overlays. */
@@ -61,7 +61,8 @@ export interface RawFrameOptions {
 
 /**
  * Async iterator over every decoded frame of a video as raw pixels (one frame in memory at a time).
- * `pixFmt` "gray" gives 1 byte per pixel (full range), "rgb24" gives 3.
+ * `pixFmt` "gray" gives 1 byte per pixel (full range), "rgb24" gives 3 interleaved bytes, "yuvj444p"
+ * gives three full-range planes one after the other (Y, Cb, Cr); its Y plane equals "gray".
  */
 export async function* rawFrames(
   video: string,

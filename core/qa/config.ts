@@ -32,6 +32,12 @@ export const DEFAULT_QA_THRESHOLDS = {
     windowFrames: 8,
     /** Direction reversals of large jumps inside the window needed to call it flicker. */
     minReversals: 3,
+    /** Back-and-forth change of a tile's mean luma that counts as local flicker. */
+    minTileLumaDelta: 5,
+    /** The same for a tile's mean Cb or Cr (colour flicker). */
+    minTileChromaDelta: 5,
+    /** Tiles that must flicker in the same frame (a tile is 1/16 of the frame width, squared). */
+    minTiles: 3,
   },
   discontinuity: {
     /** A frame change is a spike when it exceeds this multiple of the local median change… */
@@ -151,6 +157,8 @@ export const QaContextSchema = z
         black: z.array(FrameRange).default([]),
         /** Frames that start a new shot (hard cuts); discontinuities there are expected. */
         cuts: z.array(z.number().int().min(0)).default([]),
+        /** Deliberate strobing or blinking, e.g. lightning (frame ranges, inclusive). */
+        flicker: z.array(FrameRange).default([]),
         /** Deliberate silences (seconds). */
         silence: z.array(SecondRange).default([]),
       })
