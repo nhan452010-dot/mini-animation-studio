@@ -16,7 +16,7 @@ exists and for maturity definitions.
 | E | Automated QA | High | QA | Merged | [PR #5](https://github.com/nhan452010-dot/mini-animation-studio/pull/5), [PR #9](https://github.com/nhan452010-dot/mini-animation-studio/pull/9) | On main, runs in CI |
 | F | Advanced rendering & shader research | High | — | Not started | — | — |
 | G | Audio foundation | Medium | — | Not started | — | — |
-| H | Typography foundation | Medium | Typography | First version complete | PR_LINK | On main once merged; details below |
+| H | Typography foundation | Medium | Typography | First version merged | [PR #11](https://github.com/nhan452010-dot/mini-animation-studio/pull/11) | On main; follow-ups below |
 | J | Production workflow architecture | High | — | Not started | — | — |
 | K | Resource reusability & library growth | High | — | Not started | — | — |
 
