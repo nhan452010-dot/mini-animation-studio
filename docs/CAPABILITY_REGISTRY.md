@@ -25,8 +25,55 @@ Maturity ladder: **Research** → **Experimental prototype** → **Technical imp
 | `style.resource-resolution` | Resource lookup through extends/dependencies; token deep-merge | `core/style-registry/registry.ts` | STYLE_PACK_SPEC.md | Validated (neutral fixtures) | all | resource values untyped at registry level | `registry.resolveResource(pack, "lighting", id)` |
 | `style.scene-selection` | Project selection with version locking, mixability, scene-level `StyleScope` | `core/style-registry/react.tsx` | STYLE_PACK_SPEC.md | Validated (render demo) | all | — | `<StyleScope styleId="…">` |
 
-Reserved for the animation/camera thread (Workstreams B, C): `core/animation/`, `core/camera/`. That
-thread adds its rows and capability ids when its modules land.
+### Animation (`core/animation/`, docs: `core/animation/README.md`)
+
+Pure TypeScript functions of frame and seed, no React or Three.js. Evidence: unit tests and
+`docs/evidence/animation/`.
+
+| Capability id | What | Location | Maturity | Known limitations | Example |
+|---|---|---|---|---|---|
+| `animation.easing` | 31 named easings, cubic Bézier, steps, combinators; `progress`, `tween`, `keyframes`, loops | `easing.ts`, `time.ts` | Validated | — | `progress(frame, 0, 20, { easing: Easing.sine.out })` |
+| `animation.spring` | Closed-form damped springs, independent of frame rate | `spring.ts` | Validated | — | `springFromDuration(0.6, 0.2)` |
+| `animation.random-noise` | Seeded random, simplex, fBm, ridged, curl and loopable noise | `random.ts`, `noise.ts` | Validated | CPU only; no GLSL version in core | `hashRandom("scene-3", i)` |
+| `animation.principles` | Anticipation, follow-through, overlap, inertia, drag chains, smooth follow, oscillation | `principles.ts`, `oscillate.ts` | Validated | — | `anticipate`, `dragChain` |
+| `animation.timeline` | Timeline with relative placement and markers, list and grid stagger, blending of live animations | `timeline.ts`, `stagger.ts`, `blend.ts` | Validated | No audio or beat sync yet (Workstream G) | `staggeredProgress(frame, i, 12, 30, 18, { each: 3 })` |
+| `animation.path-morph` | Constant-speed paths, shape morphing, SVG path output, linear-light colour mixing | `path.ts`, `shape.ts`, `color.ts` | Validated | 2D outlines only for morphing | `createMorph`, `createCatmullRomPath` |
+| `animation.fields-particles` | Wind field with gusts, closed-form particles, fixed-step simulation with checkpoints | `wind.ts`, `particles.ts`, `simulation.ts` | Validated | No collisions or cloth | `createParticleSystem({ seed: "dust", … })` |
+
+### Camera (`core/camera/`, docs: `core/camera/README.md`)
+
+Evidence: unit tests, 10 demo shots and `docs/evidence/camera/`. The demos were rendered at preview size,
+not at 1440×2560.
+
+| Capability id | What | Location | Maturity | Known limitations | Example |
+|---|---|---|---|---|---|
+| `camera.moves` | Static, dolly, orbit, crane, fly-through, tracking, reveal, macro, spline, keyframes, dolly zoom | `moves.ts` | Validated | Neutral fixtures, no artistic presets | `orbit({ durationInFrames: 150, center, radius: 8, azimuth: [-60, 60] })` |
+| `camera.rig-modifiers` | Physical-style rig, seeded handheld shake, focus follow, speed ramps | `rig.ts`, `modifiers.ts` | Validated | — | `withShake(shot, { seed: 3 })` |
+| `camera.sequence` | Shots joined by cuts or live blends; cuts are recorded for QA | `sequence.ts` | Validated | — | `cameraSequence([{ shot }, …])` |
+| `camera.lens` | Focal length and FOV, rack focus, depth-of-field maths | `lens.ts` | Technical implementation | Depth of field is computed but not drawn | `rackFocus`, `fovForFraming` |
+| `camera.validation` | Speed, acceleration, jumps, FOV rate, invalid lenses, clearance; path plots | `validation.ts`, `visualize.ts` | Validated | Obstacles are axis-aligned boxes | `validateCameraShot(shot, fps)` |
+| `camera.three` | Applies a shot to the Three.js camera inside a Remotion canvas | `adapter.ts`, `react/ShotCamera.tsx` | Validated | — | `<ShotCamera shot={shot} />` |
+
+### Shared assets (`core/assets/`, docs: `ASSETS.md`)
+
+| Capability id | What | Location | Maturity | Known limitations | Example |
+|---|---|---|---|---|---|
+| `assets.metadata` | Metadata schema v1: id, creator, license, source, units | `metadata.ts` | Technical implementation | No type, scope, status, compatible styles, dependencies or preview | `assetMetadata.parse(json)` |
+| `assets.publish` | Publishes models to `public/` before every bundle; Meshopt compression with a material report | `node/library.ts`, `scripts/assets/manage.ts` | Validated | Shared scope only; deleted assets are not pruned; no texture compression or LOD | `npm run assets:compress -- <id>` |
+| `assets.gltf` | Loads a shared GLB (Meshopt) in React Three Fiber | `SharedModel.tsx` | Technical implementation (one sample) | No rigged characters or animation clips | `<SharedModel id="orbit-study" />` |
+
+### Technical QA (`core/qa/`, docs: `QA.md`)
+
+Evidence: `npm run qa:selftest` (36 cases, also in CI) and `docs/evidence/qa/`. It never replaces artistic review.
+
+| Capability id | What | Location | Maturity | Known limitations | Example |
+|---|---|---|---|---|---|
+| `qa.picture` | Format, missing, black and frozen frames, flicker (whole frame, local, colour), glitches and cuts | `video-detectors.ts` | Validated | Slow pulses and small irregular flicker are not detected | `npm run qa -- out/x.mp4` |
+| `qa.audio` | Silence, clipping, loudness, audio/video duration | `audio-detectors.ts` | Validated on mono test tones | Channels are mixed to mono: clipping in one channel is only a warning, and opposite-phase stereo reads as silence | `--require-audio` |
+| `qa.camera` | Adapter over `camera.validation` with QA severities | `camera-check.ts` | Validated | From Node only, no CLI option | `runQa({ video, camera: samples })` |
+| `qa.layout` | Safe areas and text overflow measured in the render browser | `layout-check.ts`, `components/QaLayoutProbe.tsx` | Validated | Text drawn inside WebGL is not measured | `--layout <id> --layout-frames 0,60` |
+| `qa.asset-references` | Checks literal `staticFile()` paths | `node/assets.ts` | Validated | Dynamic paths need a render | `--assets core,styles,projects,src` |
+| `qa.compare` | PSNR comparison of two renders with a difference image | `node/compare.ts` | Validated | Compares at 360 px width by default | `npm run qa:compare -- a.mp4 b.mp4` |
 
 ## Style Packs (Layer B)
 
@@ -36,4 +83,6 @@ thread adds its rows and capability ids when its modules land.
 
 ## Shared assets
 
-None yet (Workstream D defines the asset metadata schema).
+| Asset | What | Location | Status |
+|---|---|---|---|
+| `orbit-study` | Neutral orbital instrument, sample for the asset pipeline | `assets/shared/orbit-study/` | Technical sample, not final artwork |

@@ -69,7 +69,7 @@ export const sharedLib = defineStylePack({
     description: "Neutral shared-resource fixture.",
     version: "1.2.0",
     status: "experimental",
-    engine: "^0.1.0",
+    engine: ">=0.1.0 <1.0.0",
     mixableWith: ["*"],
     provides: {
       transitions: [{ id: "cross-dissolve", status: "validated" }],
@@ -90,7 +90,7 @@ export const neutralVariant = defineStylePack({
     description: "Extends the base fixture and overrides a few resources.",
     version: "1.0.0",
     status: "experimental",
-    engine: "^0.1.0",
+    engine: ">=0.1.0 <1.0.0",
     extends: { id: "test-neutral-base", version: "^1.0.0" },
     dependencies: { "test-shared-lib": "^1.0.0" },
     mixableWith: ["test-neutral-base"],
