@@ -90,6 +90,14 @@ describe('validation', () => {
     expect(checkClearance(sampleShot(through, FPS), [{ ...box, center: [10, 1, 0] }]).length).toBe(0);
   });
 
+  it('optionally limits FOV change rate', () => {
+    const zoom = withLens(staticShot({ durationInFrames: 30, position: [0, 1, 5], target: [0, 1, 0] }), (f) => ({ fov: 20 + f * 3 }));
+    expect(validateCameraShot(zoom, FPS).ok).toBe(true);
+    const r = validateCameraShot(zoom, FPS, { maxFovRate: 60 });
+    expect(r.issues.some((i) => i.kind === 'fov-rate')).toBe(true);
+    expect(validateCameraShot(zoom, FPS, { maxFovRate: 100 }).ok).toBe(true);
+  });
+
   it('treats a locked-off shot as valid', () => {
     const r = validateCameraShot(staticShot({ durationInFrames: 30, position: [0, 1, 5], target: [0, 1, 0] }), FPS);
     expect(r.ok && r.metrics.isStatic).toBe(true);

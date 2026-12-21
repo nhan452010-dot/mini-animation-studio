@@ -6,7 +6,7 @@ Chromium headless shell with `--gl=swangle`, Remotion 4.0.550, three 0.187.0,
 
 ## Unit tests
 
-`vitest run core` → 132 / 132 tests pass (animation + camera), 2026-12-21.
+`vitest run core` → 133 / 133 tests pass (animation + camera), 2026-12-21.
 
 ## Motion validation
 

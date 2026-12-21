@@ -29,6 +29,8 @@ export interface CameraLimits {
   popFloorDeg?: number;
   minFov?: number;
   maxFov?: number;
+  /** Max FOV change in degrees per second (default Infinity = unchecked). */
+  maxFovRate?: number;
   /** Allow camera up vector to point below the horizon (default false). */
   allowUpsideDown?: boolean;
   /** Frames that start a new shot after an intentional cut. */
@@ -46,6 +48,7 @@ export type CameraIssueKind =
   | 'discontinuity'
   | 'rotation-discontinuity'
   | 'upside-down'
+  | 'fov-rate'
   | 'clearance';
 
 export interface CameraIssue {
@@ -86,7 +89,7 @@ const median = (xs: number[]): number => {
 export const validateCameraStates = (states: readonly CameraState[], fps: number, limits: CameraLimits = {}, shotName = 'shot'): CameraReport => {
   const L = {
     maxSpeed: 50, maxAngularSpeed: 180, maxAcceleration: 200, maxAngularAcceleration: 2000,
-    popFactor: 6, popFloor: 0.002, popFloorDeg: 0.1, minFov: 1, maxFov: 150, allowUpsideDown: false,
+    popFactor: 6, popFloor: 0.002, popFloorDeg: 0.1, minFov: 1, maxFov: 150, maxFovRate: Infinity, allowUpsideDown: false,
     ...limits,
   };
   const cuts = new Set(limits.cuts ?? []);
@@ -140,6 +143,8 @@ export const validateCameraStates = (states: readonly CameraState[], fps: number
     if (angularSpeed[i] > L.maxAngularSpeed) issues.push({ frame: i, kind: 'angular-speed', message: `Angular speed ${angularSpeed[i].toFixed(1)} deg/s`, value: angularSpeed[i], limit: L.maxAngularSpeed });
     if (acceleration[i] > L.maxAcceleration) issues.push({ frame: i, kind: 'acceleration', message: `Acceleration ${acceleration[i].toFixed(1)} u/s^2`, value: acceleration[i], limit: L.maxAcceleration });
     if (angAcc[i] > L.maxAngularAcceleration) issues.push({ frame: i, kind: 'angular-acceleration', message: `Angular acceleration ${angAcc[i].toFixed(0)} deg/s^2`, value: angAcc[i], limit: L.maxAngularAcceleration });
+    const fovRate = Math.abs(fov[i] - fov[i - 1]) * fps;
+    if (fovRate > L.maxFovRate) issues.push({ frame: i, kind: 'fov-rate', message: `FOV rate ${fovRate.toFixed(1)} deg/s`, value: fovRate, limit: L.maxFovRate });
     // Pops: compare to the local median step (same segment only).
     const window: number[] = [], rwindow: number[] = [];
     for (let j = i - 5; j <= i + 5; j++) {

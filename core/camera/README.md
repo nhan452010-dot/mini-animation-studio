@@ -57,7 +57,7 @@ All moves take `durationInFrames`, `easing` (acceleration/deceleration, default
 `validateCameraShot(shot, fps, limits)` samples every frame and reports NaN/Infinity,
 non-normalized quaternions, invalid lens values, speed / angular speed / acceleration
 limits, position and rotation "pops" (step much larger than the local median) and
-upside-down frames. Limits are configurable per Style Pack or project. Intentional cuts
+upside-down frames, plus an optional FOV-rate limit (`maxFovRate`, deg/s). Limits are configurable per Style Pack or project. Intentional cuts
 (from `cameraSequence`) are excluded from continuity checks, and static shots pass.
 `formatCameraReport` renders a Markdown summary for QA reports. `checkClearance`
 adds a scene-aware check against bounding boxes (camera clipping through geometry).

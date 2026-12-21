@@ -4,7 +4,7 @@ Real renders and test runs on the render machine (4 vCPU, no GPU, Remotion 4.0.5
 
 ## Unit tests
 
-`vitest run core` → 132 / 132 tests pass, 2026-12-21. Notable checks:
+`vitest run core` → 133 / 133 tests pass, 2026-12-21. Notable checks:
 
 - springs match an RK4 reference integration in all three damping regimes and are
   frame-rate independent (frame 15 @ 30 fps == frame 30 @ 60 fps);
