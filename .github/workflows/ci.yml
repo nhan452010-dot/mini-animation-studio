@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Typecheck and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run styles:check
+
+  render:
+    name: Render and QA self-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # Libraries for Chrome Headless Shell (remotion.dev/docs/miscellaneous/linux-dependencies),
+      # FFmpeg with the analysis filters QA needs, and the font the technical test cards use.
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 \
+            libxcomposite1 libxdamage1 libgbm-dev libcups2 libcairo2 libpango-1.0-0 libatk-bridge2.0-0 \
+            ffmpeg fonts-dejavu-core
+      - run: npm ci
+      # Remotion downloads its own Chrome Headless Shell on this runner.
+      - name: Render a clip with a 3D asset
+        run: npm run render -- Core-Asset-Demo --quality standard --frames 0-29 --out out/ci/asset-demo.mp4
+      - name: Technical QA of the clip
+        run: npm run qa -- out/ci/asset-demo.mp4 --expect 720x720@30 --frames 30
+      - name: QA self-test
+        run: npm run qa:selftest
+      - name: Publish the self-test report
+        if: always()
+        run: if [ -f out/qa-selftest/selftest-report.md ]; then cat out/qa-selftest/selftest-report.md >> "$GITHUB_STEP_SUMMARY"; fi
