@@ -1,0 +1,116 @@
+# AGENTS.md — rules for AI coding agents (Codex, Claude, others)
+
+Read this file first, then **`docs/HANDOFF.md`** (full project state, open branches, next steps).
+The project owner is **Kazan** (GitHub `nhan452010-dot`). The owner writes in Vietnamese; write code,
+code comments and docs in English, and reply to the owner in Vietnamese.
+
+## Mission
+
+Build a reusable, professional **multi-style motion graphics studio** on Remotion + Three.js (React Three
+Fiber). The studio accumulates engine capabilities, Style Packs and assets so each new video reuses what
+exists. **CELESTIAL** is the first Style Pack: an *original* celestial-fantasy identity inspired by the
+mood of *Sky: Children of the Light* (luminous skies, soft stylized geometry, large scale, small explorer),
+never a copy of it.
+
+Architecture (ADR-001): `core/` = Layer A style-independent engine · `styles/<id>/` = Layer B Style Packs ·
+`projects/<id>/` = Layer C video projects. `core/` never imports from `styles/` or `projects/`.
+
+## Default video specification
+
+| Setting | Value |
+|---|---|
+| Aspect ratio | 9:16 |
+| Resolution | 1440 × 2560 (preview renders may be smaller) |
+| Frame rate | 30 fps |
+| Primary language | Vietnamese (full diacritics must render correctly) |
+| Stack | Remotion 4.0.550 + Three.js 0.187 + React Three Fiber 9 |
+
+The engine keeps formats configurable; do not hardcode platform (TikTok etc.) rules into `core/`.
+
+## Non-negotiable rules
+
+1. **Never fabricate** renders, generated assets, test results, benchmarks, external-tool usage or QA
+   scores. Every claim needs evidence you produced (command output, a rendered file you inspected).
+2. **Inspect real rendered output.** Code that compiles is not visual quality. Render stills and motion
+   previews and look at them before claiming a visual result.
+3. **Deterministic, frame-based animation only**: everything derives from `useCurrentFrame()`/fps and
+   explicit seeds. No `Math.random()`, `Date.now()`, `performance.now()`, R3F `useFrame` clocks or
+   `requestAnimationFrame` timing.
+4. Do not copy existing game assets, characters, costumes, symbols or architecture. Do not use emoji as
+   visual assets. Placeholder geometry is never final artwork. No generic slideshow animations.
+5. Preserve Vietnamese typography support and scientific accuracy.
+6. Report technical limitations honestly. Mark anything you did not verify as unverified.
+7. Use external generation tools (image, 3D, audio, TTS) only when access exists and the owner authorized
+   it. None is available today. Document the source and usage rights of every asset.
+8. Prefer reusable components; search `docs/CAPABILITY_REGISTRY.md`, `core/` and the Style Pack before
+   writing something new. No large refactors without a reason.
+9. No destructive git operations (force-push to shared branches, history rewrites, branch deletion) without
+   the owner's approval.
+
+## Phase control (strict)
+
+- Only the currently authorized phase may be worked on. **Phase 01 — CELESTIAL Art Direction & Visual
+  Development** is the authorized phase and is **not finished** (see `docs/HANDOFF.md` §5).
+- **STOP after Phase 01** and wait for the owner's explicit approval. Do not start Phase 02 (production
+  animation engine for CELESTIAL, final character/environment assets, final presets).
+- Merging a phase PR is **not** approval to start the next phase.
+- Until Phase 01 is approved, do not finalize CELESTIAL character models, environment art, final palettes,
+  lighting/material presets, grass/cloud/water look, typography styling, or artistic camera/motion presets.
+  Neutral technical work in `core/` is allowed.
+- Do not start other official Style Packs (FLOW, MICROCOSM, …) yet.
+
+## Visual QA (Phase 01 acceptance)
+
+Score real renders with this rubric and report the evidence for each line:
+
+| Category | Max |
+|---|---:|
+| Art Direction Consistency | 15 |
+| Original Visual Identity | 10 |
+| Cinematic Composition | 15 |
+| Lighting and Color | 15 |
+| Environmental Depth | 10 |
+| Geometry and Materials | 10 |
+| Character Consistency | 5 |
+| Motion Quality | 10 |
+| Mobile Readability | 5 |
+| Technical Feasibility | 5 |
+| **Total** | **100** |
+
+Thresholds: 90–100 excellent · **85–89 approved with minor improvements** · 75–84 revision required ·
+below 75 rejected. **Minimum 85 for Phase 01 approval**; the owner has final authority.
+
+Reject regardless of score if: art direction is inconsistent; copyrighted assets are reproduced; materials
+look plastic; environments lack intentional composition; character proportions are inconsistent;
+typography is unreadable; significant rendering artifacts; severe flicker or discontinuities in motion
+tests; misleading scientific content; or quality claims are not backed by actual renders. If the 3D
+prototypes look like a sparse low-poly game, Phase 01 is not acceptable.
+
+Automated technical QA (`core/qa`, PR #5) checks defects; it never replaces this artistic review.
+
+## Working conventions
+
+- TypeScript strict, ESM, `moduleResolution: "bundler"`, relative extensionless imports, no path aliases.
+- Tests: vitest, `*.test.ts` next to the source. Node-only code (`fs`, `child_process`,
+  `@remotion/renderer`, `@remotion/bundler`) lives in `node/` folders or `scripts/`, never imported by a
+  composition.
+- Each module exports `compositions: CompositionDef[]` (`core/render/compositions.ts`); `src/Root.tsx`
+  registers them. IDs: `Core-*`, `Style-Celestial-*`, `Project-<id>-*`.
+- Three.js scenes use `StudioCanvas` (`core/render/components/StudioCanvas.tsx`).
+- Large outputs go to `out/` (gitignored). Small curated evidence goes to `docs/evidence/<area>/`.
+- Do not bump `three` past 0.187.x while `postprocessing` 6.x is used (it requires three < 0.188).
+- Work on a feature branch, open a PR to `main`, and describe what you verified and how.
+
+## Commands
+
+```sh
+npm ci
+npm run typecheck        # tsc --noEmit
+npm test                 # vitest run (180 tests on main as of 2026-12-21)
+npm run diagnose         # browser / WebGL / FFmpeg check
+npm run render -- Core-Render-TestCard --quality preview
+npm run styles:check
+```
+
+On a machine without a GPU, WebGL renders through ANGLE + SwiftShader (`STUDIO_GL=swangle`, default).
+Details and gotchas: `docs/HANDOFF.md` §8 and `docs/RENDERING.md`.

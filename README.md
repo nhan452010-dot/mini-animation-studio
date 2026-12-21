@@ -35,6 +35,7 @@ default). See `docs/RENDERING.md` for presets, benchmarks and environment variab
 
 ## Key documents
 
+- `AGENTS.md` — rules for AI coding agents; `docs/HANDOFF.md` — current state and next steps
 - `docs/PROJECT_STATUS.md` — workstreams, owners, dependencies, blockers
 - `docs/ARCHITECTURE_DECISIONS.md` — architecture decision log
 - `docs/CAPABILITY_REGISTRY.md` — what exists, where, and how validated
