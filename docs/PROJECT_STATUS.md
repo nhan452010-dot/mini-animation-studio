@@ -16,13 +16,14 @@ exists and for maturity definitions.
 | E | Automated QA | High | QA | Merged | [PR #5](https://github.com/nhan452010-dot/mini-animation-studio/pull/5), [PR #9](https://github.com/nhan452010-dot/mini-animation-studio/pull/9) | On main, runs in CI |
 | F | Advanced rendering & shader research | High | — | Not started | — | — |
 | G | Audio foundation | Medium | — | Not started | — | — |
-| H | Typography foundation | Medium | — | Not started | — | — |
+| H | Typography foundation | Medium | Typography | In progress | — | — |
 | J | Production workflow architecture | High | — | Not started | — | — |
 | K | Resource reusability & library growth | High | — | Not started | — | — |
 
 ## Order of work
 
-Phase 01 is the only authorized phase and is not finished. After it, the queue is F, J + K, G, then H.
+Phase 01 and H (style-independent typography and subtitles) run in parallel, as the owner asked on
+2026-12-22. Phase 01 is still the only authorized art phase. The remaining queue is F, J + K, then G.
 CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-test on every PR.
 
 ## D — Asset pipeline
