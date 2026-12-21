@@ -15,7 +15,10 @@
     "benchmark": "tsx scripts/benchmark.ts",
     "render:verify": "tsx scripts/verify-render.ts",
     "styles:check": "tsx scripts/styles-check.ts",
-    "styles:schema": "tsx scripts/styles-schema.ts"
+    "styles:schema": "tsx scripts/styles-schema.ts",
+    "qa": "tsx scripts/qa.ts",
+    "qa:compare": "tsx scripts/qa-compare.ts",
+    "qa:selftest": "tsx scripts/qa-selftest.ts"
   },
   "license": "UNLICENSED",
   "devDependencies": {

@@ -51,48 +51,81 @@ export function representativeFrames(totalFrames: number, count = 6): number[] {
   return [...out];
 }
 
+export interface RawFrameOptions {
+  pixFmt: "gray" | "rgb24";
+  /** Downscale to this width (height keeps the aspect ratio, rounded to even). */
+  width?: number;
+  /** Crop before scaling, as fractions of the frame: keeps [top, top + height). Used to mask overlays. */
+  cropY?: { top: number; height: number };
+}
+
 /**
- * Decodes every frame of a video to raw pixels and calls `onFrame` with each one, streaming
- * (memory stays at one frame). `pixFmt` "gray" gives 1 byte per pixel, "rgb24" gives 3.
+ * Async iterator over every decoded frame of a video as raw pixels (one frame in memory at a time).
+ * `pixFmt` "gray" gives 1 byte per pixel (full range), "rgb24" gives 3.
  */
-export async function streamRawFrames(
+export async function* rawFrames(
   video: string,
-  options: { pixFmt: "gray" | "rgb24"; width?: number },
-  onFrame: (pixels: Uint8Array, index: number, size: { width: number; height: number }) => void,
-): Promise<{ frames: number; width: number; height: number }> {
+  options: RawFrameOptions,
+): AsyncGenerator<{ pixels: Uint8Array; index: number; width: number; height: number }> {
   const probe = probeMedia(video);
   if (!probe.video) throw new Error(`${video} has no video stream.`);
   let { width, height } = probe.video;
   const filters: string[] = [];
+  if (options.cropY) {
+    const h = Math.round((height * options.cropY.height) / 2) * 2;
+    const y = Math.round(height * options.cropY.top);
+    filters.push(`crop=${width}:${h}:0:${y}`);
+    height = h;
+  }
   if (options.width && options.width !== width) {
-    height = Math.round((height * options.width) / width / 2) * 2;
+    height = Math.max(2, Math.round((height * options.width) / width / 2) * 2);
     width = options.width;
     filters.push(`scale=${width}:${height}:flags=area`);
   }
   const bpp = options.pixFmt === "gray" ? 1 : 3;
   const frameBytes = width * height * bpp;
   const ffmpeg = resolveBinary("ffmpeg");
-  const args = ["-v", "error", "-i", video, "-fps_mode", "passthrough"];
+  const args = ["-v", "error", "-i", video, "-fps_mode", "passthrough", "-an"];
   if (filters.length) args.push("-vf", filters.join(","));
   args.push("-f", "rawvideo", "-pix_fmt", options.pixFmt, "-");
   const child = spawn(ffmpeg.path, args, { env: { ...process.env, ...ffmpeg.env } });
-  let buffer: Buffer = Buffer.alloc(0);
-  let index = 0;
   let stderr = "";
   child.stderr.on("data", (d: Buffer) => (stderr += d.toString()));
-  child.stdout.on("data", (chunk: Buffer) => {
-    buffer = buffer.length ? Buffer.concat([buffer, chunk]) : chunk;
-    while (buffer.length >= frameBytes) {
-      onFrame(new Uint8Array(buffer.subarray(0, frameBytes)), index++, { width, height });
-      buffer = buffer.subarray(frameBytes);
-    }
-  });
-  const code: number = await new Promise((resolve, reject) => {
+  const closed = new Promise<number>((resolve, reject) => {
     child.on("error", reject);
-    child.on("close", resolve);
+    child.on("close", (code) => resolve(code ?? 1));
   });
-  if (code !== 0) throw new Error(`ffmpeg failed while decoding ${video}: ${stderr.slice(-1000)}`);
-  return { frames: index, width, height };
+  let buffer: Buffer = Buffer.alloc(0);
+  let index = 0;
+  try {
+    for await (const chunk of child.stdout as AsyncIterable<Buffer>) {
+      buffer = buffer.length ? Buffer.concat([buffer, chunk]) : chunk;
+      while (buffer.length >= frameBytes) {
+        yield { pixels: new Uint8Array(buffer.subarray(0, frameBytes)), index: index++, width, height };
+        buffer = buffer.subarray(frameBytes);
+      }
+    }
+  } finally {
+    if (child.exitCode === null) child.kill();
+  }
+  const code = await closed;
+  if (code !== 0 && stderr) throw new Error(`ffmpeg failed while decoding ${video}: ${stderr.slice(-1000)}`);
+}
+
+/** Callback form of rawFrames(). Returns the frame count and decoded size. */
+export async function streamRawFrames(
+  video: string,
+  options: RawFrameOptions,
+  onFrame: (pixels: Uint8Array, index: number, size: { width: number; height: number }) => void,
+): Promise<{ frames: number; width: number; height: number }> {
+  let frames = 0;
+  let size = { width: 0, height: 0 };
+  for await (const f of rawFrames(video, options)) {
+    size = { width: f.width, height: f.height };
+    onFrame(f.pixels, f.index, size);
+    frames++;
+  }
+  return { frames, ...size };
 }
 
 /**
