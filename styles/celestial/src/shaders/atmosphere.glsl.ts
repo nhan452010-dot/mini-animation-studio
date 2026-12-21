@@ -1,0 +1,60 @@
+/**
+ * CELESTIAL aerial perspective.
+ * - Exponential height fog integrated analytically along the view ray (Inigo Quilez, "better fog").
+ * - Fog colour shifts from near → far tint with distance and toward the sun-glow colour when looking sunward.
+ * - Rim light: warm edge light that is strongest when the surface is back-lit (key part of the Visual DNA).
+ */
+export const ATMOSPHERE_UNIFORMS_GLSL = /* glsl */ `
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uFogNear;
+uniform vec3 uFogFar;
+uniform vec3 uFogSun;
+uniform float uFogDensity;
+uniform float uFogHeightFalloff;
+uniform float uFogBaseHeight;
+uniform float uFogFarDistance;
+uniform float uFogStrength;
+uniform vec3 uRimColor;
+uniform float uRimStrength;
+uniform float uTime;
+`;
+
+export const ATMOSPHERE_FUNCS_GLSL = /* glsl */ `
+vec3 celestialFogColor(vec3 viewDir, float dist) {
+  float sunAmt = pow(max(dot(viewDir, uSunDir), 0.0), 7.0);
+  float farMix = smoothstep(0.0, uFogFarDistance, dist);
+  vec3 base = mix(uFogNear, uFogFar, farMix);
+  return mix(base, uFogSun, sunAmt * (0.35 + 0.65 * farMix));
+}
+float celestialFogAmount(vec3 camPos, vec3 worldPos) {
+  vec3 d = worldPos - camPos;
+  float dist = length(d);
+  vec3 rd = d / max(dist, 1e-4);
+  float b = uFogHeightFalloff;
+  float a = uFogDensity;
+  float camH = camPos.y - uFogBaseHeight;
+  float fogAmount;
+  if (abs(rd.y) < 1e-3) {
+    fogAmount = a * exp(-camH * b) * dist;
+  } else {
+    fogAmount = (a / b) * exp(-camH * b) * (1.0 - exp(-rd.y * dist * b)) / rd.y;
+  }
+  return clamp(1.0 - exp(-fogAmount), 0.0, 1.0) * uFogStrength;
+}
+vec3 applyCelestialAtmosphere(vec3 col, vec3 worldPos) {
+  vec3 d = worldPos - cameraPosition;
+  float dist = length(d);
+  vec3 vd = d / max(dist, 1e-4);
+  float f = celestialFogAmount(cameraPosition, worldPos);
+  return mix(col, celestialFogColor(vd, dist), f);
+}
+vec3 celestialRim(vec3 worldNormal, vec3 worldPos) {
+  vec3 V = normalize(cameraPosition - worldPos);
+  float ndv = clamp(dot(worldNormal, V), 0.0, 1.0);
+  float rim = pow(1.0 - ndv, 3.0);
+  float backlit = pow(clamp(dot(-V, uSunDir) * 0.5 + 0.5, 0.0, 1.0), 2.5);
+  float facing = clamp(dot(worldNormal, uSunDir) * 0.5 + 0.6, 0.0, 1.0);
+  return uRimColor * rim * (0.15 + 0.85 * backlit) * facing * uRimStrength;
+}
+`;

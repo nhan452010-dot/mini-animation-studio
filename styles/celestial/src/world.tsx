@@ -1,0 +1,144 @@
+import React, { createContext, useContext, useLayoutEffect, useMemo } from "react";
+import * as THREE from "three";
+import { useThree } from "@react-three/fiber";
+import { AtmosphereUniforms, createAtmosphereUniforms, sunDirection } from "./lib/atmosphere";
+import { useSceneTime } from "./lib/time";
+import { getLighting, getWorld, LightingKey, LightingTokens, WorldKey, WorldTokens } from "./tokens";
+
+export type SkyOverride = Partial<WorldTokens["sky"]>;
+
+export type WorldOverrides = {
+  sunElevation?: number;
+  sunAzimuth?: number;
+  sunIntensity?: number;
+  sunColor?: string;
+  ambientIntensity?: number;
+  ambientSky?: string;
+  ambientGround?: string;
+  fogDensity?: number;
+  fogHeightFalloff?: number;
+  fogBaseHeight?: number;
+  fogFarDistance?: number;
+  fogNear?: string;
+  fogFar?: string;
+  fogSun?: string;
+  fogStrength?: number;
+  rimColor?: string;
+  rimStrength?: number;
+  sky?: SkyOverride;
+};
+
+type CelestialCtx = {
+  atmo: AtmosphereUniforms;
+  world: WorldTokens;
+  lighting: LightingTokens;
+  overrides: WorldOverrides;
+  time: number;
+  sunDir: THREE.Vector3;
+};
+
+const Ctx = createContext<CelestialCtx | null>(null);
+
+export const useCelestial = () => {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("useCelestial must be used inside <CelestialWorld>");
+  return c;
+};
+
+export type CelestialWorldProps = {
+  world: WorldKey;
+  lighting?: LightingKey;
+  overrides?: WorldOverrides;
+  /** Centre + half-size of the sun shadow frustum (keep tight for soft, stable shadows). */
+  shadowFocus?: [number, number, number];
+  shadowExtent?: number;
+  shadowMapSize?: number;
+  shadows?: boolean;
+  timeOffset?: number;
+  children?: React.ReactNode;
+};
+
+export const CelestialWorld: React.FC<CelestialWorldProps> = ({
+  world: worldKey,
+  lighting: lightingKey,
+  overrides = {},
+  shadowFocus = [0, 0, 0],
+  shadowExtent = 12,
+  shadowMapSize = 2048,
+  shadows = true,
+  timeOffset = 0,
+  children,
+}) => {
+  const world = getWorld(worldKey);
+  const lighting = getLighting(lightingKey ?? (world.light.preset as LightingKey));
+  const time = useSceneTime(timeOffset);
+  const atmo = useMemo(() => createAtmosphereUniforms(), []);
+  const { gl, scene } = useThree();
+
+  const el = overrides.sunElevation ?? lighting.sun.elevationDeg;
+  const az = overrides.sunAzimuth ?? lighting.sun.azimuthDeg;
+  const sunDir = useMemo(() => sunDirection(el, az), [el, az]);
+
+  useLayoutEffect(() => {
+    atmo.uSunDir.value.copy(sunDir);
+    atmo.uSunColor.value.set(overrides.sunColor ?? lighting.sun.color);
+    atmo.uFogNear.value.set(overrides.fogNear ?? world.fog.near);
+    atmo.uFogFar.value.set(overrides.fogFar ?? world.fog.far);
+    atmo.uFogSun.value.set(overrides.fogSun ?? world.fog.sunward);
+    atmo.uFogDensity.value = overrides.fogDensity ?? world.fog.density;
+    atmo.uFogHeightFalloff.value = overrides.fogHeightFalloff ?? world.fog.heightFalloff;
+    atmo.uFogBaseHeight.value = overrides.fogBaseHeight ?? 0;
+    atmo.uFogFarDistance.value = overrides.fogFarDistance ?? 420;
+    atmo.uFogStrength.value = overrides.fogStrength ?? 1;
+    atmo.uRimColor.value.set(overrides.rimColor ?? lighting.rim.color);
+    atmo.uRimStrength.value = overrides.rimStrength ?? lighting.rim.strength;
+    atmo.uTime.value = time;
+  });
+
+  useLayoutEffect(() => {
+    gl.shadowMap.enabled = shadows;
+    gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    gl.toneMapping = THREE.NoToneMapping; // tone mapping happens in CinematicPost
+    scene.background = null;
+  }, [gl, scene, shadows]);
+
+  const sunPos = useMemo(() => new THREE.Vector3(...shadowFocus).addScaledVector(sunDir, 80), [shadowFocus, sunDir]);
+  const target = useMemo(() => {
+    const o = new THREE.Object3D();
+    o.position.set(...shadowFocus);
+    return o;
+  }, [shadowFocus]);
+
+  const ctx = useMemo<CelestialCtx>(() => ({ atmo, world, lighting, overrides, time, sunDir }), [atmo, world, lighting, overrides, time, sunDir]);
+
+  return (
+    <Ctx.Provider value={ctx}>
+      <primitive object={target} />
+      <directionalLight
+        position={sunPos}
+        target={target}
+        color={overrides.sunColor ?? lighting.sun.color}
+        intensity={overrides.sunIntensity ?? lighting.sun.intensity}
+        castShadow={shadows}
+        shadow-mapSize={[shadowMapSize, shadowMapSize]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
+        shadow-radius={lighting.shadowSoftness}
+        shadow-camera-left={-shadowExtent}
+        shadow-camera-right={shadowExtent}
+        shadow-camera-top={shadowExtent}
+        shadow-camera-bottom={-shadowExtent}
+        shadow-camera-near={1}
+        shadow-camera-far={200}
+      />
+      <hemisphereLight
+        args={[
+          overrides.ambientSky ?? lighting.ambient.sky,
+          overrides.ambientGround ?? lighting.ambient.ground,
+          overrides.ambientIntensity ?? lighting.ambient.intensity,
+        ]}
+      />
+      {children}
+    </Ctx.Provider>
+  );
+};
