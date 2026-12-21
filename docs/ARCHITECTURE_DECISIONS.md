@@ -116,7 +116,7 @@ them, an updated model kept rendering from the old hard link. An npm `pre` hook 
 `.github/workflows/ci.yml` runs on every PR and on `main`: typecheck, unit tests and Style Pack checks,
 plus a render of the asset demo and the full `qa:selftest` on software WebGL. It needs no secrets.
 
-### ADR-015 — The engine lays out text itself · Accepted
+### ADR-017 — The engine lays out text itself · Accepted
 
 `core/typography` measures text on a canvas with the loaded font, chooses the line breaks and positions
 every word explicitly; the browser never wraps. Reasons: Vietnamese needs its own break rules (units,
