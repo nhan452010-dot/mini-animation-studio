@@ -16,6 +16,10 @@ export type AtmosphereUniforms = {
   uRimColor: { value: THREE.Color };
   uRimStrength: { value: number };
   uTime: { value: number };
+  uSunIntensity: { value: number };
+  uAmbientSky: { value: THREE.Color };
+  uAmbientGround: { value: THREE.Color };
+  uAmbientIntensity: { value: number };
 };
 
 export const createAtmosphereUniforms = (): AtmosphereUniforms => ({
@@ -32,6 +36,10 @@ export const createAtmosphereUniforms = (): AtmosphereUniforms => ({
   uRimColor: { value: new THREE.Color("#ffffff") },
   uRimStrength: { value: 0.5 },
   uTime: { value: 0 },
+  uSunIntensity: { value: 3 },
+  uAmbientSky: { value: new THREE.Color("#ffffff") },
+  uAmbientGround: { value: new THREE.Color("#888888") },
+  uAmbientIntensity: { value: 1 },
 });
 
 /** Azimuth 0° points toward -Z (default camera view direction), +90° toward +X. */
@@ -50,17 +58,39 @@ export const CELESTIAL_VERTEX_HEADER = NOISE_GLSL + ATMOSPHERE_UNIFORMS_GLSL;
  * (MeshStandardMaterial / MeshPhysicalMaterial / MeshLambertMaterial).
  * Uniform objects are shared by reference, so animating the atmosphere updates every patched material.
  */
+export type MaterialHooks = {
+  /** Extra uniforms merged into the program (keep references stable). */
+  uniforms?: Record<string, { value: unknown }>;
+  vertexHead?: string;
+  /** Runs right after #include <begin_vertex>; may modify `transformed` (local space). */
+  beginVertex?: string;
+  /** Runs right after #include <beginnormal_vertex>; may modify `objectNormal`. */
+  beginNormal?: string;
+  fragmentHead?: string;
+  /** Runs before rim/fog; may modify gl_FragColor. */
+  fragmentFinal?: string;
+};
+
 export const patchCelestialMaterial = <M extends THREE.Material>(
   mat: M,
   atmo: AtmosphereUniforms,
-  opts: { rim?: number; fog?: number; key?: string } = {},
+  opts: { rim?: number; fog?: number; key?: string; hooks?: MaterialHooks } = {},
 ): M => {
   const rimScale = { value: opts.rim ?? 1 };
   const fogScale = { value: opts.fog ?? 1 };
+  const hooks = opts.hooks ?? {};
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, atmo, { uRimScale: rimScale, uFogScale: fogScale });
+    Object.assign(shader.uniforms, atmo, { uRimScale: rimScale, uFogScale: fogScale }, hooks.uniforms ?? {});
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vCWorldPos;\nvarying vec3 vCWorldNormal;")
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying vec3 vCWorldPos;
+        varying vec3 vCWorldNormal;
+        ${hooks.vertexHead ? NOISE_GLSL + ATMOSPHERE_UNIFORMS_GLSL + hooks.vertexHead : ""}`,
+      )
+      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\n${hooks.beginNormal ?? ""}`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${hooks.beginVertex ?? ""}`)
       .replace(
         "#include <fog_vertex>",
         `#include <fog_vertex>
@@ -82,12 +112,15 @@ export const patchCelestialMaterial = <M extends THREE.Material>(
         varying vec3 vCWorldNormal;
         uniform float uRimScale;
         uniform float uFogScale;
+        ${hooks.fragmentHead ? NOISE_GLSL : ""}
         ${ATMOSPHERE_UNIFORMS_GLSL}
-        ${ATMOSPHERE_FUNCS_GLSL}`,
+        ${ATMOSPHERE_FUNCS_GLSL}
+        ${hooks.fragmentHead ?? ""}`,
       )
       .replace(
         "#include <fog_fragment>",
         `#include <fog_fragment>
+        ${hooks.fragmentFinal ?? ""}
         {
           vec3 cN = normalize(vCWorldNormal) * (gl_FrontFacing ? 1.0 : -1.0);
           gl_FragColor.rgb += celestialRim(cN, vCWorldPos) * uRimScale * gl_FragColor.a;

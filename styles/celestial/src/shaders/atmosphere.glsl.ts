@@ -18,11 +18,15 @@ uniform float uFogStrength;
 uniform vec3 uRimColor;
 uniform float uRimStrength;
 uniform float uTime;
+uniform float uSunIntensity;
+uniform vec3 uAmbientSky;
+uniform vec3 uAmbientGround;
+uniform float uAmbientIntensity;
 `;
 
 export const ATMOSPHERE_FUNCS_GLSL = /* glsl */ `
 vec3 celestialFogColor(vec3 viewDir, float dist) {
-  float sunAmt = pow(max(dot(viewDir, uSunDir), 0.0), 7.0);
+  float sunAmt = pow(max(dot(viewDir, uSunDir), 0.0), 20.0);
   float farMix = smoothstep(0.0, uFogFarDistance, dist);
   vec3 base = mix(uFogNear, uFogFar, farMix);
   return mix(base, uFogSun, sunAmt * (0.35 + 0.65 * farMix));
@@ -48,6 +52,14 @@ vec3 applyCelestialAtmosphere(vec3 col, vec3 worldPos) {
   vec3 vd = d / max(dist, 1e-4);
   float f = celestialFogAmount(cameraPosition, worldPos);
   return mix(col, celestialFogColor(vd, dist), f);
+}
+/** Matches three.js physically-based light scaling (irradiance / PI) for custom shaders. */
+vec3 celestialLight(vec3 albedo, vec3 N, float wrap, float shadow) {
+  float ndl = dot(N, uSunDir);
+  float w = clamp((ndl + wrap) / (1.0 + wrap), 0.0, 1.0);
+  vec3 sun = uSunColor * uSunIntensity * w * shadow;
+  vec3 amb = mix(uAmbientGround, uAmbientSky, N.y * 0.5 + 0.5) * uAmbientIntensity;
+  return albedo * (sun + amb) * 0.31830988618;
 }
 vec3 celestialRim(vec3 worldNormal, vec3 worldPos) {
   vec3 V = normalize(cameraPosition - worldPos);

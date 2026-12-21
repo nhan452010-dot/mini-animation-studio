@@ -73,7 +73,7 @@ export const CelestialWorld: React.FC<CelestialWorldProps> = ({
   const lighting = getLighting(lightingKey ?? (world.light.preset as LightingKey));
   const time = useSceneTime(timeOffset);
   const atmo = useMemo(() => createAtmosphereUniforms(), []);
-  const { gl, scene } = useThree();
+  const { gl } = useThree();
 
   const el = overrides.sunElevation ?? lighting.sun.elevationDeg;
   const az = overrides.sunAzimuth ?? lighting.sun.azimuthDeg;
@@ -93,14 +93,17 @@ export const CelestialWorld: React.FC<CelestialWorldProps> = ({
     atmo.uRimColor.value.set(overrides.rimColor ?? lighting.rim.color);
     atmo.uRimStrength.value = overrides.rimStrength ?? lighting.rim.strength;
     atmo.uTime.value = time;
+    atmo.uSunIntensity.value = overrides.sunIntensity ?? lighting.sun.intensity;
+    atmo.uAmbientSky.value.set(overrides.ambientSky ?? lighting.ambient.sky);
+    atmo.uAmbientGround.value.set(overrides.ambientGround ?? lighting.ambient.ground);
+    atmo.uAmbientIntensity.value = overrides.ambientIntensity ?? lighting.ambient.intensity;
   });
 
   useLayoutEffect(() => {
     gl.shadowMap.enabled = shadows;
-    gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    gl.shadowMap.type = THREE.PCFShadowMap;
     gl.toneMapping = THREE.NoToneMapping; // tone mapping happens in CinematicPost
-    scene.background = null;
-  }, [gl, scene, shadows]);
+  }, [gl, shadows]);
 
   const sunPos = useMemo(() => new THREE.Vector3(...shadowFocus).addScaledVector(sunDir, 80), [shadowFocus, sunDir]);
   const target = useMemo(() => {
