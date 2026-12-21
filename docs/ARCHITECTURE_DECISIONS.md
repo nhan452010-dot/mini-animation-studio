@@ -1,0 +1,104 @@
+# Architecture decision log
+
+Status values: **Accepted** (in force), **Proposed** (needs coordination or owner input), **Superseded**.
+Add new decisions at the end; never rewrite an accepted one, supersede it.
+
+---
+
+### ADR-001 — Three-layer repository layout · Accepted · 2026-12-21
+
+```
+src/                 Remotion entry (index.ts) and Root.tsx: registers compositions of all layers
+core/                Layer A, style-independent engine (render/, style-registry/, animation/, camera/, …)
+styles/<id>/         Layer B, Style Packs (CELESTIAL first); styles/index.ts lists installed packs
+projects/<id>/       Layer C, video projects (brief, script, storyboard, scenes, project.json, qa/)
+assets/shared/       shared reusable assets with metadata (Workstream D)
+scripts/             Node CLIs (render, diagnose, benchmark, probe, styles:check)
+docs/                coordination docs, specs, benchmarks, evidence
+```
+
+Dependency direction: `core` imports nothing from `styles/` or `projects/`; `styles` may import `core`;
+`projects` may import both; only `src/Root.tsx` imports all three. Top-level folders (not `src/core`)
+because Style Packs and projects hold docs and data, not only code. The existing scaffold (`src/`,
+`styles/celestial/`) fits unchanged.
+
+### ADR-002 — Node-only code lives in `node/` folders · Accepted
+
+Anything using `fs`, `child_process`, `@remotion/renderer` or `@remotion/bundler` sits in a `node/`
+sub-folder (`core/render/node/`, `core/style-registry/node/`) or in `scripts/`. Compositions must not
+import it; it would break the browser bundle.
+
+### ADR-003 — Style Pack = data manifest + runtime module · Accepted
+
+`style.json` is pure data validated by a strict zod schema (spec v1, `docs/STYLE_PACK_SPEC.md`);
+`index.ts` attaches implementations with `defineStylePack()`. Registration never throws: invalid packs
+are rejected with issues so one broken pack cannot take down the studio. Runtime registration is an
+explicit list (`styles/index.ts`) because the Remotion bundle cannot scan the filesystem; Node tooling
+scans the disk and cross-checks the list.
+
+### ADR-004 — Resource resolution precedence · Accepted
+
+Own resources → `extends` chain → declared `dependencies` in order (non-transitive). Tokens deep-merge
+along `extends`. Every resolution reports which pack supplied the value.
+
+### ADR-005 — Semantic versioning and version locking · Accepted
+
+Packs and the engine (`core/version.ts`, now 0.1.0) use semver. Packs declare an `engine` range and
+required capabilities. Several versions of one pack can be registered. Projects should pin an exact
+`styleVersion`; a range resolves to the highest match with a `VERSION_NOT_LOCKED` warning. Manifest
+format changes bump `specVersion`.
+
+### ADR-006 — Controlled multi-style composition · Accepted
+
+A video may combine styles only if each pair lists the other (or `"*"`) in `mixableWith`. A scene can
+switch style only to the project's primary or a declared secondary style (`StyleScope`).
+
+### ADR-007 — Author at full canvas size; presets scale the output · Accepted
+
+Compositions are authored at their canvas size (default 1440×2560). Presets (`draft`, `preview`,
+`standard`, `production`) change Remotion's output `scale` and the encoder, never the layout. Formats
+and fps are configurable per job; nothing platform-specific is hardcoded in the engine.
+
+### ADR-008 — WebGL pixel ratio follows the render scale (`StudioCanvas`) · Accepted
+
+R3F's default `dpr=[1,2]` renders previews at full size. `StudioCanvas` sets `dpr` to the render scale.
+Measured 1.7× faster previews (7.33 vs 4.29 fps). Style Packs should use it.
+
+### ADR-009 — Default render concurrency 50 % of cores · Accepted
+
+Measured on 4 vCPU / swangle: 2 tabs 10.9 fps, 1 tab 7.3 fps, 4 tabs 9.6 fps. Default `"50%"` in
+presets and `remotion.config.ts`. Output is identical across concurrency levels (verified).
+
+### ADR-010 — Capture format and color pipeline · Accepted
+
+`production` captures PNG (avoids double compression of smooth gradients such as skies; ~15 % slower
+than JPEG 92); `standard`/`preview` capture JPEG. All presets: H.264, yuv420p, bt709. Verified gray
+levels within 1/255 after encoding.
+
+### ADR-011 — Frame code in test compositions · Accepted
+
+Test compositions draw a 16-bit frame code; tools decode it from outputs to prove frame completeness
+independent of container timestamps. Production compositions do not draw it.
+
+### ADR-012 — Browser and WebGL backend resolved in one place · Accepted
+
+`core/render/node/environment.ts` resolves `STUDIO_GL` (default `swangle`), `STUDIO_BROWSER_EXECUTABLE`
+(default: newest local `chrome-headless-shell`) and FFmpeg/FFprobe. `remotion.config.ts` and the
+scripts both use it. Reason: the sandbox cannot reach `remotion.media`, so Remotion's automatic
+browser download fails.
+
+### ADR-013 — CELESTIAL becomes the first registered Style Pack without moving files · Proposed
+
+Phase 01 keeps its files in `styles/celestial/`. After Phase 01 approval (or earlier, with every
+resource marked `research`/`experimental`), the Phase 01 thread adds `style.json` + `index.ts` and one
+line in `styles/index.ts`. Its private helpers (seeded PRNG, noise, frame time) are replaced by
+`core/animation` equivalents only after those are validated and only with Phase 01's agreement.
+Phase 01's `DESIGN_TOKENS.json` contains `video.safeArea` (platform-oriented insets); proposal: keep it
+as CELESTIAL's default composition guide and let projects/delivery profiles override it (ADR-007).
+
+### ADR-014 — Tooling baseline · Accepted
+
+TypeScript strict, ESM, `moduleResolution: "bundler"`, no path aliases (relative imports). Tests: vitest,
+`*.test.ts` next to sources. Node scripts run with `tsx`. Validation: zod 4; versions: `semver`.
+Dependency changes to root config go through the core thread (owner of `package.json`, `tsconfig.json`,
+`remotion.config.ts`, `src/Root.tsx`).

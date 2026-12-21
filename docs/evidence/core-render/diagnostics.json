@@ -1,0 +1,136 @@
+{
+  "createdAt": "2026-12-21T07:02:02.742Z",
+  "ok": true,
+  "machine": {
+    "platform": "linux-x64",
+    "node": "v22.23.5",
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpuCount": 4,
+    "totalMemGb": 16.9
+  },
+  "checks": [
+    {
+      "id": "node",
+      "status": "pass",
+      "detail": "Node v22.23.5"
+    },
+    {
+      "id": "cpu",
+      "status": "pass",
+      "detail": "4 × Intel(R) Xeon(R) Processor @ 2.30GHz"
+    },
+    {
+      "id": "memory",
+      "status": "pass",
+      "detail": "16.9 GB total, 16.3 GB free"
+    },
+    {
+      "id": "disk",
+      "status": "pass",
+      "detail": "63.1 GB free in /home/user/mini-animation-studio (filesystem view; a sandbox quota may be lower)"
+    },
+    {
+      "id": "ffmpeg",
+      "status": "pass",
+      "detail": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers (path: /usr/bin/ffmpeg)"
+    },
+    {
+      "id": "ffprobe",
+      "status": "pass",
+      "detail": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers (path: /usr/bin/ffprobe)"
+    },
+    {
+      "id": "browser",
+      "status": "pass",
+      "detail": "Google Chrome for Testing 158.0.8127.88 (/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell)"
+    },
+    {
+      "id": "remotion-versions",
+      "status": "pass",
+      "detail": "remotion and all @remotion/* at 4.0.550"
+    },
+    {
+      "id": "three-postprocessing",
+      "status": "pass",
+      "detail": "three 0.187.0; postprocessing 6.39.6 accepts three >= 0.168.0 < 0.188.0"
+    },
+    {
+      "id": "bundle",
+      "status": "pass",
+      "detail": "Studio bundled in 2.2 s"
+    },
+    {
+      "id": "webgl",
+      "status": "pass",
+      "detail": "WebGL 2 via gl=swangle: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+      "id": "gpu",
+      "status": "warn",
+      "detail": "Software rasteriser (CPU). Expect slow 3D renders; benchmarks in docs/RENDERING.md."
+    },
+    {
+      "id": "webgl-limits",
+      "status": "pass",
+      "detail": "MAX_TEXTURE_SIZE 8192, MAX_SAMPLES 4, float color buffers yes, 30 extensions"
+    },
+    {
+      "id": "render-still",
+      "status": "pass",
+      "detail": "Diagnostics still rendered in 0.4 s"
+    }
+  ],
+  "webgl": {
+    "webgl2": true,
+    "webgl1": true,
+    "vendor": "WebKit",
+    "renderer": "WebKit WebGL",
+    "unmaskedVendor": "Google Inc. (Google)",
+    "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "shadingLanguageVersion": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+    "maxTextureSize": 8192,
+    "maxRenderbufferSize": 8192,
+    "maxSamples": 4,
+    "maxViewportDims": [
+      8192,
+      8192
+    ],
+    "floatColorBuffer": true,
+    "extensions": [
+      "EXT_clip_control",
+      "EXT_color_buffer_float",
+      "EXT_color_buffer_half_float",
+      "EXT_conservative_depth",
+      "EXT_depth_clamp",
+      "EXT_float_blend",
+      "EXT_polygon_offset_clamp",
+      "EXT_texture_compression_bptc",
+      "EXT_texture_compression_rgtc",
+      "EXT_texture_filter_anisotropic",
+      "EXT_texture_mirror_clamp_to_edge",
+      "NV_shader_noperspective_interpolation",
+      "OES_draw_buffers_indexed",
+      "OES_sample_variables",
+      "OES_shader_multisample_interpolation",
+      "OES_texture_float_linear",
+      "OVR_multiview2",
+      "WEBGL_clip_cull_distance",
+      "WEBGL_compressed_texture_astc",
+      "WEBGL_compressed_texture_etc",
+      "WEBGL_compressed_texture_etc1",
+      "WEBGL_compressed_texture_s3tc",
+      "WEBGL_compressed_texture_s3tc_srgb",
+      "WEBGL_debug_renderer_info",
+      "WEBGL_debug_shaders",
+      "WEBGL_lose_context",
+      "WEBGL_multi_draw",
+      "WEBGL_polygon_mode",
+      "WEBGL_shader_pixel_local_storage",
+      "WEBGL_stencil_texturing"
+    ],
+    "devicePixelRatio": 1,
+    "hardwareConcurrency": 4,
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.88 Safari/537.36"
+  }
+}
