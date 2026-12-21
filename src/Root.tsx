@@ -1,5 +1,6 @@
 import React from "react";
 import { Composition, Folder } from "remotion";
+import { assetCompositions } from "../core/assets/compositions";
 import { qaCompositions } from "../core/qa/compositions";
 import { assertCompositionIds, coreRenderCompositions, type CompositionDef } from "../core/render/compositions";
 import { WebGLSmokeTest } from "./diagnostics/WebGLSmokeTest";
@@ -13,7 +14,7 @@ import { compositions as cameraDemos } from "../core/camera/demo";
  *   Projects — video projects (projects/<id>/...)
  * Each module exports a CompositionDef[] (or a fragment) and is registered here with one line.
  */
-const core: CompositionDef[] = [...coreRenderCompositions, ...animationDemos, ...cameraDemos, ...qaCompositions];
+const core: CompositionDef[] = [...coreRenderCompositions, ...animationDemos, ...cameraDemos, ...assetCompositions, ...qaCompositions];
 assertCompositionIds(core);
 
 const register = (defs: CompositionDef[]) =>
