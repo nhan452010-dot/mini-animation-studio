@@ -29,6 +29,7 @@ export type GrassProps = {
   translucencyColor?: string;
   exclude?: (x: number, z: number) => boolean;
   rim?: number;
+  cloudShadow?: boolean;
   /** Optional view wedge: only populate inside the camera's horizontal FOV (+margin). */
   wedge?: { origin: [number, number]; yawDeg: number; halfAngleDeg: number; near?: number; far: number };
 };
@@ -91,6 +92,7 @@ export const Grass: React.FC<GrassProps> = ({
   translucencyColor = "#ffd27a",
   exclude,
   rim = 0.35,
+  cloudShadow = true,
   wedge,
 }) => {
   const { atmo } = useCelestial();
@@ -162,6 +164,7 @@ export const Grass: React.FC<GrassProps> = ({
     patchCelestialMaterial(mat, atmo, {
       rim,
       key: "grass",
+      cloudShadow,
       hooks: {
         uniforms,
         vertexHead: /* glsl */ `
@@ -222,7 +225,7 @@ export const Grass: React.FC<GrassProps> = ({
       );
     })(mat.onBeforeCompile);
     return { geometry, material: mat, matrices, colorsArr, actual: placed };
-  }, [height, region, count, focus, densityFalloff, bladeHeight, bladeWidth, colors, hueJitter, seed, exclude, atmo, uniforms, rim, wedge]);
+  }, [height, region, count, focus, densityFalloff, bladeHeight, bladeWidth, colors, hueJitter, seed, exclude, atmo, uniforms, rim, wedge, cloudShadow]);
 
   const mesh = useMemo(() => {
     const im = new THREE.InstancedMesh(geometry, material, actual);

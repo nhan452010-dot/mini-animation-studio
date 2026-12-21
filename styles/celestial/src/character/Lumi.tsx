@@ -396,7 +396,9 @@ export const Lumi: React.FC<LumiProps> = ({
             {/* Petal capelet */}
             {PETAL_ANGLES.map((a, k) => {
               const backness = Math.cos(a - Math.PI) * 0.5 + 0.5;
-              const tilt = -(0.16 + pose.petalSpread * 1.25 + pose.petalLift * (0.25 + 0.35 * backness) + flutter(k));
+              // spread opens the side petals like wings; back petals keep trailing along the body (reads as a cape, not a flower)
+              const side = Math.abs(Math.sin(a));
+              const tilt = -(0.16 + pose.petalSpread * (0.18 + 1.2 * side) + pose.petalLift * (0.25 + 0.35 * backness) + flutter(k));
               const fan = (a - Math.PI) * pose.petalSpread * 0.35;
               return (
                 <group key={k} position={[Math.sin(a) * 0.118, 0.13, Math.cos(a) * 0.1 - 0.008]} rotation={[0, a + fan, 0]}>

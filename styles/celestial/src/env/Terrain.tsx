@@ -17,6 +17,8 @@ export type TerrainProps = {
   roughness?: number;
   receiveShadow?: boolean;
   rim?: number;
+  /** Receive drifting cloud shadows (strength set by CelestialWorld overrides.cloudShadow). */
+  cloudShadow?: boolean;
 };
 
 /** Organic heightfield ground with low-frequency colour variation (matte, Lambert). */
@@ -29,6 +31,7 @@ export const Terrain: React.FC<TerrainProps> = ({
   seed = 7,
   receiveShadow = true,
   rim = 0.25,
+  cloudShadow = true,
 }) => {
   const { atmo } = useCelestial();
   const geometry = useMemo(() => {
@@ -59,8 +62,8 @@ export const Terrain: React.FC<TerrainProps> = ({
     return g;
   }, [height, size, center, segments, colors, seed]);
   const material = useMemo(
-    () => patchCelestialMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), atmo, { rim, key: "terrain" }),
-    [atmo, rim],
+    () => patchCelestialMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), atmo, { rim, key: "terrain", cloudShadow }),
+    [atmo, rim, cloudShadow],
   );
   return <mesh geometry={geometry} material={material} receiveShadow={receiveShadow} />;
 };

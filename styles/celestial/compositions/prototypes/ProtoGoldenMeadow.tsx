@@ -15,9 +15,9 @@ import { makeMeadowHeight } from "../../src/scenes/meadow";
 import { Lumi } from "../../src/character/Lumi";
 import { POSES, blendPose } from "../../src/character/poses";
 
-export type ProtoGoldenMeadowProps = { withCharacter?: boolean };
+export type ProtoGoldenMeadowProps = { withCharacter?: boolean; dof?: boolean; grass?: boolean; csOffset?: [number, number] };
 
-export const ProtoGoldenMeadow: React.FC<ProtoGoldenMeadowProps> = () => {
+export const ProtoGoldenMeadow: React.FC<ProtoGoldenMeadowProps> = ({ withCharacter = true, dof = true, grass = true, csOffset = [-23, 31] }) => {
   const { width, height, durationInFrames } = useVideoConfig();
   const frame = useCurrentFrame();
   const heightFn = useMemo(() => makeMeadowHeight(3, [0.9, -4.5]), []);
@@ -46,10 +46,10 @@ export const ProtoGoldenMeadow: React.FC<ProtoGoldenMeadowProps> = () => {
     <AbsoluteFill>
       <ThreeCanvas width={width} height={height} gl={{ antialias: false, powerPreference: "high-performance" }} camera={{ fov: 38, near: 0.05, far: 6000 }}>
         <CameraRig position={cam} target={target} fov={38} />
-        <CelestialWorld world="goldenDawn" overrides={{ sunElevation: 8.5, sunAzimuth: -6.5 }} shadowFocus={[0.9, 0, -4.5]} shadowExtent={4}>
+        <CelestialWorld world="goldenDawn" overrides={{ sunElevation: 8.5, sunAzimuth: -6.5, cloudShadow: { strength: 0.5, scale: 0.045, coverage: 0.05, drift: [0.8, 0.25], offset: csOffset } }} shadowFocus={[0.9, 0, -4.5]} shadowExtent={4}>
           <SkyDome cirrus={0.15} sunSize={1.6} sunIntensity={10} glowStrength={1.1} horizonBand={0.7} cumulus={1} cumulusCoverage={0.42} cumulusScale={0.75} cumulusSeed={4} />
-          <Terrain height={heightFn} size={[700, 700]} center={[0, -300]} segments={[420, 420]} colors={["#5d7a3c", "#7c9446", "#a3ab5a"]} />
-          <Grass
+          <Terrain height={heightFn} size={[700, 700]} center={[0, -300]} segments={[420, 420]} colors={["#6f8a48", "#8ea456", "#b5b86a"]} />
+          {grass && <Grass
             height={heightFn}
             region={[-45, -170, 45, 9]}
             count={420000}
@@ -62,21 +62,21 @@ export const ProtoGoldenMeadow: React.FC<ProtoGoldenMeadowProps> = () => {
             translucency={0.42}
             translucencyColor="#e8cf7c"
             hueJitter={0.3}
-          />
+          />}
           <Stones stones={stones} />
           <Mountains radius={[520, 1500]} arc={[-80, 80]} amplitude={210} scale={0.0026} segments={[480, 120]} colors={["#4d5d86", "#7f86a6"]} rim={1.2} />
           <Mountains radius={[300, 520]} arc={[-70, 70]} amplitude={70} scale={0.006} seed={33} segments={[360, 60]} colors={["#56664f", "#6f7a6a"]} rim={1} />
-          <Lumi
+          {withCharacter && <Lumi
             pose={blendPose(POSES.idle, POSES.turnToLight, interpolate(frame, [30, 95], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.bezier(0.45, 0, 0.2, 1) }))}
             position={[0.9, heightFn(0.9, -4.5) - 0.02, -4.5]}
             yaw={Math.PI + 0.25}
             time={frame / 30}
             wind={0.6}
             showMote
-          />
+          />}
           <Motes count={260} box={[-8, 0.3, -16, 8, 4, 4]} size={[0.025, 0.07]} intensity={5} />
         </CelestialWorld>
-        <CinematicPost bloomIntensity={0.7} bloomThreshold={0.85} shadowTint="#6f78a6" highlightTint="#ffd79a" splitStrength={0.3} dof={{ focusDistance: 10, focusRange: 7, bokehScale: 2.2 }} saturation={1.08} bloomRadius={0.6} />
+        <CinematicPost bloomIntensity={0.7} bloomThreshold={0.85} shadowTint="#6f78a6" highlightTint="#ffd79a" splitStrength={0.3} dof={dof ? { focusDistance: 10, focusRange: 7, bokehScale: 2.2 } : undefined} saturation={1.08} bloomRadius={0.6} />
       </ThreeCanvas>
     </AbsoluteFill>
   );

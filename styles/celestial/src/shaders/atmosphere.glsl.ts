@@ -22,6 +22,11 @@ uniform float uSunIntensity;
 uniform vec3 uAmbientSky;
 uniform vec3 uAmbientGround;
 uniform float uAmbientIntensity;
+uniform float uCloudShadow;
+uniform float uCloudShadowScale;
+uniform float uCloudShadowCoverage;
+uniform vec2 uCloudShadowDrift;
+uniform vec2 uCloudShadowOffset;
 `;
 
 export const ATMOSPHERE_FUNCS_GLSL = /* glsl */ `
@@ -60,6 +65,18 @@ vec3 celestialLight(vec3 albedo, vec3 N, float wrap, float shadow) {
   vec3 sun = uSunColor * uSunIntensity * w * shadow;
   vec3 amb = mix(uAmbientGround, uAmbientSky, N.y * 0.5 + 0.5) * uAmbientIntensity;
   return albedo * (sun + amb) * 0.31830988618;
+}
+/**
+ * Soft drifting cloud shadows on the ground plane (painterly light patches across meadows).
+ * Planar (top-down) noise pattern drifting with the wind. Returns a light multiplier in [1 - strength, 1].
+ */
+float celestialCloudShadow(vec3 worldPos) {
+  if (uCloudShadow <= 0.0) return 1.0;
+  vec2 p = worldPos.xz + uCloudShadowOffset + uCloudShadowDrift * uTime;
+  p *= uCloudShadowScale;
+  float n = snoise(vec3(p, 0.0)) * 0.65 + snoise(vec3(p * 2.3 + 11.0, 0.0)) * 0.25 + snoise(vec3(p * 5.1 + 3.0, 0.0)) * 0.1;
+  float cover = smoothstep(uCloudShadowCoverage - 0.18, uCloudShadowCoverage + 0.18, n);
+  return 1.0 - cover * uCloudShadow;
 }
 vec3 celestialRim(vec3 worldNormal, vec3 worldPos) {
   vec3 V = normalize(cameraPosition - worldPos);

@@ -26,6 +26,8 @@ export type WorldOverrides = {
   rimColor?: string;
   rimStrength?: number;
   sky?: SkyOverride;
+  /** Drifting cloud shadows on materials patched with cloudShadow: true (terrain, grass). */
+  cloudShadow?: { strength: number; scale?: number; coverage?: number; drift?: [number, number]; offset?: [number, number] };
 };
 
 type CelestialCtx = {
@@ -97,6 +99,12 @@ export const CelestialWorld: React.FC<CelestialWorldProps> = ({
     atmo.uAmbientSky.value.set(overrides.ambientSky ?? lighting.ambient.sky);
     atmo.uAmbientGround.value.set(overrides.ambientGround ?? lighting.ambient.ground);
     atmo.uAmbientIntensity.value = overrides.ambientIntensity ?? lighting.ambient.intensity;
+    const cs = overrides.cloudShadow;
+    atmo.uCloudShadow.value = cs?.strength ?? 0;
+    atmo.uCloudShadowScale.value = cs?.scale ?? 0.02;
+    atmo.uCloudShadowCoverage.value = cs?.coverage ?? 0.1;
+    atmo.uCloudShadowDrift.value.set(...(cs?.drift ?? [0.6, 0.2]));
+    atmo.uCloudShadowOffset.value.set(...(cs?.offset ?? [0, 0]));
   });
 
   useLayoutEffect(() => {

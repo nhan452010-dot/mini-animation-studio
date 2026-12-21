@@ -11,18 +11,25 @@ uniform float splitStrength;
 uniform float saturation;
 uniform float contrast;
 uniform float preToneMap;
+uniform float shadowLift;
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
   vec3 c = inputColor.rgb;
   if (preToneMap > 0.5) {
     outputColor = vec4(c * exposure, inputColor.a);
     return;
   }
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  // split toning: cool shadows, warm highlights (CELESTIAL Visual DNA)
+  const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+  float l = dot(c, LUMA);
+  // split toning: cool shadows, warm highlights (CELESTIAL Visual DNA).
+  // Multiplicative + luminance-normalised so it never crushes shadows to black.
   float sh = pow(1.0 - smoothstep(0.0, 0.45, l), 1.5);
   float hi = smoothstep(0.35, 1.0, l);
-  c += (shadowTint - vec3(0.5)) * sh * splitStrength * 0.5;
-  c += (highlightTint - vec3(0.5)) * hi * splitStrength * 0.5;
+  vec3 shT = shadowTint / max(dot(shadowTint, LUMA), 1e-3);
+  vec3 hiT = highlightTint / max(dot(highlightTint, LUMA), 1e-3);
+  c *= mix(vec3(1.0), shT, sh * splitStrength);
+  c *= mix(vec3(1.0), hiT, hi * splitStrength);
+  // painterly lifted blacks, tinted with the shadow colour (matte, never pure black)
+  c += shadowTint * shadowLift * (1.0 - smoothstep(0.0, 0.2, l));
   // gentle filmic contrast around perceptual mid-grey (linear 0.214)
   c = max(c, 0.0);
   c = 0.214 * pow(c / 0.214, vec3(contrast));
@@ -33,7 +40,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 `;
 
 class GradeEffect extends Effect {
-  constructor(params: { pre: boolean; exposure: number; shadowTint: string; highlightTint: string; split: number; saturation: number; contrast: number }) {
+  constructor(params: { pre: boolean; exposure: number; shadowTint: string; highlightTint: string; split: number; saturation: number; contrast: number; lift: number }) {
     super("CelestialGrade" + (params.pre ? "Pre" : "Post"), gradeFrag, {
       blendFunction: BlendFunction.NORMAL,
       uniforms: new Map<string, THREE.Uniform>([
@@ -44,6 +51,7 @@ class GradeEffect extends Effect {
         ["saturation", new THREE.Uniform(params.saturation)],
         ["contrast", new THREE.Uniform(params.contrast)],
         ["preToneMap", new THREE.Uniform(params.pre ? 1 : 0)],
+        ["shadowLift", new THREE.Uniform(params.lift)],
       ]),
     });
   }
@@ -60,6 +68,8 @@ export type CinematicPostProps = {
   shadowTint?: string;
   highlightTint?: string;
   splitStrength?: number;
+  /** Adds a little shadow-tinted light to the darkest values (linear, after tone mapping). */
+  shadowLift?: number;
   saturation?: number;
   contrast?: number;
   vignette?: number;
@@ -79,6 +89,7 @@ export const CinematicPost: React.FC<CinematicPostProps> = ({
   shadowTint = "#7f86a8",
   highlightTint = "#ffd9a0",
   splitStrength = 0.25,
+  shadowLift = 0.035,
   saturation = 1.0,
   contrast = 1.0,
   vignette = 0.38,
@@ -86,12 +97,12 @@ export const CinematicPost: React.FC<CinematicPostProps> = ({
   dof = null,
 }) => {
   const pre = useMemo(
-    () => new GradeEffect({ pre: true, exposure, shadowTint, highlightTint, split: splitStrength, saturation, contrast }),
-    [exposure, shadowTint, highlightTint, splitStrength, saturation, contrast],
+    () => new GradeEffect({ pre: true, exposure, shadowTint, highlightTint, split: splitStrength, saturation, contrast, lift: shadowLift }),
+    [exposure, shadowTint, highlightTint, splitStrength, saturation, contrast, shadowLift],
   );
   const post = useMemo(
-    () => new GradeEffect({ pre: false, exposure, shadowTint, highlightTint, split: splitStrength, saturation, contrast }),
-    [exposure, shadowTint, highlightTint, splitStrength, saturation, contrast],
+    () => new GradeEffect({ pre: false, exposure, shadowTint, highlightTint, split: splitStrength, saturation, contrast, lift: shadowLift }),
+    [exposure, shadowTint, highlightTint, splitStrength, saturation, contrast, shadowLift],
   );
   const mode = toneMapping === "agx" ? ToneMappingMode.AGX : toneMapping === "neutral" ? ToneMappingMode.NEUTRAL : ToneMappingMode.ACES_FILMIC;
   const effects: React.ReactElement[] = [];

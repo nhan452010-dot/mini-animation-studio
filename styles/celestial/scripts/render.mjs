@@ -35,14 +35,14 @@ if (mode === "still") {
   fs.mkdirSync(outDir, { recursive: true });
   for (const f of frames) {
     const ts = Date.now();
-    const output = path.join(outDir, `${compId}_f${String(f).padStart(4, "0")}${flags.suffix ?? ""}.png`);
+    const output = path.resolve(outDir, `${compId}_f${String(f).padStart(4, "0")}${flags.suffix ?? ""}.png`);
     await renderStill({ composition, serveUrl, frame: f, output, inputProps, scale, browserExecutable, chromiumOptions, imageFormat: "png", timeoutInMilliseconds: 600000 });
     const dt = (Date.now() - ts) / 1000;
     log.push({ compId, frame: f, output, seconds: dt, width: composition.width * scale, height: composition.height * scale });
     console.log(`still ${output} ${dt.toFixed(1)}s`);
   }
 } else if (mode === "video") {
-  const output = pos[2];
+  const output = path.resolve(pos[2]);
   fs.mkdirSync(path.dirname(output), { recursive: true });
   const frameRange = flags.frames ? flags.frames.split("-").map(Number) : null;
   let last = 0;

@@ -20,6 +20,11 @@ export type AtmosphereUniforms = {
   uAmbientSky: { value: THREE.Color };
   uAmbientGround: { value: THREE.Color };
   uAmbientIntensity: { value: number };
+  uCloudShadow: { value: number };
+  uCloudShadowScale: { value: number };
+  uCloudShadowCoverage: { value: number };
+  uCloudShadowDrift: { value: THREE.Vector2 };
+  uCloudShadowOffset: { value: THREE.Vector2 };
 };
 
 export const createAtmosphereUniforms = (): AtmosphereUniforms => ({
@@ -40,6 +45,11 @@ export const createAtmosphereUniforms = (): AtmosphereUniforms => ({
   uAmbientSky: { value: new THREE.Color("#ffffff") },
   uAmbientGround: { value: new THREE.Color("#888888") },
   uAmbientIntensity: { value: 1 },
+  uCloudShadow: { value: 0 },
+  uCloudShadowScale: { value: 0.02 },
+  uCloudShadowCoverage: { value: 0.1 },
+  uCloudShadowDrift: { value: new THREE.Vector2(0.6, 0.2) },
+  uCloudShadowOffset: { value: new THREE.Vector2(0, 0) },
 });
 
 /** Azimuth 0° points toward -Z (default camera view direction), +90° toward +X. */
@@ -74,7 +84,7 @@ export type MaterialHooks = {
 export const patchCelestialMaterial = <M extends THREE.Material>(
   mat: M,
   atmo: AtmosphereUniforms,
-  opts: { rim?: number; fog?: number; key?: string; hooks?: MaterialHooks } = {},
+  opts: { rim?: number; fog?: number; key?: string; hooks?: MaterialHooks; cloudShadow?: boolean } = {},
 ): M => {
   const rimScale = { value: opts.rim ?? 1 };
   const fogScale = { value: opts.fog ?? 1 };
@@ -112,7 +122,7 @@ export const patchCelestialMaterial = <M extends THREE.Material>(
         varying vec3 vCWorldNormal;
         uniform float uRimScale;
         uniform float uFogScale;
-        ${hooks.fragmentHead ? NOISE_GLSL : ""}
+        ${NOISE_GLSL}
         ${ATMOSPHERE_UNIFORMS_GLSL}
         ${ATMOSPHERE_FUNCS_GLSL}
         ${hooks.fragmentHead ?? ""}`,
@@ -121,6 +131,7 @@ export const patchCelestialMaterial = <M extends THREE.Material>(
         "#include <fog_fragment>",
         `#include <fog_fragment>
         ${hooks.fragmentFinal ?? ""}
+        ${opts.cloudShadow ? "gl_FragColor.rgb *= celestialCloudShadow(vCWorldPos);" : ""}
         {
           vec3 cN = normalize(vCWorldNormal) * (gl_FrontFacing ? 1.0 : -1.0);
           gl_FragColor.rgb += celestialRim(cN, vCWorldPos) * uRimScale * gl_FragColor.a;
@@ -129,7 +140,7 @@ export const patchCelestialMaterial = <M extends THREE.Material>(
         }`,
       );
   };
-  mat.customProgramCacheKey = () => `celestial-${opts.key ?? "std"}`;
+  mat.customProgramCacheKey = () => `celestial-${opts.key ?? "std"}${opts.cloudShadow ? "-cs" : ""}`;
   (mat as unknown as { userData: Record<string, unknown> }).userData.celestial = { rimScale, fogScale };
   return mat;
 };
