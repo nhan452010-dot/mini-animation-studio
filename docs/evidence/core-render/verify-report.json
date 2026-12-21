@@ -1,0 +1,150 @@
+{
+  "createdAt": "2026-12-21T07:05:34.614Z",
+  "ok": true,
+  "results": [
+    {
+      "check": "still-determinism-f0",
+      "ok": true,
+      "detail": "pixel-identical across two browser launches",
+      "data": {
+        "identical": true,
+        "differingPixels": 0,
+        "maxChannelDiff": 0,
+        "meanAbsDiff": 0
+      }
+    },
+    {
+      "check": "still-determinism-f45",
+      "ok": true,
+      "detail": "pixel-identical across two browser launches",
+      "data": {
+        "identical": true,
+        "differingPixels": 0,
+        "maxChannelDiff": 0,
+        "meanAbsDiff": 0
+      }
+    },
+    {
+      "check": "still-determinism-f120",
+      "ok": true,
+      "detail": "pixel-identical across two browser launches",
+      "data": {
+        "identical": true,
+        "differingPixels": 0,
+        "maxChannelDiff": 0,
+        "meanAbsDiff": 0
+      }
+    },
+    {
+      "check": "frame-completeness-c1",
+      "ok": true,
+      "detail": "60/60 frame codes decoded in order, min contrast margin 126",
+      "data": {
+        "ok": true,
+        "decoded": 60,
+        "unreadable": [],
+        "missing": [],
+        "duplicated": [],
+        "outOfOrder": [],
+        "first": 0,
+        "last": 59,
+        "minMargin": 126
+      }
+    },
+    {
+      "check": "frame-completeness-c2",
+      "ok": true,
+      "detail": "60/60 frame codes decoded in order, min contrast margin 126",
+      "data": {
+        "ok": true,
+        "decoded": 60,
+        "unreadable": [],
+        "missing": [],
+        "duplicated": [],
+        "outOfOrder": [],
+        "first": 0,
+        "last": 59,
+        "minMargin": 126
+      }
+    },
+    {
+      "check": "video-determinism-c1-vs-c2",
+      "ok": true,
+      "detail": "60/60 decoded frames identical between concurrency 1 and 2"
+    },
+    {
+      "check": "levels-png-capture",
+      "ok": true,
+      "detail": "max deviation 0 of 255 across 11 gray steps",
+      "data": {
+        "expected": [
+          0,
+          26,
+          51,
+          77,
+          102,
+          128,
+          153,
+          179,
+          204,
+          230,
+          255
+        ],
+        "actual": [
+          0,
+          26,
+          51,
+          77,
+          102,
+          128,
+          153,
+          179,
+          204,
+          230,
+          255
+        ]
+      }
+    },
+    {
+      "check": "levels-h264-bt709",
+      "ok": true,
+      "detail": "max deviation 1 of 255 after JPEG capture + H.264 yuv420p (color_space=bt709, range=tv)",
+      "data": {
+        "expected": [
+          0,
+          26,
+          51,
+          77,
+          102,
+          128,
+          153,
+          179,
+          204,
+          230,
+          255
+        ],
+        "actual": [
+          0,
+          25,
+          51,
+          76,
+          102,
+          128,
+          152,
+          179,
+          203,
+          230,
+          255
+        ]
+      }
+    },
+    {
+      "check": "configurable-format",
+      "ok": true,
+      "detail": "960x540 @ 24/1 (24 frames) from a 1440x2560@30 composition",
+      "data": {
+        "status": "ok"
+      }
+    }
+  ]
+}

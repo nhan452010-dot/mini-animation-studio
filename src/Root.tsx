@@ -1,0 +1,35 @@
+import React from "react";
+import { Composition, Folder } from "remotion";
+import { assertCompositionIds, coreRenderCompositions, type CompositionDef } from "../core/render/compositions";
+import { WebGLSmokeTest } from "./diagnostics/WebGLSmokeTest";
+
+/**
+ * Studio root. Compositions are grouped by layer:
+ *   Core    — style-independent technical compositions (core/**)
+ *   Styles  — Style Pack demos (styles/<id>/...)
+ *   Projects — video projects (projects/<id>/...)
+ * Each module exports a CompositionDef[] (or a fragment) and is registered here with one line.
+ */
+const core: CompositionDef[] = [...coreRenderCompositions];
+assertCompositionIds(core);
+
+const register = (defs: CompositionDef[]) =>
+  defs.map(({ id, component, durationInFrames, fps, width, height, defaultProps }) => (
+    <Composition
+      key={id}
+      id={id}
+      component={component}
+      durationInFrames={durationInFrames}
+      fps={fps}
+      width={width}
+      height={height}
+      defaultProps={defaultProps}
+    />
+  ));
+
+export const RemotionRoot: React.FC = () => (
+  <>
+    <Composition id="WebGLSmokeTest" component={WebGLSmokeTest} durationInFrames={60} fps={30} width={720} height={1280} />
+    <Folder name="Core">{register(core)}</Folder>
+  </>
+);

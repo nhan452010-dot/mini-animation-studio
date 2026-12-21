@@ -1,0 +1,9 @@
+{
+  "specVersion": 1,
+  "id": "test-other-name",
+  "displayName": "Test Other Name",
+  "description": "Directory name does not match the id.",
+  "version": "0.1.0",
+  "status": "draft",
+  "engine": "^0.1.0"
+}
