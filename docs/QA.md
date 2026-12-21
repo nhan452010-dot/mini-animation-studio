@@ -64,3 +64,12 @@ Project thresholds override the manifest supplied by `--style <id>`, which overr
   Position and rotation jumps, invalid states and FOV snaps fail. The default FOV
   limit of 60 degrees per second matches 2 degrees per frame at 30 fps. Speed and
   acceleration warnings use scene units or degrees per second and per second squared.
+
+## Handover validation
+
+The [full fixture run](evidence/qa/selftest-report.md) detected all 51 expected
+findings across 33 cases with no unexpected errors or warnings. The two control
+renders matched on all 120 frames at the comparison width. After tightening
+the handling of secondary camera warnings and absent layout inputs, the
+[focused run](evidence/qa/camera-layout.md) passed all five camera and layout
+cases. The former layout false positives did not reproduce in system Chromium.
