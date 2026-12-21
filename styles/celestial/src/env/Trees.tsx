@@ -311,6 +311,8 @@ export type LightShaftsProps = {
   shafts: { origin: [number, number, number]; width: number; length: number; intensity?: number }[];
   color?: string;
   intensity?: number;
+  /** Ground height: shafts fade out over the last 3 m above it (no hard intersection line). */
+  floorY?: number;
 };
 
 const shaftVert = /* glsl */ `
@@ -328,19 +330,20 @@ void main() {
 `;
 const shaftFrag = /* glsl */ `
 ${CELESTIAL_FRAGMENT_HEADER}
-uniform vec3 uColor; uniform float uI;
+uniform vec3 uColor; uniform float uI; uniform float uFloor;
 varying vec2 vUv; varying vec3 vW;
 void main() {
   float edge = smoothstep(0.0, 0.5, vUv.x) * smoothstep(1.0, 0.5, vUv.x);
   edge = pow(edge, 1.6);
   float along = smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.35, 1.0, vUv.y));
   float breath = 0.75 + 0.25 * snoise(vec3(vUv.x * 3.0, vUv.y * 2.0 - uTime * 0.08, uTime * 0.1));
-  float a = edge * along * breath * uI;
+  float floorFade = smoothstep(uFloor, uFloor + 3.0, vW.y);
+  float a = edge * along * breath * uI * floorFade;
   gl_FragColor = vec4(uColor * a, 1.0);
 }
 `;
 
-export const LightShafts: React.FC<LightShaftsProps> = ({ shafts, color = "#FFF0C0", intensity = 0.35 }) => {
+export const LightShafts: React.FC<LightShaftsProps> = ({ shafts, color = "#FFF0C0", intensity = 0.35, floorY = -1e6 }) => {
   const { atmo, sunDir } = useCelestial();
   const geo = useMemo(() => new THREE.PlaneGeometry(1, 1, 1, 8), []);
   const mats = useMemo(
@@ -355,6 +358,7 @@ export const LightShafts: React.FC<LightShaftsProps> = ({ shafts, color = "#FFF0
               uLen: { value: s.length },
               uColor: { value: new THREE.Color(color) },
               uI: { value: (s.intensity ?? 1) * intensity },
+              uFloor: { value: floorY },
             },
             vertexShader: shaftVert,
             fragmentShader: shaftFrag,
@@ -364,7 +368,7 @@ export const LightShafts: React.FC<LightShaftsProps> = ({ shafts, color = "#FFF0
             side: THREE.DoubleSide,
           }),
       ),
-    [shafts, color, intensity, atmo],
+    [shafts, color, intensity, atmo, floorY],
   );
   // shafts travel *away* from the sun (downward through the canopy)
   mats.forEach((m) => m.uniforms.uDir.value.copy(sunDir).multiplyScalar(-1));

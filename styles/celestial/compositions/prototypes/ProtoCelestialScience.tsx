@@ -116,8 +116,8 @@ export const ProtoCelestialScience: React.FC = () => {
           <svg key={l.atom} width={width} height={height} style={{ position: "absolute", inset: 0, opacity: o }}>
             <circle cx={p.x} cy={p.y} r={10 * u} fill="none" stroke="#F6E7C8" strokeWidth={2.4 * u} />
             <polyline points={`${p.x + l.side * 10 * u},${p.y - 4 * u} ${x2 - l.side * 30 * u},${y2} ${x2},${y2}`} fill="none" stroke="#F6E7C8" strokeWidth={2.2 * u} strokeDasharray={`${400 * u}`} strokeDashoffset={`${400 * u * (1 - o)}`} />
-            <foreignObject x={l.side > 0 ? x2 + 12 * u : x2 - 520 * u - 12 * u} y={y2 - 26 * u} width={520 * u} height={60 * u}>
-              <div style={{ fontFamily: FONT_SANS, fontWeight: 500, fontSize: 30 * u, color: "#F6EBD6", textAlign: l.side > 0 ? "left" : "right", textShadow: "0 0 12px rgba(10,14,40,0.9)", letterSpacing: 0.2 * u }}>{l.text}</div>
+            <foreignObject x={l.side > 0 ? x2 + 12 * u : x2 - 600 * u - 12 * u} y={y2 - 32 * u} width={600 * u} height={70 * u}>
+              <div style={{ fontFamily: FONT_SANS, fontWeight: 500, fontSize: 40 * u, color: "#F6EBD6", textAlign: l.side > 0 ? "left" : "right", textShadow: "0 0 12px rgba(10,14,40,0.9)", letterSpacing: 0.2 * u }}>{l.text}</div>
             </foreignObject>
           </svg>
         );
@@ -125,13 +125,13 @@ export const ProtoCelestialScience: React.FC = () => {
 
       {/* Editorial block inside the bottom safe area (tokens: sides 96, bottom 440 @1440) */}
       <div style={{ position: "absolute", left: 96 * u, right: 96 * u, bottom: 440 * u, color: "#F4ECDD" }}>
-        <div style={{ fontFamily: FONT_SANS, fontWeight: 600, fontSize: 30 * u, letterSpacing: 6 * u, color: "#C9B98F", opacity: kicker, transform: `translateY(${(1 - kicker) * 16 * u}px)` }}>
+        <div style={{ fontFamily: FONT_SANS, fontWeight: 600, fontSize: 34 * u, letterSpacing: 0.32 * 34 * u, color: "#C9B98F", opacity: kicker, transform: `translateY(${(1 - kicker) * 16 * u}px)` }}>
           SINH HỌC · QUANG HỢP
         </div>
         <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 118 * u, lineHeight: 1.05, marginTop: 18 * u, opacity: title, transform: `translateY(${(1 - title) * 28 * u}px)`, filter: `blur(${(1 - title) * 6 * u}px)` }}>
           Phân tử glucose
         </div>
-        <div style={{ fontFamily: FONT_SANS, fontWeight: 400, fontSize: 36 * u, lineHeight: 1.45, marginTop: 20 * u, color: "#D9D6E8", opacity: caption }}>
+        <div style={{ fontFamily: FONT_SANS, fontWeight: 400, fontSize: 42 * u, lineHeight: 1.42, marginTop: 22 * u, color: "#D9D6E8", opacity: caption }}>
           <ChemText text="C6H12O6" /> · β-D-glucopyranose, cấu dạng ghế — nguồn năng lượng mà cây xanh tạo ra từ ánh sáng.
         </div>
         <div
@@ -146,14 +146,14 @@ export const ProtoCelestialScience: React.FC = () => {
             transform: `translateY(${(1 - eqCard) * 20 * u}px)`,
           }}
         >
-          <div style={{ fontFamily: FONT_SANS, fontWeight: 500, fontSize: 26 * u, letterSpacing: 3 * u, color: "#B9B4D6" }}>PHƯƠNG TRÌNH TỔNG QUÁT</div>
+          <div style={{ fontFamily: FONT_SANS, fontWeight: 500, fontSize: 34 * u, letterSpacing: 0.2 * 34 * u, color: "#B9B4D6" }}>PHƯƠNG TRÌNH TỔNG QUÁT</div>
           <div style={{ fontFamily: FONT_SANS, fontWeight: 600, fontSize: 50 * u, marginTop: 14 * u, display: "flex", flexWrap: "nowrap", gap: 14 * u, alignItems: "baseline", whiteSpace: "nowrap" }}>
             {terms.map((t, i) => {
               const o = fade(62 + i * 5, 12);
               const isArrow = t === "→";
               return (
                 <span key={i} style={{ opacity: o, transform: `translateY(${(1 - o) * 12 * u}px)`, display: "inline-flex", flexDirection: "column", alignItems: "center", color: isArrow ? "#FFD79A" : "#F7F0E2" }}>
-                  {isArrow && <span style={{ fontSize: 24 * u, fontWeight: 500, color: "#E9C98E", marginBottom: 2 * u, letterSpacing: 0.3 * u, whiteSpace: "nowrap" }}>ánh sáng, diệp lục</span>}
+                  {isArrow && <span style={{ fontSize: 38 * u, fontWeight: 500, color: "#E9C98E", marginBottom: 4 * u, letterSpacing: 0.3 * u, whiteSpace: "nowrap" }}>ánh sáng, diệp lục</span>}
                   {isArrow ? (
                     <svg width={210 * u} height={30 * u} viewBox="0 0 210 30" style={{ overflow: "visible" }}>
                       <path d="M4 15 H202 M188 4 L206 15 L188 26" fill="none" stroke="#FFD79A" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />

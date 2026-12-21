@@ -4,6 +4,9 @@ import { useCelestial } from "../world";
 import { patchCelestialMaterial } from "../lib/atmosphere";
 import { createNoise } from "../lib/noise";
 import { Grass } from "./Grass";
+import { makeStoneGeometry } from "./Stones";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mulberry32 } from "../lib/rng";
 
 /**
  * Floating island: soft grassy dome on top, rounded earthy lip, and a tapering stratified rock keel.
@@ -27,6 +30,12 @@ export type FloatingIslandProps = {
   grassFocus?: [number, number];
   rim?: number;
   segments?: number;
+  /** Hanging rock spires under the keel (breaks the single-cone silhouette). */
+  spires?: number;
+  /** Small floating rock fragments with mossy tops around/below the island (scale cue). */
+  satellites?: number;
+  /** Cast/receive shadow-map shadows (turn off for distant islands outside the shadow frustum). */
+  shadows?: boolean;
 };
 
 export type IslandShape = {
@@ -74,6 +83,9 @@ export const FloatingIsland: React.FC<FloatingIslandProps> = ({
   grassFocus,
   rim = 0.6,
   segments = 112,
+  spires = 5,
+  satellites = 6,
+  shadows = true,
 }) => {
   const { atmo } = useCelestial();
   const shape = useMemo(() => makeIslandShape({ position, radius, topHeight, seed, rotation }), [position, radius, topHeight, seed, rotation]);
@@ -177,9 +189,104 @@ export const FloatingIsland: React.FC<FloatingIslandProps> = ({
     return g;
   }, [shape, position, radius, depth, seed, segments, topColors, soilColor, rockColors]);
 
+  const extras = useMemo(() => {
+    const rnd = mulberry32(seed * 977 + 13);
+    const [cx, cy, cz] = position;
+    const lip = radius * 0.09;
+    const rockA = new THREE.Color(rockColors[0]);
+    const rockB = new THREE.Color(rockColors[1]);
+    const rockC = new THREE.Color(rockColors[2]);
+    const moss = new THREE.Color(topColors[0]);
+    const soil = new THREE.Color(soilColor);
+    const parts: THREE.BufferGeometry[] = [];
+    const paint = (g: THREE.BufferGeometry, mode: "spire" | "sat") => {
+      const p = g.attributes.position as THREE.BufferAttribute;
+      const cols = new Float32Array(p.count * 3);
+      const c = new THREE.Color();
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i);
+        if (mode === "spire") {
+          // light stratified rock at the root, darker toward the hanging tip
+          const k = THREE.MathUtils.clamp(y * 0.5 + 0.5, 0, 1);
+          c.copy(rockA).lerp(rockB, k).lerp(rockC, Math.max(0, k - 0.6) * 1.2);
+        } else {
+          c.copy(rockA).lerp(rockB, THREE.MathUtils.clamp(y + 0.6, 0, 1));
+          if (y > 0.18) c.copy(soil).lerp(moss, THREE.MathUtils.smoothstep(y, 0.2, 0.36));
+        }
+        cols[i * 3] = c.r;
+        cols[i * 3 + 1] = c.g;
+        cols[i * 3 + 2] = c.b;
+      }
+      g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+      return g;
+    };
+    for (let i = 0; i < spires; i++) {
+      const a = rnd() * Math.PI * 2;
+      const u = 0.18 + rnd() * 0.3; // keel parameter where the spire roots
+      const keelR = shape.outline(a) * 1.02 * Math.pow(1 - u, 0.85) * 0.55;
+      const len = depth * (0.35 + rnd() * 0.35);
+      const w = radius * (0.08 + rnd() * 0.07);
+      const g = makeStoneGeometry(seed * 31 + i, 4, 0.3, false);
+      g.scale(w, len * 0.5, w * (0.8 + rnd() * 0.4));
+      // taper toward the hanging tip
+      const p = g.attributes.position as THREE.BufferAttribute;
+      for (let k = 0; k < p.count; k++) {
+        const t = THREE.MathUtils.clamp(0.5 - p.getY(k) / len, 0, 1);
+        const s = 1 - 0.75 * t * t;
+        p.setXYZ(k, p.getX(k) * s, p.getY(k), p.getZ(k) * s);
+      }
+      g.computeVertexNormals();
+      paint(g, "spire");
+      g.rotateY(rnd() * Math.PI);
+      g.translate(cx + Math.cos(a) * keelR, cy - lip - depth * u - len * 0.42, cz + Math.sin(a) * keelR);
+      parts.push(g);
+    }
+    for (let i = 0; i < satellites; i++) {
+      const a = rnd() * Math.PI * 2;
+      const dist = shape.outline(a) * (1.06 + rnd() * 0.45);
+      const s = radius * (0.05 + rnd() * rnd() * 0.1);
+      const g = makeStoneGeometry(seed * 53 + i, 3, 0.38, false);
+      const p = g.attributes.position as THREE.BufferAttribute;
+      // flat mossy top, tapering rocky underside
+      for (let k = 0; k < p.count; k++) {
+        let y = p.getY(k);
+        if (y > 0.25) y = 0.25 + (y - 0.25) * 0.15;
+        const sx = y < 0 ? 1 + y * 0.3 : 1;
+        p.setXYZ(k, p.getX(k) * sx, y < 0 ? y * 1.25 : y, p.getZ(k) * sx);
+      }
+      g.computeVertexNormals();
+      paint(g, "sat");
+      g.scale(s, s, s);
+      g.rotateY(rnd() * Math.PI * 2);
+      g.translate(cx + Math.cos(a) * dist, cy - lip - depth * (0.04 + rnd() * 0.4), cz + Math.sin(a) * dist);
+      parts.push(g);
+    }
+    return parts.length ? mergeGeometries(parts) : null;
+  }, [seed, position, radius, depth, shape, spires, satellites, rockColors, topColors, soilColor]);
+
   const material = useMemo(
-    () => patchCelestialMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), atmo, { rim, key: "island" }),
-    [atmo, rim],
+    () =>
+      patchCelestialMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), atmo, {
+        rim,
+        key: "island",
+        hooks: {
+          uniforms: { uRockScale: { value: 6 / radius } },
+          fragmentHead: "uniform float uRockScale;",
+          // world-space strata bands, grain and fine cracks on the rock walls (tops keep their grass colour)
+          fragmentFinal: /* glsl */ `
+          {
+            vec3 wp = vCWorldPos * uRockScale;
+            vec3 nrm = normalize(vCWorldNormal);
+            float wall = 1.0 - smoothstep(0.5, 0.8, nrm.y);
+            float strata = snoise(vec3(wp.x * 0.12, wp.y * 1.7, wp.z * 0.12)) * 0.5 + 0.5;
+            float grain = snoise(wp * 2.8) * 0.5 + 0.5;
+            float crack = 1.0 - smoothstep(0.0, 0.035, abs(snoise(wp * vec3(0.7, 0.22, 0.7))));
+            float m = (0.8 + 0.34 * strata) * (0.9 + 0.2 * grain) * (1.0 - 0.2 * crack);
+            gl_FragColor.rgb *= mix(1.0, m, wall);
+          }`,
+        },
+      }),
+    [atmo, rim, radius],
   );
   const exclude = useMemo(() => (x: number, z: number) => !shape.inside(x, z, 0.93), [shape]);
   const region = useMemo<[number, number, number, number]>(() => [position[0] - radius * 1.3, position[2] - radius * 1.3, position[0] + radius * 1.3, position[2] + radius * 1.3], [position, radius]);
@@ -187,7 +294,8 @@ export const FloatingIsland: React.FC<FloatingIslandProps> = ({
 
   return (
     <group>
-      <mesh geometry={geometry} material={material} castShadow receiveShadow />
+      <mesh geometry={geometry} material={material} castShadow={shadows} receiveShadow={shadows} />
+      {extras && <mesh geometry={extras} material={material} castShadow={shadows} receiveShadow={shadows} />}
       {grassCount > 0 && (
         <Grass
           height={shape.topY}

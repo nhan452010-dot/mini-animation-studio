@@ -50,6 +50,10 @@ export type VolumetricCloudsProps = {
   edgeFade?: number;
   seed?: number;
   renderOrder?: number;
+  /** "sea": flat base, billowy tops (default). "towers": density holds with height → towering cumulus. */
+  profile?: "sea" | "towers";
+  /** Keeps a clear flight corridor along z: no density within halfWidth of x. */
+  corridor?: { x: number; halfWidth: number };
 };
 
 const vert = /* glsl */ `
@@ -72,6 +76,7 @@ uniform float uDetailScale; uniform float uDetailStrength; uniform vec2 uWind;
 uniform int uSteps; uniform int uLightSteps; uniform float uLightStep; uniform float uMinStep; uniform float uStepGrowth; uniform float uMaxDist;
 uniform vec3 uShadowCol; uniform vec3 uAmbTop; uniform float uAmbient; uniform float uSilver; uniform float uPowder;
 uniform float uBrightness; uniform float uFogMix; uniform float uEdgeFade; uniform float uMs;
+uniform float uProfile; uniform vec3 uCorridor;
 varying vec3 vWorld;
 
 vec2 boxHit(vec3 ro, vec3 rd) {
@@ -87,8 +92,10 @@ float hg(float c, float g) {
   return (1.0 - g2) / (12.566371 * pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5));
 }
 float heightShape(float h) {
-  // flat-ish base, rounded billowy tops
-  return smoothstep(0.0, 0.1, h) * (1.0 - smoothstep(0.12, 1.0, h));
+  // sea: flat-ish base, rounded billowy tops · towers: density holds high, rounded crown
+  float sea = smoothstep(0.0, 0.1, h) * (1.0 - smoothstep(0.12, 1.0, h));
+  float towers = smoothstep(0.0, 0.05, h) * (1.0 - smoothstep(0.55, 1.0, h));
+  return mix(sea, towers, uProfile);
 }
 float cloudDensity(vec3 p, bool detail) {
   vec3 q = p;
@@ -101,6 +108,7 @@ float cloudDensity(vec3 p, bool detail) {
   d = (d - (1.0 - cov)) / cov;
   vec2 e = min(p.xz - uBoxMin.xz, uBoxMax.xz - p.xz);
   d *= smoothstep(0.0, uEdgeFade, min(e.x, e.y));
+  if (uCorridor.z > 0.5) d *= smoothstep(uCorridor.y * 0.55, uCorridor.y, abs(p.x - uCorridor.x));
   if (d <= 0.0) return 0.0;
   if (detail) {
     float det = texture(uDetail, q / uDetailScale).r;
@@ -204,6 +212,8 @@ export const VolumetricClouds: React.FC<VolumetricCloudsProps> = ({
   edgeFade = 600,
   seed = 1,
   renderOrder = 1,
+  profile = "sea",
+  corridor,
 }) => {
   const { atmo } = useCelestial();
   const shape = useMemo(() => getCloudShapeVolume(64, seed), [seed]);
@@ -238,6 +248,8 @@ export const VolumetricClouds: React.FC<VolumetricCloudsProps> = ({
         uFogMix: { value: 0 },
         uEdgeFade: { value: 0 },
         uMs: { value: 0 },
+        uProfile: { value: 0 },
+        uCorridor: { value: new THREE.Vector3() },
       },
       vertexShader: vert,
       fragmentShader: frag,
@@ -279,6 +291,8 @@ export const VolumetricClouds: React.FC<VolumetricCloudsProps> = ({
   u.uFogMix.value = fog;
   u.uEdgeFade.value = edgeFade;
   u.uMs.value = multiScatter;
+  u.uProfile.value = profile === "towers" ? 1 : 0;
+  u.uCorridor.value.set(corridor?.x ?? 0, corridor?.halfWidth ?? 0, corridor ? 1 : 0);
 
   const geometry = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   return (
