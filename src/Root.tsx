@@ -6,6 +6,7 @@ import { assertCompositionIds, coreRenderCompositions, type CompositionDef } fro
 import { WebGLSmokeTest } from "./diagnostics/WebGLSmokeTest";
 import { compositions as animationDemos } from "../core/animation/demo";
 import { compositions as cameraDemos } from "../core/camera/demo";
+import { compositions as typographyDemos } from "../core/typography/demo";
 
 /**
  * Studio root. Compositions are grouped by layer:
@@ -14,7 +15,7 @@ import { compositions as cameraDemos } from "../core/camera/demo";
  *   Projects — video projects (projects/<id>/...)
  * Each module exports a CompositionDef[] (or a fragment) and is registered here with one line.
  */
-const core: CompositionDef[] = [...coreRenderCompositions, ...animationDemos, ...cameraDemos, ...assetCompositions, ...qaCompositions];
+const core: CompositionDef[] = [...coreRenderCompositions, ...animationDemos, ...cameraDemos, ...assetCompositions, ...qaCompositions, ...typographyDemos];
 assertCompositionIds(core);
 
 const register = (defs: CompositionDef[]) =>

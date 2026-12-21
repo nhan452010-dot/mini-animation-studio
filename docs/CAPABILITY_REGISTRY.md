@@ -62,6 +62,20 @@ not at 1440×2560.
 | `assets.publish` | Publishes models to `public/` before every bundle; Meshopt compression with a material report | `node/library.ts`, `scripts/assets/manage.ts` | Validated | Shared scope only; deleted assets are not pruned; no texture compression or LOD | `npm run assets:compress -- <id>` |
 | `assets.gltf` | Loads a shared GLB (Meshopt) in React Three Fiber | `SharedModel.tsx` | Technical implementation (one sample) | No rigged characters or animation clips | `<SharedModel id="orbit-study" />` |
 
+### Typography and subtitles (`core/typography/`, docs: `core/typography/README.md`)
+
+Evidence: unit tests, `npm run typography:verify` (also in CI) and `docs/evidence/typography/`. Neutral styling
+only; each Style Pack defines its own look.
+
+| Capability id | What | Location | Maturity | Known limitations | Example |
+|---|---|---|---|---|---|
+| `typography.fonts` | Font sets loaded before any text is measured; coverage check on the font files; neutral Vietnamese + Greek + maths set | `font-loading.tsx`, `fonts/neutral.ts`, `node/font-coverage.ts` | Validated | One weight for maths symbols; no font with "‰" | `<FontGate fonts={[neutralFonts]}>` |
+| `typography.layout` | Measured wrapping, balanced lines, Vietnamese break rules, shrink-to-fit, overflow errors, safe-area anchoring, presets by canvas size | `layout.ts`, `placement.ts`, `presets.ts`, `components/TextBlock.tsx` | Validated | No dictionary: compound words come from `keepTogether`; HTML text, not WebGL | `<TextBlock text style width height minFontSize />` |
+| `typography.formulas` | Chemistry (`\ce{…}`) and maths (`\m{…}`) inline in any text | `markup.ts` | Validated | No fractions or matrices | `\ce{2H2 + O2 ->[t°] 2H2O}` |
+| `typography.numbers` | Vietnamese and English number formats, compact and scientific notation, counting numbers | `numbers.ts`, `components/AnimatedNumber.tsx` | Validated | Scientific notation does not animate | `formatNumber(2.5e6, { notation: "compact", decimals: 1 })` |
+| `typography.reveal` | Block, line, word and grapheme reveals and exits | `reveal.ts` | Validated | Neutral building blocks, no artistic presets | `reveal={{ unit: "word", start: 0, duration: 14, dy: 0.4 }}` |
+| `typography.subtitles` | Word timings to cues, SRT/VTT, reading-speed and timing checks, subtitle track with word highlight | `subtitles/`, `components/SubtitleTrack.tsx` | Validated with estimated timings | Not yet tested with real narration | `buildCues(words, SUBTITLE_RULES.vertical)` |
+
 ### Technical QA (`core/qa/`, docs: `QA.md`)
 
 Evidence: `npm run qa:selftest` (36 cases, also in CI) and `docs/evidence/qa/`. It never replaces artistic review.

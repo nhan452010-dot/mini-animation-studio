@@ -39,6 +39,13 @@ export const CORE_CAPABILITIES = [
   "assets.metadata",
   "assets.publish",
   "assets.gltf",
+  // Typography and subtitles (core/typography)
+  "typography.fonts",
+  "typography.layout",
+  "typography.formulas",
+  "typography.numbers",
+  "typography.reveal",
+  "typography.subtitles",
   // Technical QA (core/qa)
   "qa.picture",
   "qa.audio",

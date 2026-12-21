@@ -16,7 +16,7 @@ exists and for maturity definitions.
 | E | Automated QA | High | QA | Merged | [PR #5](https://github.com/nhan452010-dot/mini-animation-studio/pull/5), [PR #9](https://github.com/nhan452010-dot/mini-animation-studio/pull/9) | On main, runs in CI |
 | F | Advanced rendering & shader research | High | — | Not started | — | — |
 | G | Audio foundation | Medium | — | Not started | — | — |
-| H | Typography foundation | Medium | Typography | In progress | — | — |
+| H | Typography foundation | Medium | Typography | First version merged | [PR #11](https://github.com/nhan452010-dot/mini-animation-studio/pull/11) | On main; follow-ups below |
 | J | Production workflow architecture | High | — | Not started | — | — |
 | K | Resource reusability & library growth | High | — | Not started | — | — |
 
@@ -36,6 +36,18 @@ CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-te
   style and project scopes; LOD, texture compression, instancing comparison, rigged character with clips.
 - **Next action:** branch `claude/project-thread-u939qo` (`48ec81f`) has a richer schema and two Blender
   generators that were never run. Bring them in and migrate `orbit-study/metadata.json`.
+
+## H — Typography foundation
+
+- **Completed:** `core/typography`: font sets with a loading gate and coverage check, measured layout with
+  Vietnamese line breaking and shrink-to-fit, chemistry and maths markup, number formats and counting
+  numbers, text reveals, subtitles from word timings, SRT/VTT, six neutral demos.
+- **Validation evidence:** unit tests; `npm run typography:verify` (13 frames: measured and painted widths
+  differ by at most 0.045 px, no overflow, all boxes in the safe area); `docs/evidence/typography/`.
+- **Remaining:** real narration timings (needs G); fractions; a dictionary for compound words if passing
+  them by hand proves tedious.
+- **Next action:** after Phase 01 approval, CELESTIAL can move its fonts and `ChemText` onto `FontSet` and
+  `\ce{…}`. Phase 01 code was not changed.
 
 ## E — Automated QA
 
