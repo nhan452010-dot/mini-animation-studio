@@ -1,7 +1,7 @@
 /**
  * Neutral font set for technical compositions: Be Vietnam Pro for text, Noto Sans for Greek and
  * Noto Sans Math for symbols (all SIL OFL 1.1, via @fontsource). Be Vietnam Pro has no Greek,
- * arrows or relation signs, so the two fallbacks are required for scientific text. No @fontsource file has "‰".
+ * arrows or relation signs, so the two fallbacks are required for scientific text. None of the installed subsets has "‰".
  *
  * Style Packs define their own FontSet the same way; check it with missingCharacters()
  * (node/font-coverage.ts).

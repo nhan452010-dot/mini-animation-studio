@@ -53,6 +53,8 @@ jobs:
         run: npm run render -- Core-Asset-Demo --quality standard --frames 0-29 --out out/ci/asset-demo.mp4
       - name: Technical QA of the clip
         run: npm run qa -- out/ci/asset-demo.mp4 --expect 720x720@30 --frames 30
+      - name: Typography verification
+        run: npm run typography:verify
       - name: QA self-test
         run: npm run qa:selftest
       - name: Publish the self-test report

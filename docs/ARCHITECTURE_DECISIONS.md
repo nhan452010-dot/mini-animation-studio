@@ -43,7 +43,7 @@ along `extends`. Every resolution reports which pack supplied the value.
 
 ### ADR-005 — Semantic versioning and version locking · Accepted
 
-Packs and the engine (`core/version.ts`, now 0.2.0) use semver. Packs declare an `engine` range and
+Packs and the engine (`core/version.ts`, now 0.3.0) use semver. Packs declare an `engine` range and
 required capabilities. Several versions of one pack can be registered. Projects should pin an exact
 `styleVersion`; a range resolves to the highest match with a `VERSION_NOT_LOCKED` warning. Manifest
 format changes bump `specVersion`.
@@ -115,3 +115,11 @@ them, an updated model kept rendering from the old hard link. An npm `pre` hook 
 
 `.github/workflows/ci.yml` runs on every PR and on `main`: typecheck, unit tests and Style Pack checks,
 plus a render of the asset demo and the full `qa:selftest` on software WebGL. It needs no secrets.
+
+### ADR-015 — The engine lays out text itself · Accepted
+
+`core/typography` measures text on a canvas with the loaded font, chooses the line breaks and positions
+every word explicitly; the browser never wraps. Reasons: Vietnamese needs its own break rules (units,
+function words, compound words), sub/superscripts and reaction arrows sit inside normal text, animated
+units must not shift, and overflow has to be known before a frame is painted. Text that does not fit stops
+the render with a message instead of being clipped. Cost: text must be inside `<FontGate>`.

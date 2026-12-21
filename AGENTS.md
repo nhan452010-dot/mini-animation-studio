@@ -112,6 +112,7 @@ npm run typecheck        # tsc --noEmit
 npm test                 # vitest run
 npm run diagnose         # browser / WebGL / FFmpeg check
 npm run render -- Core-Render-TestCard --quality preview
+npm run typography:verify  # text measurement, overflow and safe areas in the render browser
 npm run styles:check
 npm run qa -- out/x.mp4 --expect 720x1280@30 --frames 120   # technical QA of a render
 npm run qa:selftest      # ~2 min; also runs in CI
