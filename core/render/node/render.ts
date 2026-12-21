@@ -6,6 +6,7 @@ import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { syncAssets } from "../../assets/node/library";
 import {
   RenderJobSchema,
   resolveRenderSettings,
@@ -26,9 +27,13 @@ export interface BundleResult {
   ms: number;
 }
 
-/** Bundles the studio once; reuse `serveUrl` for many renders in the same process. */
+/**
+ * Bundles the studio once; reuse `serveUrl` for many renders in the same process. Publishes the
+ * shared assets first, because the bundle takes a copy of public/.
+ */
 export async function bundleStudio(entryPoint = DEFAULT_ENTRY): Promise<BundleResult> {
   const t0 = performance.now();
+  syncAssets(process.cwd());
   const serveUrl = await bundle({ entryPoint: path.resolve(entryPoint), onProgress: () => undefined });
   return { serveUrl, ms: Math.round(performance.now() - t0) };
 }
