@@ -7,13 +7,25 @@
   "scripts": {
     "studio": "remotion studio",
     "typecheck": "tsc --noEmit",
-    "smoke": "remotion still WebGLSmokeTest out/smoke.png --frame=15 --gl=swangle"
+    "test": "vitest run",
+    "smoke": "remotion still WebGLSmokeTest out/smoke.png --frame=15",
+    "render": "tsx scripts/render.ts",
+    "probe": "tsx scripts/probe.ts",
+    "diagnose": "tsx scripts/diagnose.ts",
+    "benchmark": "tsx scripts/benchmark.ts",
+    "render:verify": "tsx scripts/verify-render.ts",
+    "styles:check": "tsx scripts/styles-check.ts",
+    "styles:schema": "tsx scripts/styles-schema.ts"
   },
   "license": "UNLICENSED",
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
+    "@types/semver": "^7.8.0",
     "@types/three": "0.187.0",
-    "typescript": "^7.1.2"
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.1",
@@ -33,6 +45,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "remotion": "4.0.550",
-    "three": "0.187.0"
+    "semver": "^7.8.6",
+    "three": "0.187.0",
+    "zod": "^4.6.7"
   }
 }

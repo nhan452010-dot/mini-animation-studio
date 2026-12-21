@@ -1,25 +1,44 @@
 # Multi-Style Motion Graphics Studio
 
 A reusable motion graphics production studio built on **Remotion + Three.js (React Three Fiber)**.
-The first Style Pack is **CELESTIAL** (`styles/celestial/`), an original celestial fantasy identity for Vietnamese educational, scientific and narrative videos.
+The first Style Pack is **CELESTIAL** (`styles/celestial/`), an original celestial fantasy identity for
+Vietnamese educational, scientific and narrative videos.
 
-Default output: 9:16 · 1440×2560 · 30 fps (configurable).
+Default output: 9:16 · 1440×2560 · 30 fps (configurable per job).
 
 ## Quick start
 
 ```bash
 npm install
+npm run diagnose               # check the render environment (browser, WebGL, FFmpeg)
 npm run studio                 # Remotion Studio
-npm run smoke                  # render a WebGL smoke-test still to out/smoke.png
+npm run render -- Core-Render-TestCard --quality preview
+npm test                       # unit tests (vitest)
+npm run styles:check           # validate Style Packs
 ```
 
-On Linux machines without a GPU, render with `--gl=swangle` (ANGLE + SwiftShader); `remotion.config.ts` sets this by default.
+On Linux machines without a GPU, WebGL renders through ANGLE + SwiftShader (`STUDIO_GL=swangle`, the
+default). See `docs/RENDERING.md` for presets, benchmarks and environment variables.
 
-## Layout
+## Layout (three layers)
 
-| Path | Purpose |
-|---|---|
-| `src/` | Studio root and style-independent code |
-| `styles/<style-id>/` | Style Packs (art docs, tokens, components, compositions, renders) |
+| Path | Layer | Purpose |
+|---|---|---|
+| `core/` | A · Core Engine | Style-independent rendering, style registry, animation, camera, QA… |
+| `styles/<style-id>/` | B · Style Packs | Art direction, tokens, materials, shaders, presets, demos |
+| `projects/<project-id>/` | C · Video projects | Brief, script, storyboard, scenes, render config, QA, outputs |
+| `src/` | — | Remotion entry and `Root.tsx` (registers compositions of all layers) |
+| `scripts/` | — | Node CLIs: render, diagnose, probe, benchmark, verify, styles |
+| `docs/` | — | Status, decisions, capability registry, specs, benchmarks, evidence |
+
+`core/` never imports from `styles/` or `projects/`. Details: `docs/ARCHITECTURE_DECISIONS.md`.
+
+## Key documents
+
+- `docs/PROJECT_STATUS.md` — workstreams, owners, dependencies, blockers
+- `docs/ARCHITECTURE_DECISIONS.md` — architecture decision log
+- `docs/CAPABILITY_REGISTRY.md` — what exists, where, and how validated
+- `docs/RENDERING.md` — rendering infrastructure, presets, benchmarks, limitations
+- `docs/STYLE_PACK_SPEC.md` — Style Pack manifest and registry
 
 Work is organised in phases; each phase is reviewed and approved by the project owner before the next one starts.

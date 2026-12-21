@@ -1,0 +1,36 @@
+{
+  "$schema": "../../core/style-registry/style-pack.schema.json",
+  "specVersion": 1,
+  "id": "my-style",
+  "displayName": "MY STYLE",
+  "description": "One sentence on the visual identity and what it is for.",
+  "version": "0.1.0",
+  "status": "draft",
+  "engine": ">=0.1.0 <1.0.0",
+  "requires": { "capabilities": ["render.three"] },
+  "mixableWith": [],
+  "tokens": "tokens/design-tokens.json",
+  "docs": {
+    "artBible": "docs/ART_BIBLE.md",
+    "visualQa": "docs/VISUAL_QA.md"
+  },
+  "provides": {
+    "components": [],
+    "shaders": [],
+    "materials": [],
+    "environments": [],
+    "characters": [],
+    "lighting": [],
+    "camera": [],
+    "motion": [],
+    "transitions": [],
+    "typography": [],
+    "audio": [],
+    "scenes": [],
+    "assets": []
+  },
+  "qa": { "visualQa": "docs/VISUAL_QA.md", "minimumScore": 85, "thresholds": {} },
+  "demos": [],
+  "provenance": { "origin": "original", "license": "project license; see docs/ASSET_PROVENANCE.md" },
+  "changelog": "CHANGELOG.md"
+}
