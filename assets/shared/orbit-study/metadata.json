@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "orbit-study",
+  "name": "Orbital instrument",
+  "creator": "Mini Animation Studio",
+  "license": "UNLICENSED",
+  "source": "generate.py",
+  "file": "model.glb",
+  "units": "m",
+  "up": "Y",
+  "tags": ["demo", "instrument"]
+}

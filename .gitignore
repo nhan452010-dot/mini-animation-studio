@@ -3,3 +3,5 @@ out/
 .remotion/
 *.log
 /tmp/
+
+/public/assets/shared/

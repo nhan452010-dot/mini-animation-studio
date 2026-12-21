@@ -1,3 +1,4 @@
+import { AssetDemo } from "../core/assets/AssetDemo";
 import React from "react";
 import { Composition, Folder } from "remotion";
 import { assertCompositionIds, coreRenderCompositions, type CompositionDef } from "../core/render/compositions";
@@ -33,5 +34,6 @@ export const RemotionRoot: React.FC = () => (
   <>
     <Composition id="WebGLSmokeTest" component={WebGLSmokeTest} durationInFrames={60} fps={30} width={720} height={1280} />
     <Folder name="Core">{register(core)}</Folder>
+    <Composition id="Core-Asset-Demo" component={AssetDemo} durationInFrames={120} fps={30} width={720} height={720} />
   </>
 );
