@@ -16,6 +16,10 @@ export interface QaTestPatternProps extends Record<string, unknown> {
   freeze?: [number, number] | null;
   /** Frames with alternating bright/dark exposure. */
   flicker?: [number, number] | null;
+  /** Frames where one small block (about 2 % of the frame) blinks. */
+  localFlicker?: [number, number] | null;
+  /** Frames whose colour alternates at about the same brightness. */
+  colorFlicker?: [number, number] | null;
   /** One corrupted frame (inverted, shifted blocks). */
   glitchFrame?: number | null;
   /** Hard cut: from this frame on, the pattern jumps to a different look. */
@@ -32,6 +36,8 @@ export const QaTestPattern: React.FC<QaTestPatternProps> = ({
   black = null,
   freeze = null,
   flicker = null,
+  localFlicker = null,
+  colorFlicker = null,
   glitchFrame = null,
   cutAt = null,
   textOverflow = false,
@@ -127,6 +133,11 @@ export const QaTestPattern: React.FC<QaTestPatternProps> = ({
             ? "Phụ đề quá dài: dòng chữ này cố tình vượt khỏi khung để kiểm tra công cụ phát hiện tràn chữ"
             : "Phụ đề vừa khung"}
         </div>
+        {inRange(realFrame, localFlicker) && realFrame % 2 === 0 ? (
+          <div style={{ position: "absolute", left: width * 0.62, top: height * 0.24, width: width * 0.16, height: height * 0.12, background: "#f4f4f5" }} />
+        ) : null}
+        {/* BT.709 luma 112 and 107 of 255: the brightness check alone does not see this strobe. */}
+        {inRange(realFrame, colorFlicker) ? <AbsoluteFill style={{ background: realFrame % 2 === 0 ? "rgb(230,80,80)" : "rgb(40,132,60)", opacity: 0.6 }} /> : null}
         {flick > 0 ? <AbsoluteFill style={{ background: `rgba(255,255,255,${flick})` }} /> : null}
       </AbsoluteFill>
       <QaLayoutProbe />

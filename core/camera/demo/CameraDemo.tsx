@@ -13,6 +13,12 @@ import { validateCameraShot } from '../validation';
 import { quatToYawPitchRoll } from '../../animation/math/quat';
 import { RAD2DEG } from '../../animation/math/scalar';
 
+/** One decimal without "-0.0": the sign would come and go and re-wrap the readout on every frame. */
+const degrees = (radians: number) => {
+  const v = Math.round(radians * RAD2DEG * 10) / 10;
+  return (v === 0 ? 0 : v).toFixed(1);
+};
+
 export interface CameraDemoProps {
   shotId: string;
   /** Show the technical overlay (default true). */
@@ -62,7 +68,7 @@ export const CameraDemo: React.FC<CameraDemoProps> = ({ shotId, hud = true }) =>
               pos [{state.position.map((v) => v.toFixed(2)).join(', ')}] · fov {state.fov.toFixed(1)}° · focus {state.focusDistance.toFixed(2)}
             </div>
             <div>
-              yaw {(ypr.yaw * RAD2DEG).toFixed(1)}° · pitch {(ypr.pitch * RAD2DEG).toFixed(1)}° · roll {(ypr.roll * RAD2DEG).toFixed(1)}° · speed {report.series.speed[Math.min(frame, report.series.speed.length - 1)].toFixed(2)} u/s
+              yaw {degrees(ypr.yaw)}° · pitch {degrees(ypr.pitch)}° · roll {degrees(ypr.roll)}° · speed {report.series.speed[Math.min(frame, report.series.speed.length - 1)].toFixed(2)} u/s
             </div>
             <div style={{ color: report.ok ? '#9be59b' : '#ff8a8a' }}>
               motion validation: {report.ok ? 'PASS' : `FAIL (${report.issues.length})`}
