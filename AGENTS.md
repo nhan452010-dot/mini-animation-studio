@@ -86,7 +86,7 @@ typography is unreadable; significant rendering artifacts; severe flicker or dis
 tests; misleading scientific content; or quality claims are not backed by actual renders. If the 3D
 prototypes look like a sparse low-poly game, Phase 01 is not acceptable.
 
-Automated technical QA (`core/qa`, PR #5) checks defects; it never replaces this artistic review.
+Automated technical QA (`core/qa`, `docs/QA.md`) checks defects; it never replaces this artistic review.
 
 ## Working conventions
 
@@ -99,17 +99,23 @@ Automated technical QA (`core/qa`, PR #5) checks defects; it never replaces this
 - Three.js scenes use `StudioCanvas` (`core/render/components/StudioCanvas.tsx`).
 - Large outputs go to `out/` (gitignored). Small curated evidence goes to `docs/evidence/<area>/`.
 - Do not bump `three` past 0.187.x while `postprocessing` 6.x is used (it requires three < 0.188).
-- Work on a feature branch, open a PR to `main`, and describe what you verified and how.
+- Work on a feature branch, open a PR to `main`, and describe what you verified and how. CI must pass
+  before merging.
+- A new engine capability needs its id in `core/capabilities.ts`, a row in `docs/CAPABILITY_REGISTRY.md`
+  and a minor bump of `core/version.ts`.
 
 ## Commands
 
 ```sh
 npm ci
 npm run typecheck        # tsc --noEmit
-npm test                 # vitest run (180 tests on main as of 2026-12-21)
+npm test                 # vitest run
 npm run diagnose         # browser / WebGL / FFmpeg check
 npm run render -- Core-Render-TestCard --quality preview
+npm run typography:verify  # text measurement, overflow and safe areas in the render browser
 npm run styles:check
+npm run qa -- out/x.mp4 --expect 720x1280@30 --frames 120   # technical QA of a render
+npm run qa:selftest      # ~2 min; also runs in CI
 ```
 
 On a machine without a GPU, WebGL renders through ANGLE + SwiftShader (`STUDIO_GL=swangle`, default).

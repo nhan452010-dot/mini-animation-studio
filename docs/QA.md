@@ -25,6 +25,14 @@ marked frames in the source video. Technical QA does not assign a visual score.
 - Format, black frames, freezes, flicker and abrupt changes use the decoded video.
   Only enable `--frame-code` on compositions that draw the frame strip. Ordinary
   videos cannot prove frame order by image analysis alone.
+- Flicker is checked three ways: brightness of the whole frame, brightness of small tiles
+  (1/16 of the frame width) and colour of the same tiles. A tile counts when it jumps back
+  and forth at least three times in a row and each jump brings the earlier picture back, so
+  ordinary fast motion does not count. At least three tiles must flicker together. The
+  limits are `flicker.minTileLumaDelta`, `flicker.minTileChromaDelta` and `flicker.minTiles`.
+  Not detected: slow pulses, jumps below 5 levels, and small areas that flicker irregularly.
+  A regular pattern that sweeps past quickly, such as the checkerboard floor in
+  `Core-Camera-FlyThrough`, strobes on screen and is reported.
 - Audio checks include silence, clipping, loudness and duration drift. Add
   `--require-audio` if a missing track should fail.
 - Comparison writes `compare.json` under `out/qa/compare` and can produce a diff
@@ -35,12 +43,12 @@ marked frames in the source video. Technical QA does not assign a visual score.
 
 Pass a JSON file with `--context`. Use inclusive, zero-based frame ranges for
 black frames and static shots. A cut marks the first frame of a new shot.
-Silence ranges use seconds.
+Silence ranges use seconds. `flicker` ranges mark deliberate strobing or blinking.
 
 ```json
 {
   "expected": { "width": 720, "height": 1280, "fps": 30, "frames": 120 },
-  "intentional": { "black": [[0, 3]], "static": [[10, 24]], "cuts": [60], "silence": [[0, 0.5]] },
+  "intentional": { "black": [[0, 3]], "static": [[10, 24]], "cuts": [60], "flicker": [[80, 90]], "silence": [[0, 0.5]] },
   "thresholds": { "camera.maxFovRate": 90, "frozen.minRunSeconds": 0.8 }
 }
 ```

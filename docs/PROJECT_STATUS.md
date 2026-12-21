@@ -1,6 +1,7 @@
 # Project status
 
-See [CAPABILITY_REGISTRY.md](CAPABILITY_REGISTRY.md) for maturity definitions.
+Last updated: 2026-12-22 (Vietnam time). See [CAPABILITY_REGISTRY.md](CAPABILITY_REGISTRY.md) for what
+exists and for maturity definitions.
 
 ## Overview
 
@@ -11,27 +12,50 @@ See [CAPABILITY_REGISTRY.md](CAPABILITY_REGISTRY.md) for maturity definitions.
 | I | Style Pack architecture & registry | Critical | Core | Merged | PR #3 | On main |
 | B | Cinematic camera system | Critical | Animation | Merged | PR #2 | On main |
 | C | Animation & motion mathematics | Critical | Animation | Merged | PR #2 | On main |
-| D | Asset production pipeline | Critical | Assets | Implemented | `codex/asset-pipeline` | [PR #4](https://github.com/nhan452010-dot/mini-animation-studio/pull/4) pending review |
-| E | Automated QA | High | QA | [Technical QA](QA.md) | `codex/qa-validation` from `a40cc7e` | Review separately from Phase 01 |
+| D | Asset production pipeline | Critical | Assets | First version merged | [PR #7](https://github.com/nhan452010-dot/mini-animation-studio/pull/7) (replaces #4) | On main; follow-ups below |
+| E | Automated QA | High | QA | Merged | [PR #5](https://github.com/nhan452010-dot/mini-animation-studio/pull/5), [PR #9](https://github.com/nhan452010-dot/mini-animation-studio/pull/9) | On main, runs in CI |
 | F | Advanced rendering & shader research | High | — | Not started | — | — |
 | G | Audio foundation | Medium | — | Not started | — | — |
-| H | Typography foundation | Medium | — | Not started | — | — |
+| H | Typography foundation | Medium | Typography | First version merged | [PR #11](https://github.com/nhan452010-dot/mini-animation-studio/pull/11) | On main; follow-ups below |
 | J | Production workflow architecture | High | — | Not started | — | — |
 | K | Resource reusability & library growth | High | — | Not started | — | — |
 
-## Handover
+## Order of work
 
-The scaffold (#1, `741fc41`), core (#3, `73cff9d`) and animation/camera (#2,
-`8908ced`) are on main. Keep the original QA snapshot separate from integration.
-After the active workstreams, the queue is F, J + K, G, then H.
+Phase 01 and H (style-independent typography and subtitles) run in parallel, as the owner asked on
+2026-12-22. Phase 01 is still the only authorized art phase. The remaining queue is F, J + K, then G.
+CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-test on every PR.
 
-### D — Asset pipeline
+## D — Asset pipeline
 
-No pipeline code was found on the remote branches at handover. PR #4 implements
-`assets/shared/<id>`, hard links under `public/`, metadata validation, Blender
-export, Meshopt compression, R3F loading and `assetUrl`. The demo rendered 30
-frames at 720×720. The earlier Cycles test used Blender 5.3.1. The new export
-used Blender 4.3.2 and requires no Cycles or EEVEE rendering.
+- **Completed:** `assets/shared/<id>` with metadata v1, Blender sample, Meshopt compression, publishing to
+  `public/` before every bundle, R3F loading (`SharedModel`, `assetUrl`), demo `Core-Asset-Demo`.
+- **Validation evidence:** sample rebuilt with Blender 4.3.0 and 5.3.1 with identical materials; renders
+  from a clean checkout in CI.
+- **Remaining:** metadata for type, scope, approval status, compatible styles, dependencies and preview;
+  style and project scopes; LOD, texture compression, instancing comparison, rigged character with clips.
+- **Next action:** branch `claude/project-thread-u939qo` (`48ec81f`) has a richer schema and two Blender
+  generators that were never run. Bring them in and migrate `orbit-study/metadata.json`.
+
+## H — Typography foundation
+
+- **Completed:** `core/typography`: font sets with a loading gate and coverage check, measured layout with
+  Vietnamese line breaking and shrink-to-fit, chemistry and maths markup, number formats and counting
+  numbers, text reveals, subtitles from word timings, SRT/VTT, six neutral demos.
+- **Validation evidence:** unit tests; `npm run typography:verify` (13 frames: measured and painted widths
+  differ by at most 0.045 px, no overflow, all boxes in the safe area); `docs/evidence/typography/`.
+- **Remaining:** real narration timings (needs G); fractions; a dictionary for compound words if passing
+  them by hand proves tedious.
+- **Next action:** after Phase 01 approval, CELESTIAL can move its fonts and `ChemText` onto `FontSet` and
+  `\ce{…}`. Phase 01 code was not changed.
+
+## E — Automated QA
+
+- **Completed:** picture, audio, camera, layout and asset checks, render comparison, reports, self-test.
+- **Validation evidence:** `npm run qa:selftest` 36/36 cases, 54/54 findings, no false positives.
+- **Remaining:** audio channels are mixed to mono, so clipping in one channel is only a warning and
+  opposite-phase stereo reads as silence; no CLI option for camera samples; no unit tests for the audio
+  detectors.
 
 ## Dependency map
 
