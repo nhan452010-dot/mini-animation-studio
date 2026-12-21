@@ -1,0 +1,11 @@
+{
+  "specVersion": 1,
+  "id": "test-missing-file",
+  "displayName": "Test Missing File",
+  "description": "References files that do not exist.",
+  "version": "0.1.0",
+  "status": "draft",
+  "engine": "^0.1.0",
+  "tokens": "tokens/missing.json",
+  "docs": { "artBible": "docs/ART_BIBLE.md" }
+}

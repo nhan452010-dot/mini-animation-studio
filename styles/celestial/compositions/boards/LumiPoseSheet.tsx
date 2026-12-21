@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, useVideoConfig } from "remotion";
-import { ThreeCanvas } from "@remotion/three";
+import { StudioCanvas } from "../../../../core/render/components/StudioCanvas";
 import * as THREE from "three";
 import { CelestialWorld } from "../../src/world";
 import { Lumi, LUMI_PALETTES } from "../../src/character/Lumi";
@@ -47,7 +47,7 @@ export const LumiPoseSheet: React.FC = () => {
   const ground = useMemo(() => new THREE.CircleGeometry(0.42, 48).rotateX(-Math.PI / 2), []);
   return (
     <AbsoluteFill style={{ background: "radial-gradient(120% 80% at 50% 40%, #f6efe2 0%, #ebe2d1 60%, #dcd2c0 100%)" }}>
-      <ThreeCanvas orthographic width={width} height={height} gl={{ alpha: true, antialias: true }} camera={{ position: [0, CAM_Y, 10], zoom, near: 0.1, far: 50 }}>
+      <StudioCanvas orthographic gl={{ alpha: true, antialias: true }} camera={{ position: [0, CAM_Y, 10], zoom, near: 0.1, far: 50 }}>
         <CelestialWorld world="ivorySanctuary" overrides={{ sunElevation: 42, sunAzimuth: 150, sunIntensity: 2.4, ambientIntensity: 1.55, rimStrength: 0 }} shadowFocus={[0, -0.6, 0]} shadowExtent={3.8} shadowMapSize={4096}>
           {CELLS.map((cell, i) => {
             const p = cellPos(i);
@@ -62,7 +62,7 @@ export const LumiPoseSheet: React.FC = () => {
           })}
         </CelestialWorld>
         <CinematicPost bloomIntensity={0.35} bloomThreshold={0.95} vignette={0.15} grain={0.02} splitStrength={0.1} toneMapping="agx" exposure={1.05} />
-      </ThreeCanvas>
+      </StudioCanvas>
       <AbsoluteFill style={{ pointerEvents: "none" }}>
         <div style={{ position: "absolute", top: height * 0.03, width: "100%", textAlign: "center", fontFamily: FONT_DISPLAY, color: "#2b2846" }}>
           <div style={{ fontSize: width * 0.07, fontWeight: 600, lineHeight: 1 }}>LUMI — Pose Sheet</div>

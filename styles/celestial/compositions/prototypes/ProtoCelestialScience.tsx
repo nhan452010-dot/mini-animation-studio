@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
-import { ThreeCanvas } from "@remotion/three";
+import { StudioCanvas } from "../../../../core/render/components/StudioCanvas";
 import { CelestialWorld } from "../../src/world";
 import { SkyDome } from "../../src/env/SkyDome";
 import { Motes } from "../../src/env/Motes";
@@ -70,7 +70,7 @@ export const ProtoCelestialScience: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#070B24" }}>
-      <ThreeCanvas width={width} height={height} gl={{ antialias: false }} camera={{ fov: FOV, near: 0.1, far: 4000 }}>
+      <StudioCanvas gl={{ antialias: false }} camera={{ fov: FOV, near: 0.1, far: 4000 }}>
         <CameraRig position={cam} target={CAM_TARGET} fov={FOV} near={0.1} far={4000} />
         <CelestialWorld
           world="astralNight"
@@ -103,7 +103,7 @@ export const ProtoCelestialScience: React.FC = () => {
           shadowLift={0.03}
           dof={{ focusDistance: 15.5, focusRange: 7, bokehScale: 2.0 }}
         />
-      </ThreeCanvas>
+      </StudioCanvas>
 
       {/* 3D-anchored labels */}
       {LABELS.map((l) => {

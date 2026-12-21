@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig, Easing } from "remotion";
-import { ThreeCanvas } from "@remotion/three";
+import { StudioCanvas } from "../../../../core/render/components/StudioCanvas";
 import { CelestialWorld } from "../../src/world";
 import { SkyDome } from "../../src/env/SkyDome";
 import { Terrain } from "../../src/env/Terrain";
@@ -44,7 +44,7 @@ export const ProtoGoldenMeadow: React.FC<ProtoGoldenMeadowProps> = ({ withCharac
   );
   return (
     <AbsoluteFill>
-      <ThreeCanvas width={width} height={height} gl={{ antialias: false, powerPreference: "high-performance" }} camera={{ fov: 38, near: 0.05, far: 6000 }}>
+      <StudioCanvas gl={{ antialias: false, powerPreference: "high-performance" }} camera={{ fov: 38, near: 0.05, far: 6000 }}>
         <CameraRig position={cam} target={target} fov={38} />
         <CelestialWorld world="goldenDawn" overrides={{ sunElevation: 8.5, sunAzimuth: -6.5, cloudShadow: { strength: 0.5, scale: 0.045, coverage: 0.05, drift: [0.8, 0.25], offset: csOffset } }} shadowFocus={[0.9, 0, -4.5]} shadowExtent={4}>
           <SkyDome cirrus={0.15} sunSize={1.6} sunIntensity={10} glowStrength={1.1} horizonBand={0.7} cumulus={1} cumulusCoverage={0.42} cumulusScale={0.75} cumulusSeed={4} />
@@ -77,7 +77,7 @@ export const ProtoGoldenMeadow: React.FC<ProtoGoldenMeadowProps> = ({ withCharac
           <Motes count={260} box={[-8, 0.3, -16, 8, 4, 4]} size={[0.025, 0.07]} intensity={5} />
         </CelestialWorld>
         <CinematicPost bloomIntensity={0.7} bloomThreshold={0.85} shadowTint="#6f78a6" highlightTint="#ffd79a" splitStrength={0.3} dof={dof ? { focusDistance: 10, focusRange: 7, bokehScale: 2.2 } : undefined} saturation={1.08} bloomRadius={0.6} />
-      </ThreeCanvas>
+      </StudioCanvas>
     </AbsoluteFill>
   );
 };

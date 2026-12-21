@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
-import { ThreeCanvas } from "@remotion/three";
+import { StudioCanvas } from "../../../../core/render/components/StudioCanvas";
 import { CelestialWorld } from "../../src/world";
 import { SkyDome } from "../../src/env/SkyDome";
 import { VolumetricClouds } from "../../src/env/VolumetricClouds";
@@ -71,7 +71,7 @@ export const ProtoCloudKingdom: React.FC<ProtoCloudKingdomProps> = ({ cloudMode 
 
   return (
     <AbsoluteFill>
-      <ThreeCanvas width={width} height={height} gl={{ antialias: false }} camera={{ fov: 42, near: 0.1, far: 20000 }}>
+      <StudioCanvas gl={{ antialias: false }} camera={{ fov: 42, near: 0.1, far: 20000 }}>
         <CameraRig position={cam} target={target} fov={42} roll={bank * 20} near={0.1} far={20000} />
         <CelestialWorld
           world="celestialBlue"
@@ -140,7 +140,7 @@ export const ProtoCloudKingdom: React.FC<ProtoCloudKingdomProps> = ({ cloudMode 
           saturation={1.05}
           dof={{ focusDistance: 6.6, focusRange: 6, bokehScale: 1.6 }}
         />
-      </ThreeCanvas>
+      </StudioCanvas>
     </AbsoluteFill>
   );
 };
