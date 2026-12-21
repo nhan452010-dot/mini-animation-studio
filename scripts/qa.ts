@@ -64,7 +64,7 @@ if (values.layout) {
   const { serveUrl } = await bundleStudio();
   const frames = (values["layout-frames"] ?? "0").split(",").map(Number);
   const measured = await collectLayoutBoxes({ serveUrl, compositionId: values.layout, frames, inputProps: values.props ? JSON.parse(values.props) : {} });
-  if (measured.framesWithoutProbe.length) console.warn(`No <QaLayoutProbe> output at frames ${measured.framesWithoutProbe.join(", ")}.`);
+  if (measured.framesWithoutProbe.length) throw new Error(`No <QaLayoutProbe> output at frames ${measured.framesWithoutProbe.join(", ")}.`);
   layout = { boxes: measured.boxes, canvas: measured.canvas };
 }
 const assetIssues = values.assets ? scanStaticAssets(values.assets.split(",").map((d) => path.resolve(d))).issues : undefined;

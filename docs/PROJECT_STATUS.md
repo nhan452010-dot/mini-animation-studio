@@ -1,34 +1,37 @@
 # Project status
 
-Last updated: 2026-12-21 (core thread). The coordinator owns thread assignment; each thread updates
-its own rows when it lands work. Maturity terms: see `CAPABILITY_REGISTRY.md`.
+See [CAPABILITY_REGISTRY.md](CAPABILITY_REGISTRY.md) for maturity definitions.
 
 ## Overview
 
 | Id | Workstream | Priority | Thread | Status | Branch / isolation | Integration readiness |
 |---|---|---|---|---|---|---|
-| P01 | CELESTIAL Art Direction & Visual Dev | Critical | Build Phase 01 art direction for Celestial | In progress | `claude/project-thread-k7kfs9` (local; bundle backup) | Scaffold PR first, once `main` exists |
-| A | Rendering infrastructure | Critical | Build core engine and style registry | Validated, awaiting PR | `claude/project-thread-x487k7` (local until `main` exists) | Ready after scaffold merge |
-| I | Style Pack architecture & registry | Critical | Build core engine and style registry | Validated, awaiting PR | same branch as A | Ready after scaffold merge |
-| B | Cinematic camera system | Critical | Build animation and camera libraries | In progress | own `claude/...` branch | After core PR |
-| C | Animation & motion mathematics | Critical | Build animation and camera libraries | In progress | own `claude/...` branch | After core PR |
-| D | Asset production pipeline | Critical | — | Not started | — | — |
-| E | Automated QA | High | — | Not started | — | — |
+| P01 | CELESTIAL art direction | Critical | Phase 01 | In progress | `claude/project-thread-k7kfs9` at `a1ab55c` | Integrate with current studio root and validate renders |
+| A | Rendering infrastructure | Critical | Core | Merged | PR #3 | On main |
+| I | Style Pack architecture & registry | Critical | Core | Merged | PR #3 | On main |
+| B | Cinematic camera system | Critical | Animation | Merged | PR #2 | On main |
+| C | Animation & motion mathematics | Critical | Animation | Merged | PR #2 | On main |
+| D | Asset production pipeline | Critical | Assets | Implemented | `codex/asset-pipeline` | [PR #4](https://github.com/nhan452010-dot/mini-animation-studio/pull/4) pending review |
+| E | Automated QA | High | QA | [Technical QA](QA.md) | `codex/qa-validation` from `a40cc7e` | Review separately from Phase 01 |
 | F | Advanced rendering & shader research | High | — | Not started | — | — |
 | G | Audio foundation | Medium | — | Not started | — | — |
 | H | Typography foundation | Medium | — | Not started | — | — |
 | J | Production workflow architecture | High | — | Not started | — | — |
 | K | Resource reusability & library growth | High | — | Not started | — | — |
 
-Merge order: Phase 01 scaffold → core (A + I) → animation/camera (B + C) → others.
+## Handover
 
-## Global blockers
+The scaffold (#1, `741fc41`), core (#3, `73cff9d`) and animation/camera (#2,
+`8908ced`) are on main. Keep the original QA snapshot separate from integration.
+After the active workstreams, the queue is F, J + K, G, then H.
 
-- **No `main` branch on GitHub yet.** The repo is empty; the first branch pushed would become the default,
-  so no thread pushes until the owner creates `main` (web UI: "Add a README"). Work is backed up as git
-  bundles in the project files folder (`backups/`).
-- Render box: 4 vCPU, no GPU (WebGL through SwiftShader). Plan render time with `docs/RENDERING.md` benchmarks.
-- No AI image generation, Blender or TTS credentials verified in the environment yet (relevant to D, F, G).
+### D — Asset pipeline
+
+No pipeline code was found on the remote branches at handover. PR #4 implements
+`assets/shared/<id>`, hard links under `public/`, metadata validation, Blender
+export, Meshopt compression, R3F loading and `assetUrl`. The demo rendered 30
+frames at 720×720. The earlier Cycles test used Blender 5.3.1. The new export
+used Blender 4.3.2 and requires no Cycles or EEVEE rendering.
 
 ## Dependency map
 
@@ -58,7 +61,7 @@ H Typography ──> CELESTIAL typography styles (after P01 approval)
   scheduling for long videos (only if needed).
 - **Modified files:** `core/render/**`, `core/version.ts`, `core/capabilities.ts`, `scripts/*`,
   `remotion.config.ts`, `package.json`, `tsconfig.json`, `vitest.config.ts`, `src/Root.tsx`, `docs/*`.
-- **Next action:** open PR when `main` + scaffold exist; then integrate B/C demo compositions in `Root.tsx`.
+- **Next action:** maintain render verification as new compositions land.
 
 ## I — Style Pack architecture & registry
 
@@ -74,11 +77,18 @@ H Typography ──> CELESTIAL typography styles (after P01 approval)
 
 ## P01 — CELESTIAL Phase 01
 
-Owned by the Phase 01 thread; see `styles/celestial/docs/PHASE_01_PLAN.md`. Must stop after Phase 01 for
-owner approval (Visual QA ≥ 85 on real renders). Core work does not finalize any CELESTIAL art decision.
+The Phase 01 branch contains design tokens, environment and postprocessing,
+LUMI with turnaround and poses, and prototypes A–C. The handover reports a 120-frame
+motion test for C and hybrid clouds for B. The branch contains forest geometry
+but no registered SF04 composition.
+
+- Render motion tests for Golden Meadow and Cloud Kingdom.
+- Finish and render SF01–SF12 and lighting, materials and typography boards.
+- Complete ART_BIBLE, CHARACTER_BIBLE, VISUAL_QA and REPORT.
+- Score actual renders against the Phase 01 plan. Require at least 85 and
+  owner approval before progressing beyond Phase 01.
 
 ## B, C — Camera and animation
 
-Owned by the animation/camera thread: pure TypeScript under `core/animation/` and `core/camera/`, vitest
-tests, neutral demo compositions exported as `CompositionDef[]` for `Root.tsx`. Root config changes go
-through the core thread.
+PR #2 added `core/animation/`, `core/camera/` and demo compositions in
+`src/Root.tsx`. The handover records 180 passing tests and 15 rendered demos.

@@ -6,9 +6,9 @@
  *   checkCameraPath(frames.map((f) => ({ frame: f, ...shot.evaluate(f, fps) })), fps, th, ctx)
  * or values recorded from a three.js camera (position, quaternion [x, y, z, w], fov).
  *
- * Severity: invalid values, position/rotation pops and invalid lenses are errors. Speed and
- * acceleration limits, FOV rate and upside-down frames are warnings, because a whip pan, a snap
- * zoom or a barrel roll can be deliberate; Style Packs tune the limits through `camera.*` thresholds.
+ * Severity: invalid values, position/rotation pops, FOV snaps and invalid lenses are errors. Speed and
+ * acceleration limits and upside-down frames are warnings, because a whip pan, a fast
+ * dolly or a barrel roll can be deliberate; Style Packs tune the limits through `camera.*` thresholds.
  */
 import { validateCameraStates, type CameraIssueKind } from "../camera/validation";
 import { DEFAULT_LENS, type CameraState } from "../camera/types";
@@ -38,18 +38,14 @@ const SEVERITY: Record<CameraIssueKind, QaSeverity> = {
   "angular-speed": "warning",
   acceleration: "warning",
   "angular-acceleration": "warning",
-  "fov-rate": "warning",
+  "fov-rate": "error",
   "upside-down": "warning",
 };
-
-/** Symptoms that a pop or invalid frame causes on the frame itself and the next one. */
-const SECONDARY = new Set<CameraIssueKind>(["speed", "angular-speed", "acceleration", "angular-acceleration"]);
-const PRIMARY = new Set<CameraIssueKind>(["non-finite", "discontinuity", "rotation-discontinuity", "fov-rate"]);
 
 export function checkCameraPath(samples: CameraSample[], fps: number, th: QaThresholds, ctx?: Pick<QaContext, "intentional">): QaIssue[] {
   const issues: QaIssue[] = [];
   const sorted = [...samples].sort((a, b) => a.frame - b.frame);
-  if (sorted.length < 2) return issues;
+  if (sorted.length === 0) return issues;
 
   // The validator works on consecutive states; a gap in the samples is treated like a cut
   // (no continuity check across it) and reported once.
@@ -91,11 +87,14 @@ export function checkCameraPath(samples: CameraSample[], fps: number, th: QaThre
     cuts: cutIndices,
   });
 
-  // Group by frame; drop speed/acceleration symptoms right after a pop or invalid frame.
-  const primaryAt = new Set(report.issues.filter((i) => PRIMARY.has(i.kind)).map((i) => i.frame));
+  // A pop also creates an acceleration spike on the following frame.
+  // Keep unrelated warnings (including movement during a FOV change).
+  const jumps = new Set(report.issues.filter(i => i.kind === "discontinuity").map(i => i.frame));
+  const spins = new Set(report.issues.filter(i => i.kind === "rotation-discontinuity").map(i => i.frame));
   const byFrame = new Map<number, typeof report.issues>();
   for (const i of report.issues) {
-    if (SECONDARY.has(i.kind) && (primaryAt.has(i.frame) || primaryAt.has(i.frame - 1) || primaryAt.has(i.frame - 2))) continue;
+    if (i.kind === "acceleration" && jumps.has(i.frame - 1)) continue;
+    if (i.kind === "angular-acceleration" && spins.has(i.frame - 1)) continue;
     byFrame.set(i.frame, [...(byFrame.get(i.frame) ?? []), i]);
   }
   for (const [index, found] of byFrame) {

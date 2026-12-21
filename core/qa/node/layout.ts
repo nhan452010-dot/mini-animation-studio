@@ -4,7 +4,7 @@
  * the composition.
  */
 import { openBrowser, renderStill, selectComposition } from "@remotion/renderer";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { resolveBrowserExecutable, resolveGlBackend } from "../../render/node/environment";
@@ -60,6 +60,7 @@ export async function collectLayoutBoxes(options: {
     }
   } finally {
     await browser.close({ silent: true });
+    rmSync(tmp, { recursive: true, force: true });
   }
   return { boxes, canvas: { width: composition.width, height: composition.height }, framesWithoutProbe };
 }

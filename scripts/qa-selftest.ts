@@ -427,7 +427,7 @@ const CASES: Case[] = [
     group: "camera",
     title: "Smooth orbit, 120 samples",
     intent: "No false positives on a smooth camera path.",
-    pure: () => checkCameraPath(orbit(), thresholds()),
+    pure: () => checkCameraPath(orbit(), FPS, thresholds()),
     expect: [],
   },
   {
@@ -435,11 +435,11 @@ const CASES: Case[] = [
     group: "camera",
     title: "FOV snap at 30, position jump at 60, 90° rotation snap at 90, NaN at 100",
     intent: "Camera transform discontinuities and invalid values are errors.",
-    pure: () => checkCameraPath(orbit({ fovAt: 30, jumpAt: 60, snapAt: 90, nanAt: 100 }), thresholds()),
+    pure: () => checkCameraPath(orbit({ fovAt: 30, jumpAt: 60, snapAt: 90, nanAt: 100 }), FPS, thresholds()),
     expect: [
-      { check: "camera", severity: "error", frames: [29, 30], match: "field of view", note: "fov" },
-      { check: "camera", severity: "error", frames: [59, 60], match: "position jumps", note: "position" },
-      { check: "camera", severity: "error", frames: [89, 90], match: "rotates", note: "rotation" },
+      { check: "camera", severity: "error", frames: [30, 30], match: "fov-rate", note: "fov" },
+      { check: "camera", severity: "error", frames: [60, 60], match: "discontinuity", note: "position" },
+      { check: "camera", severity: "error", frames: [90, 90], match: "rotation-discontinuity", note: "rotation" },
       { check: "camera", severity: "error", frames: [100, 100], match: "NaN", note: "NaN" },
     ],
   },
@@ -448,7 +448,7 @@ const CASES: Case[] = [
     group: "camera",
     title: "Position jump at 60 declared as a cut",
     intent: "A camera cut declared in intentional.cuts is not a discontinuity.",
-    pure: () => checkCameraPath(orbit({ jumpAt: 60 }), thresholds(), QaContextSchema.parse({ intentional: { cuts: [60] } })),
+    pure: () => checkCameraPath(orbit({ jumpAt: 60 }), FPS, thresholds(), QaContextSchema.parse({ intentional: { cuts: [60] } })),
     expect: [],
   },
   // Assets -------------------------------------------------------------------------------------

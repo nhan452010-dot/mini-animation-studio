@@ -189,11 +189,11 @@ export async function runQa(options: QaRunOptions): Promise<QaReport> {
   lap("audio", t);
 
   // Camera, layout, assets (only when inputs are supplied) -------------------
-  if (options.camera) {
-    issues.push(...checkCameraPath(options.camera, th, ctx));
+  if (options.camera?.length) {
+    issues.push(...checkCameraPath(options.camera, fps, th, ctx));
     ran.add("camera");
   } else skipped.set("camera", "no camera samples supplied");
-  if (options.layout) {
+  if (options.layout?.boxes.length) {
     const safe = options.layout.safeArea ?? marginSafeArea(options.layout.canvas.width, options.layout.canvas.height, 0.1);
     issues.push(...checkLayout(options.layout.boxes, options.layout.canvas, safe, th));
     ran.add("layout-safe-area");

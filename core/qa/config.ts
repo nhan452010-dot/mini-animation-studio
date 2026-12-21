@@ -64,14 +64,15 @@ export const DEFAULT_QA_THRESHOLDS = {
     durationToleranceFrames: 1,
   },
   camera: {
-    /** Maximum rotation between consecutive frames, degrees. */
-    maxRotationDegPerFrame: 15,
-    /** A position step is a jump when it exceeds this multiple of the local median step… */
-    positionSpikeFactor: 8,
-    /** …and this absolute distance (scene units). */
-    minPositionJump: 0.05,
-    /** Maximum field-of-view change between consecutive frames, degrees. */
-    maxFovDegPerFrame: 2,
+    // Core camera limits in scene units and degrees per second (acceleration per second²).
+    maxSpeed: 50,
+    maxAngularSpeed: 180,
+    maxAcceleration: 200,
+    maxAngularAcceleration: 2000,
+    popFactor: 6,
+    popFloor: 0.002,
+    popFloorDeg: 0.1,
+    maxFovRate: 60,
   },
   layout: {
     /** Pixels a box may extend beyond the safe area before it is reported. */
@@ -109,7 +110,7 @@ export function mergeThresholds(layers: { name: string; values?: Record<string, 
     for (const [key, value] of Object.entries(layer.values ?? {})) {
       const [group, name] = key.split(".");
       const target = (thresholds as unknown as Record<string, Record<string, number>>)[group ?? ""];
-      if (!target || name === undefined || !(name in target) || key.split(".").length !== 2) {
+      if (!THRESHOLD_KEYS.includes(key) || !target || name === undefined) {
         unknownKeys.push(`${layer.name}: ${key}`);
         continue;
       }
