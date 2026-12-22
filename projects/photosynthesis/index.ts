@@ -1,6 +1,8 @@
+import { LeafStudy } from "./scenes/LeafStudy";
 import { defineVideoProject } from "../../core/workflow";
 import { createStudioRegistry } from "../../styles";
-import { Opening } from "./scenes/Opening";
+import { DawnBoard, ReturnBoard } from "./scenes/MeadowBoards";
+import { LightBoard, CarbonBoard } from "./scenes/ScienceBoards";
 import audio from "./audio.json";
 import narration from "./narration.json";
 import project from "./project.json";
@@ -15,6 +17,6 @@ export default defineVideoProject({
   narration,
   audio,
   registry: createStudioRegistry(),
-  // One component per scene id of storyboard.json.
-  scenes: { dawn: Opening, leaf: Opening, light: Opening, carbon: Opening, return: Opening },
+  // Stage 1 boards only. The leaf shot is a standalone camera study.
+  scenes: { dawn: DawnBoard, leaf: LeafStudy, light: LightBoard, carbon: CarbonBoard, return: ReturnBoard },
 });
