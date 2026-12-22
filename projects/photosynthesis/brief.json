@@ -1,0 +1,21 @@
+{
+  "request": "Đích đến: video thử 25–30 giây, 9:16, 1440x2560, 30 fps, tiếng Việt.\n\nMạch dự kiến:\n   a. LUMI đi trong đồng cỏ lúc bình minh, dừng lại chạm vào một chiếc lá.\n   b. Máy quay bay theo ánh sáng vào bên trong lá.\n   c. Lục lạp nhận ánh sáng.\n   d. Nước và CO2 đi vào, phân tử glucose hình thành.\n   e. Máy quay trở ra đồng cỏ, phương trình và câu kết hiện lên.\n\n6CO2 + 6H2O -> C6H12O6 + 6O2 chỉ là cách viết rút gọn. O2 sinh ra từ nước. Chu trình Calvin tạo đường ba carbon trước, glucose được tổng hợp sau. Không diễn tả CO2 và nước ghép thẳng thành glucose trong một bước.",
+  "topic": "Plant photosynthesis, from dawn light to stored energy",
+  "audience": "Vietnamese-speaking learners seeing the inside of a leaf for the first time",
+  "objective": "Trace released oxygen to water, sugar carbon to carbon dioxide and stored energy to light.",
+  "keyMessages": [
+    "Chlorophyll captures light in chloroplasts.",
+    "Oxygen comes from splitting water in the light reactions.",
+    "The Calvin cycle uses carbon dioxide to make three-carbon G3P. Further reactions can produce glucose."
+  ],
+  "tone": "Curious and quiet. A silent guide and one point of light carry us across scales.",
+  "mustInclude": ["Golden Dawn return", "Simplified net equation", "Vietnamese narration and labels"],
+  "mustAvoid": ["One-step molecule fusion", "A speaking LUMI", "A literal photon travelling along a vein"],
+  "narration": "voice",
+  "music": "none",
+  "assumptions": [
+    "Introductory audience. A 29-second cut leaves reading time on the return.",
+    "Music is unset in Stage 1. The schema has no undecided value, so none means no track attached yet.",
+    "Voice and sound remain unselected. Read CO₂ as xê ô hai, G3P as giê ba pê and glucose as glu-cô-zơ. Recheck estimates against the chosen voice later."
+  ]
+}

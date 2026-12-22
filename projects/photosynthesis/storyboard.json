@@ -1,0 +1,64 @@
+{
+  "scenes": [
+    {
+      "id": "dawn",
+      "title": "A leaf at eye level",
+      "purpose": "Ask the question before changing scale.",
+      "visual": "Golden Dawn. LUMI, on the left, notices the lit edge of a single leaf against the hills.",
+      "camera": "Track the walk at grass height. Ease to a locked medium framing on the hand and leaf.",
+      "motion": "Two steps, plant both feet, then reach. The leaf yields at contact. Match the glint to the next shot.",
+      "sound": "Two soft steps in grass, a close leaf brush and a pause before contact.",
+      "onScreenText": ["Quang hợp"],
+      "lines": ["question"],
+      "timing": { "seconds": 5, "leadIn": 0.8 }
+    },
+    {
+      "id": "leaf",
+      "title": "Through the blade",
+      "purpose": "Lead the eye from the hand to a patch of tissue.",
+      "visual": "A single gold glint on a backlit blade. Enlarge the tissue between veins. Gold gives way to a green cutaway.",
+      "camera": "Hold the whole blade, arc inward to the glint, settle on the surface, then match into the cutaway.",
+      "motion": "Veins separate in parallax. Light is a guide across scales, not sugar flow or a photon trajectory.",
+      "sound": "A short airy rise. Narrow the meadow ambience as we approach the surface.",
+      "lines": ["follow"],
+      "intentional": { "static": [[3.6, 4]] },
+      "timing": { "seconds": 4, "leadIn": 0.45 }
+    },
+    {
+      "id": "light",
+      "title": "Where oxygen comes from",
+      "purpose": "Separate the light reactions from carbon fixation.",
+      "visual": "A cutaway chloroplast. Light reaches the green thylakoid stacks. Water arrives there and a distinct oxygen pair leaves. CO₂ stays out of this path.",
+      "camera": "Arc around the cutaway, land facing a stack and leave the lower third for the oxygen label.",
+      "motion": "Illuminate one stack, then show water splitting and oxygen release. Carry ATP and NADPH cues toward the stroma.",
+      "sound": "A warm harmonic at absorption, two soft ticks and a breath-like release.",
+      "onScreenText": ["Lục lạp", "Pha sáng", "O₂ sinh ra từ nước", "Mô hình giản lược"],
+      "lines": ["capture", "oxygen"],
+      "timing": { "seconds": 6, "leadIn": 0.25, "gap": 0.35 }
+    },
+    {
+      "id": "carbon",
+      "title": "Three carbons first",
+      "purpose": "Show a net three-carbon product before the six-carbon example.",
+      "visual": "In the stroma CO₂ feeds the Calvin cycle, supplied by ATP and NADPH. Show a three-dot carbon count for G3P. Only later reveal the glucose model, separated by an explicit many-steps cue.",
+      "camera": "Shift from the stack into the stroma. Pause for the three-carbon count, then pull back for glucose.",
+      "motion": "Spend five seconds on the cycle and G3P. Keep the carbon count visible while the glucose example resolves. Never morph the inputs directly into glucose.",
+      "sound": "Three quiet plucks for the carbon count, a small gap, then a soft chord.",
+      "onScreenText": ["Chu trình Calvin", "G3P · 3 carbon từ 3 CO₂", "Từ 2 G3P, qua nhiều bước", "Glucose · 6 carbon", "Mô hình giản lược"],
+      "lines": ["fixation", "sugar"],
+      "timing": { "seconds": 9, "leadIn": 0.3, "gap": 1.05 }
+    },
+    {
+      "id": "return",
+      "title": "Morning light, stored",
+      "purpose": "Answer the opening question and distinguish the net equation from a mechanism.",
+      "visual": "The glint returns to the same blade. LUMI and the meadow reappear. Place the equation on a quiet shaded area, with light above the arrow.",
+      "camera": "Pull into the wide view during the first second. Hold the equation for four seconds.",
+      "motion": "Match the highlight to the sun. Let only the grass and motes move behind the final words.",
+      "sound": "Reopen the meadow in stereo. Resolve the motif and leave a short wind tail.",
+      "onScreenText": ["Phương trình rút gọn", "Ánh sáng", "6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂", "Năng lượng của nắng được lưu trong đường."],
+      "lines": ["answer"],
+      "timing": { "seconds": 5, "leadIn": 0.8 }
+    }
+  ]
+}

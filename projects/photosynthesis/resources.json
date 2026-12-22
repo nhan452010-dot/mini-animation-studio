@@ -1,0 +1,164 @@
+{
+  "needs": [
+    {
+      "id": "dawn-meadow",
+      "need": "Dawn meadow",
+      "category": "scenes",
+      "scenes": [
+        "dawn",
+        "return"
+      ],
+      "searched": [
+        "golden meadow"
+      ],
+      "decision": "reuse",
+      "reason": "Keep the same terrain, sunrise and distant rocks at both scales.",
+      "ref": "style:celestial/scenes/golden-meadow-set"
+    },
+    {
+      "id": "wind-blades",
+      "need": "Wind blades",
+      "category": "environments",
+      "scenes": [
+        "dawn",
+        "return"
+      ],
+      "searched": [
+        "wind grass"
+      ],
+      "decision": "reuse",
+      "reason": "Use the field in the meadow set with one fixed seed and density centre.",
+      "ref": "style:celestial/environments/grass"
+    },
+    {
+      "id": "silent-guide",
+      "need": "Silent guide",
+      "category": "characters",
+      "scenes": [
+        "dawn",
+        "return"
+      ],
+      "searched": [
+        "lumi"
+      ],
+      "decision": "reuse",
+      "reason": "Block the contact with the existing rig and pose. No new character asset.",
+      "ref": "style:celestial/characters/lumi"
+    },
+    {
+      "id": "blade",
+      "need": "Blade",
+      "category": "components",
+      "scenes": [
+        "dawn",
+        "leaf",
+        "return"
+      ],
+      "searched": [
+        "leaf"
+      ],
+      "decision": "reuse",
+      "reason": "Disable the sugar flow points to keep the glint distinct.",
+      "ref": "style:celestial/components/leaf"
+    },
+    {
+      "id": "cutaway",
+      "need": "Cutaway",
+      "category": "components",
+      "scenes": [
+        "light"
+      ],
+      "searched": [
+        "chloroplast"
+      ],
+      "decision": "reuse",
+      "reason": "The existing simplified cutaway separates stacks and stroma.",
+      "ref": "style:celestial/components/chloroplast"
+    },
+    {
+      "id": "glucose-model",
+      "need": "Glucose model",
+      "category": "assets",
+      "scenes": [
+        "carbon"
+      ],
+      "searched": [
+        "molecule"
+      ],
+      "decision": "reuse",
+      "reason": "Use the bundled RDKit glucose coordinates from the molecule demo. No new external model.",
+      "ref": "style:celestial/components/molecule"
+    },
+    {
+      "id": "carbon-count",
+      "need": "Carbon count",
+      "category": "components",
+      "scenes": [
+        "carbon"
+      ],
+      "searched": [
+        "calvin"
+      ],
+      "decision": "create",
+      "reason": "A simple three-dot count distinguishes the intermediate from a structural model.",
+      "output": "scenes/ScienceBoards.tsx"
+    },
+    {
+      "id": "lens-path",
+      "need": "Lens path",
+      "category": "engine",
+      "scenes": [
+        "leaf"
+      ],
+      "searched": [
+        "camera moves"
+      ],
+      "decision": "adapt",
+      "reason": "Time an inward arc to the tissue hold.",
+      "ref": "core:camera.moves",
+      "output": "scenes/leafCamera.ts"
+    },
+    {
+      "id": "motion-curve",
+      "need": "Motion curve",
+      "category": "engine",
+      "scenes": [
+        "leaf"
+      ],
+      "searched": [
+        "easing"
+      ],
+      "decision": "reuse",
+      "reason": "Use the pack timing curve with the engine easing function.",
+      "ref": "core:animation.easing"
+    },
+    {
+      "id": "guide-light",
+      "need": "Guide light",
+      "category": "environments",
+      "scenes": [
+        "leaf"
+      ],
+      "searched": [
+        "light trail"
+      ],
+      "decision": "reuse",
+      "reason": "A tapered guide gives the camera a visible destination.",
+      "ref": "style:celestial/environments/light-trail"
+    },
+    {
+      "id": "net-equation",
+      "need": "Net equation",
+      "category": "typography",
+      "scenes": [
+        "return"
+      ],
+      "searched": [
+        "chemical"
+      ],
+      "decision": "reuse",
+      "reason": "Keep coefficients on the baseline and chemical indices below it.",
+      "ref": "style:celestial/typography/chem-text"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "specVersion": 1,
+  "projectId": "photosynthesis",
+  "title": "Quang hợp · Từ nắng đến đường",
+  "primaryStyle": "celestial",
+  "styleVersion": "0.2.0",
+  "secondaryStyles": [],
+  "language": "vi",
+  "durationSeconds": 29,
+  "width": 1440,
+  "height": 2560,
+  "fps": 30,
+  "purpose": "production",
+  "safeArea": {
+    "top": 160,
+    "right": 96,
+    "bottom": 440,
+    "left": 96
+  }
+}

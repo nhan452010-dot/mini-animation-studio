@@ -1,5 +1,5 @@
 // CELESTIAL Style Pack module (Layer B). Registered in styles/index.ts.
-// Every resource is `experimental` until the owner approves Phase 01 (docs/PHASE_01_REPORT.md).
+// Every resource is still `experimental`: the owner approved the Phase 01 direction (docs/PHASE_01_REPORT.md), not final assets.
 //
 // Runtime implementations are listed for everything that can be imported outside the browser.
 // Typography resources (fonts.ts and the components that use it) import .woff2 files, which only the

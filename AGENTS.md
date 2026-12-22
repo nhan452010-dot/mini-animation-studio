@@ -1,6 +1,6 @@
 # AGENTS.md — rules for AI coding agents (Codex, Claude, others)
 
-Read this file first, then **`docs/HANDOFF.md`** (full project state, open branches, next steps).
+Read this file first, then **`docs/PROJECT_STATUS.md`**. `docs/HANDOFF.md` is historical.
 The project owner is **Kazan** (GitHub `nhan452010-dot`). The owner writes in Vietnamese; write code,
 code comments and docs in English, and reply to the owner in Vietnamese.
 
@@ -51,13 +51,13 @@ The engine keeps formats configurable; do not hardcode platform (TikTok etc.) ru
 ## Phase control (strict)
 
 - Only the currently authorized phase may be worked on. **Phase 01 — CELESTIAL Art Direction & Visual
-  Development** is the authorized phase and is **not finished** (see `docs/HANDOFF.md` §5).
-- **STOP after Phase 01** and wait for the owner's explicit approval. Do not start Phase 02 (production
-  animation engine for CELESTIAL, final character/environment assets, final presets).
-- Merging a phase PR is **not** approval to start the next phase.
-- Until Phase 01 is approved, do not finalize CELESTIAL character models, environment art, final palettes,
-  lighting/material presets, grass/cloud/water look, typography styling, or artistic camera/motion presets.
-  Neutral technical work in `core/` is allowed.
+  Development** is **finished and approved by the owner (2026-12-22)**.
+- The owner approved the **Phase 02 plan for photosynthesis** and authorized **Stage 1 only**.
+  Scope: fact-checked script, storyboard, rough frames, grass profiling and optimization, a camera
+  study and sound proposals. Use estimated timings. No generated voice, paid services or rented GPU.
+- Stop for explicit owner review after each stage. A merge does not approve the storyboard or the next
+  stage. Do not build production LUMI or science scenes, assemble a video preview, finalize sound,
+  render the full film, build other worlds or promote resources during Stage 1.
 - Do not start other official Style Packs (FLOW, MICROCOSM, …) yet.
 
 ## Visual QA (Phase 01 acceptance)

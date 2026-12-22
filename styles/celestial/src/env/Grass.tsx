@@ -39,28 +39,33 @@ export type GrassProps = {
 };
 
 const SEGMENTS = 5;
+const PATCH_SIZE = 256;
+const BLADES_PER_ROW = PATCH_SIZE * 2;
+const VERTICES_PER_BLADE = (SEGMENTS + 1) * 2;
 
-const makeBladeGeometry = (rootCol: THREE.Color, midCol: THREE.Color, tipCol: THREE.Color) => {
+const makePatchGeometry = (rootCol: THREE.Color, midCol: THREE.Color, tipCol: THREE.Color) => {
   const verts: number[] = [];
   const uvs: number[] = [];
   const cols: number[] = [];
   const idx: number[] = [];
   const c = new THREE.Color();
-  for (let i = 0; i <= SEGMENTS; i++) {
-    const f = i / SEGMENTS;
-    const w = 0.5 * Math.pow(1 - f, 0.9) * (i === SEGMENTS ? 0 : 1);
-    // slight cupping: edges forward
-    verts.push(-w, f, 0.04 * w, w, f, 0.04 * w);
-    uvs.push(0, f, 1, f);
-    if (f < 0.45) c.copy(rootCol).lerp(midCol, THREE.MathUtils.smoothstep(f, 0, 0.45));
-    else c.copy(midCol).lerp(tipCol, THREE.MathUtils.smoothstep(f, 0.45, 1));
-    cols.push(c.r, c.g, c.b, c.r, c.g, c.b);
+  for (let blade = 0; blade < PATCH_SIZE; blade++) {
+    for (let i = 0; i <= SEGMENTS; i++) {
+      const f = i / SEGMENTS;
+      const w = 0.5 * Math.pow(1 - f, 0.9) * (i === SEGMENTS ? 0 : 1);
+      // slight cupping: edges forward
+      verts.push(-w, f, 0.04 * w, w, f, 0.04 * w);
+      uvs.push(0, f, 1, f);
+      if (f < 0.45) c.copy(rootCol).lerp(midCol, THREE.MathUtils.smoothstep(f, 0, 0.45));
+      else c.copy(midCol).lerp(tipCol, THREE.MathUtils.smoothstep(f, 0.45, 1));
+      cols.push(c.r, c.g, c.b, c.r, c.g, c.b);
+    }
+    for (let i = 0; i < SEGMENTS; i++) {
+      const a = blade * VERTICES_PER_BLADE + i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
   }
-  for (let i = 0; i < SEGMENTS; i++) {
-    const a = i * 2;
-    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-  }
-  const g = new THREE.BufferGeometry();
+  const g = new THREE.InstancedBufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
@@ -120,16 +125,14 @@ export const Grass: React.FC<GrassProps> = ({
     [wd, windBase, gust, gustScale, gustSpeed, translucency, translucencyColor],
   );
 
-  const { geometry, material, matrices, colorsArr, actual } = useMemo(() => {
-    const geometry = makeBladeGeometry(new THREE.Color(colors[0]), new THREE.Color(colors[1]), new THREE.Color(colors[2]));
+  const { geometry, material, blades } = useMemo(() => {
+    const geometry = makePatchGeometry(new THREE.Color(colors[0]), new THREE.Color(colors[1]), new THREE.Color(colors[2]));
     const rnd = mulberry32(seed);
     const n = createNoise(seed + 3);
-    const shape = new Float32Array(count * 4);
-    const matrices: THREE.Matrix4[] = [];
-    const colorsArr: THREE.Color[] = [];
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const up = new THREE.Vector3(0, 1, 0);
+    // One draw instance per patch. Three RGBA texels per blade, in placement order:
+    // root + cos(yaw), shape, tint + sin(yaw). Unused slots have zero height and width.
+    const rows = Math.max(1, Math.ceil(count / BLADES_PER_ROW));
+    const data = new Float32Array(rows * BLADES_PER_ROW * 12);
     let placed = 0;
     let guard = 0;
     while (placed < count && guard < count * 40) {
@@ -154,33 +157,50 @@ export const Grass: React.FC<GrassProps> = ({
       const clump = n.fbm2(x * 0.09, z * 0.09, 3) * 0.5 + 0.5;
       if (rnd() > 0.35 + clump * 0.9) continue;
       const y = height(x, z);
-      q.setFromAxisAngle(up, rnd() * Math.PI * 2);
-      m.compose(new THREE.Vector3(x, y - 0.02, z), q, new THREE.Vector3(1, 1, 1));
-      matrices.push(m.clone());
+      const angle = rnd() * Math.PI * 2;
+      const base = placed * 12;
+      data[base] = x;
+      data[base + 1] = y - 0.02;
+      data[base + 2] = z;
+      data[base + 3] = Math.cos(angle);
       const hgt = THREE.MathUtils.lerp(bladeHeight[0], bladeHeight[1], Math.pow(rnd(), 0.8)) * (0.75 + clump * 0.45);
       const widen = 1 + d / 30;
-      shape[placed * 4] = hgt;
-      shape[placed * 4 + 1] = bladeWidth * (0.7 + rnd() * 0.6) * widen;
-      shape[placed * 4 + 2] = rnd(); // random phase
-      shape[placed * 4 + 3] = (rnd() - 0.5) * 0.5; // static lean
-      const tint = new THREE.Color(1, 1, 1);
+      data[base + 4] = hgt;
+      data[base + 5] = bladeWidth * (0.7 + rnd() * 0.6) * widen;
+      data[base + 6] = rnd(); // random phase
+      data[base + 7] = (rnd() - 0.5) * 0.5; // static lean
       const hj = (n.fbm2(x * 0.02 + 9, z * 0.02, 3)) * hueJitter;
-      tint.setRGB(1 + hj * 0.6 + (rnd() - 0.5) * 0.08, 1 + hj * 0.25, 1 - hj * 0.8 + (rnd() - 0.5) * 0.08);
-      colorsArr.push(tint);
+      data[base + 8] = 1 + hj * 0.6 + (rnd() - 0.5) * 0.08;
+      data[base + 9] = 1 + hj * 0.25;
+      data[base + 10] = 1 - hj * 0.8 + (rnd() - 0.5) * 0.08;
+      data[base + 11] = Math.sin(angle);
       placed++;
     }
-    geometry.setAttribute("aShape", new THREE.InstancedBufferAttribute(shape.slice(0, placed * 4), 4));
+    geometry.instanceCount = Math.ceil(placed / PATCH_SIZE);
+    const blades = new THREE.DataTexture(data, BLADES_PER_ROW * 3, rows, THREE.RGBAFormat, THREE.FloatType);
+    blades.needsUpdate = true;
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     patchCelestialMaterial(mat, atmo, {
       rim,
       key: "grass",
       cloudShadow,
       hooks: {
-        uniforms,
+        uniforms: { ...uniforms, uBlades: { value: blades } },
         vertexHead: /* glsl */ `
-          attribute vec4 aShape;
+          uniform highp sampler2D uBlades;
           uniform vec3 uWindDir; uniform float uWindBase; uniform float uGust; uniform float uGustScale; uniform float uGustSpeed;
           varying float vGrassH; varying float vBend;
+        `,
+        beginNormal: /* glsl */ `
+          int blade = gl_InstanceID * ${PATCH_SIZE} + gl_VertexID / ${VERTICES_PER_BLADE};
+          ivec2 addr = ivec2((blade % ${BLADES_PER_ROW}) * 3, blade / ${BLADES_PER_ROW});
+          vec4 placement = texelFetch(uBlades, addr, 0);
+          vec4 aShape = texelFetch(uBlades, addr + ivec2(1, 0), 0);
+          vec4 tint = texelFetch(uBlades, addr + ivec2(2, 0), 0);
+          vec3 root = placement.xyz;
+          mat2 yaw = mat2(placement.w, -tint.w, tint.w, placement.w);
+          objectNormal.xz = yaw * objectNormal.xz;
+          vColor.rgb *= tint.rgb;
         `,
         beginVertex: /* glsl */ `
           {
@@ -189,20 +209,20 @@ export const Grass: React.FC<GrassProps> = ({
             transformed.x *= aShape.y;
             transformed.z *= aShape.y;
             transformed.y *= H;
-            vec3 root = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
-            mat3 R = mat3(instanceMatrix);
-            vec3 lw = transpose(R) * uWindDir;
+            vec2 localWind = transpose(yaw) * uWindDir.xz;
             vec2 rp = root.xz;
             float g = snoise(vec3(rp * uGustScale - uWindDir.xz * uTime * uGustSpeed * uGustScale * 8.0, uTime * 0.12));
             float g2 = snoise(vec3(rp * uGustScale * 3.1 + 7.0 - uWindDir.xz * uTime * uGustSpeed * uGustScale * 14.0, uTime * 0.3));
             float gustAmt = smoothstep(-0.35, 0.9, g) * uGust + g2 * 0.08;
             float flutter = sin(uTime * 3.3 + aShape.z * 6.2831 + dot(rp, uWindDir.xz) * 1.7) * 0.05;
             float w = uWindBase + gustAmt + flutter;
-            vec3 lean = vec3(aShape.w, 0.0, aShape.w * 0.6);
-            vec3 T = lw * w + lean * 0.5;
+            vec2 lean = vec2(aShape.w, aShape.w * 0.6);
+            vec2 T = localWind * w + lean * 0.5;
             float k = f * f;
-            transformed.xz += T.xz * H * k;
-            transformed.y -= length(T.xz) * H * k * 0.45;
+            transformed.xz += T * H * k;
+            transformed.y -= length(T) * H * k * 0.45;
+            transformed.xz = yaw * transformed.xz;
+            transformed += root;
             vGrassH = f;
             vBend = gustAmt;
           }
@@ -234,21 +254,16 @@ export const Grass: React.FC<GrassProps> = ({
         "#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal *= faceDirection;\n#endif",
       );
     })(mat.onBeforeCompile);
-    return { geometry, material: mat, matrices, colorsArr, actual: placed };
+    return { geometry, material: mat, blades };
   }, [height, region, count, focus, densityFalloff, bladeHeight, bladeWidth, colors, hueJitter, seed, exclude, atmo, uniforms, rim, wedge, cloudShadow]);
 
   const mesh = useMemo(() => {
-    const im = new THREE.InstancedMesh(geometry, material, actual);
-    matrices.forEach((mm, i) => im.setMatrixAt(i, mm));
-    colorsArr.forEach((c, i) => im.setColorAt(i, c));
-    im.instanceMatrix.needsUpdate = true;
-    if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    im.frustumCulled = false;
-    im.receiveShadow = true;
-    im.castShadow = false;
-    return im;
-  }, [geometry, material, matrices, colorsArr, actual]);
+    const field = new THREE.Mesh(geometry, material);
+    field.frustumCulled = false;
+    field.receiveShadow = true;
+    return field;
+  }, [geometry, material]);
 
-  useDispose(mesh, geometry, material);
+  useDispose(geometry, material, blades);
   return <primitive object={mesh} />;
 };
