@@ -6,15 +6,16 @@ import { CelestialWorld } from "../../src/world";
 import { Lumi, LUMI_PALETTES } from "../../src/character/Lumi";
 import { POSES, Pose, runPose, walkPose } from "../../src/character/poses";
 import { CinematicPost } from "../../src/post/CinematicPost";
+import { Stones } from "../../src/env/Stones";
 import { FONT_DISPLAY, FONT_SANS } from "../../src/typography/fonts";
 
-type Cell = { en: string; vi: string; pose: Pose; lift?: number; yaw?: number; palette?: keyof typeof LUMI_PALETTES; dx?: number };
+type Cell = { en: string; vi: string; pose: Pose; lift?: number; yaw?: number; palette?: keyof typeof LUMI_PALETTES; dx?: number; seat?: boolean };
 
 const CELLS: Cell[] = [
   { en: "IDLE", vi: "Đứng nghỉ", pose: POSES.idle, yaw: 0.45 },
   { en: "WALKING", vi: "Đi bộ", pose: walkPose(0.25), yaw: 1.2 },
   { en: "RUNNING", vi: "Chạy", pose: runPose(0.3), yaw: 1.25 },
-  { en: "SITTING", vi: "Ngồi", pose: POSES.sit, yaw: 0.8 },
+  { en: "SITTING", vi: "Ngồi", pose: POSES.sit, yaw: 0.8, lift: 0.2, seat: true },
   { en: "LOOKING UP", vi: "Ngước nhìn", pose: POSES.lookUp, yaw: 0.5 },
   { en: "DISCOVERING", vi: "Khám phá", pose: POSES.discover, yaw: 0.9 },
   { en: "FLYING", vi: "Bay", pose: POSES.fly, lift: -0.12, yaw: 1.3 },
@@ -56,6 +57,7 @@ export const LumiPoseSheet: React.FC = () => {
                 <mesh geometry={ground} receiveShadow position={[0, 0.001, 0]}>
                   <shadowMaterial opacity={0.18} color="#3a3550" />
                 </mesh>
+                {cell.seat && <Stones stones={[{ position: [0, 0.09, -0.06], scale: [0.26, 0.17, 0.22], seed: 4 }]} color="#CDBFA6" rim={0} />}
                 <Lumi pose={cell.pose} palette={cell.palette ?? "dawn"} position={[0, cell.lift ?? 0, 0]} yaw={cell.yaw ?? 0.5} atmosphere={0} wind={0.2} time={0.4} />
               </group>
             );
@@ -71,7 +73,7 @@ export const LumiPoseSheet: React.FC = () => {
         {CELLS.map((cell, i) => {
           const p = cellPos(i);
           const px = width / 2 + p.x * zoom;
-          const py = height / 2 - (p.screenY - 0.08) * zoom;
+          const py = height / 2 - (p.screenY - 0.13) * zoom;
           return (
             <div key={cell.en} style={{ position: "absolute", left: px - 170, width: 340, top: py, textAlign: "center", fontFamily: FONT_SANS }}>
               <div style={{ fontSize: width * 0.016, letterSpacing: "0.26em", color: "#8a7f6c", fontWeight: 600 }}>{cell.en}</div>

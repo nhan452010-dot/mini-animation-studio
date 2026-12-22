@@ -29,15 +29,18 @@ varying vec2 vUv; varying vec3 vW;
 void main() {
   float along = vUv.x; // 0..1 around the ring
   float pulse = 0.75 + 0.25 * sin(along * 6.2831 * 3.0 - uTime * 0.6);
-  float across = 1.0 - abs(vUv.y * 2.0 - 1.0);
-  vec3 col = mix(uA, uB, 0.5 + 0.5 * sin(along * 6.2831 + 1.3)) * (0.6 + 0.4 * across) * pulse * uI;
+  // Soft glowing band instead of a hard tube: a gaussian profile across the tube (drawn additively) so the
+  // ring never collapses into a sub-pixel hard line that aliases as the camera moves (or in the reflection).
+  float v = vUv.y * 2.0 - 1.0;
+  float across = exp(-v * v * 5.0);
+  vec3 col = mix(uA, uB, 0.5 + 0.5 * sin(along * 6.2831 + 1.3)) * across * pulse * uI;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
 
 const SkyRing: React.FC<{ center: Vec3; radius: number; tube: number; tilt: [number, number, number]; a: string; b: string; intensity: number; time: number }> = ({ center, radius, tube, tilt, a, b, intensity, time }) => {
   const mat = useMemo(
-    () => new THREE.ShaderMaterial({ uniforms: { uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) }, uI: { value: intensity }, uTime: { value: 0 } }, vertexShader: ringVert, fragmentShader: ringFrag }),
+    () => new THREE.ShaderMaterial({ uniforms: { uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) }, uI: { value: intensity }, uTime: { value: 0 } }, vertexShader: ringVert, fragmentShader: ringFrag, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
     [a, b, intensity],
   );
   mat.uniforms.uTime.value = time;
@@ -92,9 +95,9 @@ export const SF07AstralOcean: React.FC<HeroQualityProps> = () => {
           shadowExtent={3}
         >
           <SkyDome radius={15000} stars={1} milkyWay={1} sunSize={0.9} sunIntensity={4} glowStrength={0.6} horizonBand={0.5} cirrus={0.08} />
-          <SkyRing center={[-120, 420, -1400]} radius={360} tube={2.6} tilt={[1.18, 0.12, 0.35]} a="#E8ECFF" b="#F0D9A0" intensity={2.4} time={time} />
-          <SkyRing center={[-120, 420, -1400]} radius={300} tube={0.9} tilt={[1.18, 0.12, 0.35]} a="#7FD6D0" b="#8C7FC4" intensity={1.8} time={time + 2} />
-          <AstralWater ripple={[lumiPos[0], lumiPos[2]]} />
+          <SkyRing center={[-120, 420, -1400]} radius={360} tube={6} tilt={[1.18, 0.12, 0.35]} a="#E8ECFF" b="#F0D9A0" intensity={2.0} time={time} />
+          <SkyRing center={[-120, 420, -1400]} radius={300} tube={2.6} tilt={[1.18, 0.12, 0.35]} a="#7FD6D0" b="#8C7FC4" intensity={1.8} time={time + 2} />
+          <AstralWater ripple={[lumiPos[0], lumiPos[2]]} resolution={1} />
           <Crystals crystals={crystals} />
           <Lumi pose={POSES.lookUp} position={lumiPos} yaw={0.55} time={time} wind={0.4} showMote />
           <Motes count={220} box={[-14, 0.2, -40, 14, 9, -2]} size={[0.03, 0.08]} intensity={4} color="#BFF4EE" />

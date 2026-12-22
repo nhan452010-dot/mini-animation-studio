@@ -3,8 +3,8 @@
   "meta": {
     "name": "CELESTIAL Motion Studio design tokens",
     "version": "0.1.0-phase01",
-    "status": "Phase 01 proposal — pending owner approval",
-    "notes": "Single source of truth for worlds, lighting, materials, typography and motion. Colors are sRGB hex. Lighting intensities are technically validated in the Phase 01 Three.js prototypes unless marked 'target'."
+    "status": "Phase 01 proposal — experimental, pending owner approval. Nothing here is final.",
+    "notes": "Single source of truth for worlds, lighting, materials, typography and motion. Colors are sRGB hex. Lighting presets are rendered unmodified on Style-Celestial-Board-Lighting; each preset lists the per-shot overrides actually used in the hero frames (usedIn). 'artisticTarget' is the intended look, not a measured value. Sun azimuth is camera-relative and is normally set per shot."
   },
   "video": {
     "aspect": "9:16",
@@ -81,7 +81,8 @@
       },
       "materials": "Matte, warm-lit, cool-shadowed. Grass tips translucent when backlit.",
       "environment": "Rolling meadows, ivory clouds, distant blue mountain ridges, scattered standing stones.",
-      "camera": "Low camera (0.6–1.2 m), 35–50 mm equivalent, subject on lower third, horizon on upper third, sun just outside or behind subject for rim light."
+      "camera": "Low camera (0.6–1.2 m), 35–50 mm equivalent, subject on lower third, horizon on upper third, sun just outside or behind subject for rim light.",
+      "status": "experimental — palette proposal, pending owner approval"
     },
     "celestialBlue": {
       "id": "W02",
@@ -128,7 +129,8 @@
       },
       "materials": "Pearl and pale stone, soft cyan emissive accents kept below neon saturation (S < 55%).",
       "environment": "Floating structures, cloud banks below, luminous drifting motes.",
-      "camera": "Elevated or upward-looking, wide 24–35 mm, generous negative sky space."
+      "camera": "Elevated or upward-looking, wide 24–35 mm, generous negative sky space.",
+      "status": "experimental — palette proposal, pending owner approval"
     },
     "enchantedForest": {
       "id": "W03",
@@ -175,7 +177,8 @@
       },
       "materials": "Velvety moss, waxy leaves, bioluminescent bulbs with soft bloom.",
       "environment": "Tall organic trunks, layered canopies, mist pooled near ground, light shafts.",
-      "camera": "Eye-level 50 mm, framed through foreground foliage, light shaft as leading line."
+      "camera": "Eye-level 50 mm, framed through foreground foliage, light shaft as leading line.",
+      "status": "experimental — palette proposal, pending owner approval"
     },
     "astralNight": {
       "id": "W04",
@@ -222,7 +225,8 @@
       },
       "materials": "Low-key matte surfaces; light comes from stars, water reflections and emissive structures.",
       "environment": "Mirror-still water, star fields, ring-shaped celestial structures, drifting motes.",
-      "camera": "Centered symmetry or very low horizon (sky > 70 % of frame), slow push-ins."
+      "camera": "Centered symmetry or very low horizon (sky > 70 % of frame), slow push-ins.",
+      "status": "experimental — palette proposal, pending owner approval"
     },
     "crimsonHorizon": {
       "id": "W05",
@@ -268,7 +272,8 @@
       },
       "materials": "Warm rim on every silhouette edge, shadow sides fall to purple, never black.",
       "environment": "Dramatic silhouettes: ridgelines, monoliths, lone figure against the sun.",
-      "camera": "Strong backlight, silhouette-first composition, Dutch angle allowed up to 6 degrees for tension."
+      "camera": "Strong backlight, silhouette-first composition, Dutch angle allowed up to 6 degrees for tension.",
+      "status": "experimental — palette proposal, pending owner approval"
     },
     "ivorySanctuary": {
       "id": "W06",
@@ -314,12 +319,13 @@
       },
       "materials": "Soft limestone, gilded inlays with restrained sheen, no polished marble.",
       "environment": "Ivory arches, terraces, ring gates, clean negative space for typography.",
-      "camera": "Symmetric or rule-of-thirds architectural framing, 35–50 mm, slow lateral parallax."
+      "camera": "Symmetric or rule-of-thirds architectural framing, 35–50 mm, slow lateral parallax.",
+      "status": "experimental — palette proposal, pending owner approval"
     }
   },
   "lighting": {
     "goldenSunrise": {
-      "status": "validated in Prototype A",
+      "status": "experimental — preset values rendered unmodified on Style-Celestial-Board-Lighting; hero frames use the overrides in usedIn",
       "sun": {
         "color": "#FFD39A",
         "elevationDeg": 9,
@@ -343,10 +349,29 @@
         "radius": 0.75
       },
       "exposure": 1.0,
-      "toneMapping": "ACES Filmic"
+      "toneMapping": "ACES Filmic",
+      "artisticTarget": "Low warm sun, long soft shadows, lavender shade, backlit grass glowing; hopeful and gentle.",
+      "usedIn": [
+        {
+          "shot": "Prototype A / SF01",
+          "overrides": {
+            "sunElevation": 8.5,
+            "sunAzimuth": -6.5
+          }
+        },
+        {
+          "shot": "SF08",
+          "overrides": {
+            "sunElevation": 11,
+            "sunAzimuth": 2,
+            "sunIntensity": 3.2,
+            "ambientIntensity": 1.2
+          }
+        }
+      ]
     },
     "softDaylight": {
-      "status": "validated in Prototype B",
+      "status": "experimental — preset values rendered unmodified on Style-Celestial-Board-Lighting; hero frames use the overrides in usedIn",
       "sun": {
         "color": "#FFF3DE",
         "elevationDeg": 38,
@@ -370,10 +395,40 @@
         "radius": 0.7
       },
       "exposure": 1.0,
-      "toneMapping": "ACES Filmic"
+      "toneMapping": "ACES Filmic",
+      "artisticTarget": "Clear high daylight, crisp but soft shadows, saturated sky, readable rock strata; curious and open.",
+      "usedIn": [
+        {
+          "shot": "Prototype B",
+          "overrides": {
+            "sunElevation": 9,
+            "sunAzimuth": 30,
+            "sunIntensity": 3.0,
+            "ambientIntensity": 1.5
+          }
+        },
+        {
+          "shot": "SF03",
+          "overrides": {
+            "sunElevation": 18,
+            "sunAzimuth": -100,
+            "sunIntensity": 3.0,
+            "ambientIntensity": 1.45
+          }
+        },
+        {
+          "shot": "SF06",
+          "overrides": {
+            "sunElevation": 20,
+            "sunAzimuth": -100,
+            "sunIntensity": 3.0,
+            "ambientIntensity": 1.45
+          }
+        }
+      ]
     },
     "overcastAtmospheric": {
-      "status": "target (lighting board render)",
+      "status": "experimental — preset values rendered unmodified on Style-Celestial-Board-Lighting; not yet used in a hero frame",
       "sun": {
         "color": "#E9EEF3",
         "elevationDeg": 55,
@@ -397,10 +452,12 @@
         "radius": 0.6
       },
       "exposure": 1.05,
-      "toneMapping": "AgX"
+      "toneMapping": "AgX",
+      "artisticTarget": "Diffuse light without a visible sun, dense air, low contrast, silvery palette; reflective.",
+      "usedIn": []
     },
     "forestFiltered": {
-      "status": "validated in SF04",
+      "status": "experimental — preset values rendered unmodified on Style-Celestial-Board-Lighting; hero frames use the overrides in usedIn",
       "sun": {
         "color": "#FFE3A6",
         "elevationDeg": 52,
@@ -424,10 +481,31 @@
         "radius": 0.8
       },
       "exposure": 1.0,
-      "toneMapping": "ACES Filmic"
+      "toneMapping": "ACES Filmic",
+      "artisticTarget": "High sun broken by canopy into shafts, green-gold bounce, mist near the ground; alive and mysterious.",
+      "usedIn": [
+        {
+          "shot": "SF04",
+          "overrides": {
+            "sunElevation": 58,
+            "sunAzimuth": 12,
+            "sunIntensity": 1.7,
+            "ambientIntensity": 0.7
+          }
+        },
+        {
+          "shot": "SF11",
+          "overrides": {
+            "sunElevation": 34,
+            "sunAzimuth": 12,
+            "sunIntensity": 3.2,
+            "ambientIntensity": 0.9
+          }
+        }
+      ]
     },
     "sunset": {
-      "status": "validated in lighting board",
+      "status": "experimental — preset values rendered unmodified on Style-Celestial-Board-Lighting; hero frames use the overrides in usedIn",
       "sun": {
         "color": "#FF9F5A",
         "elevationDeg": 4,
@@ -451,10 +529,22 @@
         "radius": 0.8
       },
       "exposure": 0.95,
-      "toneMapping": "ACES Filmic"
+      "toneMapping": "ACES Filmic",
+      "artisticTarget": "Grazing red-orange sun at the horizon, violet shadows, rose sky; dramatic and climactic.",
+      "usedIn": [
+        {
+          "shot": "SF02",
+          "overrides": {
+            "sunElevation": 3.5,
+            "sunAzimuth": 6,
+            "sunIntensity": 3.2,
+            "ambientIntensity": 1.25
+          }
+        }
+      ]
     },
     "moonlight": {
-      "status": "validated in SF07",
+      "status": "experimental — preset values rendered unmodified on Style-Celestial-Board-Lighting; hero frames use the overrides in usedIn",
       "sun": {
         "color": "#B8C6FF",
         "elevationDeg": 28,
@@ -478,10 +568,23 @@
         "radius": 0.85
       },
       "exposure": 1.1,
-      "toneMapping": "ACES Filmic"
+      "toneMapping": "ACES Filmic",
+      "artisticTarget": "Cool moon key, cyan rim, star sky; emissive crystals and water carry the frame; silent and infinite.",
+      "usedIn": [
+        {
+          "shot": "SF07",
+          "overrides": {
+            "sunElevation": 30,
+            "sunAzimuth": 160,
+            "sunIntensity": 1.3,
+            "ambientIntensity": 1.25,
+            "sunColor": "#C8D2FF"
+          }
+        }
+      ]
     },
     "celestialIllumination": {
-      "status": "validated in SF05",
+      "status": "experimental — preset values rendered unmodified on Style-Celestial-Board-Lighting; hero frames use the overrides in usedIn",
       "sun": {
         "color": "#FFF0CF",
         "elevationDeg": 48,
@@ -505,10 +608,22 @@
         "radius": 0.8
       },
       "exposure": 1.0,
-      "toneMapping": "AgX"
+      "toneMapping": "AgX",
+      "artisticTarget": "Bright ivory light from high, pale sky, luminous haze, clean negative space; clear and resolved.",
+      "usedIn": [
+        {
+          "shot": "SF05",
+          "overrides": {
+            "sunElevation": 34,
+            "sunAzimuth": 38,
+            "sunIntensity": 3.3,
+            "ambientIntensity": 1.0
+          }
+        }
+      ]
     },
     "scientificMacro": {
-      "status": "validated in Prototype C",
+      "status": "experimental — preset values rendered unmodified on Style-Celestial-Board-Lighting; hero frames use the overrides in usedIn",
       "sun": {
         "color": "#DDEBFF",
         "elevationDeg": 35,
@@ -532,7 +647,21 @@
         "radius": 0.8
       },
       "exposure": 1.0,
-      "toneMapping": "ACES Filmic"
+      "toneMapping": "ACES Filmic",
+      "artisticTarget": "Neutral-cool key for legibility of structures, inner glow, dark backdrop; precise and calm.",
+      "usedIn": [
+        {
+          "shot": "Prototype C / SF09",
+          "overrides": {}
+        },
+        {
+          "shot": "SF10",
+          "overrides": {
+            "sunElevation": 40,
+            "sunAzimuth": -140
+          }
+        }
+      ]
     }
   },
   "materials": {
@@ -549,7 +678,16 @@
       "texture": "root-to-tip gradient, per-blade hue jitter ±6%",
       "imperfections": "random lean, bend, height ±35%",
       "response": "wrap diffuse 0.4, warm translucency when sun behind",
-      "shader": "instanced ShaderMaterial, vertex wind (2 octave), shared fog chunk"
+      "shader": "instanced ShaderMaterial, vertex wind (2 octave), shared fog chunk",
+      "status": "experimental — rendered in isolation on Style-Celestial-Board-Materials and in the hero frames listed",
+      "implementedIn": [
+        "src/env/Grass.tsx"
+      ],
+      "renderedIn": [
+        "SF01",
+        "SF04",
+        "SF05"
+      ]
     },
     "softStone": {
       "base": [
@@ -563,7 +701,17 @@
       "texture": "low-frequency fbm tint, edge wear brightening",
       "imperfections": "noise-displaced rounded silhouette",
       "response": "wrap diffuse, cool ambient occlusion",
-      "shader": "MeshStandardMaterial + onBeforeCompile fog/wrap"
+      "shader": "MeshStandardMaterial + onBeforeCompile fog/wrap",
+      "status": "experimental — rendered in isolation on Style-Celestial-Board-Materials and in the hero frames listed",
+      "implementedIn": [
+        "src/env/Stones.tsx",
+        "src/env/FloatingIsland.tsx"
+      ],
+      "renderedIn": [
+        "SF02",
+        "SF03",
+        "SF06"
+      ]
     },
     "ancientArchitecture": {
       "base": [
@@ -577,7 +725,14 @@
       "texture": "subtle stratification bands",
       "imperfections": "bevelled edges, gentle asymmetry",
       "response": "soft limestone, warm bounce",
-      "shader": "MeshStandardMaterial (bevelled extrusions) + emissive inlay meshes"
+      "shader": "MeshStandardMaterial (bevelled extrusions) + emissive inlay meshes",
+      "status": "experimental — rendered in isolation on Style-Celestial-Board-Materials and in the hero frames listed",
+      "implementedIn": [
+        "src/env/Sanctuary.tsx"
+      ],
+      "renderedIn": [
+        "SF05"
+      ]
     },
     "flowingCloth": {
       "base": [
@@ -592,7 +747,16 @@
       "texture": "woven micro-noise",
       "imperfections": "hem flutter",
       "response": "MeshPhysical sheen 0.6, sheenColor warm",
-      "shader": "MeshPhysicalMaterial + vertex bend uniforms"
+      "shader": "MeshPhysicalMaterial + vertex bend uniforms",
+      "status": "experimental — rendered in isolation on Style-Celestial-Board-Materials and in the hero frames listed",
+      "implementedIn": [
+        "src/character/Lumi.tsx"
+      ],
+      "renderedIn": [
+        "all LUMI shots",
+        "Board-LumiTurnaround",
+        "Board-LumiPoseSheet"
+      ]
     },
     "atmosphericClouds": {
       "base": [
@@ -607,7 +771,19 @@
       "texture": "3D fbm (value/simplex) 4–5 octaves",
       "imperfections": "eroded edges",
       "response": "wrap + powder effect, cool undersides",
-      "shader": "A: noise-displaced lobe meshes with soft fresnel fade; B: raymarched slab (preview)"
+      "shader": "A: noise-displaced lobe meshes with soft fresnel fade; B: raymarched slab (preview)",
+      "status": "experimental — rendered in isolation on Style-Celestial-Board-Materials and in the hero frames listed",
+      "implementedIn": [
+        "src/env/Clouds.tsx",
+        "src/env/VolumetricClouds.tsx"
+      ],
+      "renderedIn": [
+        "Prototype B",
+        "SF02",
+        "SF03",
+        "SF06",
+        "SF08"
+      ]
     },
     "mysticWater": {
       "base": [
@@ -621,7 +797,17 @@
       "texture": "scrolling flow noise, streaks",
       "imperfections": "foam breakup",
       "response": "fresnel sky reflection, sparkle highlights",
-      "shader": "custom ShaderMaterial (sky-reflection + flow)"
+      "shader": "custom ShaderMaterial (sky-reflection + flow)",
+      "status": "experimental — rendered in isolation on Style-Celestial-Board-Materials and in the hero frames listed",
+      "implementedIn": [
+        "src/env/AstralWater.tsx",
+        "src/env/Waterfall.tsx"
+      ],
+      "renderedIn": [
+        "SF07",
+        "SF03",
+        "SF06"
+      ]
     },
     "luminousCrystal": {
       "base": [
@@ -635,7 +821,14 @@
       "texture": "internal veins",
       "imperfections": "faceted but soft-bevelled",
       "response": "rim-lit, internal glow drives bloom",
-      "shader": "MeshPhysicalMaterial (transmission) or fresnel-emissive ShaderMaterial on CPU renders"
+      "shader": "MeshPhysicalMaterial (transmission) or fresnel-emissive ShaderMaterial on CPU renders",
+      "status": "experimental — rendered in isolation on Style-Celestial-Board-Materials and in the hero frames listed",
+      "implementedIn": [
+        "src/env/Crystals.tsx"
+      ],
+      "renderedIn": [
+        "SF07"
+      ]
     },
     "organicTranslucency": {
       "base": [
@@ -649,7 +842,16 @@
       "texture": "membrane micro-noise",
       "imperfections": "slight wobble",
       "response": "back-lit glow, darker center",
-      "shader": "custom fresnel/thickness ShaderMaterial"
+      "shader": "custom fresnel/thickness ShaderMaterial",
+      "status": "experimental — rendered in isolation on Style-Celestial-Board-Materials and in the hero frames listed",
+      "implementedIn": [
+        "src/science/Leaf.tsx",
+        "src/science/Chloroplast.tsx"
+      ],
+      "renderedIn": [
+        "SF10",
+        "SF11"
+      ]
     },
     "scientificMolecules": {
       "base": {
@@ -665,7 +867,14 @@
       "texture": "none",
       "imperfections": "none — data accuracy first",
       "response": "rim light + soft spec",
-      "shader": "fresnel-glass ShaderMaterial; CPK-derived but palette-harmonised"
+      "shader": "fresnel-glass ShaderMaterial; CPK-derived but palette-harmonised",
+      "status": "experimental — rendered in isolation on Style-Celestial-Board-Materials and in the hero frames listed",
+      "implementedIn": [
+        "src/science/Molecule.tsx"
+      ],
+      "renderedIn": [
+        "Prototype C / SF09"
+      ]
     },
     "livingEnergy": {
       "base": [
@@ -680,7 +889,17 @@
       "texture": "flowing stripes along curve UV",
       "imperfections": "noise breakup at tails",
       "response": "unlit",
-      "shader": "TubeGeometry ribbon + additive ShaderMaterial; Points for particles"
+      "shader": "TubeGeometry ribbon + additive ShaderMaterial; Points for particles",
+      "status": "experimental — rendered in isolation on Style-Celestial-Board-Materials and in the hero frames listed",
+      "implementedIn": [
+        "src/env/Motes.tsx",
+        "src/env/LightTrail.tsx",
+        "src/science/Leaf.tsx"
+      ],
+      "renderedIn": [
+        "SF08",
+        "SF11"
+      ]
     }
   },
   "typography": {
@@ -772,13 +991,31 @@
       }
     },
     "minimumSizePx1440": 38,
-    "contrast": "WCAG 4.5:1 minimum against the local backdrop; use a soft scrim (8–14 % ink, 60 px blur) rather than boxes",
+    "contrast": "WCAG 4.5:1 minimum against the local backdrop. Text blocks: soft gradient scrim (EditorialBlock scrim). 3D labels over bright surfaces: small translucent plate (AnchoredLabels plate). No opaque boxes.",
     "colors": {
       "onLight": "#1F2540",
       "onDark": "#F7F1E3",
       "accentLight": "#B77A2A",
       "accentDark": "#F2CF7A",
       "muted": "#6B7390"
+    },
+    "minimumSizeExceptions": {
+      "kicker": "34 px: uppercase with 0.32em tracking, so cap height and spacing read like ~40 px mixed case. Only for kickers.",
+      "boardMetadata": "22–26 px allowed on internal reference boards only, never in a video."
+    },
+    "numberFormat": {
+      "thousands": ".",
+      "decimal": ",",
+      "unitSpacing": "non-breaking space between number and unit (\\u00A0)",
+      "examples": [
+        "299.792 km/s",
+        "1,3 giây",
+        "384.400 km"
+      ]
+    },
+    "safeArea1440": {
+      "bottom": 440,
+      "sides": 96
     }
   },
   "motion": {

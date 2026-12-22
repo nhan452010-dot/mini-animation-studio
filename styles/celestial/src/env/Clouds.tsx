@@ -27,6 +27,11 @@ export type CloudFieldProps = {
   opacity?: number;
   fog?: number;
   detail?: number;
+  /**
+   * 0 (default) keeps the art-directed lit/shadow colours as authored for a shot. 1 multiplies them by the
+   * scene's sun and ambient light, so the same clouds respond to any lighting preset (night, sunset…).
+   */
+  lightResponse?: number;
 };
 
 const vert = /* glsl */ `
@@ -47,7 +52,7 @@ void main() {
 
 const frag = /* glsl */ `
 ${CELESTIAL_FRAGMENT_HEADER}
-uniform vec3 uLit; uniform vec3 uShadow; uniform vec3 uAmb; uniform float uSilver; uniform float uSoft; uniform float uOpacity; uniform float uFog;
+uniform vec3 uLit; uniform vec3 uShadow; uniform vec3 uAmb; uniform float uSilver; uniform float uSoft; uniform float uOpacity; uniform float uFog; uniform float uLightResp;
 varying vec3 vN; varying vec3 vW; varying float vH; varying float vSeed; varying float vNoise;
 void main() {
   vec3 N = normalize(vN);
@@ -56,13 +61,18 @@ void main() {
   float ndl = dot(N, uSunDir);
   float wrap = clamp((ndl + 0.55) / 1.55, 0.0, 1.0);
   float lightAmt = wrap * 0.75 + vH * 0.35 + vNoise * 0.25;
-  vec3 col = mix(uShadow, uLit, smoothstep(0.05, 1.0, lightAmt));
-  col = mix(col, uAmb, (1.0 - vH) * 0.25);
+  // optional scene-light response: key from the sun, fill from the sky ambient (reference: sun 3.0, ambient 1.5)
+  vec3 skyFill = uAmbientSky * (uAmbientIntensity / 1.5);
+  vec3 litC = mix(uLit, uLit * (uSunColor * (uSunIntensity / 3.0) * 0.85 + skyFill * 0.3), uLightResp);
+  vec3 shC = mix(uShadow, uShadow * skyFill, uLightResp);
+  vec3 ambC = mix(uAmb, uAmb * skyFill, uLightResp);
+  vec3 col = mix(shC, litC, smoothstep(0.05, 1.0, lightAmt));
+  col = mix(col, ambC, (1.0 - vH) * 0.25);
   // forward scattering: bright silver lining when the sun is behind the cloud
   float fwd = pow(clamp(dot(-V, uSunDir), 0.0, 1.0), 6.0);
   float rim = pow(1.0 - ndv, 2.5);
   col += uSunColor * uSunIntensity * 0.25 * rim * fwd * uSilver;
-  col += uLit * rim * 0.15;
+  col += litC * rim * 0.15;
   // soft, eroded edges
   float edge = smoothstep(0.0, uSoft, ndv + vNoise * 0.22 - 0.06);
   float a = edge * uOpacity;
@@ -87,6 +97,7 @@ export const CloudField: React.FC<CloudFieldProps> = ({
   opacity = 1,
   fog = 1,
   detail = 3,
+  lightResponse = 0,
 }) => {
   const { atmo, time } = useCelestial();
   const camera = useThree((s) => s.camera);
@@ -122,10 +133,11 @@ export const CloudField: React.FC<CloudFieldProps> = ({
       uSoft: { value: softness },
       uOpacity: { value: opacity },
       uFog: { value: fog },
+      uLightResp: { value: lightResponse },
       uDisp: { value: displacement },
       uNoiseScale: { value: noiseScale },
     }),
-    [atmo, litColor, shadowColor, ambientColor, silver, softness, opacity, fog, displacement, noiseScale],
+    [atmo, litColor, shadowColor, ambientColor, silver, softness, opacity, fog, lightResponse, displacement, noiseScale],
   );
 
   const mesh = useMemo(() => {

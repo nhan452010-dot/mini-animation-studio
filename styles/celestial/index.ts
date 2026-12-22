@@ -1,0 +1,94 @@
+// CELESTIAL Style Pack module (Layer B). Registered in styles/index.ts.
+// Every resource is `experimental` until the owner approves Phase 01 (docs/PHASE_01_REPORT.md).
+//
+// Runtime implementations are listed for everything that can be imported outside the browser.
+// Typography resources (fonts.ts and the components that use it) import .woff2 files, which only the
+// Remotion bundle can load, so they are declared in style.json with their `file` and imported directly
+// by compositions instead of being resolved through the registry.
+import { defineStylePack } from "../../core/style-registry";
+import manifest from "./style.json";
+import tokens from "./tokens/DESIGN_TOKENS.json";
+import { CelestialWorld } from "./src/world";
+import { CinematicPost } from "./src/post/CinematicPost";
+import { CameraRig } from "./src/camera/CameraRig";
+import { Molecule } from "./src/science/Molecule";
+import { Chloroplast } from "./src/science/Chloroplast";
+import { Leaf } from "./src/science/Leaf";
+import { ATMOSPHERE_FUNCS_GLSL } from "./src/shaders/atmosphere.glsl";
+import { NOISE_GLSL } from "./src/shaders/noise.glsl";
+import { SkyDome } from "./src/env/SkyDome";
+import { Terrain } from "./src/env/Terrain";
+import { Grass } from "./src/env/Grass";
+import { CloudField } from "./src/env/Clouds";
+import { VolumetricClouds } from "./src/env/VolumetricClouds";
+import { FloatingIsland } from "./src/env/FloatingIsland";
+import { ForestTrees, LightShafts } from "./src/env/Trees";
+import { Motes } from "./src/env/Motes";
+import { Stones } from "./src/env/Stones";
+import { Mountains } from "./src/env/Mountains";
+import { Waterfall, MistPuffs } from "./src/env/Waterfall";
+import { LightTrail } from "./src/env/LightTrail";
+import { AstralWater } from "./src/env/AstralWater";
+import { Crystals } from "./src/env/Crystals";
+import { Sanctuary } from "./src/env/Sanctuary";
+import { Lumi } from "./src/character/Lumi";
+import { makeMeadowHeight } from "./src/scenes/meadow";
+import { ArchipelagoScene } from "./src/scenes/archipelago";
+
+const L = tokens.lighting;
+const M = tokens.materials;
+
+export default defineStylePack({
+  manifest,
+  tokens,
+  root: "styles/celestial",
+  resources: {
+    components: { "celestial-world": CelestialWorld, "cinematic-post": CinematicPost, molecule: Molecule, chloroplast: Chloroplast, leaf: Leaf },
+    shaders: { "celestial-atmosphere": ATMOSPHERE_FUNCS_GLSL, "simplex-noise": NOISE_GLSL },
+    materials: {
+      "celestial-grass": M.celestialGrass,
+      "soft-stone": M.softStone,
+      "ancient-architecture": M.ancientArchitecture,
+      "flowing-cloth": M.flowingCloth,
+      "atmospheric-clouds": M.atmosphericClouds,
+      "mystic-water": M.mysticWater,
+      "luminous-crystal": M.luminousCrystal,
+      "organic-translucency": M.organicTranslucency,
+      "scientific-molecules": M.scientificMolecules,
+      "living-energy": M.livingEnergy,
+    },
+    environments: {
+      "sky-dome": SkyDome,
+      terrain: Terrain,
+      grass: Grass,
+      "lobe-clouds": CloudField,
+      "volumetric-clouds": VolumetricClouds,
+      "floating-island": FloatingIsland,
+      "forest-trees": ForestTrees,
+      "light-shafts": LightShafts,
+      motes: Motes,
+      stones: Stones,
+      mountains: Mountains,
+      waterfall: Waterfall,
+      "mist-puffs": MistPuffs,
+      "light-trail": LightTrail,
+      "astral-water": AstralWater,
+      crystals: Crystals,
+      sanctuary: Sanctuary,
+    },
+    characters: { lumi: Lumi },
+    lighting: {
+      "golden-sunrise": L.goldenSunrise,
+      "soft-daylight": L.softDaylight,
+      "overcast-atmospheric": L.overcastAtmospheric,
+      "forest-filtered": L.forestFiltered,
+      sunset: L.sunset,
+      moonlight: L.moonlight,
+      "celestial-illumination": L.celestialIllumination,
+      "scientific-macro": L.scientificMacro,
+    },
+    camera: { "camera-rig": CameraRig },
+    motion: { "celestial-motion-tokens": tokens.motion },
+    scenes: { "golden-meadow": makeMeadowHeight, archipelago: ArchipelagoScene },
+  },
+});

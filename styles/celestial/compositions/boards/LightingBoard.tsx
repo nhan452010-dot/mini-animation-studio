@@ -24,7 +24,7 @@ type Cell = { key: LightingKey; world: WorldKey; vi: string; usedIn: string };
 const CELLS: Cell[] = [
   { key: "goldenSunrise", world: "goldenDawn", vi: "Bình minh vàng", usedIn: "Proto A · SF01 · SF08" },
   { key: "softDaylight", world: "celestialBlue", vi: "Nắng dịu ban ngày", usedIn: "Proto B · SF03 · SF06" },
-  { key: "overcastAtmospheric", world: "celestialBlue", vi: "Trời âm u, khí quyển dày", usedIn: "chỉ trên bảng này" },
+  { key: "overcastAtmospheric", world: "celestialBlue", vi: "Trời âm u", usedIn: "chỉ trên bảng này" },
   { key: "forestFiltered", world: "enchantedForest", vi: "Nắng lọc qua tán rừng", usedIn: "SF04 · SF11" },
   { key: "sunset", world: "crimsonHorizon", vi: "Hoàng hôn", usedIn: "SF02" },
   { key: "moonlight", world: "astralNight", vi: "Ánh trăng", usedIn: "SF07" },
@@ -43,9 +43,9 @@ const CellScene: React.FC<{ cell: Cell; w: number; h: number }> = ({ cell, w, h 
       <CameraRig position={[2.6, 1.35, 4.6]} target={[0, 0.75, 0]} fov={30} near={0.05} far={6000} />
       <CelestialWorld world={cell.world} lighting={cell.key} overrides={{ fogDensity: 0.01, fogHeightFalloff: 0.05 }} shadowFocus={[0, 0.5, 0]} shadowExtent={4}>
         <SkyDome radius={4000} cirrus={0.3} stars={cell.world === "astralNight" ? 0.8 : 0} milkyWay={cell.world === "astralNight" ? 0.4 : 0} />
-        <Terrain height={height} size={[80, 80]} center={[0, -20]} segments={[80, 80]} />
+        <Terrain height={height} size={[80, 80]} center={[0, -20]} segments={[80, 80]} colors={["#6E6A5C", "#8F8A76", "#B4AD94"]} />
         <Stones stones={[{ position: [-1.25, 0.05, -0.6], scale: [0.55, 0.42, 0.5], seed: 3 }]} />
-        <CloudField clusters={[{ center: [-6, 3.2, -16], size: [4.5, 2.2, 3], lobes: 14, seed: 7 }]} />
+        <CloudField clusters={[{ center: [-6, 3.2, -16], size: [4.5, 2.2, 3], lobes: 14, seed: 7 }]} litColor="#FFFFFF" shadowColor="#B4B4BE" ambientColor="#D2D4DC" lightResponse={1} />
         <Lumi pose={POSES.idle} position={[0.3, height(0.3, 0), 0]} yaw={0.6} time={1.2} wind={0.4} />
       </CelestialWorld>
       <CinematicPost bloomIntensity={L.bloom?.intensity ?? 0.8} bloomThreshold={L.bloom?.threshold ?? 0.75} bloomRadius={L.bloom?.radius ?? 0.75} exposure={(L as { exposure?: number }).exposure ?? 1} />
@@ -57,10 +57,10 @@ export const LightingBoard: React.FC = () => {
   const { width } = useVideoConfig();
   const u = width / 1440;
   const cw = 600 * u;
-  const ch = 400 * u;
+  const ch = 360 * u;
   return (
-    <BoardFrame width={width} title="Ánh sáng" subtitle="LIGHTING BOARD · 8 PRESET · GIÁ TRỊ TOKEN, KHÔNG CHỈNH RIÊNG" footer="Bộ cảnh thử giống hệt nhau cho mọi preset · Style-Celestial-Board-Lighting">
-      <div style={{ position: "absolute", left: 80 * u, top: 250 * u, display: "grid", gridTemplateColumns: `${cw}px ${cw}px`, columnGap: 80 * u, rowGap: 34 * u }}>
+    <BoardFrame width={width} title="Ánh sáng" subtitle="LIGHTING BOARD · 8 PRESET · GIÁ TRỊ TOKEN GỐC" footer="Cùng một bộ cảnh thử (nền trung tính) cho mọi preset">
+      <div style={{ position: "absolute", left: 80 * u, top: 240 * u, display: "grid", gridTemplateColumns: `${cw}px ${cw}px`, columnGap: 80 * u, rowGap: 34 * u }}>
         {CELLS.map((c) => {
           const L = getLighting(c.key);
           return (

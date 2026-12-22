@@ -16,6 +16,9 @@ import { SF11LivingEnergy } from "./heroes/SF11LivingEnergy";
 import { SF12EditorialMotion } from "./heroes/SF12EditorialMotion";
 import { LumiPoseSheet } from "./boards/LumiPoseSheet";
 import { LightingBoard } from "./boards/LightingBoard";
+import { MaterialBoard } from "./boards/MaterialBoard";
+import { TypographyBoard } from "./boards/TypographyBoard";
+import { WorldsBoard } from "./boards/WorldsBoard";
 import "../src/typography/fonts";
 
 export type CompositionSpec = CompositionDef;
@@ -44,4 +47,7 @@ export const compositions: CompositionSpec[] = [
   { id: "Style-Celestial-Board-LumiTurnaround", component: LumiTurnaround, durationInFrames: 1, ...CANVAS },
   { id: "Style-Celestial-Board-LumiPoseSheet", component: LumiPoseSheet, durationInFrames: 1, ...CANVAS },
   { id: "Style-Celestial-Board-Lighting", component: LightingBoard, durationInFrames: 1, ...CANVAS },
+  { id: "Style-Celestial-Board-Materials", component: MaterialBoard, durationInFrames: 1, ...CANVAS },
+  { id: "Style-Celestial-Board-Typography", component: TypographyBoard, durationInFrames: 1, ...CANVAS },
+  { id: "Style-Celestial-Board-Worlds", component: WorldsBoard, durationInFrames: 1, ...CANVAS },
 ];
