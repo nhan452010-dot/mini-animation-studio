@@ -5,7 +5,8 @@ import { FONT_SANS } from "./fonts";
 /**
  * Editorial callouts anchored to 3D points: each world point is projected with a replica of the frame's
  * camera, then drawn as a ring marker + elbow leader + Vietnamese label (DOM text, so diacritics shape
- * correctly). `reveal` (0..1 per label) draws the leader on and fades the text in.
+ * correctly). `reveal` (0..1 per label) draws the leader on and fades the text in. Break long labels with
+ * "\n": the box follows the anchor, so automatic wrapping could re-flow while the anchor moves.
  */
 export type AnchoredLabel = { id: string; world: [number, number, number]; text: string; side: 1 | -1; rise?: number; /** Leader reach in px @1440 (default 150). */ reach?: number; reveal: number };
 
@@ -75,6 +76,7 @@ export const AnchoredLabels: React.FC<AnchoredLabelsProps> = ({ labels, camera, 
                     fontWeight: 500,
                     fontSize: 40 * u,
                     lineHeight: 1.25,
+                    whiteSpace: "pre-line",
                     color: textColor,
                     textShadow: "0 0 12px rgba(10,14,40,0.9)",
                     background: plate,

@@ -43,8 +43,8 @@ export const SF10MicroscopicUniverse: React.FC = () => {
   const granum = layout.grana.reduce((best, g) => (Math.abs(g.c[0] - 0.6) + Math.abs(g.c[2] + 0.6) < Math.abs(best.c[0] - 0.6) + Math.abs(best.c[2] + 0.6) ? g : best), layout.grana[0]);
   const labels = [
     { id: "env", world: toWorld([AXES[0] * 0.12, -AXES[1] * 0.99, 0]), text: "Màng kép", side: 1 as const, rise: -70, reach: 50, reveal: fade(30) },
-    { id: "grana", world: toWorld([granum.c[0], granum.c[1] + 0.25, granum.c[2]]), text: "Grana: chồng túi thylakoid", side: -1 as const, rise: -30, reach: 290, reveal: fade(38) },
-    { id: "stroma", world: toWorld([-0.35, 0.62, -0.5]), text: "Chất nền (stroma)", side: -1 as const, rise: 60, reveal: fade(46) },
+    { id: "grana", world: toWorld([granum.c[0], granum.c[1] + 0.25, granum.c[2]]), text: "Grana: chồng túi\nthylakoid", side: -1 as const, rise: -30, reach: 290, reveal: fade(38) },
+    { id: "stroma", world: toWorld([-0.35, 0.62, -0.5]), text: "Chất nền\n(stroma)", side: -1 as const, rise: 60, reveal: fade(46) },
     { id: "starch", world: toWorld([layout.starch[1].c[0], layout.starch[1].c[1] + 0.16, layout.starch[1].c[2] + 0.2]), text: "Hạt tinh bột", side: -1 as const, rise: -40, reveal: fade(54) },
   ];
 

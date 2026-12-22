@@ -27,7 +27,8 @@ export type LeafProps = {
 export type LeafGeometryFns = {
   halfWidth: (t: number) => number;
   surface: (s: number, t: number) => THREE.Vector3;
-  veins: { pts: THREE.Vector3[]; radius: number }[];
+  /** Midrib first, then secondaries. `taper` is the tip radius as a fraction of `radius`. */
+  veins: { pts: THREE.Vector3[]; radius: number; taper: number }[];
 };
 
 export const makeLeaf = (length: number, width: number, secondaries: number, cup: number, arch: number, seed: number): LeafGeometryFns => {
@@ -49,20 +50,21 @@ export const makeLeaf = (length: number, width: number, secondaries: number, cup
     const t = -0.07 + (i / 60) * 1.05;
     mid.push(t < 0 ? new THREE.Vector3(0, t * length, surface(0, 0).z - 0.03 * length * t) : surface(0, Math.min(t, 0.985)).add(new THREE.Vector3(0, 0, 0.004 * length)));
   }
-  veins.push({ pts: mid, radius: 0.0065 * length });
+  veins.push({ pts: mid, radius: 0.0072 * length, taper: 0.3 });
   for (let side = -1; side <= 1; side += 2) {
     for (let k = 0; k < secondaries; k++) {
       const t0 = 0.08 + (k / secondaries) * 0.78 + (side > 0 ? 0.025 : 0) + (rnd() - 0.5) * 0.02;
+      const bend = 0.17 + 0.06 * rnd(); // one value per vein: drawing it per point would kink the curve
       const pts: THREE.Vector3[] = [];
-      for (let j = 0; j <= 24; j++) {
-        const u = j / 24;
+      for (let j = 0; j <= 32; j++) {
+        const u = j / 32;
         const wob = 0.005 * Math.sin(u * 5 + k * 1.7 + side);
         const s = side * (0.05 + 0.85 * Math.pow(u, 0.9));
-        const t = t0 + (0.17 + 0.06 * rnd()) * u * u + 0.06 * u + wob; // curves toward the tip
+        const t = t0 + bend * u * u + 0.06 * u + wob; // curves toward the tip
         if (Math.abs(s) > 0.92) break;
         pts.push(surface(s, Math.min(t, 0.97)).add(new THREE.Vector3(0, 0, 0.0055 * length)));
       }
-      if (pts.length > 3) veins.push({ pts, radius: 0.0026 * length * (1 - 0.4 * (k / secondaries)) });
+      if (pts.length > 3) veins.push({ pts, radius: 0.003 * length * (1 - 0.4 * (k / secondaries)), taper: 0.22 });
     }
   }
   return { halfWidth, surface, veins };
@@ -203,7 +205,21 @@ export const Leaf: React.FC<LeafProps & { time: number }> = ({
   }, [leaf]);
 
   const veinGeo = useMemo(() => {
-    const geos = leaf.veins.map((v) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v.pts), Math.max(12, v.pts.length * 2), v.radius, 6, false));
+    const RADIAL = 6;
+    const geos = leaf.veins.map((v) => {
+      const curve = new THREE.CatmullRomCurve3(v.pts);
+      const rings = Math.max(12, v.pts.length * 2);
+      const g = new THREE.TubeGeometry(curve, rings, v.radius, RADIAL, false);
+      // veins thin toward their outer end: pull each ring in along its normals
+      const p = g.attributes.position as THREE.BufferAttribute;
+      const n = g.attributes.normal as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        const along = Math.floor(i / (RADIAL + 1)) / rings;
+        const inset = v.radius * (1 - v.taper) * along;
+        p.setXYZ(i, p.getX(i) - n.getX(i) * inset, p.getY(i) - n.getY(i) * inset, p.getZ(i) - n.getZ(i) * inset);
+      }
+      return g;
+    });
     const merged = new THREE.BufferGeometry();
     // simple manual merge (TubeGeometry is indexed; keep positions/normals only)
     const pos: number[] = [];

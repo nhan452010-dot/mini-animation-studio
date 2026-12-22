@@ -37,9 +37,9 @@ export const SF11LivingEnergy: React.FC = () => {
     return [v.x, v.y, v.z];
   };
   const labels = [
-    { id: "mid", world: toWorld(leaf.surface(0, 0.3)), text: "Gân chính", side: -1 as const, rise: 30, reveal: fade(34) },
-    { id: "phloem", world: toWorld(leaf.veins[5].pts[10]), text: "Mạch rây: chở đường đi nuôi cây", side: 1 as const, rise: 70, reveal: fade(44) },
-    { id: "blade", world: toWorld(leaf.surface(-0.55, 0.62)), text: "Phiến lá: lục lạp tạo đường từ ánh sáng", side: -1 as const, rise: 80, reveal: fade(54) },
+    { id: "mid", world: toWorld(leaf.surface(0, 0.16)), text: "Gân chính", side: -1 as const, rise: -40, reach: 260, reveal: fade(34) },
+    { id: "phloem", world: toWorld(leaf.veins[2].pts[16]), text: "Mạch rây: chở\nđường đi nuôi cây", side: -1 as const, rise: 60, reach: 170, reveal: fade(44) },
+    { id: "blade", world: toWorld(leaf.surface(-0.55, 0.62)), text: "Phiến lá: lục lạp\ntạo đường từ ánh sáng", side: -1 as const, rise: 80, reveal: fade(54) },
   ];
 
   return (
