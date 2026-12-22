@@ -9,6 +9,7 @@ import { CameraRig, Vec3 } from "../../src/camera/CameraRig";
 import { Lumi } from "../../src/character/Lumi";
 import { POSES } from "../../src/character/poses";
 import { ArchipelagoScene, heroLip, SEA_TOP, WATERFALL_THETA } from "../../src/scenes/archipelago";
+import type { CumulusSpec } from "../../src/lib/cumulusVolume";
 import type { HeroQualityProps } from "./SF03FloatingIslands";
 
 const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -21,6 +22,15 @@ const norm = (a: Vec3): Vec3 => {
  * SF06 — Celestial Waterfall. Low three-quarter view up the fall: the water leaves the sunlit lip, fans
  * out and dissolves into mist on the cloud sea. LUMI hovers beside the curtain for scale, back-lit.
  */
+/** Cumulus banks on the open left of the frame, so the sea has scale beside the cliff. */
+const BANKS: CumulusSpec[] = [
+  { base: [-62, SEA_TOP - 32, -205], radius: 20, height: 24, shape: "bank", stretch: 1.6, seed: 51 },
+  { base: [-128, SEA_TOP - 32, -300], radius: 36, height: 46, shape: "bank", stretch: 1.7, seed: 52 },
+  { base: [-215, SEA_TOP - 32, -470], radius: 58, height: 78, shape: "bank", stretch: 1.8, seed: 53 },
+  { base: [-120, SEA_TOP - 32, -560], radius: 60, height: 66, shape: "bank", stretch: 1.9, seed: 54 },
+  { base: [-330, SEA_TOP - 30, -820], radius: 110, height: 128, shape: "bank", stretch: 1.9, seed: 55 },
+];
+
 export const SF06CelestialWaterfall: React.FC<HeroQualityProps> = ({ quality = "final" }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
@@ -64,7 +74,7 @@ export const SF06CelestialWaterfall: React.FC<HeroQualityProps> = ({ quality = "
           shadowExtent={70}
         >
           <SkyDome radius={15000} cirrus={0.4} sunSize={1.3} sunIntensity={9} glowStrength={1.0} horizonBand={0.55} cumulus={0.45} cumulusCoverage={0.2} cumulusScale={1.3} cumulusSeed={7} />
-          <ArchipelagoScene quality={quality} nearClouds={[]} />
+          <ArchipelagoScene quality={quality} banks={BANKS} />
           <Lumi pose={POSES.glide} position={lumiPos} yaw={yaw} time={time} wind={1.2} showMote />
           <Motes count={120} box={[lumiPos[0] - 12, lumiPos[1] - 5, lumiPos[2] - 12, lumiPos[0] + 12, lumiPos[1] + 8, lumiPos[2] + 12]} size={[0.03, 0.08]} intensity={4} />
         </CelestialWorld>

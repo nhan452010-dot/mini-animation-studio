@@ -92,7 +92,7 @@ export const SF02OceanOfClouds: React.FC<HeroQualityProps> = ({ quality = "final
           {far.map((f, i) => (
             <FloatingIsland key={i} {...f} shadows={false} soilColor="#8A5A68" rockColors={["#4A3050", "#8A5A68", "#D29A7C"]} topColors={["#5C5A3A", "#8A7A48"]} />
           ))}
-          <FloatingIsland {...rock} depth={2.6} spires={2} satellites={2} rockColors={["#4C3452", "#8E6070", "#D8A080"]} topColors={["#4E5A34", "#7A7A44"]} grassCount={preview ? 0 : 9000} grassHeight={[0.04, 0.11]} grassColors={["#241E1C", "#4A3A2A", "#8A6440"]} />
+          <FloatingIsland {...rock} depth={2.6} rockBump={0.14} rim={0.4} spires={2} satellites={2} rockColors={["#4C3452", "#8E6070", "#D8A080"]} topColors={["#4E5A34", "#7A7A44"]} grassCount={preview ? 0 : 9000} grassHeight={[0.04, 0.11]} grassColors={["#241E1C", "#4A3A2A", "#8A6440"]} />
           <Lumi pose={POSES.sit} position={seat} yaw={Math.PI - 0.55} time={time} wind={1.4} showMote />
           <Motes count={110} box={[-10, 119, -30, 10, 130, -4]} size={[0.03, 0.08]} intensity={3.5} color="#FFC890" />
         </CelestialWorld>

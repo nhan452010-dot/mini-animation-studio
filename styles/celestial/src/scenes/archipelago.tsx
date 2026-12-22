@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { VolumetricClouds } from "../env/VolumetricClouds";
-import { CloudField, scatterClusters } from "../env/Clouds";
+import { CumulusClouds } from "../env/CumulusClouds";
+import type { CumulusSpec } from "../lib/cumulusVolume";
 import { FloatingIsland, makeIslandShape } from "../env/FloatingIsland";
 import { ForestTrees, TreeSpec } from "../env/Trees";
 import { MistPuffs, Waterfall } from "../env/Waterfall";
@@ -44,12 +45,12 @@ export const WATERFALL_THETA = 2.0; // faces -x / +z: the sunlit side toward the
 export type ArchipelagoSceneProps = {
   quality?: "preview" | "final";
   waterfall?: boolean;
-  /** Extra near-camera lobe clusters (x, z centre, radius) for foreground depth. */
-  nearClouds?: { center: [number, number]; radius: number; count: number; seed: number; size?: [number, number] }[];
+  /** Sculpted cumulus banks standing out of the cloud sea, for foreground depth. */
+  banks?: CumulusSpec[];
   cloudCoverage?: number;
 };
 
-export const ArchipelagoScene: React.FC<ArchipelagoSceneProps> = ({ quality = "final", waterfall = true, nearClouds = [], cloudCoverage = 0.5 }) => {
+export const ArchipelagoScene: React.FC<ArchipelagoSceneProps> = ({ quality = "final", waterfall = true, banks, cloudCoverage = 0.5 }) => {
   const preview = quality === "preview";
 
   const trees = useMemo(() => {
@@ -74,14 +75,6 @@ export const ArchipelagoScene: React.FC<ArchipelagoSceneProps> = ({ quality = "f
     });
     return out;
   }, []);
-
-  const near = useMemo(
-    () =>
-      nearClouds.flatMap((n) =>
-        scatterClusters({ seed: n.seed, count: n.count, area: [n.center[0] - n.radius, n.center[1] - n.radius, n.center[0] + n.radius, n.center[1] + n.radius], y: [SEA_TOP - 26, SEA_TOP - 8], size: n.size ?? [14, 34], flatten: 0.5, lobes: [10, 16] }),
-      ),
-    [nearClouds],
-  );
 
   const fallTop = useMemo(() => heroLip(WATERFALL_THETA), []);
   const fallDir: [number, number] = [Math.cos(WATERFALL_THETA), Math.sin(WATERFALL_THETA)];
@@ -114,7 +107,20 @@ export const ArchipelagoScene: React.FC<ArchipelagoSceneProps> = ({ quality = "f
         powder={0.55}
         edgeFade={1500}
       />
-      {near.length > 0 && <CloudField clusters={near} drift={[3.5, 0, 1.2]} />}
+      {banks && (
+        <CumulusClouds
+          clouds={banks}
+          shadowColor="#7F88BC"
+          ambientTop="#E6EDF8"
+          ambient={0.95}
+          sun={1.05}
+          silver={0.6}
+          thickness={18}
+          drift={[3.5, 0, 1.2]}
+          baseFade={[SEA_TOP - 22, SEA_TOP + 4]}
+          steps={preview ? 50 : 90}
+        />
+      )}
       {ARCHIPELAGO.map((isl, i) => (
         <FloatingIsland
           key={i}
@@ -131,7 +137,7 @@ export const ArchipelagoScene: React.FC<ArchipelagoSceneProps> = ({ quality = "f
       <ForestTrees
         trees={trees}
         cardsPerClump={preview ? 160 : 300}
-        cardSize={[0.9, 1.6]}
+        cardSize={[1.2, 2.1]}
         leafColors={["#2A5A48", "#5F9A58", "#CFE08A"]}
         barkColors={["#3E3340", "#7A6660", "#6E8A50"]}
         translucencyColor="#E6F59A"

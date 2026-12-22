@@ -5,7 +5,8 @@ import { CelestialWorld } from "../../src/world";
 import { SkyDome } from "../../src/env/SkyDome";
 import { Terrain } from "../../src/env/Terrain";
 import { Stones } from "../../src/env/Stones";
-import { CloudField } from "../../src/env/Clouds";
+import { CumulusClouds } from "../../src/env/CumulusClouds";
+import type { CumulusSpec } from "../../src/lib/cumulusVolume";
 import { CinematicPost } from "../../src/post/CinematicPost";
 import { CameraRig } from "../../src/camera/CameraRig";
 import { Lumi } from "../../src/character/Lumi";
@@ -13,6 +14,8 @@ import { POSES } from "../../src/character/poses";
 import { createNoise } from "../../src/lib/noise";
 import { getLighting, LightingKey, WorldKey } from "../../src/tokens";
 import { BoardFrame } from "./BoardFrame";
+
+const BOARD_CLOUD: CumulusSpec[] = [{ base: [-5.4, 3.4, -16], radius: 2.4, height: 2.6, shape: "bank", stretch: 1.7, seed: 24 }];
 
 /**
  * Lighting board: the 8 CELESTIAL lighting presets rendered *unmodified* (token values only, no per-shot
@@ -45,7 +48,7 @@ const CellScene: React.FC<{ cell: Cell; w: number; h: number }> = ({ cell, w, h 
         <SkyDome radius={4000} cirrus={0.3} stars={cell.world === "astralNight" ? 0.8 : 0} milkyWay={cell.world === "astralNight" ? 0.4 : 0} />
         <Terrain height={height} size={[80, 80]} center={[0, -20]} segments={[80, 80]} colors={["#6E6A5C", "#8F8A76", "#B4AD94"]} />
         <Stones stones={[{ position: [-1.25, 0.05, -0.6], scale: [0.55, 0.42, 0.5], seed: 3 }]} />
-        <CloudField clusters={[{ center: [-6, 3.2, -16], size: [4.5, 2.2, 3], lobes: 14, seed: 7 }]} litColor="#FFFFFF" shadowColor="#B4B4BE" ambientColor="#D2D4DC" lightResponse={1} />
+        <CumulusClouds clouds={BOARD_CLOUD} shadowColor={L.ambient.ground} ambientTop={L.ambient.sky} silver={0.6} thickness={18} />
         <Lumi pose={POSES.idle} position={[0.3, height(0.3, 0), 0]} yaw={0.6} time={1.2} wind={0.4} />
       </CelestialWorld>
       <CinematicPost bloomIntensity={L.bloom?.intensity ?? 0.8} bloomThreshold={L.bloom?.threshold ?? 0.75} bloomRadius={L.bloom?.radius ?? 0.75} exposure={(L as { exposure?: number }).exposure ?? 1} />

@@ -3,6 +3,8 @@ import { FORMATS } from "../../../core/render/formats";
 import { ProtoGoldenMeadow } from "./prototypes/ProtoGoldenMeadow";
 import { ProtoCloudKingdom } from "./prototypes/ProtoCloudKingdom";
 import { ProtoCelestialScience } from "./prototypes/ProtoCelestialScience";
+import { MotionLumiWalk } from "./motion/MotionLumiWalk";
+import { MotionWorldPassage } from "./motion/MotionWorldPassage";
 import { LumiTurnaround } from "./boards/LumiTurnaround";
 import { SF02OceanOfClouds } from "./heroes/SF02OceanOfClouds";
 import { SF03FloatingIslands } from "./heroes/SF03FloatingIslands";
@@ -44,6 +46,9 @@ export const compositions: CompositionSpec[] = [
   { id: "Style-Celestial-SF10-MicroscopicUniverse", component: SF10MicroscopicUniverse, durationInFrames: 90, ...CANVAS },
   { id: "Style-Celestial-SF11-LivingEnergy", component: SF11LivingEnergy, durationInFrames: 90, ...CANVAS },
   { id: "Style-Celestial-SF12-EditorialMotion", component: SF12EditorialMotion, durationInFrames: 150, ...CANVAS },
+  // Motion studies beyond the hero frames: locomotion and world-to-world transition
+  { id: "Style-Celestial-Motion-LumiWalk", component: MotionLumiWalk, durationInFrames: 120, ...CANVAS },
+  { id: "Style-Celestial-Motion-WorldPassage", component: MotionWorldPassage, durationInFrames: 180, ...CANVAS },
   { id: "Style-Celestial-Board-LumiTurnaround", component: LumiTurnaround, durationInFrames: 1, ...CANVAS },
   { id: "Style-Celestial-Board-LumiPoseSheet", component: LumiPoseSheet, durationInFrames: 1, ...CANVAS },
   { id: "Style-Celestial-Board-Lighting", component: LightingBoard, durationInFrames: 1, ...CANVAS },

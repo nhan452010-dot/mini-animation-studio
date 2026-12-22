@@ -60,7 +60,7 @@ export const LumiTurnaround: React.FC<LumiTurnaroundProps> = ({ palette = "dawn"
         </div>
         {VIEWS.map((v) => label(v))}
         {label({ label: "TOP", vi: "Từ trên xuống", x: -0.66, y: ROW3, yaw: 0 })}
-        {label({ label: "HEAD DETAIL", vi: "Chi tiết đầu", x: 0.66, y: ROW3 - 0.06, yaw: 0 }, true)}
+        {label({ label: "HEAD DETAIL", vi: "Chi tiết đầu", x: 0.66, y: ROW3, yaw: 0 }, true)}
       </AbsoluteFill>
     </AbsoluteFill>
   );

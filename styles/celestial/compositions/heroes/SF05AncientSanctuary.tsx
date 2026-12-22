@@ -53,10 +53,10 @@ export const SF05AncientSanctuary: React.FC<HeroQualityProps> = ({ quality = "fi
         <CelestialWorld
           world="ivorySanctuary"
           overrides={{
-            sunElevation: 34,
-            sunAzimuth: 38,
-            sunIntensity: 3.5,
-            ambientIntensity: 0.8,
+            sunElevation: 24,
+            sunAzimuth: 112,
+            sunIntensity: 4.2,
+            ambientIntensity: 0.55,
             fogDensity: 0.003,
             fogHeightFalloff: 0.02,
             fogBaseHeight: -40,

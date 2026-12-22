@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { useCelestial } from "../world";
-import { CELESTIAL_FRAGMENT_HEADER, CELESTIAL_VERTEX_HEADER, patchCelestialMaterial } from "../lib/atmosphere";
+import { CELESTIAL_FRAGMENT_HEADER, CELESTIAL_VERTEX_HEADER, MaterialHooks, patchCelestialMaterial } from "../lib/atmosphere";
 import { mulberry32 } from "../lib/rng";
 import { createNoise } from "../lib/noise";
 
@@ -64,15 +64,40 @@ const leafFrag = /* glsl */ `
 ${CELESTIAL_FRAGMENT_HEADER}
 uniform vec3 uLeafA; uniform vec3 uLeafB; uniform vec3 uLeafC; uniform vec3 uTrans;
 varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vAO; varying float vHue; varying float vH;
+// One pointed leaf attached at base, pointing along angle ang; returns shade (>0) inside, 0 outside.
+float leafAt(vec2 q, vec2 base, float ang, float len, float wid) {
+  vec2 d = q - base;
+  float c = cos(ang), s = sin(ang);
+  vec2 l = vec2(c * d.x + s * d.y, -s * d.x + c * d.y); // l.y along the leaf, l.x across
+  float t = l.y / len;
+  if (t < 0.0 || t > 1.0) return 0.0;
+  float w = wid * pow(sin(3.14159 * t), 0.75) * (1.0 - 0.35 * t);
+  if (abs(l.x) > w) return 0.0;
+  // midrib and a soft cross-leaf gradient give each leaf its own facet of light
+  float rib = smoothstep(0.0, 0.025, abs(l.x));
+  return (0.82 + 0.18 * (l.x / max(w, 1e-3))) * mix(0.8, 1.0, rib);
+}
+
 void main() {
-  // pointed-ellipse leaf silhouette
+  // leaf cluster: a short twig with alternating leaves and a terminal leaf (not a single card-shaped leaf)
   vec2 q = vUv * 2.0 - 1.0;
-  float w = 0.62 * (1.0 - q.y * q.y) * (0.75 + 0.25 * (1.0 - q.y));
-  if (abs(q.x) > w || abs(q.y) > 0.98) discard;
+  float flip = vHue > 0.0 ? 1.0 : -1.0;
+  float shade = 0.0;
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    float side = mod(fi, 2.0) < 0.5 ? 1.0 : -1.0;
+    vec2 base = vec2(0.0, -0.92 + fi * 0.27);
+    float ang = side * flip * (0.85 - fi * 0.08);
+    float sh = leafAt(q, base, ang, 0.7 - fi * 0.04, 0.27) * (0.9 + 0.1 * side);
+    shade = max(shade, sh);
+  }
+  shade = max(shade, leafAt(q, vec2(0.0, 0.28), 0.0, 0.7, 0.27));
+  if (shade <= 0.0) discard;
   vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : 1.0);
   float hz = clamp(vH * 0.7 + vAO * 0.5 + vHue * 0.25, 0.0, 1.0);
   vec3 albedo = mix(uLeafA, uLeafB, smoothstep(0.1, 0.6, hz));
   albedo = mix(albedo, uLeafC, smoothstep(0.62, 1.0, hz) * 0.75);
+  albedo *= shade;
   float ao = mix(0.35, 1.0, smoothstep(0.25, 1.0, vAO));
   vec3 col = celestialLight(albedo, N, 0.5, 1.0) * ao;
   // back-lit translucency (sunlight through leaves)
@@ -124,13 +149,36 @@ const tube = (path: THREE.Vector3[], radii: number[], radial: number, n: ReturnT
   return g;
 };
 
+/** Furrowed bark: long vertical plates broken by short cross-cracks, as bump and as occlusion in the furrows. */
+const BARK_HOOKS: MaterialHooks = {
+  fragmentHead: /* glsl */ `
+  float barkHeight(vec3 p) {
+    vec3 q = vec3(p.x * 3.4, p.y * 0.55, p.z * 3.4);
+    q.xz += 0.35 * snoise(p * vec3(0.9, 0.7, 0.9));
+    float plate = 1.0 - abs(snoise(q));
+    float cross = 1.0 - abs(snoise(vec3(p.x * 2.2, p.y * 2.4, p.z * 2.2) + 7.3));
+    return 1.0 - max(pow(plate, 3.0), pow(cross, 9.0) * 0.55);
+  }`,
+  fragmentNormal: /* glsl */ `
+  {
+    float e = 0.012;
+    vec3 bp = vCWorldPos;
+    float h0 = barkHeight(bp);
+    vec3 g = vec3(barkHeight(bp + vec3(e, 0.0, 0.0)) - h0, barkHeight(bp + vec3(0.0, e, 0.0)) - h0, barkHeight(bp + vec3(0.0, 0.0, e)) - h0) / e;
+    vec3 wn = normalize(vCWorldNormal);
+    g -= wn * dot(g, wn);
+    normal = normalize(normal - (viewMatrix * vec4(g, 0.0)).xyz * 0.09);
+  }`,
+  fragmentFinal: /* glsl */ `gl_FragColor.rgb *= mix(0.3, 1.15, smoothstep(0.0, 0.8, barkHeight(vCWorldPos)));`,
+};
+
 export const ForestTrees: React.FC<ForestTreesProps> = ({
   trees,
   barkColors = ["#3B2F36", "#6E5A55", "#5D7A45"],
   leafColors = ["#1E4A3A", "#4E8A4E", "#B9D477"],
   translucencyColor = "#D9F28A",
   cardsPerClump = 380,
-  cardSize = [0.55, 1.0],
+  cardSize = [0.75, 1.35],
   wind = 1,
   rim = 0.5,
 }) => {
@@ -241,7 +289,7 @@ export const ForestTrees: React.FC<ForestTreesProps> = ({
   }, [trees, barkColors]);
 
   const trunkMat = useMemo(
-    () => patchCelestialMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), atmo, { rim, key: "bark" }),
+    () => patchCelestialMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), atmo, { rim, key: "bark", hooks: BARK_HOOKS }),
     [atmo, rim],
   );
 

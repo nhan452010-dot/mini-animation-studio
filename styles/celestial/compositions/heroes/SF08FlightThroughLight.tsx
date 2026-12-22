@@ -4,6 +4,8 @@ import { StudioCanvas } from "../../../../core/render/components/StudioCanvas";
 import { CelestialWorld } from "../../src/world";
 import { SkyDome } from "../../src/env/SkyDome";
 import { VolumetricClouds } from "../../src/env/VolumetricClouds";
+import { CumulusClouds } from "../../src/env/CumulusClouds";
+import type { CumulusSpec } from "../../src/lib/cumulusVolume";
 import { LightShafts } from "../../src/env/Trees";
 import { LightTrail } from "../../src/env/LightTrail";
 import { Motes } from "../../src/env/Motes";
@@ -19,6 +21,23 @@ import type { HeroQualityProps } from "./SF03FloatingIslands";
  * camera tracking backward, so her face and open wing-petals read.
  */
 const SEA_TOP = 112;
+const TOWER_BASE = 70;
+
+/**
+ * Towering cumulus framing the flight corridor: a near-left tower cut by the frame edge, a layered right-hand
+ * wall behind LUMI, and a slot between them where the low sun sits. [x, z, half-width, height, seed].
+ */
+const TOWERS: [number, number, number, number, number][] = [
+  [-112, -640, 100, 330, 31],
+  [-150, -1150, 150, 420, 32],
+  [-40, -1950, 170, 330, 33],
+  [255, -640, 105, 350, 34],
+  [385, -1150, 150, 450, 35],
+  [520, -1900, 190, 420, 36],
+  [-330, -2600, 230, 430, 37],
+  [800, -2700, 240, 430, 38],
+];
+const towers: CumulusSpec[] = TOWERS.map(([x, z, radius, height, seed]) => ({ base: [x, TOWER_BASE, z], radius, height, seed }));
 
 const lumiAt = (time: number): Vec3 => [Math.sin(time * 0.55) * 1.2, 168 + Math.sin(time * 1.3) * 0.35 + time * 0.25, -40 + time * 7.5];
 
@@ -63,13 +82,13 @@ export const SF08FlightThroughLight: React.FC<HeroQualityProps> = ({ quality = "
           world="goldenDawn"
           overrides={{
             sunElevation: 11,
-            sunAzimuth: 2,
+            sunAzimuth: 9,
             sunIntensity: 3.2,
             ambientIntensity: 1.2,
-            fogDensity: 0.0008,
+            fogDensity: 0.0003,
             fogHeightFalloff: 0.006,
             fogBaseHeight: SEA_TOP,
-            fogFarDistance: 1600,
+            fogFarDistance: 3600,
             rimStrength: 1.3,
           }}
           shadowFocus={lumi}
@@ -97,39 +116,22 @@ export const SF08FlightThroughLight: React.FC<HeroQualityProps> = ({ quality = "
             ambientTop="#F6DDB8"
             ambient={0.8}
             brightness={0.92}
-            silver={1.0}
+            silver={1}
             powder={0.55}
             edgeFade={1500}
             seed={5}
           />
-          <VolumetricClouds
-            bottom={96}
-            top={330}
-            center={[0, -700]}
-            extent={900}
-            profile="towers"
-            corridor={{ x: 0, halfWidth: 70 }}
-            coverage={0.4}
-            density={0.12}
-            shapeScale={170}
-            shapeScaleY={190}
-            detailScale={55}
-            detailStrength={0.42}
-            wind={[0, 1.5]}
-            steps={preview ? 64 : 110}
-            lightSteps={preview ? 4 : 5}
-            lightStep={8}
-            minStep={2.5}
-            stepGrowth={preview ? 0.035 : 0.022}
-            shadowColor="#5E4C7E"
-            ambientTop="#F2D2AE"
-            ambient={0.55}
-            brightness={0.9}
-            silver={1.3}
-            powder={0.65}
-            edgeFade={300}
-            seed={9}
-            renderOrder={2}
+          <CumulusClouds
+            clouds={towers}
+            shadowColor="#6E5A92"
+            ambientTop="#F2D3B4"
+            ambient={0.85}
+            sun={1.1}
+            silver={0.9}
+            thickness={26}
+            baseFade={[SEA_TOP - 4, SEA_TOP + 72]}
+            drift={[0, 0, 1.2]}
+            steps={preview ? 60 : 100}
           />
           <LightShafts shafts={shafts} color="#FFE2A8" intensity={0.09} />
           <LightTrail points={trail} eye={cam} width={0.42} color="#FFC878" intensity={1.7} />

@@ -36,6 +36,8 @@ export type FloatingIslandProps = {
   satellites?: number;
   /** Cast/receive shadow-map shadows (turn off for distant islands outside the shadow frustum). */
   shadows?: boolean;
+  /** Strength of the procedural rock relief (ledges, blocks, grain) on the keel; 0 turns it off. */
+  rockBump?: number;
 };
 
 export type IslandShape = {
@@ -86,6 +88,7 @@ export const FloatingIsland: React.FC<FloatingIslandProps> = ({
   spires = 5,
   satellites = 6,
   shadows = true,
+  rockBump = 0.35,
 }) => {
   const { atmo } = useCelestial();
   const shape = useMemo(() => makeIslandShape({ position, radius, topHeight, seed, rotation }), [position, radius, topHeight, seed, rotation]);
@@ -270,8 +273,36 @@ export const FloatingIsland: React.FC<FloatingIslandProps> = ({
         rim,
         key: "island",
         hooks: {
-          uniforms: { uRockScale: { value: 6 / radius } },
-          fragmentHead: "uniform float uRockScale;",
+          uniforms: { uRockScale: { value: 6 / radius }, uRockBump: { value: rockBump } },
+          fragmentHead: /* glsl */ `
+          uniform float uRockScale;
+          uniform float uRockBump;
+          // stratum coordinate: horizontal bedding planes, gently warped
+          float rockStratum(vec3 p) { return p.y * 1.7 + snoise(vec3(p.x * 0.12, 0.0, p.z * 0.12)) * 0.8 + snoise(vec3(3.7, p.y * 0.3, 1.3)) * 1.1; }
+          // how strongly a bed's lip shows here: beds weather out and reappear along the wall
+          float rockLip(vec3 p) { return smoothstep(-0.25, 0.55, snoise(vec3(p.x * 0.45, floor(rockStratum(p)) * 3.1, p.z * 0.45))); }
+          // relief height: sawtooth ledges (sharp lip, sloping face), chunky blocks, fine grain
+          float rockHeight(vec3 p) {
+            float f = fract(rockStratum(p));
+            float ledge = smoothstep(0.0, 0.1, f) * (1.0 - f);
+            float chunk = snoise(p * vec3(0.9, 0.6, 0.9)) * 0.6 + snoise(p * 2.3) * 0.1;
+            return ledge * 0.45 * mix(0.25, 1.0, rockLip(p)) + chunk * 0.22 + snoise(p * 7.0) * 0.025;
+          }`,
+          // procedural bump on the rock walls: the faceted keel reads as layered, weathered stone up close
+          fragmentNormal: /* glsl */ `
+          {
+            vec3 wn = normalize(vCWorldNormal);
+            float wallN = 1.0 - smoothstep(0.5, 0.8, wn.y);
+            if (wallN > 0.001 && uRockBump > 0.0) {
+              vec3 wp = vCWorldPos * uRockScale;
+              float e = 0.03;
+              float h0 = rockHeight(wp);
+              vec3 g = vec3(rockHeight(wp + vec3(e, 0.0, 0.0)) - h0, rockHeight(wp + vec3(0.0, e, 0.0)) - h0, rockHeight(wp + vec3(0.0, 0.0, e)) - h0) / e;
+              g -= wn * dot(g, wn);
+              vec3 gv = (viewMatrix * vec4(g, 0.0)).xyz;
+              normal = normalize(normal - gv * uRockBump * wallN);
+            }
+          }`,
           // world-space strata bands, grain and fine cracks on the rock walls (tops keep their grass colour)
           fragmentFinal: /* glsl */ `
           {
@@ -281,12 +312,14 @@ export const FloatingIsland: React.FC<FloatingIslandProps> = ({
             float strata = snoise(vec3(wp.x * 0.12, wp.y * 1.7, wp.z * 0.12)) * 0.5 + 0.5;
             float grain = snoise(wp * 2.8) * 0.5 + 0.5;
             float crack = 1.0 - smoothstep(0.0, 0.035, abs(snoise(wp * vec3(0.7, 0.22, 0.7))));
-            float m = (0.8 + 0.34 * strata) * (0.9 + 0.2 * grain) * (1.0 - 0.2 * crack);
+            // occlusion tucked under each ledge lip
+            float under = mix(1.0 - 0.22 * rockLip(wp), 1.0, smoothstep(0.0, 0.3, fract(rockStratum(wp))));
+            float m = (0.8 + 0.34 * strata) * (0.9 + 0.2 * grain) * (1.0 - 0.2 * crack) * mix(1.0, under, step(0.001, uRockBump));
             gl_FragColor.rgb *= mix(1.0, m, wall);
           }`,
         },
       }),
-    [atmo, rim, radius],
+    [atmo, rim, radius, rockBump],
   );
   const exclude = useMemo(() => (x: number, z: number) => !shape.inside(x, z, 0.93), [shape]);
   const region = useMemo<[number, number, number, number]>(() => [position[0] - radius * 1.3, position[2] - radius * 1.3, position[0] + radius * 1.3, position[2] + radius * 1.3], [position, radius]);

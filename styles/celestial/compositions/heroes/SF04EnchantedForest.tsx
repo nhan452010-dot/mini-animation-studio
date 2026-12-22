@@ -6,6 +6,7 @@ import { SkyDome } from "../../src/env/SkyDome";
 import { Terrain } from "../../src/env/Terrain";
 import { Grass } from "../../src/env/Grass";
 import { Motes } from "../../src/env/Motes";
+import { Ferns, fernPatches } from "../../src/env/Ferns";
 import { ForestTrees, LightShafts, TreeSpec } from "../../src/env/Trees";
 import { CinematicPost } from "../../src/post/CinematicPost";
 import { CameraRig, Vec3 } from "../../src/camera/CameraRig";
@@ -42,15 +43,41 @@ export const SF04EnchantedForest: React.FC = () => {
       { position: [-5.5, h(-5.5, -13), -13], height: 22, trunkRadius: 0.5, canopyRadius: 5, seed: 3 },
       { position: [5.8, h(5.8, -15), -15], height: 23, trunkRadius: 0.55, canopyRadius: 5.5, seed: 4 },
     ];
-    for (let i = 0; i < 26; i++) {
-      const z = -18 - rnd() * 70;
-      const spread = 6 + (-z) * 0.35;
+    for (let i = 0; i < 46; i++) {
+      const z = -18 - rnd() * 74;
+      const spread = 5 + (-z) * 0.24;
       let x = (rnd() * 2 - 1) * spread;
-      if (Math.abs(x) < 3.5) x += Math.sign(x || 1) * 3.5;
+      // keep the clearing open up to the mist, then let the far trunks close it off
+      if (z > -52 && Math.abs(x) < 3.5) x += Math.sign(x || 1) * 3.5;
       list.push({ position: [x, h(x, z), z], height: 18 + rnd() * 10, trunkRadius: 0.35 + rnd() * 0.3, canopyRadius: 4 + rnd() * 2.5, seed: 10 + i });
     }
     return list;
   }, [h]);
+
+  const ferns = useMemo(
+    () =>
+      fernPatches({
+        height: h,
+        seed: 21,
+        size: [0.7, 1.25],
+        patches: [
+          // foreground corners, framing the clearing
+          { center: [-1.0, -0.3], radius: 0.35, count: 4 },
+          { center: [1.45, -1.5], radius: 0.35, count: 4 },
+          { center: [-1.9, -5.2], radius: 0.8, count: 8 },
+          // around the feet of the clearing's trunks
+          { center: [3.0, -11.5], radius: 1.3, count: 14 },
+          { center: [-2.7, -12], radius: 1.3, count: 14 },
+          { center: [3.8, -19], radius: 2, count: 18 },
+          { center: [-3.4, -20], radius: 2.2, count: 18 },
+          { center: [0.6, -28], radius: 4.5, count: 34 },
+          { center: [-5, -36], radius: 5, count: 30 },
+          { center: [7, -38], radius: 5, count: 30 },
+        ],
+        exclude: (x, z) => Math.hypot(x - 0.9, z + 7.5) < 1.6,
+      }),
+    [h],
+  );
 
   const shafts = useMemo(
     () => [
@@ -75,6 +102,8 @@ export const SF04EnchantedForest: React.FC = () => {
             fogDensity: 0.022,
             fogHeightFalloff: 0.16,
             fogFarDistance: 80,
+            // far mist close to the horizon's cream, so the forest floor dissolves instead of ending on a line
+            fogFar: "#C0DDB6",
             ambientIntensity: 0.7,
             cloudShadow: { strength: 0.7, scale: 0.22, coverage: -0.25, drift: [0.15, 0.05] },
           }}
@@ -82,16 +111,16 @@ export const SF04EnchantedForest: React.FC = () => {
           shadowExtent={6}
         >
           <SkyDome radius={2500} cirrus={0} sunSize={1.2} sunIntensity={6} glowStrength={1.2} horizonBand={0.6} />
-          <Terrain height={h} size={[260, 260]} center={[0, -80]} segments={[260, 260]} colors={["#2C4630", "#3F6038", "#6E8C4C"]} />
+          <Terrain height={h} size={[260, 260]} center={[0, -80]} segments={[260, 260]} colors={["#1B2F22", "#26422B", "#3C5C36"]} />
           <Grass
             height={h}
             region={[-30, -90, 30, 6]}
-            count={130000}
+            count={260000}
             wedge={{ origin: [-0.4, 9], yawDeg: 4, halfAngleDeg: 24, near: 3, far: 70 }}
             focus={[cam[0], cam[2]]}
-            densityFalloff={14}
-            bladeHeight={[0.08, 0.22]}
-            bladeWidth={0.02}
+            densityFalloff={11}
+            bladeHeight={[0.1, 0.3]}
+            bladeWidth={0.016}
             colors={["#16281F", "#2F5232", "#7E9F58"]}
             translucency={0.35}
             translucencyColor="#D8F08A"
@@ -99,8 +128,11 @@ export const SF04EnchantedForest: React.FC = () => {
             windBase={0.05}
             gust={0.15}
           />
-          <ForestTrees trees={trees} barkColors={["#241B22", "#4A3B3A", "#3F5E34"]} />
+          <Ferns plants={ferns} wind={0.8} />
+          <ForestTrees trees={trees} barkColors={["#4A3A3C", "#9A8468", "#6A8C4C"]} />
           <LightShafts shafts={shafts} color="#FFF1C4" intensity={1.0} floorY={-0.4} />
+          {/* the shaft she reaches into, spilling onto her face and hand */}
+          <pointLight position={[lumiPos[0] + 0.7, lumiPos[1] + 2.0, lumiPos[2] + 1.5]} color="#FFE6B0" intensity={7} distance={7} decay={1.6} />
           <Lumi pose={POSES.reach} position={lumiPos} yaw={0.55} time={time} wind={0.25} showMote emblemGlow={1} />
           {/* fireflies + glowing spores pooled near the ground */}
           <Motes count={90} box={[-6, 0.3, -22, 6, 3.2, 2]} size={[0.03, 0.07]} color="#D9F59A" color2="#FFF0B8" intensity={5} rise={0.05} sway={0.35} seed={4} />

@@ -9,6 +9,7 @@ import { CameraRig, Vec3 } from "../../src/camera/CameraRig";
 import { Lumi } from "../../src/character/Lumi";
 import { POSES } from "../../src/character/poses";
 import { ArchipelagoScene, SEA_TOP } from "../../src/scenes/archipelago";
+import type { CumulusSpec } from "../../src/lib/cumulusVolume";
 
 /**
  * SF03 — Floating Islands. Vertical layering for 9:16: a high island top-left, the hero island with its
@@ -21,6 +22,17 @@ const norm = (a: Vec3): Vec3 => {
   const l = Math.hypot(a[0], a[1], a[2]);
   return [a[0] / l, a[1] / l, a[2] / l];
 };
+
+/** Cumulus banks rising from the sea around and below the hero island. */
+const BANKS: CumulusSpec[] = [
+  { base: [-46, SEA_TOP - 34, -150], radius: 30, height: 34, shape: "bank", stretch: 1.7, seed: 41 },
+  { base: [62, SEA_TOP - 30, -190], radius: 34, height: 40, shape: "bank", stretch: 1.6, seed: 42 },
+  { base: [-120, SEA_TOP - 34, -330], radius: 52, height: 62, shape: "bank", stretch: 1.8, seed: 43 },
+  { base: [20, SEA_TOP - 40, -420], radius: 60, height: 66, shape: "bank", stretch: 1.9, seed: 44 },
+  { base: [170, SEA_TOP - 34, -480], radius: 58, height: 76, shape: "bank", stretch: 1.7, seed: 45 },
+  { base: [-250, SEA_TOP - 30, -700], radius: 90, height: 112, shape: "bank", stretch: 1.8, seed: 46 },
+  { base: [70, SEA_TOP - 30, -900], radius: 110, height: 120, shape: "bank", stretch: 2, seed: 47 },
+];
 
 export const SF03FloatingIslands: React.FC<HeroQualityProps> = ({ quality = "final" }) => {
   const frame = useCurrentFrame();
@@ -63,7 +75,7 @@ export const SF03FloatingIslands: React.FC<HeroQualityProps> = ({ quality = "fin
           shadowExtent={70}
         >
           <SkyDome radius={15000} cirrus={0.18} sunSize={1.3} sunIntensity={9} glowStrength={1.0} horizonBand={0.55} cumulus={0.45} cumulusCoverage={0.2} cumulusScale={1.3} cumulusSeed={7} />
-          <ArchipelagoScene quality={quality} nearClouds={[{ center: [10, -470], radius: 300, count: 34, seed: 41, size: [30, 80] }]} />
+          <ArchipelagoScene quality={quality} banks={BANKS} />
           <Lumi pose={POSES.glide} position={lumiPos} yaw={Math.atan2(heading[0], heading[2])} time={time} wind={1.2} showMote />
           <Motes count={90} box={[lumiPos[0] - 10, lumiPos[1] - 4, lumiPos[2] - 10, lumiPos[0] + 10, lumiPos[1] + 6, lumiPos[2] + 10]} size={[0.03, 0.08]} intensity={4} />
         </CelestialWorld>

@@ -18,7 +18,7 @@ const CELLS: Cell[] = [
   { en: "SITTING", vi: "Ngồi", pose: POSES.sit, yaw: 0.8, lift: 0.2, seat: true },
   { en: "LOOKING UP", vi: "Ngước nhìn", pose: POSES.lookUp, yaw: 0.5 },
   { en: "DISCOVERING", vi: "Khám phá", pose: POSES.discover, yaw: 0.9 },
-  { en: "FLYING", vi: "Bay", pose: POSES.fly, lift: -0.12, yaw: 1.3 },
+  { en: "FLYING", vi: "Bay", pose: POSES.fly, lift: -0.12, yaw: 1.3, dx: 0.16 },
   { en: "GLIDING", vi: "Lướt gió", pose: POSES.glide, lift: -0.1, yaw: 2.4 },
   { en: "LANDING", vi: "Đáp xuống", pose: POSES.land, yaw: 0.6 },
   { en: "REACHING", vi: "Vươn tới ánh sáng", pose: POSES.reach, yaw: 0.5 },
@@ -27,8 +27,8 @@ const CELLS: Cell[] = [
 ];
 
 const COLS = 3;
-const CELL_W = 1.12;
-const CELL_H = 1.33;
+const CELL_W = 1.2;
+const CELL_H = 1.43;
 const CAM_Y = 2.2;
 const COS_T = Math.cos(Math.atan2(CAM_Y, 10));
 
@@ -58,7 +58,7 @@ export const LumiPoseSheet: React.FC = () => {
                   <shadowMaterial opacity={0.18} color="#3a3550" />
                 </mesh>
                 {cell.seat && <Stones stones={[{ position: [0, 0.09, -0.06], scale: [0.26, 0.17, 0.22], seed: 4 }]} color="#CDBFA6" rim={0} />}
-                <Lumi pose={cell.pose} palette={cell.palette ?? "dawn"} position={[0, cell.lift ?? 0, 0]} yaw={cell.yaw ?? 0.5} atmosphere={0} wind={0.2} time={0.4} />
+                <Lumi pose={cell.pose} palette={cell.palette ?? "dawn"} position={[cell.dx ?? 0, cell.lift ?? 0, 0]} yaw={cell.yaw ?? 0.5} atmosphere={0} wind={0.2} time={0.4} />
               </group>
             );
           })}
@@ -73,9 +73,9 @@ export const LumiPoseSheet: React.FC = () => {
         {CELLS.map((cell, i) => {
           const p = cellPos(i);
           const px = width / 2 + p.x * zoom;
-          const py = height / 2 - (p.screenY - 0.13) * zoom;
+          const py = height / 2 - (p.screenY - 0.1) * zoom;
           return (
-            <div key={cell.en} style={{ position: "absolute", left: px - 170, width: 340, top: py, textAlign: "center", fontFamily: FONT_SANS }}>
+            <div key={cell.en} style={{ position: "absolute", left: px - 210, width: 420, top: py, textAlign: "center", fontFamily: FONT_SANS }}>
               <div style={{ fontSize: width * 0.016, letterSpacing: "0.26em", color: "#8a7f6c", fontWeight: 600 }}>{cell.en}</div>
               <div style={{ fontSize: width * 0.022, color: "#3a3550", fontWeight: 500, marginTop: 2 }}>{cell.vi}</div>
             </div>

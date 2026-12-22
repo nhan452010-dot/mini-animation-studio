@@ -1,3 +1,5 @@
+import { walkLegs } from "./locomotion";
+
 /**
  * LUMI pose library. Angles in radians, joint-local Euler XYZ.
  * Conventions (character faces +Z):
@@ -104,28 +106,33 @@ export const POSES: Record<string, Pose> = {
   }),
 };
 
-/** Walk cycle at phase [0,1). Hips bob, arms counter-swing, petals sway with overlap. */
+/**
+ * Foot-locked walk cycle. phase in [0,1) = two steps, left foot striking at phase 0. Move the character by
+ * walkCycleLength(stride) per cycle (locomotion.ts) and the planted boot stays fixed on the ground.
+ */
 export const walkPose = (phase: number, stride = 1): Pose => {
-  const a = phase * Math.PI * 2;
-  const s = Math.sin(a);
-  const c = Math.cos(a);
+  const legs = walkLegs(phase, stride);
+  // arms, chest and tail counter-swing: +1 when the left foot is furthest forward (phase 0)
+  const c = Math.cos(phase * Math.PI * 2);
+  const bob = Math.cos(phase * Math.PI * 4);
   return p({
-    rootY: -0.012 + Math.abs(Math.sin(a)) * 0.022 * stride,
-    hips: [0.04, s * 0.08, 0],
-    spine: [0.06, -s * 0.06, 0],
-    head: [0.02, s * 0.04, 0],
-    thighL: [-s * 0.45 * stride, 0, 0.03],
-    thighR: [s * 0.45 * stride, 0, -0.03],
-    kneeL: 0.1 + Math.max(0, Math.sin(a + 1.3)) * 0.75 * stride,
-    kneeR: 0.1 + Math.max(0, Math.sin(a + 1.3 + Math.PI)) * 0.75 * stride,
-    ankleL: Math.sin(a - 0.6) * 0.2,
-    ankleR: Math.sin(a - 0.6 + Math.PI) * 0.2,
-    shoulderL: [s * 0.4 * stride, 0, 0.12],
-    shoulderR: [-s * 0.4 * stride, 0, -0.12],
-    elbowL: -0.25 - Math.max(0, -s) * 0.3,
-    elbowR: -0.25 - Math.max(0, s) * 0.3,
-    petalLift: 0.12 + c * 0.04,
-    tail: [0.1, -s * 0.12],
+    rootY: legs.rootY,
+    hips: [0, -c * 0.05 * stride, 0],
+    spine: [0.07 + bob * 0.012, c * 0.09 * stride, 0],
+    neck: [-0.02, -c * 0.03 * stride, 0],
+    head: [-0.02 - bob * 0.012, 0, 0],
+    thighL: [legs.left.thigh, 0, 0.03],
+    thighR: [legs.right.thigh, 0, -0.03],
+    kneeL: legs.left.knee,
+    kneeR: legs.right.knee,
+    ankleL: legs.left.ankle,
+    ankleR: legs.right.ankle,
+    shoulderL: [c * 0.42 * stride, 0, 0.12],
+    shoulderR: [-c * 0.42 * stride, 0, -0.12],
+    elbowL: -0.28 - Math.max(0, -c) * 0.3,
+    elbowR: -0.28 - Math.max(0, c) * 0.3,
+    petalLift: 0.14 + bob * 0.03,
+    tail: [0.12 - bob * 0.03, -Math.cos(phase * Math.PI * 2 - 0.6) * 0.12],
   });
 };
 
