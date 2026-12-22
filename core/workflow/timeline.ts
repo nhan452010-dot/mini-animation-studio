@@ -173,3 +173,13 @@ export function timelineQaContext(project: VideoProject, storyboard: Storyboard,
     thresholds: project.qa.thresholds,
   };
 }
+
+const bare = (word: string) => word.normalize("NFC").toLowerCase().replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, "");
+/** Time in the video, in seconds, when a phrase of a line begins to be spoken. Ignores case and punctuation. */
+export function phraseStart(line: TimelineLine, phrase: string): number {
+  const wanted = phrase.trim().split(/\s+/).map(bare);
+  const words = line.words.map((w) => bare(w.text));
+  const at = words.findIndex((_, i) => wanted.every((w, k) => words[i + k] === w));
+  if (at < 0) throw new Error(`Line "${line.id}" does not contain "${phrase}".`);
+  return line.words[at]!.start;
+}

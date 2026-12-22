@@ -2,6 +2,7 @@ import React from "react";
 import { useCurrentFrame } from "remotion";
 import { Easing, lerp, progress } from "../../../core/animation";
 import { TextBlock } from "../../../core/typography";
+import { useScene } from "../../../core/workflow";
 import { LightWave } from "./LightWave";
 import { BOX, LIGHT, Stage, useColors, useType } from "./shared";
 
@@ -15,7 +16,9 @@ export const WhiteLight: React.FC = () => {
   const frame = useCurrentFrame();
   const c = useColors();
   const { heading, label } = useType();
-  const beam = progress(frame, 6, 18, { easing: Easing.cubic.out });
+  // White light stays whole while the text calls it white, and splits on "nhưng thật ra".
+  const split = useScene().line("white-light").at("nhưng thật ra") - 6;
+  const beam = progress(frame, 6, split - 6, { easing: Easing.sine.inOut });
   const rowY = (i: number) => SPLIT.y + (i - (LIGHT.length - 1) / 2) * ROW;
   return (
     <Stage
@@ -23,7 +26,7 @@ export const WhiteLight: React.FC = () => {
         <>
           <line x1={0} y1={SPLIT.y} x2={lerp(0, SPLIT.x, beam)} y2={SPLIT.y} stroke={c.foreground} strokeWidth={22} />
           {LIGHT.map((l, i) => {
-            const t = progress(frame, 22 + i * 3, 34, { easing: Easing.cubic.inOut });
+            const t = progress(frame, split + i * 3, 34, { easing: Easing.cubic.inOut });
             const fan = Math.min(1, t * 2.5);
             return (
               <g key={l.nm}>
@@ -39,7 +42,7 @@ export const WhiteLight: React.FC = () => {
       {LIGHT.map((l, i) => (
         <TextBlock
           key={l.nm} qaId={`label-${l.nm}`} text={`${l.name} ${l.nm} nm`} style={label.style} color={c.foreground} align="right"
-          x={896} y={rowY(i) - 104} width={400} reveal={{ unit: "block", start: 40 + i * 3, duration: 12 }}
+          x={896} y={rowY(i) - 104} width={400} reveal={{ unit: "block", start: split + 18 + i * 3, duration: 12 }}
         />
       ))}
     </Stage>

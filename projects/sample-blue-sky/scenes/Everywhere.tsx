@@ -13,6 +13,8 @@ const MOLECULES = Array.from({ length: 90 }, (_, i) => {
 });
 const RAYS = Array.from({ length: 9 }, (_, i) => 14 + i * 19);
 const RAY_PERIOD = 60;
+/** Scattered light that reaches the eye is blue; lighter than the dome so that it stays visible. */
+const RAY_COLOR = "#a8d2ff";
 /** Molecules never rest: each circles its position with this radius (px) and period (frames). */
 const DRIFT = 9;
 const DRIFT_PERIOD = 90;
@@ -42,7 +44,7 @@ export const Everywhere: React.FC = () => {
             const to = onDome(deg, DOME.r * (0.96 - 0.78 * Math.max(0, t - 0.12)));
             const shift = eye.y - DOME.cy;
             return (
-              <line key={deg} x1={from.x} y1={from.y + shift} x2={to.x} y2={to.y + shift} stroke={c.foreground} strokeWidth={9} strokeLinecap="round"
+              <line key={deg} x1={from.x} y1={from.y + shift} x2={to.x} y2={to.y + shift} stroke={RAY_COLOR} strokeWidth={11} strokeLinecap="round"
                 opacity={progress(frame, 44, 24) * smoothstep(0, 0.2, t) * (1 - smoothstep(0.8, 1, t))} />
             );
           })}

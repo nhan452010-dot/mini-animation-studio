@@ -20,8 +20,11 @@ export interface SceneContextValue {
   /** Storyboard entry: title, on-screen text, intent. */
   scene: StoryboardScene;
   timing: TimelineScene;
-  /** Script line with frames counted from the start of the scene, for syncing pictures to words. */
-  line: (id: string) => { text: string; from: number; to: number };
+  /**
+   * Script line with frames counted from the start of the scene, for syncing pictures to words.
+   * `at("mọi màu")` is the frame in which that phrase begins, and follows the recording.
+   */
+  line: (id: string) => { text: string; from: number; to: number; at: (phrase: string) => number };
 }
 
 export const ProjectVideoContext = createContext<ProjectVideoContextValue | null>(null);

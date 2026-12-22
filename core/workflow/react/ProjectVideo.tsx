@@ -4,7 +4,7 @@ import { QaLayoutProbe } from "../../qa/components/QaLayoutProbe";
 import { StyleProvider, StyleScope, type StyleRegistry } from "../../style-registry";
 import { FontGate, type FontSet } from "../../typography/font-loading";
 import type { StoryboardScene } from "../schemas";
-import type { TimelineScene } from "../timeline";
+import { phraseStart, type TimelineScene } from "../timeline";
 import { ProjectVideoContext, SceneContext, type ProjectVideoContextValue } from "./context";
 
 export interface ProjectVideoProps {
@@ -30,7 +30,8 @@ const Scene: React.FC<{ scene: StoryboardScene; timing: TimelineScene; fps: numb
       line: (id: string) => {
         const l = timing.lines.find((x) => x.id === id);
         if (!l) throw new Error(`Scene "${scene.id}" has no line "${id}" (it has: ${timing.lines.map((x) => x.id).join(", ") || "none"}).`);
-        return { text: text.get(id) ?? "", from: Math.round(l.start * fps) - timing.from, to: Math.round(l.end * fps) - timing.from };
+        const frame = (seconds: number) => Math.round(seconds * fps) - timing.from;
+        return { text: text.get(id) ?? "", from: frame(l.start), to: frame(l.end), at: (phrase: string) => frame(phraseStart(l, phrase)) };
       },
     }),
     [scene, timing, fps, text],

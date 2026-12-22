@@ -11,7 +11,7 @@ import { loadProject, projectDigests, reportProject, type Studio } from "./node/
 import { keepRenders, recordApproval, renderBlockers } from "./node/render";
 import { BriefSchema, ReviewsSchema, ScriptSchema, StoryboardSchema, VideoProjectSchema, type RenderRecord, type StoryboardInput } from "./schemas";
 import { blockersFor, nextStep } from "./steps";
-import { buildTimeline, projectSafeArea, timelineCues, timelineQaContext, type LineTiming } from "./timeline";
+import { buildTimeline, phraseStart, projectSafeArea, timelineCues, timelineQaContext, type LineTiming } from "./timeline";
 
 const LINES = [
   { id: "one", text: "Câu thứ nhất nói về ánh sáng.", kind: "story" },
@@ -103,6 +103,14 @@ describe("timeline", () => {
     expect(build(scene("a", ["one", "two", "three"], { timing: { seconds: 4 } }))).toContain("fixed at 4 s");
     expect(build(scene("a", ["one"], { timing: { tail: 0 } }), scene("b", ["two", "three"], { transition: { type: "scene", seconds: 1 }, timing: { leadIn: 0 } }))).toContain("overlap by 1 s");
     expect(errors(buildTimeline({ project: { ...project, durationSeconds: 30 }, script, storyboard: board(scene("a", ["one", "two", "three"])), narration: n }))[0]).toContain("target is 30 s");
+  });
+
+  it("finds when a phrase is spoken", () => {
+    const line = buildTimeline({ project, script, storyboard: board(scene("a", ["one", "two", "three"])) }).lines[1]!;
+    expect(phraseStart(line, "Câu")).toBe(line.start);
+    expect(phraseStart(line, "một chút, có")).toBe(line.words.find((w) => w.text === "một")!.start);
+    expect(phraseStart(line, "DẤU PHẨY")).toBe(line.words.at(-2)!.start);
+    expect(() => phraseStart(line, "dấu chấm")).toThrow('does not contain "dấu chấm"');
   });
 
   it("builds subtitles that stay inside their line", () => {

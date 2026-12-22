@@ -1,0 +1,68 @@
+{
+  "reviews": [
+    {
+      "id": "review-1",
+      "render": "20261222-022516-preview",
+      "by": "Production workflow thread (AI)",
+      "date": "2026-12-22",
+      "scores": [
+        {
+          "category": "Clarity of the explanation",
+          "max": 30,
+          "score": 20,
+          "note": "The order question, cause, number, answer works. Two pictures contradict the text, see issues."
+        },
+        {
+          "category": "Timing and motion",
+          "max": 25,
+          "score": 16,
+          "note": "Everything moves, but the colours split about two seconds before the words mention them."
+        },
+        {
+          "category": "Composition",
+          "max": 20,
+          "score": 14,
+          "note": "Clear single focus per scene; large empty areas above and below the pictures."
+        },
+        {
+          "category": "Mobile readability",
+          "max": 15,
+          "score": 12,
+          "note": "Titles and subtitles are easy to read; wavelength labels and the formula are small."
+        },
+        {
+          "category": "Craft",
+          "max": 10,
+          "score": 8,
+          "note": "No artefacts seen; neutral look by design."
+        }
+      ],
+      "evidence": [
+        "27 frames, one every 26 frames, over the whole preview",
+        "f150, f230, f430 and f640 enlarged"
+      ],
+      "issues": [
+        {
+          "id": "split-too-early",
+          "scene": "white-light",
+          "note": "The beam splits into colours while the subtitle still says that sunlight looks white.",
+          "status": "fixed",
+          "resolution": "The split now starts at the words \"nhưng thật ra\", through line().at(), so it will follow a recording too."
+        },
+        {
+          "id": "white-rays",
+          "scene": "everywhere",
+          "note": "The light that travels to the viewer is white, but the text says that it is blue.",
+          "status": "fixed",
+          "resolution": "The rays are light blue."
+        },
+        {
+          "id": "small-labels",
+          "note": "Wavelength labels and the formula use the smallest text size of the engine.",
+          "status": "accepted",
+          "resolution": "They repeat what the picture shows; the neutral preset is kept because this is a technical sample."
+        }
+      ]
+    }
+  ]
+}
