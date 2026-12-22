@@ -32,6 +32,41 @@
         "errors": [],
         "warnings": []
       }
+    },
+    {
+      "id": "20261222-022710-preview",
+      "quality": "preview",
+      "composition": "Project-sample-blue-sky-Main",
+      "createdAt": "2026-12-22T02:27:10.133Z",
+      "inputs": "f8c955ccc0f3a749",
+      "git": {
+        "commit": "77e91f7c83ced0fb79af9a88b166d3d9b567c79c",
+        "dirty": false
+      },
+      "engine": "0.4.0",
+      "styles": [
+        "test-neutral-base@1.1.0"
+      ],
+      "narration": "estimated",
+      "file": {
+        "path": "out/projects/sample-blue-sky/sample-blue-sky-preview.mp4",
+        "sha256": "609e1bffedc2be1a08496ea71b4bac7307f67a17b70c6f08017a30f861ce0434",
+        "bytes": 644433,
+        "width": 720,
+        "height": 1280,
+        "fps": 30,
+        "frames": 702,
+        "audio": false
+      },
+      "renderSeconds": 25,
+      "qa": {
+        "status": "warn",
+        "report": "qa/preview/qa-report.md",
+        "errors": [],
+        "warnings": [
+          "Picture frozen for 1.77 s (53 frames). If this is a deliberate static shot, declare it in intentional.static."
+        ]
+      }
     }
   ]
 }

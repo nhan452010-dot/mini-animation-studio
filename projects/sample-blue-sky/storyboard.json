@@ -14,7 +14,7 @@
       "title": "Ánh sáng trắng gồm mọi màu",
       "purpose": "Người xem thấy ánh sáng trắng là hỗn hợp của nhiều bước sóng",
       "visual": "Một tia trắng tách thành sáu sóng, mỗi sóng có màu và bước sóng riêng, đúng tỉ lệ",
-      "motion": "Tia trắng chạy vào từ trái trong lúc lời nói nhắc tới màu trắng; đúng lúc \"nhưng thật ra\" nó tách thành các sóng trôi liên tục",
+      "motion": "Tia trắng chạy ngang màn hình trong lúc lời nói nhắc tới màu trắng; đúng lúc \"nhưng thật ra\" nó tách thành các sóng trôi liên tục",
       "onScreenText": ["Đỏ 700 nm", "Tím 400 nm"],
       "lines": ["white-light"],
       "transition": { "type": "dissolve", "seconds": 0.4 },
