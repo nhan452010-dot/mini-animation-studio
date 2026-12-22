@@ -5,6 +5,8 @@ import { CelestialWorld } from "../../src/world";
 import { SkyDome } from "../../src/env/SkyDome";
 import { VolumetricClouds } from "../../src/env/VolumetricClouds";
 import { CloudCluster, CloudField, scatterClusters } from "../../src/env/Clouds";
+import { CumulusClouds } from "../../src/env/CumulusClouds";
+import type { CumulusSpec } from "../../src/lib/cumulusVolume";
 import { FloatingIsland } from "../../src/env/FloatingIsland";
 import { Motes } from "../../src/env/Motes";
 import { CinematicPost } from "../../src/post/CinematicPost";
@@ -14,11 +16,12 @@ import { POSES } from "../../src/character/poses";
 
 /**
  * Prototype B — Cloud Kingdom.
- * Tests: raymarched cloud sea (approach B) vs instanced lobe clouds (approach A) vs sky-projected
- * cumulus (approach C, distant only), floating-island geometry, back-lit silver lining, LUMI gliding.
+ * Tests: raymarched cloud sea, floating-island geometry, back-lit silver lining, LUMI gliding, and three
+ * answers for the clouds near the camera. "sculpted" (baked cumulus volumes over the sea) is the one
+ * adopted; "lobes" and "hybrid" (instanced lobe clusters) stay selectable for comparison.
  */
 export type ProtoCloudKingdomProps = {
-  cloudMode?: "volume" | "lobes" | "hybrid" | "none";
+  cloudMode?: "sculpted" | "volume" | "lobes" | "hybrid" | "none";
   quality?: "preview" | "final";
   withCharacter?: boolean;
 };
@@ -26,7 +29,7 @@ export type ProtoCloudKingdomProps = {
 const SEA_TOP = 118;
 const SEA_BOTTOM = 40;
 
-export const ProtoCloudKingdom: React.FC<ProtoCloudKingdomProps> = ({ cloudMode = "hybrid", quality = "final", withCharacter = true }) => {
+export const ProtoCloudKingdom: React.FC<ProtoCloudKingdomProps> = ({ cloudMode = "sculpted", quality = "final", withCharacter = true }) => {
   const { width, height, durationInFrames, fps } = useVideoConfig();
   const frame = useCurrentFrame();
   const time = frame / fps;
@@ -66,6 +69,18 @@ export const ProtoCloudKingdom: React.FC<ProtoCloudKingdomProps> = ({ cloudMode 
       ...scatterClusters({ seed: 22, count: 46, area: [10, -120, 260, 160], y: [SEA_TOP - 26, SEA_TOP - 10], size: [10, 26], flatten: 0.5, lobes: [10, 14] }),
     ].map(toWorld);
   }, []);
+  // Sculpted cumulus heaps standing out of the sea, placed in (distance, lateral) view space.
+  const heaps = useMemo<CumulusSpec[]>(() => {
+    const heap = (d: number, l: number, base: number, radius: number, height: number, seed: number): CumulusSpec => ({
+      base: [1.4 + D[0] * d + L[0] * l, SEA_TOP + base, 20 + D[2] * d + L[2] * l],
+      radius,
+      height,
+      shape: "bank",
+      stretch: 1.2,
+      seed,
+    });
+    return [heap(104, 2, -8, 20, 40, 61), heap(165, 50, -10, 30, 54, 62), heap(300, -8, -18, 46, 80, 63), heap(430, 140, -22, 64, 104, 64), heap(720, 10, -26, 92, 136, 65)];
+  }, []);
   const lobesNear = useMemo(() => lobes.filter((c) => Math.hypot(c.center[0] - 1.4, c.center[2] - 20) < 1400), [lobes]);
   const preview = quality === "preview";
 
@@ -92,8 +107,8 @@ export const ProtoCloudKingdom: React.FC<ProtoCloudKingdomProps> = ({ cloudMode 
           shadowExtent={3}
           timeOffset={0}
         >
-          <SkyDome radius={15000} cirrus={0.35} sunSize={1.3} sunIntensity={9} glowStrength={1.0} horizonBand={0.55} cumulus={0.5} cumulusCoverage={0.22} cumulusScale={1.3} cumulusSeed={11} />
-          {(cloudMode === "volume" || cloudMode === "hybrid") && (
+          <SkyDome radius={15000} cirrus={0.45} sunSize={1.3} sunIntensity={9} glowStrength={1.0} horizonBand={0.55} />
+          {(cloudMode === "volume" || cloudMode === "hybrid" || cloudMode === "sculpted") && (
             <VolumetricClouds
               bottom={SEA_BOTTOM}
               top={SEA_TOP}
@@ -119,6 +134,9 @@ export const ProtoCloudKingdom: React.FC<ProtoCloudKingdomProps> = ({ cloudMode 
               powder={0.55}
               edgeFade={1500}
             />
+          )}
+          {cloudMode === "sculpted" && (
+            <CumulusClouds clouds={heaps} shadowColor="#7F88BC" ambientTop="#E6EDF8" ambient={0.95} sun={1.05} silver={0.7} thickness={18} drift={[3.5, 0, 1.2]} baseFade={[SEA_TOP - 10, SEA_TOP + 6]} steps={preview ? 50 : 90} />
           )}
           {cloudMode === "lobes" && <CloudField clusters={lobes} drift={[3.5, 0, 1.2]} />}
           {cloudMode === "hybrid" && <CloudField clusters={lobesNear} drift={[3.5, 0, 1.2]} />}

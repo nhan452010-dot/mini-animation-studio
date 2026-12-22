@@ -278,15 +278,15 @@ export const FloatingIsland: React.FC<FloatingIslandProps> = ({
           uniform float uRockScale;
           uniform float uRockBump;
           // stratum coordinate: horizontal bedding planes, gently warped
-          float rockStratum(vec3 p) { return p.y * 1.7 + snoise(vec3(p.x * 0.12, 0.0, p.z * 0.12)) * 0.8 + snoise(vec3(3.7, p.y * 0.3, 1.3)) * 1.1; }
+          float rockStratum(vec3 p) { return p.y * 1.5 + snoise(vec3(p.x * 0.12, 0.0, p.z * 0.12)) * 0.8 + snoise(vec3(3.7, p.y * 0.45, 1.3)) * 1.3 + snoise(p * vec3(0.5, 0.25, 0.5)) * 0.35; }
           // how strongly a bed's lip shows here: beds weather out and reappear along the wall
-          float rockLip(vec3 p) { return smoothstep(-0.25, 0.55, snoise(vec3(p.x * 0.45, floor(rockStratum(p)) * 3.1, p.z * 0.45))); }
+          float rockLip(vec3 p) { return smoothstep(-0.05, 0.75, snoise(vec3(p.x * 0.45, floor(rockStratum(p)) * 3.1, p.z * 0.45))); }
           // relief height: sawtooth ledges (sharp lip, sloping face), chunky blocks, fine grain
           float rockHeight(vec3 p) {
             float f = fract(rockStratum(p));
-            float ledge = smoothstep(0.0, 0.1, f) * (1.0 - f);
+            float ledge = smoothstep(0.0, 0.2, f) * (1.0 - f);
             float chunk = snoise(p * vec3(0.9, 0.6, 0.9)) * 0.6 + snoise(p * 2.3) * 0.1;
-            return ledge * 0.45 * mix(0.25, 1.0, rockLip(p)) + chunk * 0.22 + snoise(p * 7.0) * 0.025;
+            return ledge * 0.45 * mix(0.08, 0.85, rockLip(p)) + chunk * 0.22 + snoise(p * 7.0) * 0.025;
           }`,
           // procedural bump on the rock walls: the faceted keel reads as layered, weathered stone up close
           fragmentNormal: /* glsl */ `
@@ -313,7 +313,7 @@ export const FloatingIsland: React.FC<FloatingIslandProps> = ({
             float grain = snoise(wp * 2.8) * 0.5 + 0.5;
             float crack = 1.0 - smoothstep(0.0, 0.035, abs(snoise(wp * vec3(0.7, 0.22, 0.7))));
             // occlusion tucked under each ledge lip
-            float under = mix(1.0 - 0.22 * rockLip(wp), 1.0, smoothstep(0.0, 0.3, fract(rockStratum(wp))));
+            float under = mix(1.0 - 0.14 * rockLip(wp), 1.0, smoothstep(0.0, 0.35, fract(rockStratum(wp))));
             float m = (0.8 + 0.34 * strata) * (0.9 + 0.2 * grain) * (1.0 - 0.2 * crack) * mix(1.0, under, step(0.001, uRockBump));
             gl_FragColor.rgb *= mix(1.0, m, wall);
           }`,

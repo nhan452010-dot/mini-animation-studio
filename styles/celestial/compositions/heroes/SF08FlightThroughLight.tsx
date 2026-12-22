@@ -95,7 +95,7 @@ export const SF08FlightThroughLight: React.FC<HeroQualityProps> = ({ quality = "
           shadowFocus={lumi}
           shadowExtent={3}
         >
-          <SkyDome radius={15000} cirrus={0.45} sunSize={1.5} sunIntensity={10} glowStrength={0.9} horizonBand={0.6} cumulus={0.2} cumulusCoverage={0.18} cumulusScale={1.2} cumulusSeed={9} />
+          <SkyDome radius={15000} cirrus={0.45} sunSize={1.5} sunIntensity={10} glowStrength={0.9} horizonBand={0.6} />
           <VolumetricClouds
             bottom={40}
             top={SEA_TOP}
