@@ -1,36 +1,40 @@
 # CELESTIAL — Visual QA (Phase 01)
 
-Status: self-assessment by the Phase 01 author, 2026-12-22. **The owner has final authority.**
-Everything scored here was rendered and inspected in this phase; file names point to the renders.
+Status: self-assessment by the Phase 01 author after the revision round, 2026-12-22.
+**The owner has final authority.** Everything scored here was rendered and inspected in this round; file names
+point to the renders.
 
 ## Result
 
 | | |
 |---|---|
-| **Score** | **79 / 100** |
-| Band | 75–84: **revision required** (Phase 01 approval needs ≥ 85) |
-| Critical failures | none found (one flicker defect was found by technical QA and fixed, see §3) |
-| Technical QA | all 5 motion studies PASS `npm run qa` (format, black, frozen, global/local/colour flicker, discontinuity) |
+| **Score** | **86 / 100** (first submission: 79) |
+| Band | 85–89: approved with minor improvements. **Only one point above the threshold** |
+| Critical failures | none found |
+| Technical QA | all 13 motion clips PASS `npm run qa` (format, black, frozen, global/local/colour flicker, discontinuity) |
 
-The look is coherent and original, the science and typography layers are solid, and nothing reads as sparse
-low-poly. It falls short of 85 mainly on material detail at close range, a few weaker frames (SF08, SF01,
-SF05), the LUMI wing silhouette, and the small amount of motion tested. §4 lists what would close the gap.
+How the score was set: each category keeps its first-round score unless a weakness listed there was fixed and the
+fix is visible in a new render. Categories with no clear new evidence were not raised. The author scored its own
+work, so read 86 as "about 84 to 88". The most debatable points are listed under §1.
 
 ## 1. Rubric
 
-| Category | Max | Score | Evidence (renders) | What holds it back |
-|---|---:|---:|---|---|
-| Art Direction Consistency | 15 | **13** | 12 hero frames share one atmosphere model, split-tone grade, light logic and LUMI (`out/heroes/*`, contact sheet in evidence); worlds board shows one palette system | Celestial Blue still the most saturated world; SF12 is 2D by design and stands apart |
-| Original Visual Identity | 10 | **8** | Own character (comma hood, petal wings, star-seed), ring and sanctuary vocabulary, editorial science layer; no copied asset (ASSET_MANIFEST) | Cloud seas, floating islands and a small hooded flyer are close to the reference genre; petals can read as insect wings |
-| Cinematic Composition | 15 | **12** | Strong: SF02, SF04, SF07, SF10, SF11, SF12 (thirds, depth planes, safe areas) | SF08 subject and towers merge into haze; SF01 LUMI small against a busy grass field; SF05 symmetrical and static |
-| Lighting and Color | 15 | **12** | Backlight and rim in SF02, SF04, SF07, SF11; lighting board separates 8 presets cleanly | SF08 washed; SF05 flat even after the contrast pass; overcast preset not used in any shot |
-| Environmental Depth | 10 | **8** | Aerial perspective and volumetric cloud seas (SF02, SF03, SF06, Proto B); layered islands; forest mist | Near-camera cloud sea is soft and lacks billow detail; distant ridges in SF01 faint |
-| Geometry and Materials | 10 | **7** | Dense grass (up to 420k blades), smooth-normal stones, island strata and spires, fluted columns, faceted crystals, reflective water; material board renders all 10 families | Tree canopies are stylised cards; the SF06 cliff is smooth up close; sanctuary steps plain; molecule atoms slightly glossy; LUMI hood reads clay-like close up |
-| Character Consistency | 5 | **4** | One rig, one scale, four palettes; turnaround and 10-pose sheet | Sitting pose: rigid tunic bunches into a sack shape; wing silhouette front/back |
-| Motion Quality | 10 | **7** | Proto A/B/C, SF07, SF12 motion studies: eased, continuous, deterministic, no flicker after the fix | Only five 3–5 s studies; camera moves are simple dollies; no in-scene walk/run or transition test |
-| Mobile Readability | 5 | **4** | All video text ≥ 38 px @1440 (kicker 34 px caps exception), bottom 440 px kept clear, plated labels, checked at 720×1280 | Four labels in SF10 compete with the busy grana; board metadata text is small (boards only) |
-| Technical Feasibility | 5 | **4** | Everything renders on a 4-vCPU CPU-only machine; full-size stills 0.8–22 s; registered Style Pack; CI-tested | Heavy shots are slow: SF08 at 22 s per full-size frame would need ~11 h for 60 s at 1440×2560 on this machine |
-| **Total** | **100** | **79** | | |
+| Category | Max | First | Now | Evidence (renders) | What still holds it back |
+|---|---:|---:|---:|---|---|
+| Art Direction Consistency | 15 | 13 | **13** | 12 hero frames, 13 clips and 6 boards share one atmosphere model, grade, light logic and LUMI (contact sheet) | SF06 is the most saturated frame of the set and SF03, in the same world, is much paler; SF12 is 2D by design |
+| Original Visual Identity | 10 | 8 | **8** | LUMI's petal mantle replaces the insect-like petals; ring, sanctuary and editorial science vocabulary; no copied asset (ASSET_MANIFEST) | Cloud seas, floating islands and a small caped flyer stay close to the reference genre |
+| Cinematic Composition | 15 | 12 | **13** | SF08 has a clear flight silhouette against lit towers; SF06 has foreground billows; SF05 is asymmetrical with a side-lit ring | SF01 gives half the frame to grass; most shots place LUMI small and off to one side |
+| Lighting and Color | 15 | 12 | **13** | SF08 no longer washed out; SF05 modelled by side light with cast shadows; SF02 rock reads as a silhouette | SF03 light is soft and slightly flat; `overcastAtmospheric` used only on the board |
+| Environmental Depth | 10 | 8 | **9** | Sculpted cumulus near and far in SF03, SF06, SF08 and Prototype B; far ridges separate in SF01 | The cloud sea right under the camera is still soft (SF02, SF08) |
+| Geometry and Materials | 10 | 7 | **8** | Weathered strata (SF03, SF06), block masonry (SF05), leaf-cluster canopies and bark (SF04), smooth tapered leaf veins (SF11) | SF04 trunk detail lost in mist; SF05 blocks regular; SF07 rings are simple lines; LUMI's cloth has no weave in extreme close-up |
+| Character Consistency | 5 | 4 | **5** | One rig and scale everywhere; sitting tunic drapes; mantle continuous from every side; the hood closes under the chin and the face sits inside it; hands have thumbs (turnaround, pose sheet) | No finger or facial animation beyond the blink |
+| Motion Quality | 10 | 7 | **8** | 13 clips against 5; foot-locked walk with a tracking camera; an unbroken world-to-world passage with a rising, falling camera | No in-scene run; outside the passage, camera moves are slow drifts; cloth is procedural, not simulated |
+| Mobile Readability | 5 | 4 | **5** | Callouts in SF09, SF10 and SF11 moved off the subject; video text ≥ 38 px @1440 (34 px caps kicker is the one exception); bottom 440 px clear; checked at 720×1280 | Board metadata text is small (boards only) |
+| Technical Feasibility | 5 | 4 | **4** | Every frame renders on a 4-vCPU machine with no GPU; stills 1–14 s at full size; CI-tested Style Pack | Heavy shots cost about 1.5–2.5 s per frame at half size: a 60 s video takes an hour or more as a preview and several hours at full size |
+| **Total** | **100** | **79** | **86** | | |
+
+Most debatable points: Composition 13 (a stricter reviewer could stay at 12 because LUMI is small in most frames),
+Mobile Readability 5, and Motion Quality 8 (a stricter reviewer may want a run and a livelier camera first).
 
 ## 2. Critical-failure checklist
 
@@ -38,62 +42,87 @@ SF05), the LUMI wing silhouette, and the small amount of motion tested. §4 list
 |---|---|---|
 | Inconsistent art direction | not found | contact sheet; worlds and lighting boards |
 | Copyrighted assets reproduced | not found | ASSET_MANIFEST.json: no external images, textures, models or audio |
-| Plastic-looking materials | not found (molecules slightly glossy, noted) | material board |
+| Plastic-looking materials | not found (molecule atoms slightly glossy, noted) | material board |
 | Environments without intentional composition | not found | hero frames |
-| Inconsistent character proportions | not found | turnaround, pose sheet, heroes use one rig and scale |
-| Unreadable typography | not found | typography board; SF09–SF12 crops |
-| Significant rendering artifacts | one found and fixed: local flicker on the SF07 water (see §3) | QA reports |
-| Severe flicker or discontinuities | none after the fix | `npm run qa` PASS on all 5 studies |
+| Inconsistent character proportions | not found | turnaround, pose sheet; one rig and scale |
+| Unreadable typography | not found | typography board; SF09–SF12 |
+| Significant rendering artifacts | none in the final renders; several were found and fixed (§3) | full-size stills, sampled clip frames |
+| Severe flicker or discontinuities | none | `npm run qa` PASS on all 13 clips |
 | Misleading scientific content | not found | on-screen disclaimers in SF10/SF11; facts listed in HERO_FRAME_PROMPTS.md |
 | Claims not backed by renders | none: every claim cites a render | this file |
 | Sparse low-poly look | not found | hero frames |
 
 ## 3. Technical QA (automated, `core/qa`)
 
-Command: `npm run qa -- <video> --expect 720x1280@30 --style celestial`.
+Command: `npm run qa -- <video> --expect 720x1280@30 --style celestial`. Render times are for 720×1280 on
+4 vCPU without a GPU, concurrency 2; stills were sometimes rendered at the same time, so they are upper bounds.
 
-| Motion study | Frames | Render time | Result |
+| Clip | Frames | Render time | Result |
 |---|---:|---:|---|
-| Prototype A: Golden Meadow | 120 | 322.7 s | PASS |
-| Prototype B: Cloud Kingdom | 120 | 127.1 s | PASS |
-| Prototype C: Celestial Science (re-rendered after the label size change) | 120 | 72.9 s | PASS |
-| SF07: Astral Ocean | 90 | 58.1 s | PASS (after fix) |
-| SF12: Editorial Motion | 150 | 7.6 s | PASS (two short holds reported as info) |
+| Prototype A: Golden Meadow | 120 | 240.4 s | PASS |
+| Prototype B: Cloud Kingdom | 120 | 231.7 s | PASS |
+| Prototype C: Celestial Science | 120 | 53.2 s | PASS |
+| Study D: LUMI walk | 120 | 240.7 s | PASS |
+| Study E: World passage | 180 | 249.0 s | PASS |
+| SF03: Floating Islands | 90 | 179.4 s | PASS |
+| SF04: Enchanted Forest | 90 | 220.8 s | PASS |
+| SF05: Ancient Sanctuary | 90 | 135.1 s | PASS |
+| SF06: Celestial Waterfall | 90 | 227.6 s | PASS |
+| SF07: Astral Ocean | 90 | 48.1 s | PASS |
+| SF08: Flight Through Light | 90 | 135.8 s | PASS |
+| SF11: Living Energy | 90 | 43.3 s | PASS |
+| SF12: Editorial Motion | 150 | 7.1 s | PASS |
 
-**Defect found and fixed.** The first SF07 render failed local flicker (3 errors, up to 35 levels, bottom of
-frame). Investigation: the alternation was in the whole reflection and in the ripple rings, deterministic
-(same with concurrency 1), and reduced but not removed by 2× supersampling. Removing motes, ripple glow or
-reflection distortion changed nothing. Cause: `AstralWater` was a single 2-triangle plane 4 km wide;
-near-plane clipping made its interpolated varyings (world position and projective reflection coordinates)
-jitter from frame to frame. Fix: subdivide the plane (256×256). Alternating tile count fell from 659 to 14 in
-a 30-frame test and the full clip passes. The reflection also gained MSAA and a tent filter, the ripple glow a
-pixel-footprint width, and the SF07 sky rings became soft additive bands.
+Prototype A, the LUMI walk, SF04 and SF05 were rendered again after the geometry cache fix below. The other clips are
+from just before it; the fix does not change their picture (new SF03 and SF06 stills match the old ones at 50 dB PSNR).
 
-## 4. Path to ≥ 85 (proposed revision round, still inside Phase 01)
+Defects found by inspection in this round, and their fixes:
 
-| Fix | Expected gain |
+| Defect | Cause | Fix |
+|---|---|---|
+| Near clouds looked like smooth paper mounds (Prototype B) | lobe clusters are too simple close up | baked cumulus volumes (`CumulusClouds`) |
+| Small white squiggles in the blue skies | painterly sky cumulus breaks up at low coverage | removed from every shot except SF01 |
+| Dark, evenly spaced lines on the cliffs | bedding relief too sharp and regular | wider ledges, varied bed thickness, beds that weather out |
+| Glowing "lava" veins on the SF02 rock | rim light plus bump against a grazing sun | lower `rim` and `rockBump` in that shot |
+| Bond stubs sticking out of tiny atoms during the molecule build-up | bonds grew at full thickness from the first frame | bonds start later and thicken as they grow |
+| Half-covered highlight unreadable for a few frames (SF12) | dark text before the gold swipe arrived | the swipe carries its own dark text |
+| Kinked leaf veins (SF11) | a random bend drawn for every point of a vein | one bend per vein, tapered tubes |
+| LUMI's chin bulged out below the hood opening, which read as goggles | face larger than the hood | closed hood, smaller face set inside the opening |
+| Callouts printed over atoms and grana (SF09, SF10) | fixed leader length | `reach`, new placement, explicit line breaks |
+| Reaction arrow below the formula line (SF09) | baseline alignment | arrow on the formula axis, conditions above it |
+| About 0.3 % of the grass blades replaced on every frame (SF01, SF04, SF05); too few to notice in the clips | the density centre followed the camera, which re-seeded part of the field | fixed density centre per shot; clips and stills rendered again |
+| Grass, trees, rock and terrain rebuilt on every frame (first seen in the ferns by the Codex review of PR #15) | array props are new objects on every render, which broke the caches | `useStable` keeps one reference; the LUMI walk clip went from 349 s to 241 s |
+| Moiré and shadow acne (SF05); stars cut into half discs | sub-pixel joints, shadow bias; star cells | joint fade, normal bias; stars kept inside cells |
+
+First-round defect, still fixed: local flicker on the SF07 water, caused by a 2-triangle water plane 4 km wide
+whose interpolated coordinates jittered under near-plane clipping. The plane is now subdivided 256×256.
+
+## 4. What would raise the score further (not required for approval)
+
+| Improvement | Category |
 |---|---|
-| Redesign LUMI wings (fewer, broader, overlapping panels) and make the tunic deform when sitting | Character +1, Identity +1 |
-| SF08: give the cloud towers defined, lit silhouettes (volume detail or lobe hybrid) and darker shadow sides | Composition +1, Lighting +1 |
-| Close-range rock detail (normal/strata breakup) for SF06; leaf-cluster canopies instead of cards | Materials +1–2 |
-| Two more motion studies: a walk/run of LUMI in the meadow, and a world-to-world transition | Motion +1–2 |
-| SF05: stronger directional light and step detail; SF01: lower haze, clearer ridges | Lighting +1 |
+| Cloth weave on LUMI, finger poses, small facial cues | Materials, Motion |
+| In-scene run and one or two bolder camera moves (orbit, crane, reveal) | Motion |
+| Bring SF03 and SF06 to one saturation level; stronger key light in SF03 | Consistency, Lighting |
+| Billow detail in the cloud sea right under the camera | Depth |
+| Render cost: grass and cloud LOD, or a GPU render host | Feasibility |
 
-Estimated result after the round: 85–88, to be confirmed by re-rendering and re-scoring, not assumed.
+These fit Phase 02 (final character asset, shot presets, render cost) or a further Phase 01 pass, as the owner
+prefers.
 
 ## 5. Per-frame notes
 
 | Frame | Verdict | Note |
 |---|---|---|
-| SF01 Golden Meadow | good | grass and backlight strong; haze heavy, LUMI small |
-| SF02 Ocean of Clouds | strong | best mood of the set; near clouds soft |
-| SF03 Floating Islands | good | sky softened this round; cirrus strokes still small |
-| SF04 Enchanted Forest | strong | shafts and mist; canopy cards visible |
-| SF05 Ancient Sanctuary | fair | clear design, flat light, plain steps |
-| SF06 Celestial Waterfall | good | water and mist work; cliff smooth up close |
-| SF07 Astral Ocean | strong | reflection, crystals and rings; now flicker-free |
-| SF08 Flight Through Light | fair | trail and pose read; towers dissolve into haze |
-| SF09 Celestial Molecule | strong | correct geometry, readable labels and equation |
-| SF10 Microscopic Universe | good | correct structure and scale bar; labels compete with detail |
-| SF11 Living Energy | strong | transmitted light; labels plated, caption on a scrim |
+| SF01 Golden Meadow | strong | backlit grass, hood and mantle; grass fills half the frame |
+| SF02 Ocean of Clouds | strong | best mood of the set; near cloud sea soft |
+| SF03 Floating Islands | good | layered depth, natural cliff; light slightly flat |
+| SF04 Enchanted Forest | strong | shafts, mist, ferns; trunk detail lost in haze |
+| SF05 Ancient Sanctuary | good | side light and masonry; blocks regular |
+| SF06 Celestial Waterfall | strong | cliff, water and billows; most saturated blue |
+| SF07 Astral Ocean | strong | reflection and crystals; rings simple |
+| SF08 Flight Through Light | strong | silver-lined towers, clear flight silhouette |
+| SF09 Celestial Molecule | strong | RDKit geometry, callouts clear of the atoms |
+| SF10 Microscopic Universe | good | structure and scale bar correct; simplified on purpose |
+| SF11 Living Energy | strong | transmitted light, smooth veins |
 | SF12 Editorial Motion | strong | type system, verified facts, clean motion |

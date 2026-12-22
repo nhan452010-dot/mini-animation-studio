@@ -27,6 +27,9 @@ void main() {
   float flow = 0.7 + 0.3 * snoise(vec3(vUv.x * 9.0 - uTime * 2.2, vUv.y * 2.0, 0.0));
   float a = pow(across, 1.8) * pow(head, 1.4) * flow * uI;
   float core = pow(across, 8.0) * head;
+  // rounded head: the ribbon closes softly instead of ending on a straight edge
+  float cap = smoothstep(0.0, 0.05, 1.0 - head);
+  a *= cap; core *= cap;
   gl_FragColor = vec4(uColor * a + vec3(1.0) * core * 0.6 * uI, 1.0);
 }
 `;

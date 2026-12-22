@@ -21,6 +21,8 @@ import { Terrain } from "./src/env/Terrain";
 import { Grass } from "./src/env/Grass";
 import { CloudField } from "./src/env/Clouds";
 import { VolumetricClouds } from "./src/env/VolumetricClouds";
+import { CumulusClouds } from "./src/env/CumulusClouds";
+import { Ferns } from "./src/env/Ferns";
 import { FloatingIsland } from "./src/env/FloatingIsland";
 import { ForestTrees, LightShafts } from "./src/env/Trees";
 import { Motes } from "./src/env/Motes";
@@ -32,8 +34,12 @@ import { AstralWater } from "./src/env/AstralWater";
 import { Crystals } from "./src/env/Crystals";
 import { Sanctuary } from "./src/env/Sanctuary";
 import { Lumi } from "./src/character/Lumi";
+import { walkLegs } from "./src/character/locomotion";
+import { CloudVeil } from "./src/transitions/CloudVeil";
 import { makeMeadowHeight } from "./src/scenes/meadow";
 import { ArchipelagoScene } from "./src/scenes/archipelago";
+import { GoldenMeadowSet } from "./src/scenes/goldenMeadow";
+import { AstralOceanSet } from "./src/scenes/astralOcean";
 
 const L = tokens.lighting;
 const M = tokens.materials;
@@ -63,7 +69,9 @@ export default defineStylePack({
       grass: Grass,
       "lobe-clouds": CloudField,
       "volumetric-clouds": VolumetricClouds,
+      "cumulus-clouds": CumulusClouds,
       "floating-island": FloatingIsland,
+      ferns: Ferns,
       "forest-trees": ForestTrees,
       "light-shafts": LightShafts,
       motes: Motes,
@@ -88,7 +96,13 @@ export default defineStylePack({
       "scientific-macro": L.scientificMacro,
     },
     camera: { "camera-rig": CameraRig },
-    motion: { "celestial-motion-tokens": tokens.motion },
-    scenes: { "golden-meadow": makeMeadowHeight, archipelago: ArchipelagoScene },
+    motion: { "celestial-motion-tokens": tokens.motion, "lumi-locomotion": walkLegs },
+    transitions: { "cloud-passage": CloudVeil },
+    scenes: {
+      "golden-meadow": makeMeadowHeight,
+      "golden-meadow-set": GoldenMeadowSet,
+      archipelago: ArchipelagoScene,
+      "astral-ocean-set": AstralOceanSet,
+    },
   },
 });

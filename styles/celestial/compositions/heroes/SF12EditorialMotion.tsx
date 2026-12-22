@@ -112,7 +112,11 @@ export const SF12EditorialMotion: React.FC = () => {
         ))}
         <div style={{ marginTop: 26 * u, fontWeight: 600, fontSize: 46 * u, lineHeight: 1.3, opacity: fade(92) }}>
           Mỗi giây, ánh sáng đi được{" "}
-          <span style={{ color: "#1F2540", background: `linear-gradient(90deg, #F2CF7A ${fade(98, 14) * 100}%, transparent ${fade(98, 14) * 100}%)`, padding: `0 ${10 * u}px`, borderRadius: 8 * u }}>gần 7,5{"\u00A0"}vòng</span> quanh Trái{"\u00A0"}Đất.
+          <span style={{ position: "relative", display: "inline-block", padding: `0 ${10 * u}px` }}>
+            gần 7,5{"\u00A0"}vòng
+            {/* the gold swipe carries its own dark text, so the phrase stays readable while it is only half covered */}
+            <span style={{ position: "absolute", inset: 0, padding: `0 ${10 * u}px`, color: "#1F2540", background: "#F2CF7A", borderRadius: 8 * u, clipPath: `inset(0 ${(1 - fade(98, 14)) * 100}% 0 0)` }}>gần 7,5{"\u00A0"}vòng</span>
+          </span> quanh Trái{"\u00A0"}Đất.
         </div>
       </div>
 

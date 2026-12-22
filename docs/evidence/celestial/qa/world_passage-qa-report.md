@@ -1,8 +1,8 @@
 # Technical QA report — PASS
 
-- Video: `out/motion/sf07_astral.mp4`
-- Format: 720×1280, 30/1 fps, 90 frames, h264 yuvj420p; audio: none
-- Created: 2026-12-22T00:23:58.660Z; analysis took 1.9 s
+- Video: `out/motion/world_passage.mp4`
+- Format: 720×1280, 30/1 fps, 180 frames, h264 yuvj420p; audio: none
+- Created: 2026-12-22T03:50:53.366Z; analysis took 3.3 s
 - Style thresholds: celestial; non-default thresholds: none
 
 > Automated technical QA only. It does not judge art direction, composition or motion quality; those need artistic review.
@@ -20,6 +20,7 @@
 | audio-presence | PASS | no findings |
 | audio-silence | SKIPPED | no audio stream |
 | audio-clipping | SKIPPED | no audio stream |
+| audio-stereo | SKIPPED | no audio stream |
 | audio-loudness | SKIPPED | no audio stream |
 | av-duration | SKIPPED | no audio stream |
 | camera | SKIPPED | no camera samples supplied |
@@ -30,7 +31,7 @@
 
 ## Measurements
 
-- Mean luma 45.57; mean frame-to-frame change 1.94
+- Mean luma 114.51; mean frame-to-frame change 8.58
 
 ## Contact sheet
 

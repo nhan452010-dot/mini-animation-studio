@@ -7,7 +7,7 @@ exists and for maturity definitions.
 
 | Id | Workstream | Priority | Thread | Status | Branch / isolation | Integration readiness |
 |---|---|---|---|---|---|---|
-| P01 | CELESTIAL art direction | Critical | Phase 01 | Submitted for owner review (self-score 79/100, needs 85) | `claude/project-thread-k7kfs9` | Owner decision: approve, or run the revision round in VISUAL_QA §4 |
+| P01 | CELESTIAL art direction | Critical | Phase 01 | Revision round done, resubmitted for owner review (self-score 86/100, needs 85) | `claude/project-thread-k7kfs9` | Owner decision: approve Phase 01, or name further changes |
 | A | Rendering infrastructure | Critical | Core | Merged | PR #3 | On main |
 | I | Style Pack architecture & registry | Critical | Core | Merged | PR #3 | On main |
 | B | Cinematic camera system | Critical | Animation | Merged | PR #2 | On main |
@@ -130,20 +130,21 @@ H Typography ──> CELESTIAL typography styles (after P01 approval)
   `npm run styles:check`, neutral fixtures, render demo `Core-StyleRegistry-Demo`.
 - **Validation evidence:** unit tests in `core/style-registry/**.test.ts`; demo stills in
   `docs/evidence/style-registry/`; demo video with frame code verified (90/90 frames).
-- **Remaining:** typed resource helpers once real packs exist. CELESTIAL is registered (`styles/celestial/style.json`, 51 experimental resources).
+- **Remaining:** typed resource helpers once real packs exist. CELESTIAL is registered (`styles/celestial/style.json`, 57 experimental resources).
 - **Next action:** share spec with Phase 01 thread; review its `style.json` when it lands.
 
 ## P01 — CELESTIAL Phase 01
 
-Submitted for owner review on 2026-12-22. Report: `styles/celestial/docs/PHASE_01_REPORT.md`.
+Resubmitted for owner review on 2026-12-22 after the revision round. Report: `styles/celestial/docs/PHASE_01_REPORT.md`.
 
 - Delivered: tokens, LUMI turnaround and pose sheet, hero frames SF01–SF12 with AI prompts, prototypes A–C,
   lighting / materials / typography / worlds boards, ART_BIBLE, CHARACTER_BIBLE, VISUAL_QA, ASSET_MANIFEST.
 - CELESTIAL is registered as a Style Pack; all resources are `experimental`.
-- Technical QA: five motion studies pass `npm run qa` (a local flicker on the SF07 water was found and fixed).
-- Visual QA self-score: **79/100** (revision required band). No critical failure.
-- Next: owner decides between approving Phase 01 and the revision round in `VISUAL_QA.md` §4.
-  Phase 02 needs explicit approval.
+- Revision round: sculpted cumulus clouds, LUMI hood/mantle/hands, weathered rock, masonry, ferns and bark, a
+  foot-locked walk and a world-to-world cloud passage.
+- Technical QA: 13 motion clips pass `npm run qa`.
+- Visual QA self-score: **86/100** (first submission 79). No critical failure.
+- Next: owner approves Phase 01 or names further changes. Phase 02 needs explicit approval.
 
 ## B, C — Camera and animation
 

@@ -190,11 +190,13 @@ export const Molecule: React.FC<MoleculeProps> = ({
   atomMesh.instanceMatrix.needsUpdate = true;
   const up = new THREE.Vector3(0, 1, 0);
   bondSpec.forEach((s, i) => {
-    const g = Math.min(atomT(s.atomA), atomT(s.atomB));
+    // a bond grows once both atoms are mostly there, and thickens with length, so no stub sticks out of a small atom
+    const g = THREE.MathUtils.smoothstep(Math.min(atomT(s.atomA), atomT(s.atomB)), 0.4, 1);
+    const r = Math.max(s.r * Math.min(1, g * 1.8), 1e-4);
     const d = s.to.clone().sub(s.from);
     const len = d.length() * g;
     q.setFromUnitVectors(up, d.clone().normalize());
-    m4.compose(s.from, q, new THREE.Vector3(s.r, Math.max(len, 1e-4), s.r));
+    m4.compose(s.from, q, new THREE.Vector3(r, Math.max(len, 1e-4), r));
     bondMesh.setMatrixAt(i, m4);
   });
   bondMesh.instanceMatrix.needsUpdate = true;

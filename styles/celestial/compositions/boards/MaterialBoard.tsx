@@ -6,7 +6,8 @@ import { SkyDome } from "../../src/env/SkyDome";
 import { Terrain, HeightFn } from "../../src/env/Terrain";
 import { Grass } from "../../src/env/Grass";
 import { Stones } from "../../src/env/Stones";
-import { CloudField } from "../../src/env/Clouds";
+import { CumulusClouds } from "../../src/env/CumulusClouds";
+import type { CumulusSpec } from "../../src/lib/cumulusVolume";
 import { Sanctuary } from "../../src/env/Sanctuary";
 import { AstralWater } from "../../src/env/AstralWater";
 import { Crystals, CrystalSpec } from "../../src/env/Crystals";
@@ -22,6 +23,11 @@ import { createNoise } from "../../src/lib/noise";
 import { LightingKey, WorldKey } from "../../src/tokens";
 import glucoseJson from "../../data/molecules/glucose.json";
 import { BoardFrame } from "./BoardFrame";
+
+const BOARD_CLOUDS: CumulusSpec[] = [
+  { base: [0.4, 1.2, 0], radius: 3, height: 3.6, shape: "bank", stretch: 1.6, seed: 24 },
+  { base: [-8.5, 1.4, -10], radius: 2.4, height: 2.6, shape: "bank", stretch: 1.7, seed: 22 },
+];
 
 /**
  * Material board: the 10 CELESTIAL material families, each rendered in isolation with the real production
@@ -117,10 +123,10 @@ export const MaterialBoard: React.FC = () => {
       scene: (<><Terrain height={flat} size={[60, 60]} center={[0, -20]} segments={[60, 60]} /><Lumi pose={POSES.turnToLight} position={[0, flat(0, 0), 0]} yaw={-0.7} time={T} wind={0.9} /></>),
     },
     {
-      key: "atmosphericClouds", vi: "Mây khí quyển", how: "Cụm mây lobe, mép xói mềm, viền bạc ngược sáng", world: "celestialBlue",
+      key: "atmosphericClouds", vi: "Mây khí quyển", how: "Mây thể tích tạc khối, bóng đổ thật, viền bạc", world: "celestialBlue",
       overrides: { sunElevation: 20, sunAzimuth: 20 },
       cam: { position: [0, 1.5, 16], target: [0, 3.2, 0], fov: 34 },
-      scene: <CloudField clusters={[{ center: [0, 2, 0], size: [5.5, 3, 4], lobes: 20, seed: 21 }, { center: [-7, 1.2, -8], size: [3.5, 2, 3], lobes: 12, seed: 22 }]} />,
+      scene: <CumulusClouds clouds={BOARD_CLOUDS} shadowColor="#8C94C6" ambientTop="#E6EDF8" silver={0.7} thickness={18} />,
     },
     {
       key: "mysticWater", vi: "Nước huyền ảo", how: "Phản chiếu, vòng gợn sóng, fresnel, quầng sáng", world: "astralNight",

@@ -93,11 +93,12 @@ void main() {
     vec3 sp = d * 220.0;
     vec3 cell = floor(sp);
     float rnd = hash13(cell);
-    vec3 starPos = cell + vec3(hash13(cell + 1.3), hash13(cell + 7.1), hash13(cell + 3.7));
+    // kept clear of the cell walls, so no star is cut into a half disc
+    vec3 starPos = cell + 0.3 + 0.4 * vec3(hash13(cell + 1.3), hash13(cell + 7.1), hash13(cell + 3.7));
     float dist = length(sp - starPos);
     float bright = step(0.86, rnd) * pow(hash13(cell + 11.0), 3.0);
     float tw = 0.65 + 0.35 * sin(uTime * (1.0 + 3.0 * hash13(cell + 5.0)) + rnd * 40.0);
-    float star = bright * tw * smoothstep(0.42, 0.0, dist) * 3.0;
+    float star = bright * tw * smoothstep(0.3, 0.0, dist) * 3.0;
     vec3 sc = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.9, 0.75), hash13(cell + 2.0));
     col += sc * star * uStars * smoothstep(-0.05, 0.25, h);
   }

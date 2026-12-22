@@ -130,7 +130,7 @@ Evidence: `npm run qa:selftest` (40 cases, also in CI) and `docs/evidence/qa/`. 
 
 | Style | Version | Status | Location | Notes |
 |---|---|---|---|---|
-| CELESTIAL | 0.1.0 | Phase 01 under revision, not approved | `styles/celestial/` | First official Style Pack; 51 experimental resources |
+| CELESTIAL | 0.2.0 | Registered, all resources `experimental`; Phase 01 awaiting owner approval | `styles/celestial/` | First official Style Pack; 57 experimental resources |
 
 ## Video projects (Layer C)
 

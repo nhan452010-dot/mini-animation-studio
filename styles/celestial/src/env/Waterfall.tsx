@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { useCelestial } from "../world";
 import { CELESTIAL_FRAGMENT_HEADER } from "../lib/atmosphere";
 import { mulberry32 } from "../lib/rng";
+import { useStable } from "../lib/useStable";
 
 /**
  * Celestial waterfall: an aerated water curtain that follows a ballistic arc off an island lip, with
@@ -81,8 +82,8 @@ void main() {
 `;
 
 export const Waterfall: React.FC<WaterfallProps> = ({
-  origin,
-  direction,
+  origin: originProp,
+  direction: directionProp,
   width,
   drop,
   throwSpeed = 3.2,
@@ -94,6 +95,8 @@ export const Waterfall: React.FC<WaterfallProps> = ({
   opacity = 0.95,
   breakup = 0.45,
 }) => {
+  const origin = useStable(originProp);
+  const direction = useStable(directionProp);
   const { atmo } = useCelestial();
   const geometry = useMemo(() => {
     const SU = 24;
@@ -196,16 +199,18 @@ void main() {
 `;
 
 export const MistPuffs: React.FC<MistPuffsProps> = ({
-  center,
+  center: centerProp,
   radius,
   count = 40,
-  size = [6, 14],
+  size: sizeProp = [6, 14],
   rise = 10,
   color = "#F4F7FB",
   opacity = 0.35,
   seed = 7,
   period = 7,
 }) => {
+  const center = useStable(centerProp);
+  const size = useStable(sizeProp);
   const { atmo } = useCelestial();
   const mesh = useMemo(() => {
     const geo = new THREE.PlaneGeometry(1, 1);

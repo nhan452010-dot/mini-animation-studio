@@ -4,6 +4,7 @@ import { useCelestial } from "../world";
 import { patchCelestialMaterial } from "../lib/atmosphere";
 import { createNoise } from "../lib/noise";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { useStable } from "../lib/useStable";
 
 export type StoneSpec = {
   position: [number, number, number];
@@ -34,11 +35,12 @@ export const makeStoneGeometry = (seed: number, detail = 5, roughness = 0.22, se
 };
 
 export const Stones: React.FC<{ stones: StoneSpec[]; color?: string; rim?: number; castShadow?: boolean }> = ({
-  stones,
+  stones: stonesProp,
   color = "#b9ad97",
   rim = 0.6,
   castShadow = true,
 }) => {
+  const stones = useStable(stonesProp);
   const { atmo } = useCelestial();
   const geometry = useMemo(() => {
     const parts = stones.map((s, i) => {

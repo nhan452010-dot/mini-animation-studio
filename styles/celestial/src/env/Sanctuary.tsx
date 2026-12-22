@@ -5,6 +5,7 @@ import { useCelestial } from "../world";
 import { patchCelestialMaterial } from "../lib/atmosphere";
 import { createNoise } from "../lib/noise";
 import { mulberry32 } from "../lib/rng";
+import { useStable } from "../lib/useStable";
 
 /**
  * Ivory Sanctuary architecture kit (original CELESTIAL design): concentric chamfered terraces, a ring of
@@ -103,17 +104,79 @@ const ringSweep = (R: number, w: number, d: number, round: number, segs: number,
   return g;
 };
 
-const stoneHooks = (scale: number) => ({
-  uniforms: { uStoneScale: { value: scale } },
-  fragmentHead: "uniform float uStoneScale;",
-  // soft limestone: fine grain, faint veins, warm-grey grime collecting low and in crevices
+type Terraces = { center: [number, number, number]; topY: number; platformR: number; tread: number; stepHeight: number };
+
+const STONE_BLOCK_GLSL = /* glsl */ `
+uniform float uStoneScale; uniform vec3 uSanctC; uniform vec4 uTerr; // x topY, y platform radius, z tread, w step height
+float sHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Terrace masonry: x distance to the nearest block joint (m), y block id, z ring id (0 = platform paving),
+// w 1 on the terraces and platform floor, 0 on columns and the gate.
+vec4 stoneBlock(vec3 wp, out float side, out vec3 tangent) {
+  vec3 lp = wp - uSanctC;
+  float r = length(lp.xz);
+  float th = atan(lp.z, lp.x);
+  tangent = vec3(-sin(th), 0.0, cos(th));
+  side = 1.0;
+  if (lp.y > uTerr.x + 0.015) return vec4(1.0, 0.0, 0.0, 0.0);
+  float k = lp.y > uTerr.x - 0.005 ? 0.0 : ceil((uTerr.x - lp.y - 0.005) / uTerr.w);
+  float rRef = r;
+  float radial = 1e3;
+  if (k < 0.5) {
+    // platform paving: concentric courses 1.6 m wide
+    float course = floor(r / 1.6);
+    radial = min(fract(r / 1.6), 1.0 - fract(r / 1.6)) * 1.6;
+    k = -1.0 - course;
+  } else {
+    rRef = uTerr.y + k * uTerr.z;
+  }
+  float L = 1.25 + 0.35 * sHash(vec2(k, 1.0));
+  float u = th * rRef / L + sHash(vec2(k, 2.0)) * 7.0;
+  float f = fract(u);
+  side = f < 0.5 ? -1.0 : 1.0;
+  float joint = min(min(f, 1.0 - f) * L, radial);
+  return vec4(joint, floor(u), k, 1.0);
+}`;
+
+const stoneHooks = (scale: number, t: Terraces) => ({
+  uniforms: {
+    uStoneScale: { value: scale },
+    uSanctC: { value: new THREE.Vector3(...t.center) },
+    uTerr: { value: new THREE.Vector4(t.topY, t.platformR, t.tread, t.stepHeight) },
+  },
+  fragmentHead: STONE_BLOCK_GLSL,
+  // each block sits at a slightly different angle and its edges are worn round, so light picks out the masonry
+  // (joints narrower than a pixel fade out instead of breaking into moiré on the grazing platform)
+  fragmentNormal: /* glsl */ `
+  {
+    float jointPx = max(length(dFdx(vCWorldPos)), length(dFdy(vCWorldPos)));
+    float side; vec3 tng;
+    vec4 b = stoneBlock(vCWorldPos, side, tng);
+    if (b.w > 0.5) {
+      vec2 id = vec2(b.y, b.z);
+      vec3 tilt = vec3(sHash(id + 3.1) - 0.5, 0.0, sHash(id + 5.7) - 0.5) * 0.1;
+      float bevel = (1.0 - smoothstep(0.0, 0.06, b.x)) * (1.0 - smoothstep(0.02, 0.07, jointPx));
+      vec3 d = tilt + tng * side * bevel * 0.55;
+      normal = normalize(normal + mat3(viewMatrix) * d);
+    }
+  }`,
+  // soft limestone: fine grain, faint veins, warm-grey grime collecting low and in crevices; terrace joints
+  // with a little moss creeping into the lower courses
   fragmentFinal: /* glsl */ `
   {
     vec3 wp = vCWorldPos * uStoneScale;
+    float jointPx = max(length(dFdx(vCWorldPos)), length(dFdy(vCWorldPos)));
     float grain = snoise(wp * 9.0) * 0.5 + 0.5;
     float mott = snoise(wp * 1.3 + 7.0) * 0.5 + 0.5;
     float vein = 1.0 - smoothstep(0.0, 0.035, abs(snoise(wp * vec3(0.9, 0.35, 0.9) + 3.0)));
     float m = (0.93 + 0.1 * grain) * (0.92 + 0.12 * mott) * (1.0 - 0.07 * vein);
+    float side; vec3 tng;
+    vec4 b = stoneBlock(vCWorldPos, side, tng);
+    if (b.w > 0.5) {
+      float j = (1.0 - smoothstep(0.006, 0.028 + jointPx * 0.7, b.x)) * (1.0 - smoothstep(0.02, 0.08, jointPx));
+      m *= (0.93 + 0.1 * sHash(vec2(b.y, b.z))) * (1.0 - 0.38 * j);
+      float moss = j * smoothstep(1.5, 5.0, b.z) * (0.5 + 0.5 * snoise(vCWorldPos * 0.9));
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.62, 0.7, 0.45), clamp(moss, 0.0, 1.0));
+    }
     gl_FragColor.rgb *= m;
   }`,
 });
@@ -125,15 +188,17 @@ export const Sanctuary: React.FC<SanctuaryProps> = ({
   stepHeight = 0.32,
   columns = 12,
   columnHeight = 7.6,
-  broken = { 2: 0.45, 7: 0.7, 9: 0.3 },
+  broken: brokenProp = { 2: 0.45, 7: 0.7, 9: 0.3 },
   gateAngle = -Math.PI / 2,
   gateRadius = 5.4,
   openAngle = Math.PI / 2,
-  stoneColors = ["#F2EAD8", "#D9CBB0", "#B9AD94"],
+  stoneColors: stoneColorsProp = ["#F2EAD8", "#D9CBB0", "#B9AD94"],
   goldColor = "#D6AE5C",
   orb = true,
   seed = 3,
 }) => {
+  const broken = useStable(brokenProp);
+  const stoneColors = useStable(stoneColorsProp);
   const { atmo, time } = useCelestial();
   const [cx, cy, cz] = center;
   const topY = steps * stepHeight;
@@ -329,8 +394,13 @@ export const Sanctuary: React.FC<SanctuaryProps> = ({
   }, [gateRadius, gateAngle, platformR, topY]);
 
   const stoneMat = useMemo(
-    () => patchCelestialMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), atmo, { rim: 0.7, key: "ivory-stone", hooks: stoneHooks(1) }),
-    [atmo],
+    () =>
+      patchCelestialMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), atmo, {
+        rim: 0.7,
+        key: "ivory-stone",
+        hooks: stoneHooks(1, { center: [cx, cy, cz], topY, platformR, tread, stepHeight }),
+      }),
+    [atmo, cx, cy, cz, topY, platformR, stepHeight],
   );
   const goldMat = useMemo(
     () => patchCelestialMaterial(new THREE.MeshLambertMaterial({ color: goldColor, emissive: new THREE.Color(goldColor).multiplyScalar(0.18) }), atmo, { rim: 1.2, key: "gold" }),

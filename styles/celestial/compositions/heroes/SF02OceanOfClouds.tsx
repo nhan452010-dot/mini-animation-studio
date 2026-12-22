@@ -37,7 +37,7 @@ export const SF02OceanOfClouds: React.FC<HeroQualityProps> = ({ quality = "final
     () => [
       { position: [-270, 222, -2000] as [number, number, number], radius: 120, depth: 150, seed: 75, rotation: 1.9 },
       { position: [235, 152, -1800] as [number, number, number], radius: 50, depth: 64, seed: 73, rotation: 1.4 },
-      { position: [-118, 176, -900] as [number, number, number], radius: 24, depth: 34, seed: 79, rotation: 2.2 },
+      { position: [-84, 262, -900] as [number, number, number], radius: 24, depth: 34, seed: 79, rotation: 2.2 },
     ],
     [],
   );
@@ -62,7 +62,7 @@ export const SF02OceanOfClouds: React.FC<HeroQualityProps> = ({ quality = "final
           shadowFocus={seat}
           shadowExtent={4}
         >
-          <SkyDome radius={15000} cirrus={0.55} sunSize={1.6} sunIntensity={10} glowStrength={1.3} horizonBand={0.7} cumulus={0.25} cumulusCoverage={0.16} cumulusScale={1.2} cumulusSeed={5} />
+          <SkyDome radius={15000} cirrus={0.55} sunSize={1.6} sunIntensity={10} glowStrength={1.3} horizonBand={0.7} />
           <VolumetricClouds
             bottom={SEA_BOTTOM}
             top={SEA_TOP}
@@ -92,7 +92,7 @@ export const SF02OceanOfClouds: React.FC<HeroQualityProps> = ({ quality = "final
           {far.map((f, i) => (
             <FloatingIsland key={i} {...f} shadows={false} soilColor="#8A5A68" rockColors={["#4A3050", "#8A5A68", "#D29A7C"]} topColors={["#5C5A3A", "#8A7A48"]} />
           ))}
-          <FloatingIsland {...rock} depth={2.6} spires={2} satellites={2} rockColors={["#4C3452", "#8E6070", "#D8A080"]} topColors={["#4E5A34", "#7A7A44"]} grassCount={preview ? 0 : 9000} grassHeight={[0.04, 0.11]} grassColors={["#241E1C", "#4A3A2A", "#8A6440"]} />
+          <FloatingIsland {...rock} depth={2.6} rockBump={0.09} rim={0.12} spires={2} satellites={2} rockColors={["#4C3452", "#8E6070", "#D8A080"]} topColors={["#4E5A34", "#7A7A44"]} grassCount={preview ? 0 : 9000} grassHeight={[0.04, 0.11]} grassColors={["#241E1C", "#4A3A2A", "#8A6440"]} />
           <Lumi pose={POSES.sit} position={seat} yaw={Math.PI - 0.55} time={time} wind={1.4} showMote />
           <Motes count={110} box={[-10, 119, -30, 10, 130, -4]} size={[0.03, 0.08]} intensity={3.5} color="#FFC890" />
         </CelestialWorld>

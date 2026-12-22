@@ -31,8 +31,8 @@ LUMI, in one line (use whenever LUMI appears):
 
 > LUMI, a small original child-like traveller with a deep-indigo pointed hood whose tip curls back like a comma,
 > a round cream face with two dark oval eyes and no mouth, a cream tunic with an amber sash, a short indigo
-> capelet with a tiny glowing four-point star-seed emblem, and amber petal-shaped cloth wings that fan from the
-> back
+> capelet with a tiny glowing four-point star-seed emblem, and an amber cloth mantle shaped like five broad
+> overlapping petals that hangs down the back and fans open in flight
 
 ---
 
@@ -51,8 +51,8 @@ cumulus clouds drifting over distant blue ridges, LUMI standing knee-deep in the
 seen from behind, hood tip lifted by the wind, backlit grass tips glowing translucent amber, lavender shadows,
 soft aerial haze, sense of hope and beginning.
 
-**Render vs concept:** the grass is dense and busy at full size; distant ridges are faint. LUMI is small,
-which suits the establishing role.
+**Render vs concept:** backlit grass, hood and mantle land the brief. The grass is still busy at full size; the
+ridges now separate from the sky but stay simple shapes.
 
 ## SF02 — Ocean of Clouds / Biển mây hoàng hôn
 
@@ -69,7 +69,8 @@ apricot sky fading to violet above, LUMI sitting alone on the top of a small flo
 russet moss, distant floating islands as soft violet silhouettes, long warm light grazing the cloud tops,
 quiet and grand.
 
-**Render vs concept:** cloud sea near the camera is soft and lacks billow detail; the near rock is convincing.
+**Render vs concept:** cloud sea near the camera is soft and lacks billow detail; the near rock reads as a
+dark, folded silhouette without fine surface detail.
 
 ## SF03 — Floating Islands / Quần đảo bay
 
@@ -83,10 +84,11 @@ quiet and grand.
 
 **Prompt:** A majestic floating island with a grove of rounded trees on top and a thin waterfall pouring off
 its edge into a sea of white clouds far below, layered rock strata and hanging rock spires under the island,
-smaller floating islands at different distances, LUMI gliding toward it with petal wings spread, crisp blue
+smaller floating islands at different distances, LUMI gliding toward it with petal mantle spread, crisp blue
 sky with small cumulus, sunlight from the side.
 
-**Render vs concept:** sky saturation is high; island keel strata read well; waterfall is thin at this distance.
+**Render vs concept:** volumetric cumulus banks now give the sea real billows; keel strata read as weathered
+beds; the waterfall is thin at this distance.
 
 ## SF04 — Enchanted Forest / Rừng huyền bí
 
@@ -102,7 +104,8 @@ sky with small cumulus, sunlight from the side.
 warm sunlight falling through gaps in the canopy onto a soft green grass clearing, LUMI small in the clearing
 reaching up toward a light shaft, floating golden motes, quiet wonder, green and gold palette.
 
-**Render vs concept:** canopy leaves are stylised cards; trunks are simple; mist and shafts carry the mood.
+**Render vs concept:** leaf clusters, ferns and furrowed bark give the forest detail; the fern patches in the
+mid-ground read as low mounds, and trunk detail is mostly lost in the mist.
 
 ## SF05 — Ancient Sanctuary / Thánh đường ngà
 
@@ -119,7 +122,8 @@ leading up to a ring-shaped gate, fluted columns with some broken tops and falle
 small glowing golden orb floating above a pedestal inside the ring, LUMI standing on the steps looking up,
 pale sky, calm luminous haze, generous negative space at the top for a title.
 
-**Render vs concept:** steps are plain; the ring gate and orb read clearly; stone grain is subtle.
+**Render vs concept:** side light models the ring, columns and block-built steps. The masonry pattern is
+regular, and the foreground grass strip is simple.
 
 ## SF06 — Celestial Waterfall / Thác nước thiên giới
 
@@ -132,10 +136,11 @@ pale sky, calm luminous haze, generous negative space at the top for a title.
 | Lighting | Side sun; forward-scattered light in the water and mist. |
 
 **Prompt:** A waterfall pouring from the edge of a floating island, the water breaking into strands and
-drifting mist as it falls toward a cloud sea far below, LUMI gliding past the falling water with petal wings
+drifting mist as it falls toward a cloud sea far below, LUMI gliding past the falling water with petal mantle
 open, sunlight glowing through the spray, rounded trees on the island lip, blue sky.
 
-**Render vs concept:** the rock face is smooth at this close range; the water curtain and mist work.
+**Render vs concept:** weathered cliff, water curtain, cumulus sea and near billows all read. The mist where the
+fall lands is a soft puff rather than spray.
 
 ## SF07 — Astral Ocean / Đại dương tinh tú
 
@@ -162,14 +167,15 @@ among the strongest elements of the set.
 | World | Golden Dawn (W01), preset `goldenSunrise` |
 | Render | `Style-Celestial-SF08-FlightThroughLight` frame 45 |
 | Intent | Freedom and momentum. |
-| Composition | Chase camera behind and below LUMI; LUMI banks right through a corridor between towering clouds toward the sun, leaving a light trail. |
-| Lighting | Low warm sun ahead, silver-lined cloud towers, golden haze. |
+| Composition | Camera tracks beside LUMI, near profile; LUMI glides away from the low sun toward a wall of towering cumulus on the right, trailing light. |
+| Lighting | Low warm sun behind LUMI, silver-lined volumetric towers with violet shade, golden cloud sea. |
 
-**Prompt:** LUMI flying fast through a corridor of towering cumulus clouds toward a low golden sun, banking
-with petal wings spread, a thin ribbon of light trailing behind, silver-lined cloud edges, a golden cloud sea
-far below, warm haze, sense of speed and freedom, chase-camera view slightly behind and below.
+**Prompt:** LUMI gliding across frame away from a low golden sun, past towering back-lit cumulus clouds with
+bright silver edges and violet shaded sides, arms open and petal mantle spread, a thin ribbon of light trailing
+behind, a golden cloud sea below, warm haze, sense of speed and freedom, side tracking view.
 
-**Render vs concept:** cloud towers are soft and read as haze more than structure; the trail and LUMI read well.
+**Render vs concept:** the towers are sculpted volumes with real shading and silver lining, and the flight
+silhouette reads. The cloud sea in the foreground is softer than the towers.
 
 ## SF09 — Celestial Molecule / Phân tử glucose
 
@@ -218,7 +224,8 @@ for the model.
 fine network of veins and cells, tiny glowing golden points flowing along the veins toward the midrib and
 stem, soft green-gold bokeh of a forest behind, macro photography feeling but painterly, alive and warm.
 
-**Render vs concept:** vein network is procedural and slightly regular; transmitted light reads convincingly.
+**Render vs concept:** secondary veins now run as smooth, tapering curves; the areole network between them is
+procedural and slightly regular. Transmitted light reads convincingly.
 
 ## SF12 — Editorial Motion Graphics / Đồ hoạ biên tập
 

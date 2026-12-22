@@ -2,7 +2,8 @@
 
 Status: **Phase 01 proposal, experimental, pending owner approval.** The model is a procedural prototype,
 not a final character asset. Code: [`src/character/Lumi.tsx`](../src/character/Lumi.tsx),
-[`geometry.ts`](../src/character/geometry.ts), [`poses.ts`](../src/character/poses.ts).
+[`geometry.ts`](../src/character/geometry.ts), [`mantle.ts`](../src/character/mantle.ts),
+[`poses.ts`](../src/character/poses.ts), [`locomotion.ts`](../src/character/locomotion.ts).
 Boards: `Style-Celestial-Board-LumiTurnaround`, `Style-Celestial-Board-LumiPoseSheet`.
 
 ## 1. Role
@@ -17,11 +18,11 @@ Personality: curious, gentle, brave in small ways. Moves lightly; pauses to look
 
 | Element | Design | Why |
 |---|---|---|
-| Silhouette | Pointed indigo hood whose tip curls back like a comma | Readable at 40 px tall; distinct from existing sky-game characters (no mask, no cape pattern) |
-| Face | Round cream face, two dark oval eyes with a catchlight, no mouth | Expressive through head and body angle; avoids uncanny detail |
+| Silhouette | Pointed indigo hood whose tip curls back like a comma; the closed hood wraps under the chin and gathers softly into the tail | Readable at 40 px tall; distinct from existing sky-game characters (no mask, no cape pattern) |
+| Face | Round cream face set back inside a cream-lined opening, two dark oval eyes with a catchlight, no mouth | Expressive through head and body angle; avoids uncanny detail |
 | Body | ≈ 1.0 m tall without the hood tip, ≈ 3.3 heads (hips 0.37 m, thigh 0.155, shin 0.15, upper arm 0.14, forearm 0.125) | Child-like but not a baby; legible poses |
-| Clothing | Cream tunic with an amber sash, short indigo capelet, indigo leggings, brown boots | Warm/cool split mirrors the lighting rule |
-| Wings | Nine amber petal-shaped cloth panels fanned from the back; tips glow softly | Botanical flight motif (life, growth), not a cape |
+| Clothing | Cream tunic with an amber sash, short indigo capelet cut with real shoulders, indigo leggings, brown boots | Warm/cool split mirrors the lighting rule |
+| Wings | One continuous **petal mantle**: a cloth surface with five broad scalloped petals and a shorter inner layer behind the shoulders. It hangs as a mantle at rest and fans open in flight; petal tips glow softly | Botanical flight motif (life, growth), one readable shape from every side |
 | Emblem | Small four-point star-seed on the capelet, emissive | "Knowledge as light"; glows brighter at discoveries |
 | Companion | Optional orbiting mote of light (`showMote`) | Points the viewer's eye; can lead toward a subject |
 
@@ -43,7 +44,16 @@ hood tail). Poses are plain data (`Pose`), so they blend and animate determinist
 
 Pose sheet (10 poses + 2 palette variants, rendered): idle, walking, running, sitting, looking up,
 discovering, flying, gliding, landing, reaching toward light; astral and sanctuary variants.
-Walk and run are generated cycles (`walkPose(phase)`, `runPose(phase)`).
+Walk and run are generated cycles (`walkPose(phase, stride)`, `runPose(phase)`).
+
+**Walk.** The walk is foot-locked: the feet follow planned ground contacts and a two-bone leg solver finds hip
+and knee angles, so the planted foot does not slide when the root travels `walkCycleLength(stride)` per cycle
+(unit test: drift < 2 mm). Shown in the scene by `Style-Celestial-Motion-LumiWalk`. The run is still a
+hand-tuned cycle and has not been tested in a scene.
+
+**Cloth.** The mantle and skirt are parametric surfaces deformed per frame (wind, lift, lag); they are not a
+physics simulation. The skirt drapes over the thighs when LUMI sits, and the capelet is pushed out by the
+arms so sleeves do not cut through it.
 
 Secondary motion: petals and hood tip follow the wind with lag (motion tokens `fabric`), emblem glow and mote
 orbit are frame-derived.
@@ -59,11 +69,14 @@ orbit are frame-derived.
 
 ## 6. Known issues (honest)
 
+The petal wings that read as insect wings and the rigid sitting tunic were redesigned in the revision round.
+What remains:
+
 | Issue | Seen in | Plan |
 |---|---|---|
-| Petals read like insect wings from straight front or back views | turnaround back view, SF06/SF08 flight | Phase 02: redesign wing layout (fewer, broader, overlapping panels; cloth simulation-like curvature) |
-| The tunic is a rigid skirt: in the sitting pose it bunches into a sack shape | pose sheet "Ngồi" | Phase 02: skinned or deformable tunic |
-| Hands are simple mitts | close-ups | acceptable at current framing; Phase 02 if close-ups are needed |
-| Materials are matte physical with sheen; close up, the hood reads slightly smooth/clay-like | turnaround head detail | add fabric weave normal detail in Phase 02 |
+| In flight seen from the front, the opened mantle shows as two small side shapes behind the arms | front flight angles (SF08 now uses a side view) | Phase 02: art-direct the mantle per flight camera |
+| Run cycle not foot-locked | pose sheet only | Phase 02 with the locomotion set |
+| Hands are simplified: palm, one finger shape and a thumb, no finger animation | close-ups | acceptable at current framing; Phase 02 if gestures are needed |
+| Materials are matte physical with sheen; the hood has gathers but no weave, so extreme close-ups read smooth | turnaround head detail | add fabric weave normal detail in Phase 02 |
 
 These are design and asset tasks for Phase 02. Nothing here is final until the owner approves Phase 01.

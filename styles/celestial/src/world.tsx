@@ -4,6 +4,7 @@ import { useThree } from "@react-three/fiber";
 import { AtmosphereUniforms, createAtmosphereUniforms, sunDirection } from "./lib/atmosphere";
 import { useSceneTime } from "./lib/time";
 import { getLighting, getWorld, LightingKey, LightingTokens, WorldKey, WorldTokens } from "./tokens";
+import { useStable } from "./lib/useStable";
 
 export type SkyOverride = Partial<WorldTokens["sky"]>;
 
@@ -55,6 +56,8 @@ export type CelestialWorldProps = {
   shadowFocus?: [number, number, number];
   shadowExtent?: number;
   shadowMapSize?: number;
+  /** Pushes the shadow lookup off the surface (metres). Raise it for wide frusta with a low sun. */
+  shadowNormalBias?: number;
   shadows?: boolean;
   timeOffset?: number;
   children?: React.ReactNode;
@@ -64,13 +67,15 @@ export const CelestialWorld: React.FC<CelestialWorldProps> = ({
   world: worldKey,
   lighting: lightingKey,
   overrides = {},
-  shadowFocus = [0, 0, 0],
+  shadowFocus: shadowFocusProp = [0, 0, 0],
   shadowExtent = 12,
   shadowMapSize = 2048,
+  shadowNormalBias = 0.03,
   shadows = true,
   timeOffset = 0,
   children,
 }) => {
+  const shadowFocus = useStable(shadowFocusProp);
   const world = getWorld(worldKey);
   const lighting = getLighting(lightingKey ?? (world.light.preset as LightingKey));
   const time = useSceneTime(timeOffset);
@@ -135,7 +140,7 @@ export const CelestialWorld: React.FC<CelestialWorldProps> = ({
         castShadow={shadows}
         shadow-mapSize={[shadowMapSize, shadowMapSize]}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.03}
+        shadow-normalBias={shadowNormalBias}
         shadow-radius={lighting.shadowSoftness}
         shadow-camera-left={-shadowExtent}
         shadow-camera-right={shadowExtent}

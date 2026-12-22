@@ -21,6 +21,8 @@ import type { HeroQualityProps } from "./SF03FloatingIslands";
  * LUMI pauses on the stairs looking up. The plateau falls away to a cloud sea.
  */
 const SANCT_R = 14;
+/** Grass density centre: a fixed point on the camera path (see GrassProps.focus). */
+const GRASS_FOCUS: [number, number] = [4.9, 24.8];
 
 export const SF05AncientSanctuary: React.FC<HeroQualityProps> = ({ quality = "final" }) => {
   const frame = useCurrentFrame();
@@ -53,10 +55,10 @@ export const SF05AncientSanctuary: React.FC<HeroQualityProps> = ({ quality = "fi
         <CelestialWorld
           world="ivorySanctuary"
           overrides={{
-            sunElevation: 34,
-            sunAzimuth: 38,
-            sunIntensity: 3.5,
-            ambientIntensity: 0.8,
+            sunElevation: 24,
+            sunAzimuth: 112,
+            sunIntensity: 4.2,
+            ambientIntensity: 0.55,
             fogDensity: 0.003,
             fogHeightFalloff: 0.02,
             fogBaseHeight: -40,
@@ -67,8 +69,10 @@ export const SF05AncientSanctuary: React.FC<HeroQualityProps> = ({ quality = "fi
           }}
           shadowFocus={[0, 2, 2]}
           shadowExtent={22}
+          shadowMapSize={4096}
+          shadowNormalBias={0.08}
         >
-          <SkyDome radius={15000} cirrus={0.5} sunSize={1.2} sunIntensity={8} glowStrength={0.7} horizonBand={0.3} cumulus={0.35} cumulusCoverage={0.18} cumulusScale={1.2} cumulusSeed={21} />
+          <SkyDome radius={15000} cirrus={0.5} sunSize={1.2} sunIntensity={8} glowStrength={0.7} horizonBand={0.3} />
           <VolumetricClouds
             bottom={-150}
             top={-70}
@@ -92,15 +96,15 @@ export const SF05AncientSanctuary: React.FC<HeroQualityProps> = ({ quality = "fi
             brightness={0.95}
             edgeFade={1500}
           />
-          <Terrain height={height} size={[240, 240]} center={[0, -40]} segments={[240, 240]} colors={["#6E7048", "#8E8E58", "#B4AE72"]} />
+          <Terrain height={height} size={[240, 240]} center={[0, -40]} segments={[240, 240]} colors={["#4A5030", "#686C3E", "#8E8A52"]} />
           <Grass
             height={height}
             region={[-40, -20, 40, 40]}
             count={preview ? 60000 : 320000}
-            focus={[cam[0], cam[2]]}
-            densityFalloff={40}
+            focus={GRASS_FOCUS}
+            densityFalloff={9}
             bladeHeight={[0.12, 0.34]}
-            bladeWidth={0.035}
+            bladeWidth={0.024}
             colors={["#4E5634", "#7E8248", "#C8C080"]}
             exclude={exclude}
             seed={9}

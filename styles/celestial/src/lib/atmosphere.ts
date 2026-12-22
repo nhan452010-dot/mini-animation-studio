@@ -77,6 +77,11 @@ export type MaterialHooks = {
   /** Runs right after #include <beginnormal_vertex>; may modify `objectNormal`. */
   beginNormal?: string;
   fragmentHead?: string;
+  /**
+   * Runs right after #include <normal_fragment_maps> (lit materials only); may modify the view-space
+   * `normal` used for lighting, e.g. for procedural bump detail.
+   */
+  fragmentNormal?: string;
   /** Runs before rim/fog; may modify gl_FragColor. */
   fragmentFinal?: string;
 };
@@ -127,6 +132,7 @@ export const patchCelestialMaterial = <M extends THREE.Material>(
         ${ATMOSPHERE_FUNCS_GLSL}
         ${hooks.fragmentHead ?? ""}`,
       )
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${hooks.fragmentNormal ?? ""}`)
       .replace(
         "#include <fog_fragment>",
         `#include <fog_fragment>
