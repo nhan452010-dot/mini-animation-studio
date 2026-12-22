@@ -2,8 +2,10 @@
 
 ## 0.2.0 — Phase 01 revision round (pending owner approval)
 
-- LUMI: petal mantle replaces the nine separate petals; capelet with shoulders and arm collision; skirt that
-  drapes when sitting; foot-locked walk cycle.
+- LUMI: the hood now closes under the chin with the face set inside its opening (the chin used to bulge out below
+  the ring), gathered cloth at the tail, hands with thumbs. A petal mantle
+  replaces the nine separate petals; capelet with shoulders and arm collision; skirt that drapes when sitting;
+  foot-locked walk cycle.
 - Clouds: `cumulus-clouds`, sculpted volumetric cumulus with baked sun depth, used in SF03, SF06, SF08,
   Prototype B (new default `cloudMode="sculpted"`) and the passage study. The painterly sky cumulus is now used
   only in SF01, because at low coverage it broke into small squiggles.

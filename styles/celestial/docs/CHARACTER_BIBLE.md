@@ -18,8 +18,8 @@ Personality: curious, gentle, brave in small ways. Moves lightly; pauses to look
 
 | Element | Design | Why |
 |---|---|---|
-| Silhouette | Pointed indigo hood whose tip curls back like a comma | Readable at 40 px tall; distinct from existing sky-game characters (no mask, no cape pattern) |
-| Face | Round cream face, two dark oval eyes with a catchlight, no mouth | Expressive through head and body angle; avoids uncanny detail |
+| Silhouette | Pointed indigo hood whose tip curls back like a comma; the closed hood wraps under the chin and gathers softly into the tail | Readable at 40 px tall; distinct from existing sky-game characters (no mask, no cape pattern) |
+| Face | Round cream face set back inside a cream-lined opening, two dark oval eyes with a catchlight, no mouth | Expressive through head and body angle; avoids uncanny detail |
 | Body | ≈ 1.0 m tall without the hood tip, ≈ 3.3 heads (hips 0.37 m, thigh 0.155, shin 0.15, upper arm 0.14, forearm 0.125) | Child-like but not a baby; legible poses |
 | Clothing | Cream tunic with an amber sash, short indigo capelet cut with real shoulders, indigo leggings, brown boots | Warm/cool split mirrors the lighting rule |
 | Wings | One continuous **petal mantle**: a cloth surface with five broad scalloped petals and a shorter inner layer behind the shoulders. It hangs as a mantle at rest and fans open in flight; petal tips glow softly | Botanical flight motif (life, growth), one readable shape from every side |
@@ -74,9 +74,9 @@ What remains:
 
 | Issue | Seen in | Plan |
 |---|---|---|
-| In flight seen from the front, the opened mantle shows as two small side shapes behind the arms | SF08 | Phase 02: art-direct the mantle per flight camera |
+| In flight seen from the front, the opened mantle shows as two small side shapes behind the arms | front flight angles (SF08 now uses a side view) | Phase 02: art-direct the mantle per flight camera |
 | Run cycle not foot-locked | pose sheet only | Phase 02 with the locomotion set |
-| Hands are simple mitts | close-ups | acceptable at current framing; Phase 02 if close-ups are needed |
-| Materials are matte physical with sheen; close up, the hood reads slightly smooth/clay-like | turnaround head detail | add fabric weave normal detail in Phase 02 |
+| Hands are simplified: palm, one finger shape and a thumb, no finger animation | close-ups | acceptable at current framing; Phase 02 if gestures are needed |
+| Materials are matte physical with sheen; the hood has gathers but no weave, so extreme close-ups read smooth | turnaround head detail | add fabric weave normal detail in Phase 02 |
 
 These are design and asset tasks for Phase 02. Nothing here is final until the owner approves Phase 01.
