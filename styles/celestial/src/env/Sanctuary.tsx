@@ -144,14 +144,16 @@ const stoneHooks = (scale: number, t: Terraces) => ({
   },
   fragmentHead: STONE_BLOCK_GLSL,
   // each block sits at a slightly different angle and its edges are worn round, so light picks out the masonry
+  // (joints narrower than a pixel fade out instead of breaking into moiré on the grazing platform)
   fragmentNormal: /* glsl */ `
   {
+    float jointPx = max(length(dFdx(vCWorldPos)), length(dFdy(vCWorldPos)));
     float side; vec3 tng;
     vec4 b = stoneBlock(vCWorldPos, side, tng);
     if (b.w > 0.5) {
       vec2 id = vec2(b.y, b.z);
       vec3 tilt = vec3(sHash(id + 3.1) - 0.5, 0.0, sHash(id + 5.7) - 0.5) * 0.1;
-      float bevel = 1.0 - smoothstep(0.0, 0.06, b.x);
+      float bevel = (1.0 - smoothstep(0.0, 0.06, b.x)) * (1.0 - smoothstep(0.02, 0.07, jointPx));
       vec3 d = tilt + tng * side * bevel * 0.55;
       normal = normalize(normal + mat3(viewMatrix) * d);
     }
@@ -161,6 +163,7 @@ const stoneHooks = (scale: number, t: Terraces) => ({
   fragmentFinal: /* glsl */ `
   {
     vec3 wp = vCWorldPos * uStoneScale;
+    float jointPx = max(length(dFdx(vCWorldPos)), length(dFdy(vCWorldPos)));
     float grain = snoise(wp * 9.0) * 0.5 + 0.5;
     float mott = snoise(wp * 1.3 + 7.0) * 0.5 + 0.5;
     float vein = 1.0 - smoothstep(0.0, 0.035, abs(snoise(wp * vec3(0.9, 0.35, 0.9) + 3.0)));
@@ -168,7 +171,7 @@ const stoneHooks = (scale: number, t: Terraces) => ({
     float side; vec3 tng;
     vec4 b = stoneBlock(vCWorldPos, side, tng);
     if (b.w > 0.5) {
-      float j = 1.0 - smoothstep(0.006, 0.028, b.x);
+      float j = (1.0 - smoothstep(0.006, 0.028 + jointPx * 0.7, b.x)) * (1.0 - smoothstep(0.02, 0.08, jointPx));
       m *= (0.93 + 0.1 * sHash(vec2(b.y, b.z))) * (1.0 - 0.38 * j);
       float moss = j * smoothstep(1.5, 5.0, b.z) * (0.5 + 0.5 * snoise(vCWorldPos * 0.9));
       gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.62, 0.7, 0.45), clamp(moss, 0.0, 1.0));

@@ -1,7 +1,7 @@
 # CELESTIAL — Art Bible
 
 Status: **Phase 01 proposal, experimental, pending owner approval.** Nothing in this document is final.
-Version 0.1.0 · 2026-12-22 · Tokens: [`tokens/DESIGN_TOKENS.json`](../tokens/DESIGN_TOKENS.json) ·
+Version 0.2.0 (revision round) · 2026-12-22 · Tokens: [`tokens/DESIGN_TOKENS.json`](../tokens/DESIGN_TOKENS.json) ·
 Character: [CHARACTER_BIBLE.md](CHARACTER_BIBLE.md) · QA: [VISUAL_QA.md](VISUAL_QA.md) ·
 Hero frames and prompts: [HERO_FRAME_PROMPTS.md](HERO_FRAME_PROMPTS.md)
 
@@ -40,7 +40,7 @@ luminous world, light as the reward, wordless warmth. CELESTIAL keeps principles
 
 | Reference idea | CELESTIAL version |
 |---|---|
-| Caped flying children | LUMI flies with **petal-shaped cloth wings** (botanical, amber), wears a short capelet and a tunic. Silhouette: comma-curled pointed hood. |
+| Caped flying children | LUMI flies with a **petal mantle** (one amber cloth with five broad petals), wears a short capelet and a tunic. Silhouette: comma-curled pointed hood. |
 | Light collection as progress | **Knowledge as light**: the star-seed emblem, motes and light trails mark explanations and discoveries. |
 | Realm-by-realm colour progression | **Six worlds mapped to narrative roles** of an educational video (opening, explanation, biology, cosmos, climax, conclusion). |
 | Ancient sacred architecture | **Ivory Sanctuary**: circles and rings, terraces, fluted columns with entasis, gold inlay; no temple or shrine shapes from the reference. |
@@ -93,18 +93,18 @@ overrides recorded in `usedIn`. Azimuth is camera-relative and is set per shot.
 
 | Preset | Artistic target | Board values (sun el° / I / ambient) | Used in hero frames (overrides) |
 |---|---|---|---|
-| goldenSunrise | low warm sun, lavender shade, backlit grass | 9° / 3.2 / 1.6 | Proto A / SF01 (el 8.5); SF08 (el 11, ambient 1.2) |
+| goldenSunrise | low warm sun, lavender shade, backlit grass | 9° / 3.2 / 1.6 | Proto A / SF01 (el 8.5); SF08 (el 11, az 9, ambient 1.2) |
 | softDaylight | clear high daylight, readable strata | 38° / 2.6 / 1.2 | Proto B (el 9, I 3.0); SF03, SF06 (el 18–20, I 3.0, side-lit az −100) |
 | overcastAtmospheric | diffuse, dense air, silvery | 55° / 0.9 / 1.7 | board only; **not yet used in a shot** |
 | forestFiltered | canopy shafts, green-gold bounce, ground mist | 52° / 2.4 / 0.75 | SF04 (el 58, I 1.7, amb 0.7); SF11 (el 34 backlight, I 3.2) |
 | sunset | grazing red-orange sun, violet shade | 4° / 3.6 / 0.8 | SF02 (el 3.5, I 3.2, amb 1.25) |
 | moonlight | cool moon key, cyan rim, emissive carries frame | 28° / 0.7 / 0.6 | SF07 (I 1.3, amb 1.25, colour #C8D2FF) |
-| celestialIllumination | bright ivory light, pale sky, haze | 48° / 2.2 / 1.5 | SF05 (el 34, I 3.3, amb 1.0, bluer sky) |
+| celestialIllumination | bright ivory light, pale sky, haze | 48° / 2.2 / 1.5 | SF05 (el 24, az 112 side light, I 4.2, amb 0.55, bluer sky) |
 | scientificMacro | neutral-cool key, inner glow, dark ground | 35° / 1.6 / 0.9 | Proto C / SF09 (none); SF10 (el 40) |
 
 Findings from the board: the presets separate clearly by colour and mood; moonlight and scientificMacro need
-emissive elements to carry a frame; the lobe clouds previously ignored scene light and now support
-`lightResponse` so they darken at night and warm at sunset.
+emissive elements to carry a frame; the board clouds follow the scene light, so they darken at night and warm
+at sunset.
 
 ## 6. Materials (10 families)
 
@@ -114,10 +114,10 @@ isolation with its production component.
 | Family | Look | Implementation | Key parameters |
 |---|---|---|---|
 | celestialGrass | dense blades, translucent tips when backlit, wind waves | `Grass.tsx` (instanced, 420k in Prototype A) | translucency 0.3–0.5, gust field from motion tokens |
-| softStone | rounded, matte, warm-cool | `Stones.tsx`, `FloatingIsland.tsx` (strata, grain, cracks on walls) | smooth normals after merge; roughness 0.95 |
-| ancientArchitecture | ivory fluted stone, grain, veins, gold inlay | `Sanctuary.tsx` | entasis, broken tops, emissive gold |
-| flowingCloth | capelet and petal wings with follow-through | `Lumi.tsx` | wind amplitude, petal lift |
-| atmosphericClouds | lobe clusters near, raymarched volume far | `Clouds.tsx`, `VolumetricClouds.tsx` | silver lining, eroded edges, `profile` sea/towers, `lightResponse` |
+| softStone | rounded, matte, warm-cool | `Stones.tsx`, `FloatingIsland.tsx` (bedding ledges, blocks and grain as procedural bump; occlusion under ledges) | smooth normals after merge; `rockBump` 0.35 (0.14 against a grazing sun) |
+| ancientArchitecture | ivory fluted stone, grain, veins, gold inlay | `Sanctuary.tsx` | entasis, broken tops, emissive gold; terrace masonry with joints, bevels, per-block tilt and moss |
+| flowingCloth | capelet, skirt and petal mantle with follow-through | `Lumi.tsx`, `mantle.ts` | wind amplitude, mantle lift |
+| atmosphericClouds | sculpted volumetric cumulus for hero clouds, raymarched slab for cloud seas, lobe clusters for distant fields | `CumulusClouds.tsx`, `VolumetricClouds.tsx`, `Clouds.tsx` | baked sun depth, silver lining, billow relief, `baseFade` into the sea |
 | mysticWater | mirror reflection, ripple rings, fresnel | `AstralWater.tsx` (three Reflector), `Waterfall.tsx` | reflection at half resolution |
 | luminousCrystal | faceted prisms, emissive core, fresnel edge | `Crystals.tsx` | core/edge/deep colours, glow |
 | organicTranslucency | light through leaf and membranes | `Leaf.tsx`, `Chloroplast.tsx` | transmitted backlight, areoles, fresnel membranes |
@@ -155,6 +155,8 @@ Stacked diacritics (Ấ Ầ Ẩ Ẫ Ậ Ứ Ự …) render without clipping in 
 | Camera | slow dollies and drifts (human scale 0.3–1.5 m/s, flight 6–8 m/s), small roll ≤ 3°, no whip pans, no cuts inside a shot | per shot |
 | Wind | base 0.55, gusts every ~6.5 s, one global direction | `motion.wind` |
 | Clouds | drift 0.6 m/s, slow morph | `motion.clouds` |
+| Walk | foot-locked cycle ≈ 0.94 s, travel from the stride, glance and blink layered on top | `locomotion.ts` |
+| World change | one guiding light and one unbroken forward flight through a cloud; the cut hides under full cover (`cloudPassState`) | `CloudVeil.tsx` |
 | Particles | rise 0.12 m/s, twinkle 2.5–6 s | `motion.particles` |
 | Text | fade + 16–28 px rise + slight deblur over 18–22 frames, staggered kicker → title → caption → note | `EditorialBlock` |
 | Science | build-ups (atoms pop in sequence, bonds grow; grana stack height reveal), labels draw their leader then fade in | `Molecule`, `Chloroplast`, `AnchoredLabels` |
@@ -162,10 +164,10 @@ Stacked diacritics (Ấ Ầ Ẩ Ẫ Ậ Ứ Ự …) render without clipping in 
 Determinism: every value derives from the frame number and explicit seeds (mulberry32, simplex noise);
 shaders read `uTime` from `CelestialWorld`. No `useFrame`, no wall clock.
 
-Motion studies rendered (720×1280, 30 fps), all passing technical QA (`npm run qa`, incl. local and colour
-flicker): Prototype A (grass wind, camera drift, LUMI cloth), Prototype B (cloud sea, island flight),
-Prototype C (molecule build-up, labels, equation), SF12 (editorial type motion, counter, photon path),
-SF07 (water ripples, crystal and ring pulse). Results: [VISUAL_QA.md](VISUAL_QA.md).
+Motion studies rendered at 720×1280, 30 fps: Prototype A (grass wind, camera drift, LUMI cloth), Prototype B
+(cloud sea, island flight), Prototype C (molecule build-up, labels, equation), study D (LUMI walking a
+footpath, tracking camera), study E (passage through a cloud from Golden Dawn to Astral Night), SF12
+(editorial type motion), and motion checks of SF03–SF08. Technical QA results: [VISUAL_QA.md](VISUAL_QA.md) §3.
 
 ## 9. Do and don't
 

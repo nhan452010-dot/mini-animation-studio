@@ -2,7 +2,7 @@
   "$schema": "celestial-design-tokens/v1",
   "meta": {
     "name": "CELESTIAL Motion Studio design tokens",
-    "version": "0.1.0-phase01",
+    "version": "0.2.0-phase01",
     "status": "Phase 01 proposal — experimental, pending owner approval. Nothing here is final.",
     "notes": "Single source of truth for worlds, lighting, materials, typography and motion. Colors are sRGB hex. Lighting presets are rendered unmodified on Style-Celestial-Board-Lighting; each preset lists the per-shot overrides actually used in the hero frames (usedIn). 'artisticTarget' is the intended look, not a measured value. Sun azimuth is camera-relative and is normally set per shot."
   },
@@ -363,7 +363,7 @@
           "shot": "SF08",
           "overrides": {
             "sunElevation": 11,
-            "sunAzimuth": 2,
+            "sunAzimuth": 9,
             "sunIntensity": 3.2,
             "ambientIntensity": 1.2
           }
@@ -614,10 +614,10 @@
         {
           "shot": "SF05",
           "overrides": {
-            "sunElevation": 34,
-            "sunAzimuth": 38,
-            "sunIntensity": 3.3,
-            "ambientIntensity": 1.0
+            "sunElevation": 24,
+            "sunAzimuth": 112,
+            "sunIntensity": 4.2,
+            "ambientIntensity": 0.55
           }
         }
       ]
@@ -771,7 +771,7 @@
       "texture": "3D fbm (value/simplex) 4–5 octaves",
       "imperfections": "eroded edges",
       "response": "wrap + powder effect, cool undersides",
-      "shader": "A: noise-displaced lobe meshes with soft fresnel fade; B: raymarched slab (preview)",
+      "shader": "A: noise-displaced lobe meshes with soft fresnel fade (distant fields); B: raymarched slab (cloud seas); C: sculpted billow volumes, raymarched with baked sun depth (hero clouds)",
       "status": "experimental — rendered in isolation on Style-Celestial-Board-Materials and in the hero frames listed",
       "implementedIn": [
         "src/env/Clouds.tsx",

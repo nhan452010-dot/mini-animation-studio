@@ -93,7 +93,7 @@ Evidence: `npm run qa:selftest` (36 cases, also in CI) and `docs/evidence/qa/`. 
 
 | Style | Version | Status | Location | Notes |
 |---|---|---|---|---|
-| CELESTIAL | — | Phase 01 in progress (not registered yet) | `styles/celestial/` | First official Style Pack; artistic decisions pending owner approval |
+| CELESTIAL | 0.2.0 | Registered, all resources `experimental`; Phase 01 awaiting owner approval | `styles/celestial/` | First official Style Pack; artistic decisions pending owner approval |
 
 ## Shared assets
 

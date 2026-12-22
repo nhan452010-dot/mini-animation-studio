@@ -1,5 +1,17 @@
 # CELESTIAL changelog
 
+## 0.2.0 — Phase 01 revision round (pending owner approval)
+
+- LUMI: petal mantle replaces the nine separate petals; capelet with shoulders and arm collision; skirt that
+  drapes when sitting; foot-locked walk cycle.
+- Clouds: `cumulus-clouds`, sculpted volumetric cumulus with baked sun depth, used in SF03, SF06, SF08 and the
+  passage study.
+- Detail: weathered rock strata, terrace masonry, leaf-cluster canopies, furrowed bark, `ferns`.
+- Light: SF05 side light, SF08 without the wash, light on LUMI in SF04.
+- Scenes: `golden-meadow-set` and `astral-ocean-set` extracted for reuse.
+- Motion: `cloud-passage` transition, studies `Motion-LumiWalk` and `Motion-WorldPassage`.
+- Every resource is still `experimental`.
+
 ## 0.1.0 — Phase 01 proposal (pending owner approval)
 
 - First registered version of the pack: design tokens (6 worlds, 8 lighting presets, 10 material families,

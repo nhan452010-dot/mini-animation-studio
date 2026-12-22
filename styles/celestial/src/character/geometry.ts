@@ -70,39 +70,6 @@ export const limbGeometry = (length: number, r0: number, r1: number, radial = 14
   return g;
 };
 
-/** Curved leaf/petal: u across [-1,1], v along [0,1]. Hangs along -Y from the origin, faces +Z. */
-export const petalGeometry = (length: number, width: number, cup = 0.03, bend = 0.06, uSeg = 8, vSeg = 14) => {
-  const pos: number[] = [];
-  const uv: number[] = [];
-  const idx: number[] = [];
-  for (let j = 0; j <= vSeg; j++) {
-    const v = j / vSeg;
-    // rounded petal: narrow at the attachment, full in the middle, soft round tip
-    const w = width * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, v * 0.85))) * Math.sqrt(Math.max(0, 1 - Math.pow(v, 4)));
-    for (let i = 0; i <= uSeg; i++) {
-      const u = (i / uSeg) * 2 - 1;
-      const x = u * w * 0.5;
-      const y = -v * length;
-      const z = -cup * (1 - u * u) * Math.sin(Math.PI * v) + bend * v * v;
-      pos.push(x, y, z);
-      uv.push((u + 1) / 2, v);
-    }
-  }
-  for (let j = 0; j < vSeg; j++) {
-    for (let i = 0; i < uSeg; i++) {
-      const a = j * (uSeg + 1) + i;
-      const b = a + uSeg + 1;
-      idx.push(a, b, a + 1, b, b + 1, a + 1);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-};
-
 /** The Seed Star emblem: a vesica (almond) frame with a four-point star inside. Faces +Z. */
 export const seedStarShapes = (size: number) => {
   const outer = new THREE.Shape();

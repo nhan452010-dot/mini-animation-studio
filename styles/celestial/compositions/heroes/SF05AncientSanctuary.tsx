@@ -67,6 +67,8 @@ export const SF05AncientSanctuary: React.FC<HeroQualityProps> = ({ quality = "fi
           }}
           shadowFocus={[0, 2, 2]}
           shadowExtent={22}
+          shadowMapSize={4096}
+          shadowNormalBias={0.08}
         >
           <SkyDome radius={15000} cirrus={0.5} sunSize={1.2} sunIntensity={8} glowStrength={0.7} horizonBand={0.3} cumulus={0.35} cumulusCoverage={0.18} cumulusScale={1.2} cumulusSeed={21} />
           <VolumetricClouds

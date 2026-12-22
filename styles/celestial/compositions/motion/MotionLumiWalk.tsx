@@ -92,7 +92,7 @@ export const MotionLumiWalk: React.FC = () => {
           <Grass
             height={height}
             region={PATH_REGION}
-            count={620000}
+            count={120000}
             exclude={offPath}
             focus={TURF_FOCUS}
             densityFalloff={7}

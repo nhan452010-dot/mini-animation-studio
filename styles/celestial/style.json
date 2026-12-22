@@ -4,7 +4,7 @@
   "id": "celestial",
   "displayName": "CELESTIAL",
   "description": "Original celestial-fantasy look: luminous skies, cloud seas, floating islands and soft painterly light, with an editorial science layer, for Vietnamese 9:16 motion graphics.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "experimental",
   "engine": ">=0.1.0 <1.0.0",
   "requires": {
@@ -226,7 +226,7 @@
       {
         "id": "lobe-clouds",
         "status": "experimental",
-        "description": "Stylised noise-displaced cumulus lobe clusters",
+        "description": "Stylised noise-displaced cumulus lobe clusters (light, for distant fields)",
         "file": "src/env/Clouds.tsx",
         "since": "0.1.0"
       },
@@ -240,14 +240,14 @@
       {
         "id": "floating-island",
         "status": "experimental",
-        "description": "Floating island with strata, spires, satellites, grass and trees",
+        "description": "Floating island with weathered rock strata relief, spires, satellites, grass and trees",
         "file": "src/env/FloatingIsland.tsx",
         "since": "0.1.0"
       },
       {
         "id": "forest-trees",
         "status": "experimental",
-        "description": "Stylised forest trees with layered canopies",
+        "description": "Stylised forest trees with procedural leaf-cluster canopies and furrowed bark",
         "file": "src/env/Trees.tsx",
         "since": "0.1.0"
       },
@@ -320,13 +320,27 @@
         "description": "Original Ivory Sanctuary kit: terraces, fluted columns, ring gate, pedestal, orb",
         "file": "src/env/Sanctuary.tsx",
         "since": "0.1.0"
+      },
+      {
+        "id": "cumulus-clouds",
+        "status": "experimental",
+        "description": "Sculpted volumetric cumulus: seeded billow volumes baked with sun depth, raymarched with real self-shadowing and silver lining (hero clouds, fly-ins)",
+        "file": "src/env/CumulusClouds.tsx",
+        "since": "0.2.0"
+      },
+      {
+        "id": "ferns",
+        "status": "experimental",
+        "description": "Forest-floor ferns: rosettes of arching fronds with shader-cut leaflets, backlight and sway",
+        "file": "src/env/Ferns.tsx",
+        "since": "0.2.0"
       }
     ],
     "characters": [
       {
         "id": "lumi",
         "status": "experimental",
-        "description": "LUMI, the original CELESTIAL guide character (procedural, 10 poses)",
+        "description": "LUMI, the original CELESTIAL guide character (procedural; petal mantle, foot-locked walk, 10 poses)",
         "file": "src/character/Lumi.tsx",
         "since": "0.1.0",
         "tags": [
@@ -432,6 +446,16 @@
         "description": "Easing curves, durations, wind, grass, cloud, particle and fabric motion tokens",
         "file": "tokens/DESIGN_TOKENS.json",
         "since": "0.1.0"
+      },
+      {
+        "id": "lumi-locomotion",
+        "status": "experimental",
+        "description": "Foot-locked walk cycle for LUMI: 2-bone leg IK, stride length and root height from the phase",
+        "file": "src/character/locomotion.ts",
+        "since": "0.2.0",
+        "tags": [
+          "character"
+        ]
       }
     ],
     "typography": [
@@ -478,6 +502,29 @@
         "description": "Celestial Blue archipelago over a volumetric cloud sea (SF03, SF06)",
         "file": "src/scenes/archipelago.tsx",
         "since": "0.1.0"
+      },
+      {
+        "id": "golden-meadow-set",
+        "status": "experimental",
+        "description": "Complete Golden Dawn meadow set: sky, terrain, grass, stones, ridges, motes (SF01, walk and passage studies)",
+        "file": "src/scenes/goldenMeadow.tsx",
+        "since": "0.2.0"
+      },
+      {
+        "id": "astral-ocean-set",
+        "status": "experimental",
+        "description": "Complete Astral Night set: mirror water, sky rings, crystals, motes (SF07, passage study)",
+        "file": "src/scenes/astralOcean.tsx",
+        "since": "0.2.0"
+      }
+    ],
+    "transitions": [
+      {
+        "id": "cloud-passage",
+        "status": "experimental",
+        "description": "World-to-world passage: the camera flies through a cloud whose tone changes from one world to the next around a guiding light",
+        "file": "src/transitions/CloudVeil.tsx",
+        "since": "0.2.0"
       }
     ]
   },
@@ -498,6 +545,14 @@
     {
       "compositionId": "Style-Celestial-ProtoC-CelestialScience",
       "description": "Prototype C: Celestial Science motion test"
+    },
+    {
+      "compositionId": "Style-Celestial-Motion-LumiWalk",
+      "description": "Motion study D: LUMI walking a meadow footpath"
+    },
+    {
+      "compositionId": "Style-Celestial-Motion-WorldPassage",
+      "description": "Motion study E: passage through a cloud from Golden Dawn to Astral Night"
     },
     {
       "compositionId": "Style-Celestial-SF01-GoldenMeadow",
@@ -558,6 +613,18 @@
     {
       "compositionId": "Style-Celestial-Board-Lighting",
       "description": "Lighting board: 8 presets on one test set"
+    },
+    {
+      "compositionId": "Style-Celestial-Board-Materials",
+      "description": "Material board: 10 families"
+    },
+    {
+      "compositionId": "Style-Celestial-Board-Typography",
+      "description": "Vietnamese typography board"
+    },
+    {
+      "compositionId": "Style-Celestial-Board-Worlds",
+      "description": "Six worlds board"
     }
   ],
   "provenance": {

@@ -50,6 +50,7 @@ export const SF08FlightThroughLight: React.FC<HeroQualityProps> = ({ quality = "
   const cam: Vec3 = [lumi[0] - 2.2, lumi[1] - 0.2, lumi[2] + 6.2 + time * 0.2];
   const target: Vec3 = [lumi[0] + 1.6, lumi[1] + 2.6, lumi[2] - 14];
   const vel: Vec3 = [Math.cos(time * 0.55) * 0.66, 0.25, 7.5];
+  // turned a little past the flight line, so the curled hood and both sides of the mantle read from the front
   const yaw = Math.atan2(vel[0], vel[2]);
   const bank = -Math.cos(time * 0.55) * 0.12;
 
@@ -94,7 +95,7 @@ export const SF08FlightThroughLight: React.FC<HeroQualityProps> = ({ quality = "
           shadowFocus={lumi}
           shadowExtent={3}
         >
-          <SkyDome radius={15000} cirrus={0.45} sunSize={1.5} sunIntensity={10} glowStrength={1.25} horizonBand={0.6} cumulus={0.2} cumulusCoverage={0.18} cumulusScale={1.2} cumulusSeed={9} />
+          <SkyDome radius={15000} cirrus={0.45} sunSize={1.5} sunIntensity={10} glowStrength={0.9} horizonBand={0.6} cumulus={0.2} cumulusCoverage={0.18} cumulusScale={1.2} cumulusSeed={9} />
           <VolumetricClouds
             bottom={40}
             top={SEA_TOP}
@@ -112,8 +113,8 @@ export const SF08FlightThroughLight: React.FC<HeroQualityProps> = ({ quality = "
             lightStep={6}
             minStep={2.5}
             stepGrowth={preview ? 0.035 : 0.022}
-            shadowColor="#8A6E90"
-            ambientTop="#F6DDB8"
+            shadowColor="#7A6496"
+            ambientTop="#EFCBA6"
             ambient={0.8}
             brightness={0.92}
             silver={1}
@@ -123,8 +124,8 @@ export const SF08FlightThroughLight: React.FC<HeroQualityProps> = ({ quality = "
           />
           <CumulusClouds
             clouds={towers}
-            shadowColor="#6E5A92"
-            ambientTop="#F2D3B4"
+            shadowColor="#5C4F96"
+            ambientTop="#D9B6B4"
             ambient={0.85}
             sun={1.1}
             silver={0.9}
@@ -135,7 +136,7 @@ export const SF08FlightThroughLight: React.FC<HeroQualityProps> = ({ quality = "
           />
           <LightShafts shafts={shafts} color="#FFE2A8" intensity={0.09} />
           <LightTrail points={trail} eye={cam} width={0.42} color="#FFC878" intensity={1.7} />
-          <Lumi pose={{ ...POSES.glide, rootRoll: POSES.glide.rootRoll + bank }} position={lumi} yaw={yaw} time={time} wind={1.6} showMote />
+          <Lumi pose={{ ...POSES.glide, rootRoll: POSES.glide.rootRoll + bank }} position={lumi} yaw={yaw + 0.3} time={time} wind={1.6} showMote />
           <Motes count={160} box={[lumi[0] - 12, lumi[1] - 5, lumi[2] - 30, lumi[0] + 12, lumi[1] + 8, lumi[2] + 6]} size={[0.03, 0.08]} intensity={4} color="#FFE0A8" />
         </CelestialWorld>
         <CinematicPost
@@ -145,9 +146,9 @@ export const SF08FlightThroughLight: React.FC<HeroQualityProps> = ({ quality = "
           shadowTint="#8C7AA8"
           highlightTint="#FFD9A0"
           splitStrength={0.3}
-          saturation={1.08}
+          saturation={1.22}
           contrast={1.12}
-          exposure={0.9}
+          exposure={0.8}
           vignette={0.45}
         />
       </StudioCanvas>
