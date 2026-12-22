@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useCelestial } from "../world";
 import { patchCelestialMaterial } from "../lib/atmosphere";
 import { createNoise } from "../lib/noise";
@@ -115,8 +116,16 @@ const useLumiGeometry = (pal: LumiPalette) =>
       const b = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
       return (a / A) ** 2 + ((b - b0) / B) ** 2 < 1;
     };
-    const W = 96;
-    const H = 64;
+    // soft gathers where the cloth is drawn back into the tail
+    const u = new THREE.Vector3(1, 0, 0);
+    const v = new THREE.Vector3().crossVectors(tailDir, u);
+    const gather = (d: THREE.Vector3) => {
+      const c = d.dot(tailDir);
+      const mask = THREE.MathUtils.smoothstep(c, -0.15, 0.55) * (1 - THREE.MathUtils.smoothstep(c, 0.86, 0.98));
+      return 1 + 0.02 * mask * Math.sin(Math.atan2(d.dot(v), d.dot(u)) * 9 + c * 2.5);
+    };
+    const W = 144;
+    const H = 96;
     const pos: number[] = [];
     const dirs: THREE.Vector3[] = [];
     for (let j = 0; j <= H; j++) {
@@ -126,7 +135,7 @@ const useLumiGeometry = (pal: LumiPalette) =>
         const d = new THREE.Vector3(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph));
         dirs.push(d);
         const k = Math.pow(Math.max(0, d.dot(tailDir)), 3);
-        const r = HOOD_R * (1 + 0.28 * k) * (d.y < -0.2 ? 1 - (-(d.y) - 0.2) * 0.35 : 1);
+        const r = HOOD_R * (1 + 0.28 * k) * gather(d);
         pos.push(d.x * r, d.y * r + 0.012, d.z * r - 0.01);
       }
     }
@@ -141,8 +150,7 @@ const useLumiGeometry = (pal: LumiPalette) =>
         ];
         for (const t of tri) {
           const allIn = t.every((v) => inOpening(dirs[v]));
-          const tooLow = t.every((v) => dirs[v].y < -0.8);
-          if (!allIn && !tooLow) idx.push(...t);
+          if (!allIn) idx.push(...t);
         }
       }
     }
@@ -165,9 +173,10 @@ const useLumiGeometry = (pal: LumiPalette) =>
     }
     const rim = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rimPts, true), 128, 0.0125, 10, true);
 
+    // the whole face sits inside the hood opening, so the closed hood wraps under the chin
     const face = new THREE.SphereGeometry(1, 48, 32);
-    face.scale(0.106, 0.116, 0.09);
-    face.translate(0, -0.014, 0.034);
+    face.scale(0.1, 0.096, 0.082);
+    face.translate(0, -0.008, 0.027);
     const eye = new THREE.SphereGeometry(1, 20, 14);
     const catchlight = new THREE.SphereGeometry(0.0042, 10, 8);
 
@@ -208,8 +217,17 @@ const useLumiGeometry = (pal: LumiPalette) =>
     const forearm = limbGeometry(FOREARM, 0.031, 0.026);
     const cuff = new THREE.TorusGeometry(0.028, 0.009, 8, 20);
     cuff.rotateX(Math.PI / 2);
-    const hand = new THREE.SphereGeometry(1, 20, 14);
-    hand.scale(0.029, 0.037, 0.025);
+    // simplified hand: palm, softly curled fingers as one shape, and a thumb toward the front
+    const palm = new THREE.SphereGeometry(1, 20, 14);
+    palm.scale(0.021, 0.026, 0.024);
+    const fingers = new THREE.SphereGeometry(1, 20, 14);
+    fingers.scale(0.015, 0.027, 0.021);
+    fingers.rotateX(-0.18);
+    fingers.translate(0, -0.028, 0.002);
+    const thumb = new THREE.CapsuleGeometry(0.0075, 0.02, 6, 12);
+    thumb.rotateX(-0.62);
+    thumb.translate(0, -0.012, 0.026);
+    const hand = mergeGeometries([palm, fingers, thumb])!;
     const thigh = limbGeometry(THIGH, 0.046, 0.037);
     const shin = limbGeometry(SHIN, 0.037, 0.03);
     const boot = new THREE.SphereGeometry(1, 24, 16);
@@ -492,7 +510,7 @@ export const Lumi: React.FC<LumiProps> = ({
               <group position={[0, HEAD_Y, 0]} rotation={pose.head}>
                 <mesh geometry={geo.face} material={mats.skin} />
                 {[1, -1].map((s) => (
-                  <group key={s} position={[0.039 * s, -0.006, 0.117]} rotation={[0, 0.3 * s, 0]}>
+                  <group key={s} position={[0.038 * s, -0.004, 0.104]} rotation={[0, 0.3 * s, 0]}>
                     <mesh geometry={geo.eye} material={mats.eyes} scale={[0.0145, 0.021 * Math.max(0.08, blink), 0.006]} />
                     {blink > 0.4 && <mesh geometry={geo.catchlight} material={mats.catchlight} position={[0.004 * s, 0.007, 0.005]} />}
                   </group>
