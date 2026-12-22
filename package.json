@@ -19,6 +19,8 @@
     "styles:check": "tsx scripts/styles-check.ts",
     "styles:schema": "tsx scripts/styles-schema.ts",
     "typography:verify": "tsx scripts/typography-verify.ts",
+    "audio": "tsx scripts/audio.ts",
+    "audio:verify": "tsx scripts/audio-verify.ts",
     "qa": "tsx scripts/qa.ts",
     "qa:compare": "tsx scripts/qa-compare.ts",
     "qa:selftest": "tsx scripts/qa-selftest.ts"

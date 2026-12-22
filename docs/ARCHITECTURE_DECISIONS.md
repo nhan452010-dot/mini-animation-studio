@@ -123,3 +123,13 @@ every word explicitly; the browser never wraps. Reasons: Vietnamese needs its ow
 function words, compound words), sub/superscripts and reaction arrows sit inside normal text, animated
 units must not shift, and overflow has to be known before a frame is painted. Text that does not fit stops
 the render with a message instead of being clipped. Cost: text must be inside `<FontGate>`.
+
+### ADR-018 — The studio mixes its own sound track · Accepted
+
+`core/audio/node/mixdown.ts` renders narration, music and effects to one mastered WAV, and the renderer puts that
+file on a muted video. Remotion's mixer is used only for listening in the Studio. Reasons, measured with Remotion
+4.0.550: it renders volume curves in steps of 1/97 of full scale held for a whole frame, which is coarse for quiet,
+ducked music, and it mixes in 16 bit, so a loud sum clips before it could be limited. Loudness can only be set
+once the whole mix exists. It also lets the sound change without rendering the pictures again. Both paths use the same plan
+(`planAudio`), and `npm run audio:verify` checks picture and sound sync in both. Ducking follows the known word
+times instead of a side-chain compressor, so it is deterministic and music is down before the first word.

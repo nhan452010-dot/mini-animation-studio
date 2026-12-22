@@ -1,10 +1,10 @@
 # QA self-test report
 
-Generated 2026-12-21T09:27:02.928Z by `npm run qa:selftest`. Every video below is a real render of
+Generated 2026-12-22T02:25:15.393Z by `npm run qa:selftest`. Every video below is a real render of
 `Core-QA-TestPattern` (720x1280, 30 fps, 120 frames, preview preset) or an FFmpeg edit of it; camera
 cases use synthetic samples through `checkCameraPath`; layout boxes are measured in the render browser.
 
-**33/33 cases passed** — 51/51 expected findings detected, 0 unexpected errors/warnings (false positives). Total 312.6 s.
+**40/40 cases passed** — 63/63 expected findings detected, 0 unexpected errors/warnings (false positives). Total 145.4 s.
 
 A case passes when every expected finding is reported with the expected severity (and roughly the
 expected frames/seconds) and no other error or warning appears.
@@ -17,6 +17,9 @@ expected frames/seconds) and no other error or warning appears.
 | PASS | `freeze-undeclared` | Animation stall: content frozen 30-59, then jumps | ✅ frozen-frames:warning<br>✅ discontinuity:warning | — | warn |
 | PASS | `freeze-declared` | Same video, static shot + cut declared | ✅ frozen-frames:intentional<br>✅ discontinuity:intentional | — | pass |
 | PASS | `flicker` | Strobing exposure on frames 60-75 | ✅ flicker:error | — | fail |
+| PASS | `flicker-local` | One small block blinks on frames 60-75 | ✅ flicker:error | — | fail |
+| PASS | `flicker-local-declared` | Same video, blinking declared intentional | ✅ flicker:intentional | — | pass |
+| PASS | `flicker-colour` | Red/green strobe of equal brightness on frames 60-75 | ✅ flicker:error | — | fail |
 | PASS | `glitch` | One corrupted frame (50) | ✅ discontinuity:error | — | fail |
 | PASS | `cut-undeclared` | Hard cut at frame 70, not declared | ✅ discontinuity:warning | — | warn |
 | PASS | `cut-declared` | Same video, cut declared | ✅ discontinuity:intentional | — | pass |
@@ -30,6 +33,10 @@ expected frames/seconds) and no other error or warning appears.
 | PASS | `audio-gap` | Tone with 1.5 s of silence (1.5-3.0 s) | ✅ audio-silence:warning<br>✅ audio-loudness:info | — | warn |
 | PASS | `audio-gap-declared` | Same audio, pause declared | ✅ audio-silence:intentional<br>✅ audio-loudness:info | — | pass |
 | PASS | `audio-clipped` | Tone driven into hard clipping (gain 1.6, clipped at ±1) | ✅ audio-clipping:error<br>✅ audio-clipping:warning<br>✅ audio-loudness:info | — | fail |
+| PASS | `audio-clipped-one-channel` | Clipping in the right channel only | ✅ audio-clipping:error<br>✅ audio-clipping:warning<br>✅ audio-loudness:info | — | fail |
+| PASS | `audio-opposite-phase` | Channels in opposite phase | ✅ audio-stereo:error<br>✅ audio-loudness:info | — | fail |
+| PASS | `audio-dead-channel` | Sound in the left channel only | ✅ audio-stereo:warning<br>✅ audio-loudness:info | — | warn |
+| PASS | `audio-loudness-target` | Quieter than the delivery loudness | ✅ audio-loudness:error<br>✅ audio-loudness:info | — | fail |
 | PASS | `audio-av-mismatch` | 3.0 s of audio on a 4.0 s video | ✅ av-duration:error<br>✅ audio-loudness:info | — | fail |
 | PASS | `audio-silent-track` | Audio track present but digitally silent | ✅ audio-silence:error<br>✅ audio-loudness:info | — | fail |
 | PASS | `audio-missing` | No audio stream, project requires audio | ✅ audio-presence:error | — | fail |
@@ -48,7 +55,7 @@ expected frames/seconds) and no other error or warning appears.
 | Result | Case | Detail |
 |---|---|---|
 | PASS | `compare-rerender` | 120/120 frames identical, min PSNR ∞ (identical) |
-| PASS | `compare-glitch` | worst frame 50 at 9.1 dB; next worst 51 (47.3 dB), 52 (47.9 dB), 53 (48.5 dB), 54 (48.8 dB); 41/120 identical |
+| PASS | `compare-glitch` | worst frame 50 at 9.1 dB; next worst 51 (47.4 dB), 52 (48.0 dB), 53 (48.5 dB), 54 (48.7 dB); 42/120 identical |
 
 ## Findings per case
 
@@ -88,7 +95,25 @@ A deliberately static shot is not a failure.
 
 Alternating brightness is detected as flicker.
 
-- ✅ expected **flicker / error**: Brightness flicker over 25 frames (alternating jumps up to 95.7 luma levels).
+- ✅ expected **flicker / error**: Brightness flicker over 25 frames (alternating jumps up to 95.3 luma levels).
+
+### PASS — `flicker-local`: One small block blinks on frames 60-75
+
+Flicker in 2 % of the picture is found although the frame brightness hardly changes.
+
+- ✅ expected **flicker / error**: Local flicker over 17 frames in 3.7 % of the frame (x 56-81 %, y 21-38 %); alternating brightness by up to 178.1, colour by up to 10.4 levels.
+
+### PASS — `flicker-local-declared`: Same video, blinking declared intentional
+
+Deliberate blinking is reported as intentional.
+
+- ✅ expected **flicker / intentional**: Local flicker over 17 frames in 3.7 % of the frame (x 56-81 %, y 21-38 %); alternating brightness by up to 178.1, colour by up to 10.4 levels.
+
+### PASS — `flicker-colour`: Red/green strobe of equal brightness on frames 60-75
+
+Colour flicker is found without a brightness change.
+
+- ✅ expected **flicker / error**: Local flicker over 16 frames in 94 % of the frame (x 0-100 %, y 0-94 %); alternating brightness by up to 5, colour by up to 71.6 levels.
 
 ### PASS — `glitch`: One corrupted frame (50)
 
@@ -114,7 +139,7 @@ Frame code proves which frames are missing; the frame count check fails too.
 
 - ✅ expected **missing-frames / error**: 3 frame(s) missing: 40, 41, 42.
 - ✅ expected **format / error** (frame count): 117 frames, expected 120.
-- ✅ expected **format / error** (duration): Duration 3.867 s, expected 4.000 s ± 0.033.
+- ✅ expected **format / error** (duration): Duration 3.900 s, expected 4.000 s ± 0.033.
 
 ### PASS — `duplicated-frames-code`: Frames 40-42 replaced by copies of 39 (frame code)
 
@@ -179,6 +204,35 @@ Clipped samples are an error; the true peak above -1 dBTP is a warning.
 - ✅ expected **audio-clipping / warning** (true peak): True peak 0.2 dBTP exceeds -1 dBTP (risk of clipping after encoding).
 - ✅ expected **audio-loudness / info**: Integrated loudness -2.5 LUFS, true peak 0.2 dBTP, LRA 0 LU.
 
+### PASS — `audio-clipped-one-channel`: Clipping in the right channel only
+
+Channels are checked separately: averaging them would hide the clipping.
+
+- ✅ expected **audio-clipping / error**: 257 clipping event(s) in the right channel (≥ 3 consecutive samples at ≥ 0.99 full scale), first at 0.01 s.
+- ✅ expected **audio-clipping / warning** (true peak): True peak 0.6 dBTP exceeds -1 dBTP (risk of clipping after encoding).
+- ✅ expected **audio-loudness / info**: Integrated loudness -2.6 LUFS, true peak 0.6 dBTP, LRA 0 LU.
+
+### PASS — `audio-opposite-phase`: Channels in opposite phase
+
+The track is audible on headphones, so it is not silence, but it disappears on a phone speaker.
+
+- ✅ expected **audio-stereo / error**: The channels cancel each other: on one speaker (most phones) the sound is 101.1 dB quieter.
+- ✅ expected **audio-loudness / info**: Integrated loudness -12.7 LUFS, true peak -11.9 dBTP, LRA 0 LU.
+
+### PASS — `audio-dead-channel`: Sound in the left channel only
+
+A silent channel is a warning.
+
+- ✅ expected **audio-stereo / warning**: There is no sound in the right channel.
+- ✅ expected **audio-loudness / info**: Integrated loudness -15.7 LUFS, true peak -10.3 dBTP, LRA 0 LU.
+
+### PASS — `audio-loudness-target`: Quieter than the delivery loudness
+
+A project that declares its loudness gets an error when the video misses it.
+
+- ✅ expected **audio-loudness / error**: Loudness is -29.7 LUFS, expected -14 ± 1.
+- ✅ expected **audio-loudness / info**: Integrated loudness -29.7 LUFS, true peak -25.1 dBTP, LRA 0 LU.
+
 ### PASS — `audio-av-mismatch`: 3.0 s of audio on a 4.0 s video
 
 Audio/video duration mismatch is an error.
@@ -225,8 +279,8 @@ No false positives on a smooth camera path.
 Camera transform discontinuities and invalid values are errors.
 
 - ✅ expected **camera / error** (fov): Camera at frame 30: fov-rate (FOV rate 450.0 deg/s, limit 60).
-- ✅ expected **camera / error** (position): Camera at frame 60: discontinuity (Position jump 2.0393 vs local median 0.1000).
-- ✅ expected **camera / error** (rotation): Camera at frame 90: rotation-discontinuity (Rotation jump 91.146 deg vs local median 1.146).
+- ✅ expected **camera / error** (position): Camera at frame 60: speed (Speed 61.18 u/s, limit 50); acceleration (Acceleration 1798.3 u/s^2, limit 200); discontinuity (Position jump 2.0393 vs local median 0.1000).
+- ✅ expected **camera / error** (rotation): Camera at frame 90: angular-speed (Angular speed 2734.4 deg/s, limit 180); angular-acceleration (Angular acceleration 81000 deg/s^2, limit 2000); rotation-discontinuity (Rotation jump 91.146 deg vs local median 1.146).
 - ✅ expected **camera / error** (NaN): Camera at frame 100: non-finite (Camera has NaN/Infinity values).
 
 ### PASS — `camera-declared-cut`: Position jump at 60 declared as a cut
@@ -239,14 +293,14 @@ A camera cut declared in intentional.cuts is not a discontinuity.
 
 Missing assets are errors; dynamic references are flagged for render-time checking.
 
-- ✅ expected **assets / error** (missing-on-purpose.png): Missing asset "qa-fixture/missing-on-purpose.png" referenced in core/qa/__fixtures__/assets/src/FixtureScene.ts:10 (not found in core/qa/__fixtures__/assets/public/).
+- ✅ expected **assets / error** (missing-on-purpose.png): Missing asset "qa-fixture/missing-on-purpose.png" referenced in core/qa/__fixtures__/assets/src/FixtureScene.ts:10 (not found in /home/user/mini-animation-studio/core/qa/__fixtures__/assets/public/).
 - ✅ expected **assets / info** (dynamic): Dynamic staticFile() reference in core/qa/__fixtures__/assets/src/FixtureScene.ts:11 cannot be verified statically; a render will reveal a missing file.
 
 ### PASS — `assets-repo`: Real scan of core/, styles/, projects/, src/
 
 The repository itself references no missing asset (comments are ignored).
 
-- no findings
+- other assets / info: Dynamic staticFile() reference in core/assets/SharedModel.tsx:9 cannot be verified statically; a render will reveal a missing file.
 
 ### PASS — `style-thresholds`: Freeze video, Style Pack allows 1.5 s holds (+ one typo key)
 

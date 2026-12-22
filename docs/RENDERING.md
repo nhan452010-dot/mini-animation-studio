@@ -19,7 +19,7 @@ verification below). Not yet exercised by a real video project.
 
 `render` options: `--quality draft|preview|standard|production`, `--frames A-B`, `--still N`,
 `--out file`, `--props '{json}'`, `--concurrency N|50%`, `--scale`, `--width --height --fps`,
-`--crf`, `--image-format jpeg|png`, `--verify-frame-code`, `--job job.json`, `--no-log`.
+`--crf`, `--image-format jpeg|png`, `--audio mix.wav`, `--verify-frame-code`, `--job job.json`, `--no-log`.
 A job file follows `RenderJobSchema` (`core/render/presets.ts`).
 
 ## Canvas formats and quality presets
@@ -42,6 +42,13 @@ All presets encode H.264, `yuv420p`, color space `bt709`. Default concurrency is
 
 Platform safe zones are **not** part of the engine. `marginSafeArea()` gives generic action/title-safe
 margins; a project or delivery profile passes its own insets (the test card draws them via `safeArea`).
+
+## Sound
+
+`--audio <file>` (job field `audio: { file, bitrate }`) puts a finished sound track on the video as AAC, 256 kbit/s
+by default. The composition itself is rendered muted. The file starts at frame 0 of the composition, so
+`--frames A-B` takes the matching part, and the output fails validation if sound and picture differ by more than
+0.05 s. Make the file with `npm run audio -- mix`: see [core/audio](../core/audio/README.md) and ADR-018.
 
 ## Three.js: use `StudioCanvas`
 
@@ -129,7 +136,6 @@ are kept outside git in the project files folder (`renders/core-engine/`).
   count an unrelated Chrome. On macOS/Windows only the Node process is measured.
 - Remotion cannot download its browser inside the sandbox (`remotion.media` blocked); a local headless
   shell is required (present at `/opt/pw-browsers`).
-- Audio is not part of these presets yet (Workstream G); `validateOutput` already supports audio checks.
 - Remotion licensing (installed `node_modules/remotion/LICENSE.md`, 4.0.550): free for individuals,
   for-profit organisations with up to 3 employees and non-profits, including commercial videos; other
   for-profit organisations need a Company License (https://www.remotion.dev/docs/license/pricing).

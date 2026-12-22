@@ -7,7 +7,7 @@ import path from "node:path";
 import { marginSafeArea, type SafeArea } from "../../render/formats";
 import { probeMedia, validateOutput, type MediaProbe } from "../../render/node/ffprobe";
 import { representativeFrames, verifyFrameCodes } from "../../render/node/frames";
-import { detectClipping, detectSilence } from "../audio-detectors";
+import { detectClipping, detectSilence, detectStereo } from "../audio-detectors";
 import { checkCameraPath, type CameraSample } from "../camera-check";
 import { mergeThresholds, QaContextSchema, type QaContext, type QaContextInput, type QaThresholds } from "../config";
 import { checkLayout, type LayoutBox } from "../layout-check";
@@ -64,6 +64,7 @@ const CHECK_ORDER: QaCheckId[] = [
   "audio-presence",
   "audio-silence",
   "audio-clipping",
+  "audio-stereo",
   "audio-loudness",
   "av-duration",
   "camera",
@@ -162,9 +163,10 @@ export async function runQa(options: QaRunOptions): Promise<QaReport> {
     audio = await analyzeAudio(options.video, {
       clipLevel: th.audio.clipLevel,
       minClipRunSamples: th.audio.minClipRunSamples,
+      channels: probe.audio.channels ?? undefined,
       durationHint: probe.audio.durationSec ?? probe.durationSec ?? 60,
     });
-    issues.push(...detectSilence(audio, th, ctx), ...detectClipping(audio, th));
+    issues.push(...detectSilence(audio, th, ctx), ...detectClipping(audio, th), ...detectStereo(audio, th));
     if (audio.loudness) {
       issues.push({
         check: "audio-loudness",
@@ -172,6 +174,10 @@ export async function runQa(options: QaRunOptions): Promise<QaReport> {
         message: `Integrated loudness ${db(audio.loudness.integratedLufs)} LUFS, true peak ${db(audio.loudness.truePeakDb)} dBTP, LRA ${db(audio.loudness.lra)} LU.`,
         measured: { integratedLufs: db(audio.loudness.integratedLufs), truePeakDb: db(audio.loudness.truePeakDb), lra: db(audio.loudness.lra) },
       });
+      const target = ctx.expected.lufs;
+      if (target !== undefined && !(Math.abs(audio.loudness.integratedLufs - target) <= th.audio.lufsTolerance)) {
+        issues.push({ check: "audio-loudness", severity: "error", message: `Loudness is ${db(audio.loudness.integratedLufs)} LUFS, expected ${target} ± ${th.audio.lufsTolerance}.`, measured: { integratedLufs: db(audio.loudness.integratedLufs) } });
+      }
       ran.add("audio-loudness");
     } else skipped.set("audio-loudness", "FFmpeg has no ebur128 filter");
     const vDur = v?.durationSec ?? (frameCount ? frameCount / fps : null);
@@ -183,11 +189,11 @@ export async function runQa(options: QaRunOptions): Promise<QaReport> {
       }
       ran.add("av-duration");
     }
-    for (const c of ["audio-presence", "audio-silence", "audio-clipping"] as const) ran.add(c);
+    for (const c of ["audio-presence", "audio-silence", "audio-clipping", "audio-stereo"] as const) ran.add(c);
   } else {
     if (ctx.expected.requireAudio) issues.push({ check: "audio-presence", severity: "error", message: "No audio stream, but the project requires audio." });
     ran.add("audio-presence");
-    for (const c of ["audio-silence", "audio-clipping", "audio-loudness", "av-duration"] as const) skipped.set(c, "no audio stream");
+    for (const c of ["audio-silence", "audio-clipping", "audio-stereo", "audio-loudness", "av-duration"] as const) skipped.set(c, "no audio stream");
   }
   lap("audio", t);
 

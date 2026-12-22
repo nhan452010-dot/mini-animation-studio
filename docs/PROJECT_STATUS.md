@@ -15,7 +15,7 @@ exists and for maturity definitions.
 | D | Asset production pipeline | Critical | Assets | First version merged | [PR #7](https://github.com/nhan452010-dot/mini-animation-studio/pull/7) (replaces #4) | On main; follow-ups below |
 | E | Automated QA | High | QA | Merged | [PR #5](https://github.com/nhan452010-dot/mini-animation-studio/pull/5), [PR #9](https://github.com/nhan452010-dot/mini-animation-studio/pull/9) | On main, runs in CI |
 | F | Advanced rendering & shader research | High | — | Not started | — | — |
-| G | Audio foundation | Medium | — | Not started | — | — |
+| G | Audio foundation | Medium | Audio | First version merged | `claude/project-thread-ag2p7t` | On main; follow-ups below |
 | H | Typography foundation | Medium | Typography | First version merged | [PR #11](https://github.com/nhan452010-dot/mini-animation-studio/pull/11) | On main; follow-ups below |
 | J | Production workflow architecture | High | — | Not started | — | — |
 | K | Resource reusability & library growth | High | — | Not started | — | — |
@@ -23,7 +23,8 @@ exists and for maturity definitions.
 ## Order of work
 
 Phase 01 and H (style-independent typography and subtitles) run in parallel, as the owner asked on
-2026-12-22. Phase 01 is still the only authorized art phase. The remaining queue is F, J + K, then G.
+2026-12-22. Phase 01 is still the only authorized art phase. The owner opened G (audio) and J + K (workflow)
+on the same day. F has not started.
 CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-test on every PR.
 
 ## D — Asset pipeline
@@ -44,18 +45,29 @@ CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-te
   numbers, text reveals, subtitles from word timings, SRT/VTT, six neutral demos.
 - **Validation evidence:** unit tests; `npm run typography:verify` (13 frames: measured and painted widths
   differ by at most 0.045 px, no overflow, all boxes in the safe area); `docs/evidence/typography/`.
-- **Remaining:** real narration timings (needs G); fractions; a dictionary for compound words if passing
+- **Remaining:** a test with a natural voice (see G); fractions; a dictionary for compound words if passing
   them by hand proves tedious.
 - **Next action:** after Phase 01 approval, CELESTIAL can move its fonts and `ChemText` onto `FontSet` and
   `\ce{…}`. Phase 01 code was not changed.
 
+## G — Audio foundation
+
+- **Completed:** `core/audio`: narration and mix schemas, word timings (TTS characters, Whisper forced alignment,
+  pauses), loudness-based levels, ducking, fades, loops, mastered mixdown, beats and band levels for motion, sound
+  identity schema for Style Packs, `--audio` in the renderer, stereo and loudness-target checks in QA.
+- **Validation evidence:** unit tests; `npm run audio:verify` ([report](evidence/audio/verify-report.md)); the demo
+  video `Core-Audio-Mix` passes `npm run qa` at the −14 LUFS target.
+- **Remaining:** a natural Vietnamese voice and real music. The owner allowed ElevenLabs credits for voice tests
+  (2026-12-22); the speech tools of the connector are still switched off in the owner's settings. The free plan has
+  no commercial licence, so a published video needs a plan or another voice.
+- **Not decided on purpose:** CELESTIAL's sound identity.
+- **Next action:** generate a few voices, align them, compare the timing error with the test voice.
+
 ## E — Automated QA
 
 - **Completed:** picture, audio, camera, layout and asset checks, render comparison, reports, self-test.
-- **Validation evidence:** `npm run qa:selftest` 36/36 cases, 54/54 findings, no false positives.
-- **Remaining:** audio channels are mixed to mono, so clipping in one channel is only a warning and
-  opposite-phase stereo reads as silence; no CLI option for camera samples; no unit tests for the audio
-  detectors.
+- **Validation evidence:** `npm run qa:selftest` 40/40 cases, 63/63 findings, no false positives.
+- **Remaining:** no CLI option for camera samples.
 
 ## Dependency map
 
@@ -81,7 +93,7 @@ H Typography ──> CELESTIAL typography styles (after P01 approval)
 - **Validation evidence:** 47 unit tests (with registry); `docs/benchmarks/2026-12-21-4cpu-vm.md`
   (10 configurations, all frames verified); `docs/evidence/core-render/verify-report.md` (still and video
   determinism, frame completeness, levels, 16:9@24 fps) — all PASS; production render 1440×2560, 90 frames, 4.6 fps.
-- **Remaining:** audio settings in presets (with G); GPU-machine benchmark when one exists; render queue /
+- **Remaining:** GPU-machine benchmark when one exists; render queue /
   scheduling for long videos (only if needed).
 - **Modified files:** `core/render/**`, `core/version.ts`, `core/capabilities.ts`, `scripts/*`,
   `remotion.config.ts`, `package.json`, `tsconfig.json`, `vitest.config.ts`, `src/Root.tsx`, `docs/*`.
