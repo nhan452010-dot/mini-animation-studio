@@ -2,7 +2,7 @@
 
 - Video: `out/motion/sf11.mp4`
 - Format: 720×1280, 30/1 fps, 90 frames, h264 yuvj420p; audio: none
-- Created: 2026-12-22T02:49:30.934Z; analysis took 1.4 s
+- Created: 2026-12-22T03:50:48.532Z; analysis took 1.5 s
 - Style thresholds: celestial; non-default thresholds: none
 
 > Automated technical QA only. It does not judge art direction, composition or motion quality; those need artistic review.
@@ -20,6 +20,7 @@
 | audio-presence | PASS | no findings |
 | audio-silence | SKIPPED | no audio stream |
 | audio-clipping | SKIPPED | no audio stream |
+| audio-stereo | SKIPPED | no audio stream |
 | audio-loudness | SKIPPED | no audio stream |
 | av-duration | SKIPPED | no audio stream |
 | camera | SKIPPED | no camera samples supplied |

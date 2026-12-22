@@ -2,7 +2,7 @@
 
 - Video: `out/motion/sf05.mp4`
 - Format: 720×1280, 30/1 fps, 90 frames, h264 yuvj420p; audio: none
-- Created: 2026-12-22T03:08:54.562Z; analysis took 2.1 s
+- Created: 2026-12-22T03:50:23.412Z; analysis took 2.0 s
 - Style thresholds: celestial; non-default thresholds: none
 
 > Automated technical QA only. It does not judge art direction, composition or motion quality; those need artistic review.
@@ -31,7 +31,7 @@
 
 ## Measurements
 
-- Mean luma 187.99; mean frame-to-frame change 2.35
+- Mean luma 188; mean frame-to-frame change 2.36
 
 ## Contact sheet
 

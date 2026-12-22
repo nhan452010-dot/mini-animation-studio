@@ -30,7 +30,7 @@ work, so read 86 as "about 84 to 88". The most debatable points are listed under
 | Character Consistency | 5 | 4 | **5** | One rig and scale everywhere; sitting tunic drapes; mantle continuous from every side; the hood closes under the chin and the face sits inside it; hands have thumbs (turnaround, pose sheet) | No finger or facial animation beyond the blink |
 | Motion Quality | 10 | 7 | **8** | 13 clips against 5; foot-locked walk with a tracking camera; an unbroken world-to-world passage with a rising, falling camera | No in-scene run; outside the passage, camera moves are slow drifts; cloth is procedural, not simulated |
 | Mobile Readability | 5 | 4 | **5** | Callouts in SF09, SF10 and SF11 moved off the subject; video text ≥ 38 px @1440 (34 px caps kicker is the one exception); bottom 440 px clear; checked at 720×1280 | Board metadata text is small (boards only) |
-| Technical Feasibility | 5 | 4 | **4** | Every frame renders on a 4-vCPU machine with no GPU; stills 1–14 s at full size; CI-tested Style Pack | Heavy shots cost about 2–3 s per frame at half size: a 60 s video takes an hour or more as a preview and several hours at full size |
+| Technical Feasibility | 5 | 4 | **4** | Every frame renders on a 4-vCPU machine with no GPU; stills 1–14 s at full size; CI-tested Style Pack | Heavy shots cost about 1.5–2.5 s per frame at half size: a 60 s video takes an hour or more as a preview and several hours at full size |
 | **Total** | **100** | **79** | **86** | | |
 
 Most debatable points: Composition 13 (a stricter reviewer could stay at 12 because LUMI is small in most frames),
@@ -59,19 +59,22 @@ Command: `npm run qa -- <video> --expect 720x1280@30 --style celestial`. Render 
 
 | Clip | Frames | Render time | Result |
 |---|---:|---:|---|
-| Prototype A: Golden Meadow | 120 | 224.0 s | PASS |
+| Prototype A: Golden Meadow | 120 | 240.4 s | PASS |
 | Prototype B: Cloud Kingdom | 120 | 231.7 s | PASS |
 | Prototype C: Celestial Science | 120 | 53.2 s | PASS |
-| Study D: LUMI walk | 120 | 349.1 s | PASS |
+| Study D: LUMI walk | 120 | 240.7 s | PASS |
 | Study E: World passage | 180 | 249.0 s | PASS |
 | SF03: Floating Islands | 90 | 179.4 s | PASS |
-| SF04: Enchanted Forest | 90 | 207.3 s | PASS |
-| SF05: Ancient Sanctuary | 90 | 136.8 s | PASS |
+| SF04: Enchanted Forest | 90 | 220.8 s | PASS |
+| SF05: Ancient Sanctuary | 90 | 135.1 s | PASS |
 | SF06: Celestial Waterfall | 90 | 227.6 s | PASS |
 | SF07: Astral Ocean | 90 | 48.1 s | PASS |
 | SF08: Flight Through Light | 90 | 135.8 s | PASS |
 | SF11: Living Energy | 90 | 43.3 s | PASS |
 | SF12: Editorial Motion | 150 | 7.1 s | PASS |
+
+Prototype A, the LUMI walk, SF04 and SF05 were rendered again after the geometry cache fix below. The other clips are
+from just before it; the fix does not change their picture (new SF03 and SF06 stills match the old ones at 50 dB PSNR).
 
 Defects found by inspection in this round, and their fixes:
 
@@ -87,6 +90,8 @@ Defects found by inspection in this round, and their fixes:
 | LUMI's chin bulged out below the hood opening, which read as goggles | face larger than the hood | closed hood, smaller face set inside the opening |
 | Callouts printed over atoms and grana (SF09, SF10) | fixed leader length | `reach`, new placement, explicit line breaks |
 | Reaction arrow below the formula line (SF09) | baseline alignment | arrow on the formula axis, conditions above it |
+| About 0.3 % of the grass blades replaced on every frame (SF01, SF04, SF05); too few to notice in the clips | the density centre followed the camera, which re-seeded part of the field | fixed density centre per shot; clips and stills rendered again |
+| Grass, trees, rock and terrain rebuilt on every frame (first seen in the ferns by the Codex review of PR #15) | array props are new objects on every render, which broke the caches | `useStable` keeps one reference; the LUMI walk clip went from 349 s to 241 s |
 | Moiré and shadow acne (SF05); stars cut into half discs | sub-pixel joints, shadow bias; star cells | joint fade, normal bias; stars kept inside cells |
 
 First-round defect, still fixed: local flicker on the SF07 water, caused by a 2-triangle water plane 4 km wide

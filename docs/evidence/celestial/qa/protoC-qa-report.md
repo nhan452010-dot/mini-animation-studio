@@ -2,7 +2,7 @@
 
 - Video: `out/motion/protoC.mp4`
 - Format: 720×1280, 30/1 fps, 120 frames, h264 yuvj420p; audio: none
-- Created: 2026-12-22T03:24:10.839Z; analysis took 1.2 s
+- Created: 2026-12-22T03:50:32.953Z; analysis took 1.6 s
 - Style thresholds: celestial; non-default thresholds: none
 
 > Automated technical QA only. It does not judge art direction, composition or motion quality; those need artistic review.

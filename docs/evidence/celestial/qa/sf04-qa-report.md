@@ -2,7 +2,7 @@
 
 - Video: `out/motion/sf04.mp4`
 - Format: 720×1280, 30/1 fps, 90 frames, h264 yuvj420p; audio: none
-- Created: 2026-12-22T03:19:17.790Z; analysis took 1.9 s
+- Created: 2026-12-22T03:50:26.660Z; analysis took 1.6 s
 - Style thresholds: celestial; non-default thresholds: none
 
 > Automated technical QA only. It does not judge art direction, composition or motion quality; those need artistic review.

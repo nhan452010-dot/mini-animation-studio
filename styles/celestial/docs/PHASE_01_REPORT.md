@@ -50,14 +50,15 @@ Also delivered (studio V2.0 integration): CELESTIAL registered as a Style Pack (
 | SF05 and SF01 light | SF05 side light, block masonry; SF01 lower haze, clearer ridges |
 
 Found and fixed along the way: squiggly sky clouds, kinked leaf veins, callouts printed over the science models,
-moiré and shadow acne in SF05, half-disc stars. The full list with causes is in VISUAL_QA §3.
+moiré and shadow acne in SF05, half-disc stars, and geometry that was rebuilt on every frame (a Codex review
+finding). The full list with causes is in VISUAL_QA §3.
 
 ## Prototypes and motion studies
 
 ### A — Golden Meadow (`Style-Celestial-ProtoA-GoldenMeadow`, also SF01)
 
 - Tests: terrain, 420k-blade wind-blown grass, low sun, aerial perspective, LUMI cloth, camera drift.
-- Motion test: 120 frames, 720×1280, 224.0 s, technical QA PASS.
+- Motion test: 120 frames, 720×1280, 240.4 s, technical QA PASS.
 - Versus concept: backlit translucent grass and warm light land the "hopeful dawn" brief. Grass fills half the
   frame and LUMI is small.
 - Phase 02: grass LOD by distance.
@@ -81,7 +82,7 @@ moiré and shadow acne in SF05, half-disc stars. The full list with causes is in
 ### D — LUMI walk (`Style-Celestial-Motion-LumiWalk`)
 
 - Tests: foot-locked walk (travel is derived from the stride, so feet do not slide), glance and blink layered on
-  top, tracking camera, footpath. 120 frames, 349.1 s, PASS.
+  top, tracking camera, footpath. 120 frames, 240.7 s, PASS.
 - Phase 02: run cycle with the same foot lock, start/stop and turn.
 
 ### E — World passage (`Style-Celestial-Motion-WorldPassage`)
@@ -96,7 +97,7 @@ moiré and shadow acne in SF05, half-disc stars. The full list with causes is in
 |---|---|
 | Full-size hero stills (1440×2560) | 1.2 s (SF12, 2D) to 14.1 s (SF06); most 4–12 s |
 | Reference boards (1440×2560) | 1–14 s |
-| Motion clips 720×1280, 90–180 frames | 7.1 s to 349.1 s (table in VISUAL_QA §3) |
+| Motion clips 720×1280, 90–180 frames | 7.1 s to 249.0 s (table in VISUAL_QA §3) |
 
 A 60 s video at full size is feasible but slow on this machine: at the full-size still times, 1 800 frames take
 roughly 2–7 hours depending on the shots. A GPU render host or per-shot LOD is recommended before production.
@@ -118,7 +119,9 @@ roughly 2–7 hours depending on the shots. A GPU render host or per-shot LOD is
 - The cloud sea directly under the camera is soft; SF03 light is slightly flat and paler than SF06.
 - Lighting presets are not yet "one preset fits all shots": every hero frame uses overrides (recorded in tokens).
 - `overcastAtmospheric` has only been rendered on the lighting board.
-- Heavy shots are slow on a machine without a GPU.
+- Thin grass blades show stair-stepped edges in the half-size clips (SF05, LUMI walk).
+- Heavy shots are slow on a machine without a GPU. In grass scenes one software-GL thread runs at 100 % while the
+  other cores wait, so more render workers do not help; drawing fewer, larger grass instances is worth testing first.
 
 ## Recommendations
 

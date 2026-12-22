@@ -2,7 +2,7 @@
 
 - Video: `out/motion/world_passage.mp4`
 - Format: 720×1280, 30/1 fps, 180 frames, h264 yuvj420p; audio: none
-- Created: 2026-12-22T03:02:35.381Z; analysis took 3.6 s
+- Created: 2026-12-22T03:50:53.366Z; analysis took 3.3 s
 - Style thresholds: celestial; non-default thresholds: none
 
 > Automated technical QA only. It does not judge art direction, composition or motion quality; those need artistic review.
