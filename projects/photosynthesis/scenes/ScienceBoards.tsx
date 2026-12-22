@@ -26,7 +26,7 @@ const Macro: React.FC<{ carbon?: boolean; children: React.ReactNode }> = ({ carb
         <SkyDome radius={3000} sunSize={0.4} sunIntensity={0.4} glowStrength={0.5} stars={0.25} />
         <Motes count={250} box={[-5, -6, -8, 5, 6, 2]} size={[0.012, 0.035]} color="#A8F0D0" intensity={2.4} seed={14} />
         {carbon ? (
-          <Molecule data={glucose} scale={0.255} position={[0, -0.26, 0]} rotation={[0.38, -0.28, 0.08]} opacity={0.85} coreGlow={1.5} />
+          <Molecule data={glucose} scale={0.243} position={[0, -0.26, 0]} rotation={[0.38, -0.28, 0.08]} opacity={0.85} coreGlow={1.5} />
         ) : (
           <Chloroplast rotation={[0.62, -0.12, 0.68]} scale={0.49} position={[0, 0.23, 0]} />
         )}
@@ -55,7 +55,7 @@ export const LightBoard: React.FC = () => (
         </linearGradient>
         <radialGradient id="spot"><stop stopColor="#fffad4" /><stop offset="1" stopColor="#ffc05d" stopOpacity="0" /></radialGradient>
       </defs>
-      <path d="M60 370L740 1110L230 320Z" fill="url(#beam)" />
+      <path d="M-120 60L740 1110L80 40Z" fill="url(#beam)" />
       <circle cx="740" cy="1110" r="90" fill="url(#spot)" />
     </svg>
     <div style={conclusion}><ChemText text="O2" /> sinh ra từ nước</div>
@@ -66,12 +66,12 @@ export const CarbonBoard: React.FC = () => (
   <Macro carbon>
     <div style={kicker}>CHU TRÌNH CALVIN</div>
     <div style={{ marginTop: 50, fontSize: 74, fontWeight: 500 }}>
-      <ChemText text="CO2" /> → G3P · 3 carbon
+      G3P · 3 carbon từ 3 <ChemText text="CO2" />
     </div>
     <div style={{ display: "flex", gap: 25, marginTop: 45 }}>
       {[1, 2, 3].map(i => <div key={i} style={{ borderRadius: "50%", width: 42, height: 42, background: "#ffda93", boxShadow: "0 0 32px #ffbf6255" }} />)}
     </div>
-    <div style={{ marginTop: 80, color: "#b5d7d5", fontSize: 50 }}>Qua nhiều bước</div>
+    <div style={{ marginTop: 80, color: "#b5d7d5", fontSize: 50 }}>Từ 2 G3P, qua nhiều bước</div>
     <div style={{ height: 120, width: 3, marginTop: 24, background: "linear-gradient(#ffda93, transparent)" }} />
     <div style={conclusion}>Glucose · 6 carbon</div>
   </Macro>

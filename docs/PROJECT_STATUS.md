@@ -8,7 +8,7 @@ exists and for maturity definitions.
 | Id | Workstream | Priority | Thread | Status | Branch / isolation | Integration readiness |
 |---|---|---|---|---|---|---|
 | P01 | CELESTIAL art direction | Critical | Phase 01 | Approved by the owner on 2026-12-22 (self-score 86/100, needs 85) | `claude/project-thread-k7kfs9` | Design direction approved |
-| P02 | CELESTIAL photosynthesis | Critical | Phase 02 | Plan approved, Stage 1 only | `codex/phase02-stage1` | Await owner storyboard review before Stage 2 |
+| P02 | CELESTIAL photosynthesis | Critical | Phase 02 | Stage 1 submitted for review | `codex/phase02-stage1` | Await owner storyboard review before Stage 2 |
 | A | Rendering infrastructure | Critical | Core | Merged | PR #3 | On main |
 | I | Style Pack architecture & registry | Critical | Core | Merged | PR #3 | On main |
 | B | Cinematic camera system | Critical | Animation | Merged | PR #2 | On main |
@@ -30,6 +30,12 @@ The owner approved the Phase 02 plan. Only **Stage 1** is authorized. F remains 
 2. LUMI and science scenes (blocked).
 3. Assembly and 720×1280 preview (blocked).
 4. Full-size render, remaining four worlds and library (blocked).
+
+[Stage 1 storyboard and inspection notes](../projects/photosynthesis/README.md) ·
+[Clip QA](evidence/photosynthesis/qa-report.md) · [Grass data](evidence/photosynthesis/grass.md).
+The project has five storyboard panels, a four-second camera study and seven estimated lines over
+29 seconds. The experimental manifest still triggers the registry's generic approval warning. The
+owner approved the Phase 01 direction, while production assets and the storyboard remain unapproved.
 
 Each stage needs its own owner review. No voice generation or audio selection in Stage 1.
 CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-test on every PR.

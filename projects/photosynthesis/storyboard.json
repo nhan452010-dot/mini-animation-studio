@@ -21,6 +21,7 @@
       "motion": "Veins separate in parallax. Light is a guide across scales, not sugar flow or a photon trajectory.",
       "sound": "A short airy rise. Narrow the meadow ambience as we approach the surface.",
       "lines": ["follow"],
+      "intentional": { "static": [[3.6, 4]] },
       "timing": { "seconds": 4, "leadIn": 0.45 }
     },
     {
@@ -43,7 +44,7 @@
       "camera": "Shift from the stack into the stroma. Pause for the three-carbon count, then pull back for glucose.",
       "motion": "Spend five seconds on the cycle and G3P. Keep the carbon count visible while the glucose example resolves. Never morph the inputs directly into glucose.",
       "sound": "Three quiet plucks for the carbon count, a small gap, then a soft chord.",
-      "onScreenText": ["Chu trình Calvin", "CO₂", "G3P · 3 carbon", "Qua nhiều bước", "Glucose · 6 carbon", "Mô hình giản lược"],
+      "onScreenText": ["Chu trình Calvin", "G3P · 3 carbon từ 3 CO₂", "Từ 2 G3P, qua nhiều bước", "Glucose · 6 carbon", "Mô hình giản lược"],
       "lines": ["fixation", "sugar"],
       "timing": { "seconds": 9, "leadIn": 0.3, "gap": 1.05 }
     },
@@ -55,7 +56,7 @@
       "camera": "Pull into the wide view during the first second. Hold the equation for four seconds.",
       "motion": "Match the highlight to the sun. Let only the grass and motes move behind the final words.",
       "sound": "Reopen the meadow in stereo. Resolve the motif and leave a short wind tail.",
-      "onScreenText": ["Quang hợp", "Phương trình rút gọn", "Ánh sáng", "6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂", "Năng lượng của nắng được lưu trong đường."],
+      "onScreenText": ["Phương trình rút gọn", "Ánh sáng", "6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂", "Năng lượng của nắng được lưu trong đường."],
       "lines": ["answer"],
       "timing": { "seconds": 5, "leadIn": 0.8 }
     }

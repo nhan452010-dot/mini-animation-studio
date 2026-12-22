@@ -59,7 +59,8 @@ export const makeLeaf = (length: number, width: number, secondaries: number, cup
       for (let j = 0; j <= 32; j++) {
         const u = j / 32;
         const wob = 0.005 * Math.sin(u * 5 + k * 1.7 + side);
-        const s = side * (0.05 + 0.85 * Math.pow(u, 0.9));
+        // Start on the midrib. A gap at the root becomes visible on macro approaches.
+        const s = side * 0.9 * Math.pow(u, 0.9);
         const t = t0 + bend * u * u + 0.06 * u + wob; // curves toward the tip
         if (Math.abs(s) > 0.92) break;
         pts.push(surface(s, Math.min(t, 0.97)).add(new THREE.Vector3(0, 0, 0.0055 * length)));

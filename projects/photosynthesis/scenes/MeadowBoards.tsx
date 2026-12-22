@@ -30,15 +30,15 @@ const Meadow: React.FC<{ wide: boolean }> = ({ wide }) => (
       shadowFocus={[x, y, z]} overrides={{ sunAzimuth: -7, sunElevation: 10, ambientIntensity: 1.9 }}
     >
       <Lumi position={[x, y - 0.01, z]} pose={touch} yaw={1.13} wind={0.55} time={3.8} />
-      <group position={[x + 0.48, y, z + 0.25]}>
+      <group position={[x + 0.456, y, z + 0.25]}>
         <mesh position={[0, 0.24, 0]}>
           <cylinderGeometry args={[0.007, 0.012, 0.5, 10]} />
           <meshLambertMaterial color="#719844" />
         </mesh>
         <Leaf position={[0, 0.46, 0]} rotation={[0, 0, 0.47]} length={0.54} width={0.245} flow={noFlow} time={0} />
         <Leaf position={[0, 0.32, 0]} rotation={[-0.2, 0.3, -1.16]} length={0.29} width={0.13} flow={noFlow} time={0} />
-        <mesh position={[-0.225, 0.27, 0.04]}>
-          <sphereGeometry args={[0.016, 16, 12]} />
+        <mesh position={[-0.229, 0.72, 0.061]}>
+          <sphereGeometry args={[0.012, 16, 12]} />
           <meshBasicMaterial color={[12, 7, 1]} />
         </mesh>
       </group>
@@ -60,12 +60,12 @@ export const DawnBoard: React.FC = () => (
 export const ReturnBoard: React.FC = () => (
   <AbsoluteFill>
     <Meadow wide />
-    <AbsoluteFill style={{ background: "linear-gradient(transparent 51%, rgba(9,24,36,.86) 68%, rgba(9,24,36,.78) 82%, transparent)", color: "#fff8e4", textAlign: "center", fontFamily: FONT_SANS, paddingTop: 1650 }}>
+    <AbsoluteFill style={{ background: "linear-gradient(transparent 51%, rgba(9,24,36,.86) 68%, rgba(9,24,36,.78) 82%, transparent)", color: "#fff8e4", textAlign: "center", fontFamily: FONT_SANS, paddingTop: 1620 }}>
       <div style={{ fontSize: 38, fontWeight: 600, letterSpacing: 7, color: "#ffda93" }}>PHƯƠNG TRÌNH RÚT GỌN</div>
-      <div style={{ marginTop: 78, fontSize: 76, fontWeight: 500, display: "flex", alignItems: "center", justifyContent: "center", gap: 36 }}>
+      <div style={{ marginTop: 95, fontSize: 72, fontWeight: 500, display: "flex", alignItems: "center", justifyContent: "center", gap: 32 }}>
         <ChemText text="6CO2 + 6H2O" />
         <span style={{ position: "relative", width: 172, color: "#ffda93" }}>
-          <span style={{ position: "absolute", top: -44, left: 0, width: "100%", fontSize: 38 }}>Ánh sáng</span>
+          <span style={{ position: "absolute", top: -40, left: -24, width: 220, whiteSpace: "nowrap", fontSize: 38 }}>Ánh sáng</span>
           <svg width="165" height="46" viewBox="0 0 165 46"><path d="M3 23H160 M140 4L160 23L140 42" stroke="currentColor" fill="none" strokeWidth="5" /></svg>
         </span>
         <ChemText text="C6H12O6 + 6O2" />
