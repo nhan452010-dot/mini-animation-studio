@@ -4,9 +4,10 @@
  */
 import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { syncAssets } from "../../assets/node/library";
+import { muxAudio } from "../../audio/node/mixdown";
 import {
   RenderJobSchema,
   resolveRenderSettings,
@@ -140,6 +141,8 @@ export async function runRender(options: RenderRunOptions): Promise<RenderLog> {
     for (const w of settings.warnings) say(`warning: ${w}`);
     const comp = { ...composition, ...settings.composition };
     const frames = framesForJob(job, comp.durationInFrames);
+    const track = job.still === undefined ? job.audio : undefined;
+    if (track && !existsSync(track.file)) throw new Error(`Sound track not found: ${track.file}`);
     log.frames = { expected: frames.length };
 
     const isStill = job.still !== undefined;
@@ -184,6 +187,7 @@ export async function runRender(options: RenderRunOptions): Promise<RenderLog> {
         pixelFormat: settings.pixelFormat,
         colorSpace: settings.colorSpace,
         scale: settings.scale,
+        muted: !!track,
         frameRange: job.frameRange ?? null,
         concurrency: settings.concurrency,
         browserExecutable,
@@ -205,6 +209,7 @@ export async function runRender(options: RenderRunOptions): Promise<RenderLog> {
         },
       });
       for (const f of result.slowestFrames.slice(0, 5)) slow.push({ frame: f.frame, ms: Math.round(f.time) });
+      if (track) muxAudio({ video: output, audio: track.file, output, bitrate: track.bitrate, offset: frames[0]! / comp.fps });
     }
     const renderMs = performance.now() - tRender;
     log.resources = sampler.stop();
@@ -229,6 +234,7 @@ export async function runRender(options: RenderRunOptions): Promise<RenderLog> {
                 codec: "h264",
                 pixFmt: settings.pixelFormat,
                 colorSpace: settings.colorSpace,
+                ...(track ? { requireAudio: true, maxAvDriftSec: 0.05 } : {}),
               }),
         })
       : [];

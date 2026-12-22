@@ -55,6 +55,8 @@ jobs:
         run: npm run qa -- out/ci/asset-demo.mp4 --expect 720x720@30 --frames 30
       - name: Typography verification
         run: npm run typography:verify
+      - name: Audio verification
+        run: npm run audio:verify
       - name: QA self-test
         run: npm run qa:selftest
       - name: Publish the self-test report

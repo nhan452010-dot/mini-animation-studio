@@ -4,6 +4,7 @@
  *   npm run render -- Core-Render-TestCard --quality preview
  *   npm run render -- Core-Render-TestCard --quality production --frames 0-59 --verify-frame-code
  *   npm run render -- Core-Render-TestCard --still 45 --quality standard
+ *   npm run render -- Core-Audio-Mix --audio out/mix.wav      # sound track from `npm run audio -- mix`
  *   npm run render -- --job path/to/job.json
  */
 import { readFileSync } from "node:fs";
@@ -20,6 +21,7 @@ const { values, positionals } = parseArgs({
     still: { type: "string" },
     frames: { type: "string" },
     props: { type: "string" },
+    audio: { type: "string" },
     concurrency: { type: "string" },
     scale: { type: "string" },
     width: { type: "string" },
@@ -55,6 +57,7 @@ const job: RenderJobInput = {
   still: num(values.still) ?? fromFile.still,
   frameRange: parseFrames(values.frames) ?? fromFile.frameRange,
   inputProps: values.props ? JSON.parse(values.props) : fromFile.inputProps,
+  audio: values.audio ? { ...fromFile.audio, file: values.audio } : fromFile.audio,
   overrides: Object.fromEntries(
     Object.entries({
       ...fromFile.overrides,

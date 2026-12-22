@@ -46,6 +46,13 @@ export const CORE_CAPABILITIES = [
   "typography.numbers",
   "typography.reveal",
   "typography.subtitles",
+  // Audio (core/audio)
+  "audio.config",
+  "audio.mix",
+  "audio.mixdown",
+  "audio.narration-timing",
+  "audio.analysis",
+  "audio.sync",
   // Technical QA (core/qa)
   "qa.picture",
   "qa.audio",
