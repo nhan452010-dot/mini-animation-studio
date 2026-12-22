@@ -476,7 +476,7 @@
       {
         "id": "anchored-labels",
         "status": "experimental",
-        "description": "3D-anchored callout labels with leader lines, auto side flip and optional plate",
+        "description": "3D-anchored callout labels with leader lines, adjustable reach, auto side flip and optional plate",
         "file": "src/typography/AnchoredLabels.tsx",
         "since": "0.1.0"
       },

@@ -114,7 +114,7 @@ isolation with its production component.
 | Family | Look | Implementation | Key parameters |
 |---|---|---|---|
 | celestialGrass | dense blades, translucent tips when backlit, wind waves | `Grass.tsx` (instanced, 420k in Prototype A) | translucency 0.3–0.5, gust field from motion tokens |
-| softStone | rounded, matte, warm-cool | `Stones.tsx`, `FloatingIsland.tsx` (bedding ledges, blocks and grain as procedural bump; occlusion under ledges) | smooth normals after merge; `rockBump` 0.35 (0.14 against a grazing sun) |
+| softStone | rounded, matte, warm-cool | `Stones.tsx`, `FloatingIsland.tsx` (bedding ledges, blocks and grain as procedural bump; occlusion under ledges) | smooth normals after merge; `rockBump` 0.35 (0.09 and low `rim` against a grazing sun, or the folds light up like veins) |
 | ancientArchitecture | ivory fluted stone, grain, veins, gold inlay | `Sanctuary.tsx` | entasis, broken tops, emissive gold; terrace masonry with joints, bevels, per-block tilt and moss |
 | flowingCloth | capelet, skirt and petal mantle with follow-through | `Lumi.tsx`, `mantle.ts` | wind amplitude, mantle lift |
 | atmosphericClouds | sculpted volumetric cumulus for hero clouds, raymarched slab for cloud seas, lobe clusters for distant fields | `CumulusClouds.tsx`, `VolumetricClouds.tsx`, `Clouds.tsx` | baked sun depth, silver lining, billow relief, `baseFade` into the sea |
@@ -144,6 +144,8 @@ Board: `Style-Celestial-Board-Typography` (sizes read from tokens). All sizes at
 Rules: minimum 38 px (kicker exception documented in tokens); Vietnamese numbers use "." for thousands and ","
 for decimals; a non-breaking space joins numbers and units; nothing in the bottom 440 px; text over busy or
 bright backgrounds gets a soft scrim (blocks) or a small translucent plate (3D labels), never an opaque box.
+Callout text sits beside the subject, not on it: set `side`, `rise` and `reach`, and break long labels by hand so
+they do not re-wrap while the anchor moves.
 Stacked diacritics (Ấ Ầ Ẩ Ẫ Ậ Ứ Ự …) render without clipping in both families (checked on the board).
 
 ## 8. Motion language

@@ -69,8 +69,8 @@ apricot sky fading to violet above, LUMI sitting alone on the top of a small flo
 russet moss, distant floating islands as soft violet silhouettes, long warm light grazing the cloud tops,
 quiet and grand.
 
-**Render vs concept:** cloud sea near the camera is soft and lacks billow detail; the near rock is convincing,
-with bright veins where its folds catch the low sun.
+**Render vs concept:** cloud sea near the camera is soft and lacks billow detail; the near rock reads as a
+dark, folded silhouette without fine surface detail.
 
 ## SF03 — Floating Islands / Quần đảo bay
 
@@ -139,8 +139,8 @@ regular, and the foreground grass strip is simple.
 drifting mist as it falls toward a cloud sea far below, LUMI gliding past the falling water with petal mantle
 open, sunlight glowing through the spray, rounded trees on the island lip, blue sky.
 
-**Render vs concept:** cliff bedding, water curtain and cumulus sea all read. The bedding lines are darker and
-more graphic than natural rock.
+**Render vs concept:** weathered cliff, water curtain, cumulus sea and near billows all read. The mist where the
+fall lands is a soft puff rather than spray.
 
 ## SF07 — Astral Ocean / Đại dương tinh tú
 
@@ -167,15 +167,15 @@ among the strongest elements of the set.
 | World | Golden Dawn (W01), preset `goldenSunrise` |
 | Render | `Style-Celestial-SF08-FlightThroughLight` frame 45 |
 | Intent | Freedom and momentum. |
-| Composition | Camera tracks ahead of LUMI, front three-quarter; LUMI glides out of the low sun past a wall of towering cumulus on the right, trailing light. |
+| Composition | Camera tracks beside LUMI, near profile; LUMI glides away from the low sun toward a wall of towering cumulus on the right, trailing light. |
 | Lighting | Low warm sun behind LUMI, silver-lined volumetric towers with violet shade, golden cloud sea. |
 
-**Prompt:** LUMI gliding toward the camera out of a low golden sun, past towering back-lit cumulus clouds with
+**Prompt:** LUMI gliding across frame away from a low golden sun, past towering back-lit cumulus clouds with
 bright silver edges and violet shaded sides, arms open and petal mantle spread, a thin ribbon of light trailing
-behind, a golden cloud sea below, warm haze, sense of speed and freedom, front three-quarter tracking view.
+behind, a golden cloud sea below, warm haze, sense of speed and freedom, side tracking view.
 
-**Render vs concept:** the towers are now sculpted volumes with real shading and silver lining; the opened
-mantle is small from this front view.
+**Render vs concept:** the towers are sculpted volumes with real shading and silver lining, and the flight
+silhouette reads. The cloud sea in the foreground is softer than the towers.
 
 ## SF09 — Celestial Molecule / Phân tử glucose
 
@@ -224,7 +224,8 @@ for the model.
 fine network of veins and cells, tiny glowing golden points flowing along the veins toward the midrib and
 stem, soft green-gold bokeh of a forest behind, macro photography feeling but painterly, alive and warm.
 
-**Render vs concept:** vein network is procedural and slightly regular; transmitted light reads convincingly.
+**Render vs concept:** secondary veins now run as smooth, tapering curves; the areole network between them is
+procedural and slightly regular. Transmitted light reads convincingly.
 
 ## SF12 — Editorial Motion Graphics / Đồ hoạ biên tập
 

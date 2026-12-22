@@ -17,8 +17,8 @@ import type { HeroQualityProps } from "./SF03FloatingIslands";
 
 /**
  * SF08 — Flight Through Light (Golden Dawn world). LUMI glides out of the sun through a canyon of towering
- * back-lit cumulus; god-rays pour between the towers and a luminous trail follows her. Front three-quarter
- * camera tracking backward, so her face and open wing-petals read.
+ * back-lit cumulus; god-rays pour between the towers and a luminous trail follows her. The camera
+ * tracks beside the flight path, so the open mantle, hood tail and stretched legs read as one silhouette.
  */
 const SEA_TOP = 112;
 const TOWER_BASE = 70;
@@ -136,7 +136,7 @@ export const SF08FlightThroughLight: React.FC<HeroQualityProps> = ({ quality = "
           />
           <LightShafts shafts={shafts} color="#FFE2A8" intensity={0.09} />
           <LightTrail points={trail} eye={cam} width={0.42} color="#FFC878" intensity={1.7} />
-          <Lumi pose={{ ...POSES.glide, rootRoll: POSES.glide.rootRoll + bank }} position={lumi} yaw={yaw + 0.3} time={time} wind={1.6} showMote />
+          <Lumi pose={{ ...POSES.glide, rootRoll: POSES.glide.rootRoll + bank }} position={lumi} yaw={yaw + 0.92} time={time} wind={1.6} showMote />
           <Motes count={160} box={[lumi[0] - 12, lumi[1] - 5, lumi[2] - 30, lumi[0] + 12, lumi[1] + 8, lumi[2] + 6]} size={[0.03, 0.08]} intensity={4} color="#FFE0A8" />
         </CelestialWorld>
         <CinematicPost
