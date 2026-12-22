@@ -11,6 +11,7 @@ export type QaCheckId =
   | "audio-presence"
   | "audio-silence"
   | "audio-clipping"
+  | "audio-stereo"
   | "audio-loudness"
   | "av-duration"
   | "camera"

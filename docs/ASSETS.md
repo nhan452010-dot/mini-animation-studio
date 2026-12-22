@@ -1,26 +1,43 @@
-# Shared 3D assets
+# Assets
 
-Run this command at the repository root after installing dependencies.
+An asset is a folder with a `metadata.json` (format 2) and its files: a model, texture, sound, font, image,
+video or data. Rules for finding and promoting assets are in [RESOURCE_LIBRARY.md](RESOURCE_LIBRARY.md).
 
-```sh
-npm run render -- Core-Asset-Demo --quality standard --frames 0-29 --out out/demo.mp4
-```
+| Scope | Folder | Who may use it | Address in a composition |
+|---|---|---|---|
+| `shared` | `assets/shared/<id>/` | Any style and project | `assetUrl("<id>")` |
+| `style` | `styles/<pack>/assets/<id>/` | Projects that select the pack | `styleAssetUrl("<pack>", "<id>/<file>")` |
+| `project` | `projects/<project>/assets/<id>/` | That project only | `projectAssetUrl("<project>", "<id>/<file>")` |
 
-Every bundle (`npm run render`, `qa`, `benchmark`…) and every Remotion CLI command, including
-`npm run studio`, first publishes the models to `public/assets/shared/`, so a fresh clone
-works and a model updated by git is picked up. `npm run assets:sync` does the same by hand
-and also decodes each model. Use it to refresh a Studio session that is already open.
+The helpers are in `core/assets/urls.ts`. Scope says where an asset may be used; `status` says how far it is
+trusted (`experimental` → `candidate` → `approved`, or `deprecated`). They are independent.
 
-The demo uses the committed model. Blender is only needed to rebuild it.
-Set `STUDIO_BROWSER_EXECUTABLE` to your Chromium executable if using a local browser.
+Every bundle (`npm run render`, `qa`, `project:render`…) and every Remotion CLI command, including
+`npm run studio`, first copies the assets into the generated folders under `public/`, so a fresh clone works
+and an asset updated by git is picked up. Files of deleted assets are removed there. Files with the role
+`source` or `preview` stay in the repository. `npm run assets:sync` does the same by hand; use it to refresh a
+Studio session that is already open. One invalid asset folder stops every render with an error that names it.
+
+## Metadata
+
+The [schema](../core/assets/metadata.ts) explains every field; the
+[orbit study](../assets/shared/orbit-study/metadata.json) is an example. Points that are easy to miss:
+
+- `source.kind` says how the asset came to be. AI-generated and third-party assets must say where they come
+  from (`source.origin`).
+- `rights.license` and `rights.commercialUse` are required. Do not guess: an asset with unclear rights stays
+  out of the repository.
+- `status: "approved"` needs a `review`, the right to commercial use and, for anything visible, a preview
+  image. An agent never approves an asset with an artistic look on its own.
+- Models use metres, Y up, and exactly one file with the role `main`.
+- `npm run library:check` validates all assets, their dependencies and files nobody declared.
+
+Not covered yet: texture compression (KTX2), automatic levels of detail, rigged characters with clips.
 
 ## Adding a model
 
-1. Create `assets/shared/<id>/` using lowercase letters, digits and single hyphens.
-   Commit the source and a [metadata file](../assets/shared/orbit-study/metadata.json)
-   with the same id. Verify rights and credit the creator. The
-   [version 1 schema](../core/assets/metadata.ts) expects metres, Y up and a
-   self-contained GLB. Use a local Python, Blend or GLB source file.
+1. Create `assets/shared/<id>/` using lowercase letters, digits and single hyphens. Commit the source and the
+   `metadata.json` with the same id. Verify rights and credit the creator.
 2. Export the uncompressed model to `out/assets/<id>.glb`. Set colours on the Principled
    BSDF node: Blender 5 exports grey for viewport colours (`diffuse_color`), without an
    error. Run only trusted Blender scripts. To rebuild the sample, run the following commands.
@@ -37,12 +54,15 @@ Set `STUDIO_BROWSER_EXECUTABLE` to your Chromium executable if using a local bro
 4. Mount `<SharedModel id="orbit-study" />` inside `StudioCanvas`. The loader
    uses Three's bundled Meshopt decoder. Each mount clones the hierarchy and
    shares cached geometry and materials. Clone materials before changing them.
-   For a custom loader use `assetUrl(id)` from `core/assets/SharedModel.tsx`.
 
-The ignored directory `public/assets/shared/` is generated with hard links, or with
-copies where the filesystem has no hard links. Editing a hard link in place changes the
-tracked file too. Sync replaces links on rebuild. It does not prune deleted assets.
-One invalid asset folder stops every render with an error that names it.
+To see the sample (Blender is only needed to rebuild it):
+
+```sh
+npm run render -- Core-Asset-Demo --quality standard --frames 0-29 --out out/demo.mp4
+```
+
+The generated folders use hard links, or copies where the filesystem has no hard links. Editing a hard link in
+place changes the tracked file too.
 
 ## Sample measurements
 

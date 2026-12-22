@@ -1,0 +1,19 @@
+{
+  "specVersion": 1,
+  "projectId": "sample-blue-sky",
+  "title": "Vì sao bầu trời màu xanh? (mẫu thử quy trình)",
+  "purpose": "test",
+  "primaryStyle": "test-neutral-base",
+  "styleVersion": "1.1.0",
+  "secondaryStyles": [],
+  "language": "vi",
+  "durationSeconds": 24,
+  "width": 1440,
+  "height": 2560,
+  "fps": 30,
+  "status": "delivered",
+  "delivery": {
+    "date": "2026-12-22",
+    "location": "Project files: workflow/video-mau-bau-troi.mp4"
+  }
+}

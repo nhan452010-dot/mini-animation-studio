@@ -62,7 +62,7 @@ When marks of neighbouring lines would touch ("Ậ" above "Ế"), the whole bloc
 
 ```ts
 const words = estimateWordTimings(script);             // no audio yet: an estimate
-// const words = [{ text, start, end }, …];            // real narration: TTS alignment or speech recognition
+// const words = narrationWords(narration);            // a real recording: see core/audio
 const cues = buildCues(words, { ...SUBTITLE_RULES.vertical, keepTogether });
 checkCues(cues, SUBTITLE_RULES.vertical);              // [] or a list of problems
 toSrt(cues);                                           // formulas become CO₂, C₆H₁₂O₆
@@ -76,7 +76,7 @@ reports a cue that cannot fit on the first frame. `wordColors` highlights the sp
 
 ## Known limitations
 
-- Word timings are estimated (3.8 syllables/s) until real narration exists; no audio alignment yet (Workstream G).
+- `estimateWordTimings` assumes 3.8 syllables/s. With a recording, use the timings of [core/audio](../audio/README.md).
 - Maths covers scripts and symbols only: no fractions, roots over an expression, matrices or italic variables.
 - Noto Sans Math has one weight, so ≈ ≥ ⇌ look lighter than bold text around them.
 - None of the installed font subsets contains "‰". Check a script with `missingCharacters`; the browser would otherwise

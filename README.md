@@ -16,6 +16,8 @@ npm run render -- Core-Render-TestCard --quality preview
 npm test                       # unit tests (vitest)
 npm run styles:check           # validate Style Packs
 npm run qa -- out/x.mp4        # technical QA of a rendered video
+npm run library:search -- "subtitles"      # what the studio can already do
+npm run project:status -- sample-blue-sky  # where a video project stands
 ```
 
 On Linux machines without a GPU, WebGL renders through ANGLE + SwiftShader (`STUDIO_GL=swangle`, the
@@ -28,7 +30,7 @@ default). See `docs/RENDERING.md` for presets, benchmarks and environment variab
 | `core/` | A · Core Engine | Style-independent rendering, style registry, animation, camera, QA… |
 | `styles/<style-id>/` | B · Style Packs | Art direction, tokens, materials, shaders, presets, demos |
 | `projects/<project-id>/` | C · Video projects | Brief, script, storyboard, scenes, render config, QA, outputs |
-| `assets/shared/<id>/` | — | Shared 3D models with source and metadata |
+| `assets/shared/<id>/` | — | Assets any style may use, with source, rights and metadata |
 | `src/` | — | Remotion entry and `Root.tsx` (registers compositions of all layers) |
 | `scripts/` | — | Node CLIs: render, diagnose, probe, benchmark, verify, styles |
 | `docs/` | — | Status, decisions, capability registry, specs, benchmarks, evidence |
@@ -43,6 +45,8 @@ default). See `docs/RENDERING.md` for presets, benchmarks and environment variab
 - `docs/CAPABILITY_REGISTRY.md` — what exists, where, and how validated
 - `docs/RENDERING.md` — rendering infrastructure, presets, benchmarks, limitations
 - `docs/STYLE_PACK_SPEC.md` — Style Pack manifest and registry
-- `docs/ASSETS.md` — shared 3D assets; `docs/QA.md` — automated technical QA
+- `docs/PRODUCTION_WORKFLOW.md` — how a request becomes a finished video
+- `docs/RESOURCE_LIBRARY.md` — finding, reusing and promoting resources
+- `docs/ASSETS.md` — assets and their metadata; `docs/QA.md` — automated technical QA
 
 Work is organised in phases; each phase is reviewed and approved by the project owner before the next one starts.

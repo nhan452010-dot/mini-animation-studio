@@ -1,0 +1,29 @@
+{
+  "research": {
+    "status": "done",
+    "notes": "The picture compares 700 nm (red) with 470 nm (blue) using the fourth-power law of the second source: (700/470)^4 = 4.92. That source quotes about 10 because it compares 700 nm with 400 nm, which looks violet. Why the sky is not violet is left out."
+  },
+  "sources": [
+    {
+      "id": "nasa",
+      "title": "NASA Space Place: Why Is the Sky Blue?",
+      "url": "https://spaceplace.nasa.gov/blue-sky/",
+      "accessed": "2026-12-22",
+      "supports": "Sunlight looks white but is made of all rainbow colours; air scatters blue light more because its waves are shorter; the sky looks blue."
+    },
+    {
+      "id": "physics-faq",
+      "title": "Physics FAQ (UC Riverside): Why is the sky blue?",
+      "url": "https://math.ucr.edu/home/baez/physics/General/BlueSky/blue_sky.html",
+      "accessed": "2026-12-22",
+      "supports": "Scattering is inversely proportional to the fourth power of wavelength; blue is scattered more than red by (700/400)^4, about 10."
+    }
+  ],
+  "keepTogether": ["bầu trời", "ban ngày", "ánh sáng", "Mặt Trời", "bước sóng", "tán xạ", "cầu vồng", "không khí"],
+  "lines": [
+    { "id": "question", "text": "Vì sao bầu trời ban ngày lại có màu xanh?", "kind": "story" },
+    { "id": "white-light", "text": "Ánh sáng Mặt Trời trông có màu trắng, nhưng thật ra gồm mọi màu của cầu vồng.", "kind": "fact", "sources": ["nasa"] },
+    { "id": "short-waves", "text": "Ánh sáng xanh có bước sóng ngắn hơn, nên bị không khí tán xạ mạnh hơn nhiều so với ánh sáng đỏ.", "kind": "fact", "sources": ["nasa", "physics-faq"] },
+    { "id": "everywhere", "text": "Ánh sáng xanh toả ra khắp bầu trời, nên nhìn về hướng nào ta cũng thấy màu xanh.", "kind": "fact", "sources": ["nasa"] }
+  ]
+}

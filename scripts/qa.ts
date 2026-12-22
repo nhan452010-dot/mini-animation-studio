@@ -29,6 +29,7 @@ const { values, positionals } = parseArgs({
     expect: { type: "string" },
     frames: { type: "string" },
     "require-audio": { type: "boolean" },
+    lufs: { type: "string" },
     layout: { type: "string" },
     "layout-frames": { type: "string" },
     props: { type: "string" },
@@ -51,6 +52,7 @@ if (values.expect) {
 }
 if (values.frames) ctx.expected.frames = Number(values.frames);
 if (values["require-audio"]) ctx.expected.requireAudio = true;
+if (values.lufs) ctx.expected.lufs = Number(values.lufs);
 if (values["frame-code"]) ctx.frameCode = true;
 if (values.style) {
   const pack = inspectPack(path.resolve("styles", values.style));

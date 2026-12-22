@@ -39,6 +39,15 @@ export const CORE_CAPABILITIES = [
   "assets.metadata",
   "assets.publish",
   "assets.gltf",
+  // Resource library (core/library)
+  "library.search",
+  "library.promotion",
+  // Video projects (core/workflow)
+  "workflow.project",
+  "workflow.timeline",
+  "workflow.video",
+  "workflow.status",
+  "workflow.render",
   // Typography and subtitles (core/typography)
   "typography.fonts",
   "typography.layout",
@@ -46,6 +55,13 @@ export const CORE_CAPABILITIES = [
   "typography.numbers",
   "typography.reveal",
   "typography.subtitles",
+  // Audio (core/audio)
+  "audio.config",
+  "audio.mix",
+  "audio.mixdown",
+  "audio.narration-timing",
+  "audio.analysis",
+  "audio.sync",
   // Technical QA (core/qa)
   "qa.picture",
   "qa.audio",

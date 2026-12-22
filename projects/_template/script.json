@@ -1,0 +1,6 @@
+{
+  "research": { "status": "open" },
+  "sources": [],
+  "keepTogether": [],
+  "lines": [{ "id": "line-1", "text": "TODO", "kind": "story" }]
+}

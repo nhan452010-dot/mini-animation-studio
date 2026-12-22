@@ -12,30 +12,53 @@ exists and for maturity definitions.
 | I | Style Pack architecture & registry | Critical | Core | Merged | PR #3 | On main |
 | B | Cinematic camera system | Critical | Animation | Merged | PR #2 | On main |
 | C | Animation & motion mathematics | Critical | Animation | Merged | PR #2 | On main |
-| D | Asset production pipeline | Critical | Assets | First version merged | [PR #7](https://github.com/nhan452010-dot/mini-animation-studio/pull/7) (replaces #4) | On main; follow-ups below |
+| D | Asset production pipeline | Critical | Assets | First version merged, metadata format 2 added with J + K | [PR #7](https://github.com/nhan452010-dot/mini-animation-studio/pull/7) (replaces #4) | On main; follow-ups below |
 | E | Automated QA | High | QA | Merged | [PR #5](https://github.com/nhan452010-dot/mini-animation-studio/pull/5), [PR #9](https://github.com/nhan452010-dot/mini-animation-studio/pull/9) | On main, runs in CI |
 | F | Advanced rendering & shader research | High | — | Not started | — | — |
-| G | Audio foundation | Medium | — | Not started | — | — |
+| G | Audio foundation | Medium | Audio | First version merged | [PR #13](https://github.com/nhan452010-dot/mini-animation-studio/pull/13) | On main; follow-ups below |
 | H | Typography foundation | Medium | Typography | First version merged | [PR #11](https://github.com/nhan452010-dot/mini-animation-studio/pull/11) | On main; follow-ups below |
-| J | Production workflow architecture | High | — | Not started | — | — |
-| K | Resource reusability & library growth | High | — | Not started | — | — |
+| J | Production workflow architecture | High | Workflow | First version complete | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | Connected to G |
+| K | Resource reusability & library growth | High | Workflow | First version complete | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | No open dependency |
 
 ## Order of work
 
-Phase 01 and H (style-independent typography and subtitles) run in parallel, as the owner asked on
-2026-12-22. Phase 01 is still the only authorized art phase. The remaining queue is F, J + K, then G.
+The owner asked on 2026-12-22 to run Phase 01 (revision round), G and J + K in parallel. Phase 01 is still the
+only authorized art phase. F is the remaining workstream.
 CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-test on every PR.
 
 ## D — Asset pipeline
 
-- **Completed:** `assets/shared/<id>` with metadata v1, Blender sample, Meshopt compression, publishing to
+- **Completed:** assets with metadata format 2 (type, scope, status, rights, compatible styles, dependencies,
+  preview) for the shared, style and project scopes; Blender sample, Meshopt compression, publishing to
   `public/` before every bundle, R3F loading (`SharedModel`, `assetUrl`), demo `Core-Asset-Demo`.
-- **Validation evidence:** sample rebuilt with Blender 4.3.0 and 5.3.1 with identical materials; renders
-  from a clean checkout in CI.
-- **Remaining:** metadata for type, scope, approval status, compatible styles, dependencies and preview;
-  style and project scopes; LOD, texture compression, instancing comparison, rigged character with clips.
-- **Next action:** branch `claude/project-thread-u939qo` (`48ec81f`) has a richer schema and two Blender
-  generators that were never run. Bring them in and migrate `orbit-study/metadata.json`.
+- **Validation evidence:** unit tests; sample rebuilt with Blender 4.3.0 and 5.3.1 with identical materials;
+  renders from a clean checkout in CI.
+- **Remaining:** LOD, texture compression, instancing comparison, rigged character with clips. No Style Pack
+  owns an asset with metadata yet.
+- **Next action:** branch `claude/project-thread-u939qo` (`48ec81f`) has two Blender generators that were never
+  run; its schema is superseded by format 2.
+
+## J — Production workflow
+
+- **Completed:** `core/workflow`: schemas for brief, script, storyboard, project settings, reviews and render
+  records; timing from narration; one composition per video and per scene; the sixteen steps derived from the
+  files; two owner approvals; preview and production render with the sound mix and technical QA; project template
+  and commands.
+- **Validation evidence:** unit tests; `projects/sample-blue-sky/`, a neutral 23 s test video with a
+  synthetic Vietnamese voice, taken through all steps, with its QA reports and artistic reviews in the same folder.
+- **Remaining:** a natural voice; music in a project (proven by tests only); a way to change only the sound of a
+  long video without rendering its pictures again.
+- **Next action:** a first real video with a Style Pack. It needs an approved Phase 01, or the owner's agreement to
+  use CELESTIAL as it is.
+
+## K — Resource reusability
+
+- **Completed:** `core/library`: one search over engine, Style Packs, assets and project-made things; resource
+  plans checked against the library; promotion with five checks and a review.
+- **Validation evidence:** unit tests; `npm run library:check` in CI; the plan of the sample video (seven
+  reused, two new and deliberately not promoted).
+- **Remaining:** no resource has been promoted yet, so that path is proven by tests only. A shared library pack
+  is created with its first resource.
 
 ## H — Typography foundation
 
@@ -44,18 +67,29 @@ CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-te
   numbers, text reveals, subtitles from word timings, SRT/VTT, six neutral demos.
 - **Validation evidence:** unit tests; `npm run typography:verify` (13 frames: measured and painted widths
   differ by at most 0.045 px, no overflow, all boxes in the safe area); `docs/evidence/typography/`.
-- **Remaining:** real narration timings (needs G); fractions; a dictionary for compound words if passing
+- **Remaining:** a test with a natural voice (see G); fractions; a dictionary for compound words if passing
   them by hand proves tedious.
 - **Next action:** after Phase 01 approval, CELESTIAL can move its fonts and `ChemText` onto `FontSet` and
   `\ce{…}`. Phase 01 code was not changed.
 
+## G — Audio foundation
+
+- **Completed:** `core/audio`: narration and mix schemas, word timings (TTS characters, Whisper forced alignment,
+  pauses), loudness-based levels, ducking, fades, loops, mastered mixdown, beats and band levels for motion, sound
+  identity schema for Style Packs, `--audio` in the renderer, stereo and loudness-target checks in QA.
+- **Validation evidence:** unit tests; `npm run audio:verify` ([report](evidence/audio/verify-report.md)); the demo
+  video `Core-Audio-Mix` passes `npm run qa` at the −14 LUFS target.
+- **Remaining:** a natural Vietnamese voice and real music. The owner allowed ElevenLabs credits for voice tests
+  (2026-12-22); the speech tools of the connector are still switched off in the owner's settings. The free plan has
+  no commercial licence, so a published video needs a plan or another voice.
+- **Not decided on purpose:** CELESTIAL's sound identity.
+- **Next action:** generate a few voices, align them, compare the timing error with the test voice.
+
 ## E — Automated QA
 
 - **Completed:** picture, audio, camera, layout and asset checks, render comparison, reports, self-test.
-- **Validation evidence:** `npm run qa:selftest` 36/36 cases, 54/54 findings, no false positives.
-- **Remaining:** audio channels are mixed to mono, so clipping in one channel is only a warning and
-  opposite-phase stereo reads as silence; no CLI option for camera samples; no unit tests for the audio
-  detectors.
+- **Validation evidence:** `npm run qa:selftest` 40/40 cases, 63/63 findings, no false positives.
+- **Remaining:** no CLI option for camera samples.
 
 ## Dependency map
 
@@ -81,7 +115,7 @@ H Typography ──> CELESTIAL typography styles (after P01 approval)
 - **Validation evidence:** 47 unit tests (with registry); `docs/benchmarks/2026-12-21-4cpu-vm.md`
   (10 configurations, all frames verified); `docs/evidence/core-render/verify-report.md` (still and video
   determinism, frame completeness, levels, 16:9@24 fps) — all PASS; production render 1440×2560, 90 frames, 4.6 fps.
-- **Remaining:** audio settings in presets (with G); GPU-machine benchmark when one exists; render queue /
+- **Remaining:** GPU-machine benchmark when one exists; render queue /
   scheduling for long videos (only if needed).
 - **Modified files:** `core/render/**`, `core/version.ts`, `core/capabilities.ts`, `scripts/*`,
   `remotion.config.ts`, `package.json`, `tsconfig.json`, `vitest.config.ts`, `src/Root.tsx`, `docs/*`.

@@ -1,0 +1,16 @@
+{
+  "request": "Technical sample written by the production-workflow thread, not a request from the owner: a short neutral video that passes through all sixteen steps.",
+  "topic": "Vì sao bầu trời ban ngày có màu xanh",
+  "audience": "Người xem phổ thông, không cần kiến thức vật lý",
+  "objective": "Người xem hiểu rằng không khí tán xạ ánh sáng xanh mạnh hơn ánh sáng đỏ",
+  "keyMessages": ["Ánh sáng Mặt Trời gồm mọi màu", "Bước sóng càng ngắn, tán xạ càng mạnh", "Ánh sáng xanh toả khắp bầu trời"],
+  "tone": "Rõ ràng, bình tĩnh",
+  "mustInclude": ["Con số so sánh xanh và đỏ, có nguồn"],
+  "mustAvoid": ["Yếu tố nghệ thuật của CELESTIAL: đây là mẫu kỹ thuật trung tính"],
+  "narration": "voice",
+  "music": "none",
+  "assumptions": [
+    "The voice is a robotic test voice; it only proves timing, subtitles and mixing.",
+    "Colours of light are data (approximate spectral colours), everything else uses the neutral fixture style."
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "language": "vi",
+  "voice": {
+    "provider": "eSpeak NG 1.51",
+    "name": "vi",
+    "usage": "Robotic test voice, for technical tests only."
+  },
+  "lines": [
+    {
+      "id": "question",
+      "file": "narration/question.mp3",
+      "duration": 2.563,
+      "words": [
+        { "text": "Vì", "start": 0, "end": 0.262 },
+        { "text": "sao", "start": 0.262, "end": 0.534 },
+        { "text": "bầu", "start": 0.534, "end": 0.77 },
+        { "text": "trời", "start": 0.77, "end": 1.069 },
+        { "text": "ban", "start": 1.069, "end": 1.32 },
+        { "text": "ngày", "start": 1.32, "end": 1.481 },
+        { "text": "lại", "start": 1.481, "end": 1.724 },
+        { "text": "có", "start": 1.724, "end": 2.004 },
+        { "text": "màu", "start": 2.004, "end": 2.176 },
+        { "text": "xanh?", "start": 2.176, "end": 2.563 }
+      ],
+      "timing": "tts-alignment",
+      "source": {
+        "duration": 2.563,
+        "lufs": -15.9,
+        "truePeakDb": -0.4
+      }
+    },
+    {
+      "id": "white-light",
+      "file": "narration/white-light.mp3",
+      "duration": 4.59,
+      "words": [
+        { "text": "Ánh", "start": 0, "end": 0.198 },
+        { "text": "sáng", "start": 0.198, "end": 0.541 },
+        { "text": "Mặt", "start": 0.541, "end": 0.735 },
+        { "text": "Trời", "start": 0.735, "end": 1.034 },
+        { "text": "trông", "start": 1.034, "end": 1.321 },
+        { "text": "có", "start": 1.321, "end": 1.601 },
+        { "text": "màu", "start": 1.601, "end": 1.773 },
+        { "text": "trắng,", "start": 1.773, "end": 2.294 },
+        { "text": "nhưng", "start": 2.294, "end": 2.561 },
+        { "text": "thật", "start": 2.561, "end": 2.811 },
+        { "text": "ra", "start": 2.811, "end": 3.086 },
+        { "text": "gồm", "start": 3.086, "end": 3.329 },
+        { "text": "mọi", "start": 3.329, "end": 3.561 },
+        { "text": "màu", "start": 3.561, "end": 3.732 },
+        { "text": "của", "start": 3.732, "end": 3.981 },
+        { "text": "cầu", "start": 3.981, "end": 4.238 },
+        { "text": "vồng.", "start": 4.238, "end": 4.59 }
+      ],
+      "timing": "tts-alignment",
+      "source": {
+        "duration": 4.59,
+        "lufs": -17.4,
+        "truePeakDb": -0.4
+      }
+    },
+    {
+      "id": "short-waves",
+      "file": "narration/short-waves.mp3",
+      "duration": 6.044,
+      "words": [
+        { "text": "Ánh", "start": 0, "end": 0.198 },
+        { "text": "sáng", "start": 0.198, "end": 0.541 },
+        { "text": "xanh", "start": 0.541, "end": 0.83 },
+        { "text": "có", "start": 0.83, "end": 1.127 },
+        { "text": "bước", "start": 1.127, "end": 1.386 },
+        { "text": "sóng", "start": 1.386, "end": 1.671 },
+        { "text": "ngắn", "start": 1.671, "end": 1.828 },
+        { "text": "hơn,", "start": 1.828, "end": 2.333 },
+        { "text": "nên", "start": 2.333, "end": 2.542 },
+        { "text": "bị", "start": 2.542, "end": 2.788 },
+        { "text": "không", "start": 2.788, "end": 3.066 },
+        { "text": "khí", "start": 3.066, "end": 3.383 },
+        { "text": "tán", "start": 3.383, "end": 3.622 },
+        { "text": "xạ", "start": 3.622, "end": 3.917 },
+        { "text": "mạnh", "start": 3.917, "end": 4.169 },
+        { "text": "hơn", "start": 4.169, "end": 4.416 },
+        { "text": "nhiều", "start": 4.416, "end": 4.629 },
+        { "text": "so", "start": 4.629, "end": 4.918 },
+        { "text": "với", "start": 4.918, "end": 5.174 },
+        { "text": "ánh", "start": 5.174, "end": 5.373 },
+        { "text": "sáng", "start": 5.373, "end": 5.716 },
+        { "text": "đỏ.", "start": 5.716, "end": 6.044 }
+      ],
+      "timing": "tts-alignment",
+      "source": {
+        "duration": 6.044,
+        "lufs": -16.4,
+        "truePeakDb": -0.3
+      }
+    },
+    {
+      "id": "everywhere",
+      "file": "narration/everywhere.mp3",
+      "duration": 4.973,
+      "words": [
+        { "text": "Ánh", "start": 0, "end": 0.198 },
+        { "text": "sáng", "start": 0.198, "end": 0.541 },
+        { "text": "xanh", "start": 0.541, "end": 0.83 },
+        { "text": "toả", "start": 0.83, "end": 1.126 },
+        { "text": "ra", "start": 1.126, "end": 1.401 },
+        { "text": "khắp", "start": 1.401, "end": 1.628 },
+        { "text": "bầu", "start": 1.628, "end": 1.865 },
+        { "text": "trời,", "start": 1.865, "end": 2.427 },
+        { "text": "nên", "start": 2.427, "end": 2.637 },
+        { "text": "nhìn", "start": 2.637, "end": 2.879 },
+        { "text": "về", "start": 2.879, "end": 3.162 },
+        { "text": "hướng", "start": 3.162, "end": 3.433 },
+        { "text": "nào", "start": 3.433, "end": 3.664 },
+        { "text": "ta", "start": 3.664, "end": 3.914 },
+        { "text": "cũng", "start": 3.914, "end": 4.166 },
+        { "text": "thấy", "start": 4.166, "end": 4.414 },
+        { "text": "màu", "start": 4.414, "end": 4.586 },
+        { "text": "xanh.", "start": 4.586, "end": 4.973 }
+      ],
+      "timing": "tts-alignment",
+      "source": {
+        "duration": 4.973,
+        "lufs": -15.9,
+        "truePeakDb": -0.5
+      }
+    }
+  ]
+}

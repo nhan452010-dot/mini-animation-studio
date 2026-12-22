@@ -33,8 +33,12 @@ marked frames in the source video. Technical QA does not assign a visual score.
   Not detected: slow pulses, jumps below 5 levels, and small areas that flicker irregularly.
   A regular pattern that sweeps past quickly, such as the checkerboard floor in
   `Core-Camera-FlyThrough`, strobes on screen and is reported.
-- Audio checks include silence, clipping, loudness and duration drift. Add
-  `--require-audio` if a missing track should fail.
+- Audio checks include silence, clipping, loudness, stereo and duration drift. Add
+  `--require-audio` if a missing track should fail. Clipping is counted per channel.
+  Stereo that loses more than 6 dB when played on one speaker is reported, and channels
+  in opposite phase, which vanish there, fail. An empty channel is a warning.
+- `--lufs=-14` (with the equals sign, because of the minus) or `expected.lufs` in the context
+  fails a video whose loudness is more than 1 LU off the delivery target.
 - Comparison writes `compare.json` under `out/qa/compare` and can produce a diff
   image. Check both frame counts as well as PSNR. The default width is 360 px.
   For native resolution, specify the original width of equally sized inputs.
@@ -75,8 +79,8 @@ Project thresholds override the manifest supplied by `--style <id>`, which overr
 
 ## Handover validation
 
-The [full fixture run](evidence/qa/selftest-report.md) detected all 51 expected
-findings across 33 cases with no unexpected errors or warnings. The two control
+The [full fixture run](evidence/qa/selftest-report.md) detected all 63 expected
+findings across 40 cases with no unexpected errors or warnings. The two control
 renders matched on all 120 frames at the comparison width. After tightening
 the handling of secondary camera warnings and absent layout inputs, the
 [focused run](evidence/qa/camera-layout.md) passed all five camera and layout

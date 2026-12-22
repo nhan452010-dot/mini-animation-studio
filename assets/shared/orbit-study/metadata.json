@@ -1,12 +1,19 @@
 {
-  "version": 1,
+  "schema": 2,
   "id": "orbit-study",
   "name": "Orbital instrument",
-  "creator": "Mini Animation Studio",
-  "license": "UNLICENSED",
-  "source": "generate.py",
-  "file": "model.glb",
-  "units": "m",
-  "up": "Y",
+  "description": "Neutral core with tilted rings; technical sample for the asset pipeline, not final artwork.",
+  "type": "model",
+  "version": "1.0.0",
+  "scope": "shared",
+  "status": "experimental",
+  "source": { "kind": "procedural", "creator": "Mini Animation Studio", "tool": "Blender 4.3.2" },
+  "rights": { "license": "UNLICENSED", "commercialUse": true },
+  "compatibleStyles": ["*"],
+  "files": [
+    { "path": "model.glb", "role": "main", "variant": "meshopt" },
+    { "path": "generate.py", "role": "source" }
+  ],
+  "technical": { "units": "m", "up": "Y", "maxBytes": 100000 },
   "tags": ["demo", "instrument"]
 }

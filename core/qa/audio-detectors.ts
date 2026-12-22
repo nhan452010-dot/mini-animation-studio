@@ -3,9 +3,9 @@ import type { QaContext, QaThresholds } from "./config";
 import type { QaIssue } from "./types";
 
 export interface AudioWindow {
-  /** RMS of the window in dBFS (−Infinity for digital silence). */
+  /** RMS of the window in dBFS, power averaged over the channels (−Infinity for digital silence). */
   rmsDb: number;
-  /** Peak magnitude 0-1+ (decoded float audio can exceed 1). */
+  /** Peak magnitude 0-1+ in any channel (decoded float audio can exceed 1). */
   peak: number;
 }
 
@@ -14,10 +14,15 @@ export interface AudioStats {
   windowSeconds: number;
   durationSec: number;
   windows: AudioWindow[];
-  /** Clipping events: start time and length (samples) of each run of clipped samples. */
-  clipEvents: { atSec: number; samples: number }[];
+  /** Clipping events in time order: channel, start time and length (samples) of each run of clipped samples. */
+  clipEvents: { atSec: number; samples: number; channel: number }[];
   peak: number;
+  /** Power averaged over the channels. */
   rmsDb: number;
+  /** RMS of each channel. */
+  channelRmsDb: number[];
+  /** RMS of the average of all channels: what a phone with one speaker plays. */
+  monoRmsDb: number;
   /** EBU R128 measurement, when FFmpeg's ebur128 filter is available. */
   loudness?: { integratedLufs: number; truePeakDb: number; lra: number } | null;
 }
@@ -53,16 +58,37 @@ export function detectSilence(stats: AudioStats, th: QaThresholds, ctx: QaContex
     });
 }
 
+const channelName = (index: number, count: number) => (count === 2 ? ["the left channel", "the right channel"][index]! : `channel ${index + 1}`);
+
+/** Stereo defects that are easy to miss on headphones: a dead channel, and sound that cancels out in mono. */
+export function detectStereo(stats: AudioStats, th: QaThresholds): QaIssue[] {
+  const levels = stats.channelRmsDb;
+  if (levels.length !== 2 || stats.rmsDb < th.audio.silenceDb) return [];
+  const dead = levels.findIndex((db) => db < th.audio.silenceDb);
+  if (dead >= 0)
+    return [{ check: "audio-stereo", severity: "warning", message: `There is no sound in ${channelName(dead, 2)}.`, measured: { leftDb: r(levels[0]!), rightDb: r(levels[1]!) } }];
+  const loss = stats.rmsDb - stats.monoRmsDb;
+  if (loss <= th.audio.maxMonoLossDb) return [];
+  return [{
+    check: "audio-stereo",
+    severity: loss > 2 * th.audio.maxMonoLossDb ? "error" : "warning",
+    message: `The channels cancel each other: on one speaker (most phones) the sound is ${Number.isFinite(loss) ? `${r(loss, 1)} dB quieter` : "silent"}.`,
+    measured: { monoLossDb: Number.isFinite(loss) ? r(loss) : 999 },
+  }];
+}
+
 export function detectClipping(stats: AudioStats, th: QaThresholds): QaIssue[] {
   const issues: QaIssue[] = [];
   if (stats.clipEvents.length > th.audio.maxClipEvents) {
     const first = stats.clipEvents[0]!;
     const last = stats.clipEvents[stats.clipEvents.length - 1]!;
+    const channels = [...new Set(stats.clipEvents.map((e) => e.channel))];
+    const where = channels.length < stats.channelRmsDb.length ? ` in ${channels.map((c) => channelName(c, stats.channelRmsDb.length)).join(", ")}` : "";
     issues.push({
       check: "audio-clipping",
       severity: "error",
       seconds: [r(first.atSec), r(last.atSec)],
-      message: `${stats.clipEvents.length} clipping event(s) (≥ ${th.audio.minClipRunSamples} consecutive samples at ≥ ${th.audio.clipLevel} full scale), first at ${r(first.atSec)} s.`,
+      message: `${stats.clipEvents.length} clipping event(s)${where} (≥ ${th.audio.minClipRunSamples} consecutive samples at ≥ ${th.audio.clipLevel} full scale), first at ${r(first.atSec)} s.`,
       measured: { events: stats.clipEvents.length, peak: r(stats.peak, 4) },
     });
   }
