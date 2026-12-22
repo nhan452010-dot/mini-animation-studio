@@ -85,8 +85,11 @@ export function projectSteps(report: ProjectReport): StepStatus[] {
     audio: () => {
       if (!brief || !timeline) return ["open", "needs brief and storyboard"];
       if (brief.narration === "none" && brief.music === "none") return ["not-needed", "no voice and no music in the brief"];
-      if (brief.narration === "voice" && timeline.narration !== "measured") return ["open", `line timings are ${timeline.narration}; record the narration`];
-      return ["done", brief.narration === "voice" ? `${count(timeline.lines.length, "line")} timed` : "music only"];
+      const lines = data.narration?.lines ?? [];
+      const silent = timeline.lines.filter((l) => l.estimated || !lines.find((n) => n.id === l.id)?.file);
+      if (brief.narration === "voice" && silent.length) return ["open", `not recorded: ${silent.map((l) => l.id).join(", ")}`];
+      if (brief.music === "yes" && !data.audio?.tracks.some((t) => t.kind === "music")) return ["open", "add the music to audio.json"];
+      return ["done", [brief.narration === "voice" ? `${count(timeline.lines.length, "line")} recorded` : "", brief.music === "yes" ? "music" : ""].filter(Boolean).join(", ")];
     },
     preview: () => render(preview),
     "technical-qa": () => qa(preview),

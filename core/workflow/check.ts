@@ -1,8 +1,11 @@
 /** Checks that need more than one file. Pure: node/load.ts reads the files. */
+import { planAudio } from "../audio/plan";
+import type { AudioMixConfig, Narration } from "../audio/schema";
 import { checkResourcePlan, undecided, type ResourceCard, type ResourcePlan } from "../library";
 import { StyleRegistryError, type ResolvedSelection, type StyleRegistry } from "../style-registry";
 import { reviewTotal, type ArtisticReview, type Brief, type Gate, type RenderRecord, type Renders, type Reviews, type Script, type StepId, type Storyboard, type VideoProject, type WorkflowIssue, type WorkflowLevel } from "./schemas";
-import { buildTimeline, type LineTiming, type ProjectTimeline } from "./timeline";
+import { projectSound, type ProjectSound } from "./sound";
+import { buildTimeline, type ProjectTimeline } from "./timeline";
 
 export const PROJECT_FILES = {
   project: { file: "project.json", step: "style" },
@@ -11,6 +14,7 @@ export const PROJECT_FILES = {
   storyboard: { file: "storyboard.json", step: "storyboard" },
   resources: { file: "resources.json", step: "missing" },
   narration: { file: "narration.json", step: "audio" },
+  audio: { file: "audio.json", step: "audio" },
   reviews: { file: "reviews.json", step: "artistic-qa" },
   renders: { file: "renders.json", step: "preview" },
 } as const satisfies Record<string, { file: string; step: StepId }>;
@@ -23,8 +27,8 @@ export interface ProjectData {
   script?: Script;
   storyboard?: Storyboard;
   resources?: ResourcePlan;
-  /** Measured line timings from narration.json. */
-  narration?: readonly LineTiming[];
+  narration?: Narration;
+  audio?: AudioMixConfig;
   reviews: Reviews;
   renders: Renders;
   /** Fingerprints of the files as they are now. */
@@ -35,6 +39,10 @@ export interface ProjectData {
     hasIndex: boolean;
     /** Outputs named in resources.json that do not exist. */
     missingOutputs: string[];
+    /** Files under assets/ that the renderer can use: those inside an asset folder with metadata. */
+    hasAssetFile: (file: string) => boolean;
+    /** Text of index.ts, to see which data files it passes on. */
+    index: string;
     /** Issues found while reading: invalid JSON, schema errors, unfilled TODO texts. */
     issues: WorkflowIssue[];
   };
@@ -47,6 +55,7 @@ export interface ProjectReport {
   data: ProjectData;
   selection?: ResolvedSelection;
   timeline?: ProjectTimeline;
+  sound?: ProjectSound;
   minimumScore: number;
   issues: WorkflowIssue[];
 }
@@ -106,11 +115,27 @@ export function checkProject(data: ProjectData, library: { cards: readonly Resou
   }
   let timeline: ProjectTimeline | undefined;
   if (project && script && storyboard) {
-    timeline = buildTimeline({ project, script, storyboard, narration: data.narration });
+    timeline = buildTimeline({ project, script, storyboard, narration: data.narration?.lines });
     issues.push(...timeline.issues);
     for (const s of storyboard.scenes) if (s.style && !styles.includes(s.style)) add("error", "storyboard", "storyboard.json", `Scene "${s.id}" uses style "${s.style}", which project.json does not select.`);
     const known = new Set(script.lines.map((l) => l.id));
-    for (const n of data.narration ?? []) if (!known.has(n.lineId)) add("error", "audio", "narration.json", `Timing for line "${n.lineId}", which is not in the script.`);
+    for (const n of data.narration?.lines ?? []) if (!known.has(n.id)) add("error", "audio", "narration.json", `Line "${n.id}" is not in the script.`);
+  }
+
+  // Narration and sound -----------------------------------------------------------
+  let sound: ProjectSound | undefined;
+  if (project && timeline) {
+    sound = projectSound(timeline, data.narration, data.audio);
+    for (const f of ["narration", "audio"] as const) {
+      if (data[f] && data.disk.hasIndex && !data.disk.index.includes(`./${f}.json`)) add("error", "audio", "index.ts", `does not pass ${f}.json to defineVideoProject().`);
+    }
+    for (const file of sound.files) if (!data.disk.hasAssetFile(file)) add("error", "audio", "assets", `assets/${file} does not exist, or its folder has no metadata.json (docs/ASSETS.md).`);
+    for (const i of planAudio(sound.mix, sound.narration, { fps: project.fps, durationInFrames: timeline.durationInFrames }).issues) add(i.severity, "audio", "audio.json", `${i.id}: ${i.message}`);
+    const voiced = (data.narration?.lines ?? []).filter((l) => l.file);
+    const rough = voiced.filter((l) => l.timing === "silence-alignment" || (!l.words.length && l.timing !== "estimated"));
+    if (rough.length) add("warning", "audio", "narration.json", `Word timings are a draft for ${rough.map((l) => l.id).join(", ")}: align them with the recording before delivery (core/audio/README.md).`);
+    if (voiced.length && !data.narration?.voice) add("todo", "audio", "narration.json", "Say who speaks and under which terms the recording may be used (voice).");
+    if (voiced.length && brief?.narration === "none") add("warning", "audio", "narration.json", "The brief asks for no voice, but lines are recorded.");
   }
 
   // Resources ---------------------------------------------------------------------
@@ -136,5 +161,5 @@ export function checkProject(data: ProjectData, library: { cards: readonly Resou
   for (const gate of ["storyboard", "preview"] as const) {
     if (gateState(data, gate) === "outdated") add("warning", gate === "storyboard" ? "storyboard" : "revision", "reviews.json", `The project changed after the owner approved the ${gate}. Show the change and ask again.`);
   }
-  return { data, selection, timeline, minimumScore, issues };
+  return { data, selection, timeline, sound, minimumScore, issues };
 }

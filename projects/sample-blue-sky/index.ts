@@ -2,6 +2,7 @@ import { StyleRegistry } from "../../core/style-registry";
 import { healthyFixtures } from "../../core/style-registry/__fixtures__/packs";
 import { neutralFonts } from "../../core/typography/fonts/neutral";
 import { defineVideoProject } from "../../core/workflow";
+import narration from "./narration.json";
 import project from "./project.json";
 import { Everywhere } from "./scenes/Everywhere";
 import { Overlay } from "./scenes/Overlay";
@@ -16,6 +17,7 @@ export default defineVideoProject({
   project,
   script,
   storyboard,
+  narration,
   registry: StyleRegistry.from(healthyFixtures),
   scenes: { question: Question, "white-light": WhiteLight, "short-waves": ShortWaves, everywhere: Everywhere },
   overlay: Overlay,

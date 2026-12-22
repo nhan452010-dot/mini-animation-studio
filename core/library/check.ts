@@ -41,11 +41,13 @@ export function checkResourcePlan(plan: ResourcePlan, { cards, project, styles }
       }
     }
     if (need.decision === "create") {
+      // What this project made itself is the answer to the need, not an alternative to it.
+      const own = (ref: string) => ref.startsWith(`project:${project}/`) || ref.startsWith(`asset:project/${project}/`);
       const answered = new Set(need.considered.map((c) => c.ref));
       const open = new Set<string>();
       for (const query of need.searched) {
         for (const h of searchLibrary(cards, { query, styles: [...styles], project }).filter((x) => x.score >= STRONG_HIT).sort((a, b) => b.score - a.score).slice(0, HITS_TO_ANSWER)) {
-          if (!answered.has(h.card.ref) && h.card.ref !== `project:${project}/${need.id}` && h.card.ref !== need.promotion?.ref) open.add(h.card.ref);
+          if (!answered.has(h.card.ref) && !own(h.card.ref) && h.card.ref !== need.promotion?.ref) open.add(h.card.ref);
         }
       }
       if (open.size) add("warning", "REUSE_UNANSWERED", need, `its searches find ${[...open].join(", ")}. Reuse one, or say in "considered" why it does not fit.`);

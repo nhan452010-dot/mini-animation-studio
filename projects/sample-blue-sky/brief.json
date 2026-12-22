@@ -7,10 +7,10 @@
   "tone": "Rõ ràng, bình tĩnh",
   "mustInclude": ["Con số so sánh xanh và đỏ, có nguồn"],
   "mustAvoid": ["Yếu tố nghệ thuật của CELESTIAL: đây là mẫu kỹ thuật trung tính"],
-  "narration": "none",
+  "narration": "voice",
   "music": "none",
   "assumptions": [
-    "No voice yet: the lines are shown as subtitles with estimated timings.",
+    "The voice is a robotic test voice; it only proves timing, subtitles and mixing.",
     "Colours of light are data (approximate spectral colours), everything else uses the neutral fixture style."
   ]
 }

@@ -2,21 +2,19 @@
  * One timeline for the whole video, computed from the storyboard and the narration. Compositions,
  * subtitles, audio and technical QA all read it, so a re-recorded line moves everything after it.
  */
+import type { PlacedNarration } from "../audio/plan";
+import type { Narration, NarrationLine } from "../audio/schema";
 import { buildCues, estimateWordTimings, holdCues } from "../typography/subtitles/build";
 import type { Cue, SubtitleRules, TimedWord } from "../typography/subtitles/types";
 import type { QaContextInput } from "../qa/config";
 import { marginSafeArea, type SafeArea } from "../render/formats";
 import type { Script, Storyboard, StoryboardScene, VideoProject, WorkflowIssue } from "./schemas";
 
-/** Timing of one spoken line. Structural, so core/audio's narration entries fit without a cast. */
-export interface LineTiming {
-  lineId: string;
-  /** Seconds in the video. Only for one continuous recording; normally the timeline places lines. */
-  start?: number;
-  duration: number;
-  /** Relative to the start of the line. */
-  words: readonly TimedWord[];
-}
+/**
+ * What the timeline needs from a line of narration.json. `start` is set only for one continuous
+ * recording; normally the timeline places the lines.
+ */
+export type LineTiming = Pick<NarrationLine, "id" | "start" | "duration" | "words" | "timing">;
 
 export interface TimelineLine {
   id: string;
@@ -63,7 +61,7 @@ export function buildTimeline({ project, script, storyboard, narration = [] }: T
   const issues: WorkflowIssue[] = [];
   const add = (level: WorkflowIssue["level"], message: string, file = "storyboard.json") => issues.push({ level, step: file === "script.json" ? "script" : "storyboard", file, message });
   const text = new Map(script.lines.map((l) => [l.id, l.text]));
-  const measured = new Map(narration.map((n) => [n.lineId, n]));
+  const measured = new Map(narration.map((n) => [n.id, n]));
 
   const timed = (scene: StoryboardScene) =>
     scene.lines.flatMap((id) => {
@@ -73,7 +71,10 @@ export function buildTimeline({ project, script, storyboard, narration = [] }: T
         return [];
       }
       const real = measured.get(id);
-      if (real) return [{ id, start: real.start, duration: real.duration, words: real.words, estimated: false }];
+      if (real) {
+        const words = real.words.length ? real.words : estimateWordTimings(source, { totalDuration: real.duration });
+        return [{ id, start: real.start, duration: real.duration, words, estimated: real.timing === "estimated" }];
+      }
       const words = estimateWordTimings(source);
       return [{ id, start: undefined, duration: words.at(-1)?.end ?? 0, words, estimated: true }];
     });
@@ -135,6 +136,19 @@ export function buildTimeline({ project, script, storyboard, narration = [] }: T
   return { fps, durationInFrames: end, scenes, lines, narration: kind, issues };
 }
 
+/** The narration with every line at its place in the video, for core/audio. Lines not recorded yet are silent. */
+export function placedNarration(timeline: Pick<ProjectTimeline, "lines">, narration: Narration): PlacedNarration {
+  const recorded = new Map(narration.lines.map((l) => [l.id, l]));
+  return {
+    ...narration,
+    lines: timeline.lines.map((l) => ({
+      ...(recorded.get(l.id) ?? { id: l.id, trim: 0, duration: l.end - l.start, timing: "estimated" as const }),
+      start: l.start,
+      words: l.words.map((w) => ({ ...w, start: w.start - l.start, end: w.end - l.start })),
+    })),
+  };
+}
+
 export const projectSafeArea = (p: Pick<VideoProject, "width" | "height" | "safeArea">): SafeArea => p.safeArea ?? marginSafeArea(p.width, p.height, 0.1);
 
 /** Subtitle cues for the whole video. A cue never spans two lines, so it never crosses a scene change. */
@@ -144,8 +158,27 @@ export function timelineCues(timeline: Pick<ProjectTimeline, "lines">, rules: Su
   return holdCues(cues.map((c) => ({ ...c, end: c.words?.at(-1)?.end ?? c.end })), rules);
 }
 
+/** Longest silence around a line that counts as an ordinary pause. A longer one is declared in the storyboard. */
+export const ORDINARY_PAUSE = 2;
+/** Pauses before, between and after the lines, in seconds. From the last word on, as it may fade out early. */
+function pauses({ lines, durationInFrames, fps }: ProjectTimeline): [number, number][] {
+  const total = durationInFrames / fps;
+  return [undefined, ...lines].flatMap((line, i): [number, number][] => {
+    const next = lines[i];
+    if ((next?.start ?? total) - (line?.end ?? 0) > ORDINARY_PAUSE) return [];
+    return [[line ? (line.words.at(-1)?.start ?? line.end) : 0, next ? (next.words[0]?.end ?? next.start) : total]];
+  });
+}
+
+export interface TimelineQaOptions {
+  scale?: number;
+  /** The sound track: its loudness, and whether it is only a voice, so that pauses are silent. Absent: no sound. */
+  sound?: { lufs: number; voiceOnly: boolean };
+}
+
 /** What technical QA should expect of a render of this timeline, and what is intentional in it. */
-export function timelineQaContext(project: VideoProject, storyboard: Storyboard, timeline: ProjectTimeline, options: { scale?: number; audio?: boolean } = {}): QaContextInput {
+export function timelineQaContext(project: VideoProject, storyboard: Storyboard, timeline: ProjectTimeline, options: TimelineQaOptions = {}): QaContextInput {
+  const { sound } = options;
   const { fps, scenes, durationInFrames } = timeline;
   const scale = options.scale ?? 1;
   const last = durationInFrames - 1;
@@ -162,12 +195,12 @@ export function timelineQaContext(project: VideoProject, storyboard: Storyboard,
     });
   return {
     label: project.title ?? project.projectId,
-    expected: { width: project.width * scale, height: project.height * scale, fps, frames: durationInFrames, requireAudio: options.audio },
+    expected: { width: project.width * scale, height: project.height * scale, fps, frames: durationInFrames, requireAudio: sound !== undefined, lufs: sound?.lufs },
     intentional: {
       static: ranges("static", "frames"),
       black: ranges("black", "frames"),
       flicker: ranges("flicker", "frames"),
-      silence: ranges("silence", "seconds"),
+      silence: [...ranges("silence", "seconds"), ...(sound?.voiceOnly ? pauses(timeline) : [])],
       cuts: scenes.filter((s) => s.index > 0 && s.transitionFrames === 0).map((s) => s.from),
     },
     thresholds: project.qa.thresholds,

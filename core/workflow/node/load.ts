@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { z } from "zod";
+import { AudioMixSchema, NarrationSchema } from "../../audio/schema";
 import { ResourcePlanSchema } from "../../library/plan";
 import { loadLibrary, type Library } from "../../library/node/load";
 import { StyleRegistry } from "../../style-registry";
@@ -95,6 +96,7 @@ export function loadProject(root: string, id: string): ProjectData {
   if (!project && !issues.length) issues.push({ level: "error", step: "style", file: "project.json", message: "is missing." });
   const resources = load(PROJECT_FILES.resources, ResourcePlanSchema);
   const index = path.join(root, PROJECTS_DIR, "index.ts");
+  const own = ["index.ts", "index.tsx"].map((f) => path.join(dir, f)).find((f) => existsSync(f));
   return {
     id,
     project,
@@ -102,12 +104,16 @@ export function loadProject(root: string, id: string): ProjectData {
     script: load(PROJECT_FILES.script, ScriptSchema),
     storyboard: load(PROJECT_FILES.storyboard, StoryboardSchema),
     resources,
+    narration: load(PROJECT_FILES.narration, NarrationSchema),
+    audio: load(PROJECT_FILES.audio, AudioMixSchema),
     reviews: load(PROJECT_FILES.reviews, ReviewsSchema) ?? { approvals: [], reviews: [] },
     renders: load(PROJECT_FILES.renders, RendersSchema) ?? { renders: [] },
     digests: projectDigests(dir),
     disk: {
       registered: existsSync(index) && new RegExp(`^import .* from ["']\\./${id}(?:/index)?["']`, "m").test(readFileSync(index, "utf8")),
-      hasIndex: existsSync(path.join(dir, "index.ts")) || existsSync(path.join(dir, "index.tsx")),
+      hasIndex: own !== undefined,
+      index: own ? readFileSync(own, "utf8") : "",
+      hasAssetFile: (file) => existsSync(path.join(dir, "assets", file)) && existsSync(path.join(dir, "assets", file.split("/")[0]!, "metadata.json")),
       missingOutputs: (resources?.needs ?? []).flatMap((n) => (n.output && !existsSync(path.join(dir, n.output)) ? [n.output] : [])),
       issues,
     },

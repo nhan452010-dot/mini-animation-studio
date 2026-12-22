@@ -27,6 +27,8 @@
     "library:candidates": "tsx scripts/library.ts candidates",
     "library:check": "tsx scripts/library.ts check",
     "typography:verify": "tsx scripts/typography-verify.ts",
+    "audio": "tsx scripts/audio.ts",
+    "audio:verify": "tsx scripts/audio-verify.ts",
     "qa": "tsx scripts/qa.ts",
     "qa:compare": "tsx scripts/qa-compare.ts",
     "qa:selftest": "tsx scripts/qa-selftest.ts"

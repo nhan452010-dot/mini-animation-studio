@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { NarrationSchema } from "../audio/schema";
 import { StyleRegistry } from "../style-registry";
 import { healthyFixtures } from "../style-registry/__fixtures__/packs";
 import { SUBTITLE_RULES } from "../typography/subtitles/types";
@@ -11,7 +12,7 @@ import { loadProject, projectDigests, reportProject, type Studio } from "./node/
 import { keepRenders, recordApproval, renderBlockers } from "./node/render";
 import { BriefSchema, ReviewsSchema, ScriptSchema, StoryboardSchema, VideoProjectSchema, type RenderRecord, type StoryboardInput } from "./schemas";
 import { blockersFor, nextStep } from "./steps";
-import { buildTimeline, phraseStart, projectSafeArea, timelineCues, timelineQaContext, type LineTiming } from "./timeline";
+import { buildTimeline, phraseStart, placedNarration, projectSafeArea, timelineCues, timelineQaContext, type LineTiming } from "./timeline";
 
 const LINES = [
   { id: "one", text: "Câu thứ nhất nói về ánh sáng.", kind: "story" },
@@ -23,7 +24,7 @@ const scene = (id: string, lines: string[], more: object = {}) => ({ id, title: 
 const board = (...scenes: object[]) => StoryboardSchema.parse({ scenes } as StoryboardInput);
 const PROJECT = { projectId: "demo", primaryStyle: "test-neutral-base", styleVersion: "1.1.0", durationSeconds: 8 };
 const project = VideoProjectSchema.parse(PROJECT);
-const measured = (lineId: string, duration: number, start?: number): LineTiming => ({ lineId, start, duration, words: [{ text: "xin", start: 0, end: duration / 2 }, { text: "chào.", start: duration / 2, end: duration }] });
+const measured = (id: string, duration: number, start?: number): LineTiming => ({ id, timing: "recognition", start, duration, words: [{ text: "xin", start: 0, end: duration / 2 }, { text: "chào.", start: duration / 2, end: duration }] });
 const errors = (t: { issues: { level: string; message: string }[] }) => t.issues.filter((i) => i.level === "error").map((i) => i.message);
 
 describe("project files", () => {
@@ -103,6 +104,28 @@ describe("timeline", () => {
     expect(build(scene("a", ["one", "two", "three"], { timing: { seconds: 4 } }))).toContain("fixed at 4 s");
     expect(build(scene("a", ["one"], { timing: { tail: 0 } }), scene("b", ["two", "three"], { transition: { type: "scene", seconds: 1 }, timing: { leadIn: 0 } }))).toContain("overlap by 1 s");
     expect(errors(buildTimeline({ project: { ...project, durationSeconds: 30 }, script, storyboard: board(scene("a", ["one", "two", "three"])), narration: n }))[0]).toContain("target is 30 s");
+  });
+
+  it("treats the pauses around the lines as silence only for a voice without music", () => {
+    const storyboard = board(scene("a", ["one", "two"]), scene("b", ["three"], { timing: { leadIn: 3 } }));
+    const t = buildTimeline({ project, script, storyboard, narration: [measured("one", 2), measured("two", 3), measured("three", 1)] });
+    const silence = (sound?: { lufs: number; voiceOnly: boolean }) => timelineQaContext(project, storyboard, t, { sound }).intentional!.silence!;
+    expect(silence()).toEqual([]);
+    expect(silence({ lufs: -14, voiceOnly: false })).toEqual([]);
+    // Before "one", between "one" and "two", after "three"; the 3.6 s before "three" are too long to be a pause.
+    expect(silence({ lufs: -14, voiceOnly: true }).map((r) => r.map((s) => +s.toFixed(2)))).toEqual([[0, 1.4], [1.4, 4.15], [9.77, 10.87]]);
+  });
+
+  it("hands the narration to core/audio with every line in place", () => {
+    const storyboard = board(scene("a", ["one", "two", "three"]));
+    const narration = NarrationSchema.parse({ version: 1, language: "vi", lines: [{ id: "two", file: "narration/two.mp3", duration: 3, timing: "recognition" }] });
+    const t = buildTimeline({ project, script, storyboard, narration: narration.lines });
+    const placed = placedNarration(t, narration);
+    expect(NarrationSchema.safeParse(placed).success).toBe(true);
+    expect(placed.lines.map((l) => [l.id, l.file, l.timing, l.start])).toEqual(t.lines.map((l) => [l.id, l.id === "two" ? "narration/two.mp3" : undefined, l.id === "two" ? "recognition" : "estimated", l.start]));
+    // No word times in the file: spread over the measured length.
+    expect(placed.lines[1]!.words).toHaveLength(10);
+    expect(placed.lines[1]!.words.at(-1)!.end).toBeLessThanOrEqual(3 + 1e-6);
   });
 
   it("finds when a phrase is spoken", () => {
@@ -273,9 +296,28 @@ describe("a project on disk", () => {
     expect(reportProject(studio, "demo").issues.some((i) => i.level === "error" && i.message.includes("marked delivered"))).toBe(true);
   });
 
-  it("asks for real narration when the brief wants a voice", () => {
-    const { state } = setup({ "brief.json": { ...BRIEF, narration: "voice" } });
-    expect(state().audio).toBe("open");
+  it("asks for the recording and the music that the brief wants", () => {
+    const line = (id: string) => ({ id, file: `voice/${id}.mp3`, duration: 2.2, timing: "recognition", words: [{ text: "x", start: 0, end: 1 }], source: { duration: 2.2, lufs: -20, truePeakDb: -3 } });
+    const narration = (ids: string[], more = {}) => ({ version: 1, language: "vi", voice: { provider: "p", name: "n", usage: "Test" }, lines: ids.map(line), ...more });
+    const p = setup({ "brief.json": { ...BRIEF, narration: "voice", music: "yes" }, "index.ts": "./narration.json" });
+    const audio = () => reportProject(p.studio, "demo").steps.find((s) => s.id === "audio")!;
+    const messages = () => reportProject(p.studio, "demo").issues.map((i) => `${i.level} ${i.message}`).join("\n");
+    expect(audio()).toMatchObject({ state: "open", note: "not recorded: one, two, three" });
+
+    p.write("narration.json", narration(["one", "two", "three"]));
+    expect(messages()).toContain("error assets/voice/one.mp3 does not exist");
+    mkdirSync(path.join(p.dir, "assets/voice"), { recursive: true });
+    for (const f of ["one.mp3", "two.mp3", "three.mp3", "metadata.json"]) p.write(`assets/voice/${f}`, "x");
+    expect(audio()).toMatchObject({ state: "open", note: "add the music to audio.json" });
+
+    p.write("audio.json", { version: 1, tracks: [{ id: "theme", kind: "music", file: "voice/one.mp3", source: { duration: 60, lufs: -20, truePeakDb: -3 } }] });
+    expect(messages()).toContain("does not pass audio.json to defineVideoProject()");
+    p.write("index.ts", "./narration.json ./audio.json");
+    expect(audio()).toMatchObject({ state: "done", note: "3 lines recorded, music" });
+
+    p.write("narration.json", narration(["one", "two", "three"], { voice: undefined }));
+    expect(audio()).toMatchObject({ state: "open" });
+    expect(messages()).toContain("under which terms");
   });
 
   it("keeps the newest render of each quality and those a review cites", () => {
@@ -290,7 +332,7 @@ describe("template", () => {
   it("creates a project that has work to do and no errors, with the style version locked", () => {
     const root = mkdtempSync(path.join(tmpdir(), "workflow-new-"));
     mkdirSync(path.join(root, "projects/_template/scenes"), { recursive: true });
-    for (const f of ["brief.json", "script.json", "storyboard.json", "resources.json", "index.ts", "scenes/Opening.tsx", "README.md"]) {
+    for (const f of ["brief.json", "script.json", "storyboard.json", "resources.json", "narration.json", "audio.json", "index.ts", "scenes/Opening.tsx", "README.md"]) {
       writeFileSync(path.join(root, "projects/_template", f), readFileSync(path.join("projects/_template", f)));
     }
     writeFileSync(path.join(root, "projects/index.ts"), readFileSync("projects/index.ts"));

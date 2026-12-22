@@ -29,7 +29,7 @@ it is not artwork.
 | 7 | Find existing components | `resources.json` | The same for components, shaders, presets and engine capabilities |
 | 8 | Decide what is missing | `resources.json` | Each need is `reuse`, `adapt`, `create` or `drop`, with a reason |
 | 9 | Build the scenes | `index.ts`, `scenes/` | One component per storyboard scene; the project is listed in `projects/index.ts` (`project:new` does that) |
-| 10 | Narration and audio | (see [Audio](#audio)) | Line timings are measured from the recording, or the brief wants no sound |
+| 10 | Narration and audio | `narration.json`, `audio.json`, `assets/` | Every line is recorded and the music is set, as far as the brief wants them ([Audio](#audio)) |
 | 11 | Preview render | `renders.json` | A preview exists that shows the current files |
 | 12 | Technical QA | `qa/preview/` | No errors; each warning was looked at |
 | 13 | Artistic QA | `reviews.json` | Someone watched the preview and scored it with the Style Pack's rubric; the score reaches the minimum and nothing is a critical failure |
@@ -81,6 +81,7 @@ field is an error.
   carries. `intentional` tells technical QA about deliberate stillness, darkness, flicker or silence.
 - **`resources.json`**: what the video needs and how each need is met. See
   [RESOURCE_LIBRARY.md](RESOURCE_LIBRARY.md).
+- **`narration.json`**, **`audio.json`**: recordings and sound. See [Audio](#audio).
 - **`reviews.json`**: the owner's approvals and the artistic reviews. `renders.json` is written by the tools.
 
 A text that starts with `TODO` counts as unfinished work, not as an error. That is how the template works.
@@ -115,9 +116,24 @@ Run `npm run typecheck` before rendering: the renderer itself does not check typ
 
 ## Audio
 
-`core/audio` (Workstream G) defines the narration and mix files and the final sound mix. Until it is on
-`main`, a project can be timed with estimates and rendered without sound. A brief that asks for a voice
-stays open at step 10, so such a video cannot reach the production render by accident.
+The formats and tools belong to `core/audio` ([README](../core/audio/README.md)). A project adds two files, both
+passed to `defineVideoProject()`:
+
+- **`narration.json`**: one entry per recorded script line, with the same id. Put the recordings in an asset
+  folder, for example `assets/narration/line-01.mp3` with its `metadata.json`, and write the path as
+  `narration/line-01.mp3`. Leave `start` out: the timeline places the lines. Set it only for one continuous
+  recording.
+- **`audio.json`**: music, ambience, effects, ducking and loudness.
+
+From then on the recording decides the length of each scene, the subtitles follow the spoken words, and
+`project:render` mixes and masters the sound before it renders. The Studio plays the same files unmastered.
+`npm run project:check` reports missing files, lines without a script entry, word timings that are only a draft,
+and a recording without a note on who speaks and how it may be used.
+
+To move a picture with a word, ask for the word instead of a frame: `useScene().line("intro").at("mọi màu")`.
+
+In a video with only a voice, ordinary pauses between lines (up to 2 s) are not reported as missing sound. With
+music, any silence is.
 
 ## Rendering a delivered video again
 

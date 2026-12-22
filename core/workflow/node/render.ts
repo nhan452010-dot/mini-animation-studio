@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { mixdown } from "../../audio/node/mixdown";
+import { NEUTRAL_SOUND } from "../../audio/schema";
 import { scanStaticAssets } from "../../qa/node/assets";
 import { collectLayoutBoxes } from "../../qa/node/layout";
 import { runQa, type QaReport } from "../../qa/node/run-qa";
@@ -73,7 +75,7 @@ export async function renderProject(studio: Studio, id: string, quality: Project
   const before = reportProject(studio, id);
   const blockers = renderBlockers(before, quality);
   if (blockers.length) throw new Error(`Cannot render ${id} (${quality}):\n${blockers.map((b) => `  ${b}`).join("\n")}`);
-  const { data, timeline, selection } = before;
+  const { data, timeline, selection, sound } = before;
   const project = data.project!;
   const storyboard = data.storyboard!;
   const dir = path.join(root, PROJECTS_DIR, id);
@@ -86,9 +88,16 @@ export async function renderProject(studio: Studio, id: string, quality: Project
   const outDir = path.join("out", PROJECTS_DIR, id);
   const output = path.join(outDir, `${id}-${quality}.mp4`);
 
+  let audio: { file: string; lufs: number; voiceOnly: boolean } | undefined;
+  if (sound?.audible) {
+    log("Mixing the sound…");
+    const mix = mixdown({ mix: sound.mix, narration: sound.narration, root: path.join(dir, "assets"), output: path.join(outDir, `${id}-${quality}.wav`), fps: project.fps, durationInFrames: timeline!.durationInFrames });
+    for (const i of mix.issues) log(`  ${i.severity}: ${i.id}: ${i.message}`);
+    audio = { file: mix.output, lufs: sound.mix.master?.targetLufs ?? NEUTRAL_SOUND.master.targetLufs, voiceOnly: sound.mix.tracks.length === 0 };
+  }
   log("Bundling…");
   const { serveUrl } = await bundleStudio();
-  const render = await runRender({ serveUrl, job: { compositionId, quality, output } });
+  const render = await runRender({ serveUrl, job: { compositionId, quality, output, ...(audio ? { audio: { file: audio.file } } : {}) } });
   log(summarizeRenderLog(render));
   if (render.status !== "ok") throw new Error(`Render failed: ${render.error?.message ?? "unknown error"}`);
 
@@ -100,7 +109,7 @@ export async function renderProject(studio: Studio, id: string, quality: Project
   const qa = await runQa({
     video: output,
     outDir: qaDir,
-    context: { ...timelineQaContext(project, storyboard, timeline!, { scale: QUALITY_PRESETS[quality].scale, audio: data.brief?.narration === "voice" && timeline!.narration === "measured" ? true : undefined }), styleId: primary.id, styleThresholds: primary.qa.thresholds },
+    context: { ...timelineQaContext(project, storyboard, timeline!, { scale: QUALITY_PRESETS[quality].scale, sound: audio }), styleId: primary.id, styleThresholds: primary.qa.thresholds },
     layout: { boxes: layout.boxes, canvas: layout.canvas, safeArea: projectSafeArea(project) },
     assetIssues: scanStaticAssets([dir], path.join(root, "public")).issues,
   });

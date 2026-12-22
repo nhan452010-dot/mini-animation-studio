@@ -1,9 +1,12 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
+import { projectAssetUrl } from "../../assets/urls";
+import { AudioMix } from "../../audio/components/AudioMix";
 import { QaLayoutProbe } from "../../qa/components/QaLayoutProbe";
 import { StyleProvider, StyleScope, type StyleRegistry } from "../../style-registry";
 import { FontGate, type FontSet } from "../../typography/font-loading";
 import type { StoryboardScene } from "../schemas";
+import type { ProjectSound } from "../sound";
 import { phraseStart, type TimelineScene } from "../timeline";
 import { ProjectVideoContext, SceneContext, type ProjectVideoContextValue } from "./context";
 
@@ -11,8 +14,10 @@ export interface ProjectVideoProps {
   value: ProjectVideoContextValue;
   registry: StyleRegistry;
   scenes: Readonly<Record<string, React.ComponentType>>;
-  /** Drawn over every scene in video time: subtitles, audio, a watermark. */
+  /** Drawn over every scene in video time: subtitles, a watermark. */
   overlay?: React.ComponentType;
+  /** Played in the Studio. A project render uses the mastered mix of the same files instead. */
+  sound: ProjectSound;
   fonts: FontSet[];
 }
 
@@ -45,8 +50,9 @@ const Scene: React.FC<{ scene: StoryboardScene; timing: TimelineScene; fps: numb
 };
 
 /** The whole video: every storyboard scene at its place on the timeline, in its style, plus the overlay. */
-export const ProjectVideo: React.FC<ProjectVideoProps> = ({ value, registry, scenes, overlay: Overlay, fonts }) => {
+export const ProjectVideo: React.FC<ProjectVideoProps> = ({ value, registry, scenes, overlay: Overlay, sound, fonts }) => {
   const { selection, storyboard, timeline, script } = value;
+  const { projectId } = value.project;
   const text = useMemo(() => new Map(script.lines.map((l) => [l.id, l.text])), [script]);
   return (
     <AbsoluteFill>
@@ -69,6 +75,7 @@ export const ProjectVideo: React.FC<ProjectVideoProps> = ({ value, registry, sce
             {Overlay ? <Overlay /> : null}
           </StyleProvider>
         </ProjectVideoContext.Provider>
+        {sound.audible ? <AudioMix mix={sound.mix} narration={sound.narration} resolveUrl={(file) => projectAssetUrl(projectId, file)} /> : null}
         <QaLayoutProbe />
       </FontGate>
     </AbsoluteFill>

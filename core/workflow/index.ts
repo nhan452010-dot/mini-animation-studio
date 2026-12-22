@@ -5,6 +5,7 @@
  */
 export * from "./schemas";
 export * from "./timeline";
+export * from "./sound";
 export * from "./define";
 export * from "./check";
 export * from "./steps";

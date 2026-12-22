@@ -54,6 +54,8 @@ export function createProject(root: string, registry: StyleRegistry, o: CreatePr
   const list = registerProject(readFileSync(listFile, "utf8"), id);
   cpSync(path.join(root, PROJECTS_DIR, "_template"), dir, { recursive: true, filter: (f) => path.basename(f) !== "README.md" });
   writeFileSync(path.join(dir, "project.json"), JSON.stringify(config, null, 2) + "\n");
+  const narration = path.join(dir, "narration.json");
+  writeFileSync(narration, JSON.stringify({ ...(JSON.parse(readFileSync(narration, "utf8")) as object), language: config.language }, null, 2) + "\n");
   const index = path.join(dir, "index.ts");
   writeFileSync(index, readFileSync(index, "utf8").replaceAll("__PROJECT_ID__", id));
   writeFileSync(listFile, list);

@@ -1,8 +1,8 @@
 # Technical QA report — WARN
 
 - Video: `out/projects/sample-blue-sky/sample-blue-sky-preview.mp4` (Vì sao bầu trời màu xanh? (mẫu thử quy trình))
-- Format: 720×1280, 30/1 fps, 702 frames, h264 yuv420p; audio: none
-- Created: 2026-12-22T02:27:51.372Z; analysis took 6.4 s
+- Format: 720×1280, 30/1 fps, 700 frames, h264 yuv420p; audio: aac 48000 Hz
+- Created: 2026-12-22T02:32:09.793Z; analysis took 5.2 s
 - Style thresholds: test-neutral-base; non-default thresholds: none
 
 > Automated technical QA only. It does not judge art direction, composition or motion quality; those need artistic review.
@@ -14,14 +14,15 @@
 | format | PASS | no findings |
 | missing-frames | PASS | no findings |
 | black-frames | PASS | no findings |
-| frozen-frames | WARN | 1 warning, 1 info |
+| frozen-frames | PASS | no findings |
 | flicker | PASS | no findings |
-| discontinuity | PASS | 1 intentional |
+| discontinuity | PASS | no findings |
 | audio-presence | PASS | no findings |
-| audio-silence | SKIPPED | no audio stream |
-| audio-clipping | SKIPPED | no audio stream |
-| audio-loudness | SKIPPED | no audio stream |
-| av-duration | SKIPPED | no audio stream |
+| audio-silence | WARN | 5 warning |
+| audio-clipping | PASS | no findings |
+| audio-stereo | PASS | no findings |
+| audio-loudness | PASS | 1 info |
+| av-duration | PASS | no findings |
 | camera | SKIPPED | no camera samples supplied |
 | layout-safe-area | PASS | no findings |
 | layout-overflow | PASS | no findings |
@@ -32,18 +33,24 @@
 
 | Severity | Check | Where | Finding |
 |---|---|---|---|
-| warning | frozen-frames | f149–201 (00:00:04:29–00:00:06:21) | Picture frozen for 1.77 s (53 frames). If this is a deliberate static shot, declare it in intentional.static. |
-| info | frozen-frames | f206–215 (00:00:06:26–00:00:07:05) | Brief hold of 0.33 s (10 frames), below the 0.4 s frozen threshold. |
-| intentional | discontinuity | f295 (00:00:09:25) | Hard cut at frame 295 (declared). |
+| warning | audio-silence | 0–0.8 s | Silence for 0.8 s (below -50 dBFS). |
+| warning | audio-silence | 3.4–4.45 s | Silence for 1.05 s (below -50 dBFS). |
+| warning | audio-silence | 9.05–10.05 s | Silence for 1 s (below -50 dBFS). |
+| warning | audio-silence | 16.15–16.9 s | Silence for 0.75 s (below -50 dBFS). |
+| warning | audio-silence | 21.9–23.34 s | Silence for 1.44 s (below -50 dBFS). |
+| info | audio-loudness | — | Integrated loudness -14.1 LUFS, true peak -1.4 dBTP, LRA 2.7 LU. |
 
 ## Measurements
 
-- Mean luma 37.98; mean frame-to-frame change 0.44
+- Mean luma 38.16; mean frame-to-frame change 0.35
+- Audio RMS -17.5 dBFS, sample peak 0.85, -14.1 LUFS integrated, true peak -1.4 dBTP
 
 ## Contact sheet
 
 ![contact sheet](contact-sheet.jpg)
 
-## Scene thumbnails
+## Audio waveform
 
-![scenes](scenes.jpg)
+Shaded: silence. Red: clipping.
+
+![waveform](waveform.png)

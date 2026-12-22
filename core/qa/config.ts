@@ -60,6 +60,10 @@ export const DEFAULT_QA_THRESHOLDS = {
     maxClipEvents: 0,
     /** Maximum true peak (dBTP) when loudness measurement is available. */
     maxTruePeakDb: -1,
+    /** How much quieter stereo sound may get when both channels are mixed to one speaker, dB. Unrelated channels lose 3. */
+    maxMonoLossDb: 6,
+    /** Allowed distance from `expected.lufs`, LU. */
+    lufsTolerance: 1,
   },
   av: {
     /** Maximum allowed |audio duration − video duration|, seconds. */
@@ -146,6 +150,8 @@ export const QaContextSchema = z
         frames: z.number().int().positive().optional(),
         durationSec: z.number().positive().optional(),
         requireAudio: z.boolean().optional(),
+        /** Integrated loudness the video is delivered at, e.g. `master.targetLufs` of its audio mix. */
+        lufs: z.number().min(-70).max(0).optional(),
       })
       .strict()
       .prefault({}),

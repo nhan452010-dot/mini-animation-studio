@@ -6,6 +6,7 @@
 import React from "react";
 import { Sequence } from "remotion";
 import type { z } from "zod";
+import { AudioMixSchema, NarrationSchema } from "../audio/schema";
 import type { CompositionDef } from "../render/compositions";
 import type { StyleRegistry } from "../style-registry";
 import type { FontSet } from "../typography/font-loading";
@@ -13,15 +14,18 @@ import { SUBTITLE_RULES, type SubtitleRules } from "../typography/subtitles/type
 import { ProjectVideo, type ProjectVideoProps } from "./react/ProjectVideo";
 import type { ProjectVideoContextValue } from "./react/context";
 import { ScriptSchema, StoryboardSchema, VideoProjectSchema } from "./schemas";
-import { buildTimeline, projectSafeArea, timelineCues, type LineTiming } from "./timeline";
+import { projectSound } from "./sound";
+import { buildTimeline, projectSafeArea, timelineCues } from "./timeline";
 
 export interface VideoProjectDefinition {
   /** Contents of project.json, script.json and storyboard.json, as imported. */
   project: unknown;
   script: unknown;
   storyboard: unknown;
-  /** Measured line timings. Lines without one use an estimate from their text. */
-  narration?: readonly LineTiming[];
+  /** Contents of narration.json. Lines that are not in it yet use an estimate from their text. */
+  narration?: unknown;
+  /** Contents of audio.json: music, ambience, effects and levels. */
+  audio?: unknown;
   registry: StyleRegistry;
   /** One component per storyboard scene id. */
   scenes: Readonly<Record<string, React.ComponentType>>;
@@ -50,7 +54,9 @@ export function defineVideoProject(d: VideoProjectDefinition): InstalledVideoPro
   const where = `projects/${project.projectId}`;
   const script = parse(ScriptSchema, d.script, `${where}/script.json`);
   const storyboard = parse(StoryboardSchema, d.storyboard, `${where}/storyboard.json`);
-  const timeline = buildTimeline({ project, script, storyboard, narration: d.narration });
+  const narration = d.narration === undefined ? undefined : parse(NarrationSchema, d.narration, `${where}/narration.json`);
+  const audio = d.audio === undefined ? undefined : parse(AudioMixSchema, d.audio, `${where}/audio.json`);
+  const timeline = buildTimeline({ project, script, storyboard, narration: narration?.lines });
   const selection = d.registry.resolveSelection(project);
   const problems = [...timeline.issues.filter((i) => i.level === "error"), ...selection.issues.filter((i) => i.level === "error")].map((i) => i.message);
   const ids = storyboard.scenes.map((s) => s.id);
@@ -67,7 +73,7 @@ export function defineVideoProject(d: VideoProjectDefinition): InstalledVideoPro
     cues: timelineCues(timeline, rules, script.keepTogether),
     safeArea: projectSafeArea(project),
   };
-  const props: ProjectVideoProps = { value, registry: d.registry, scenes: d.scenes, overlay: d.overlay, fonts: d.fonts ?? [] };
+  const props: ProjectVideoProps = { value, registry: d.registry, scenes: d.scenes, overlay: d.overlay, sound: projectSound(timeline, narration, audio), fonts: d.fonts ?? [] };
   const Main: React.FC = () => <ProjectVideo {...props} />;
   const canvas = { fps, width, height };
   return {

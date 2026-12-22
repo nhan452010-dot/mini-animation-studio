@@ -122,6 +122,8 @@ npm test                 # vitest run
 npm run diagnose         # browser / WebGL / FFmpeg check
 npm run render -- Core-Render-TestCard --quality preview
 npm run typography:verify  # text measurement, overflow and safe areas in the render browser
+npm run audio -- mix audio.json --narration narration.json --root assets --seconds 30 --out out/mix.wav
+npm run audio:verify     # word timings, beats, loudness, ducking, picture/sound sync
 npm run styles:check
 npm run library:check      # assets; library:search and library:candidates to look things up
 npm run project:check      # video projects; project:new, project:status and project:render to work on one

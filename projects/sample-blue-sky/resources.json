@@ -58,6 +58,28 @@
       "reason": "Seeded positions and phases are enough: each point circles its place, so the particle system is not needed."
     },
     {
+      "id": "narration-mix",
+      "need": "The recorded lines, at delivery loudness and in time with the pictures",
+      "category": "engine",
+      "searched": ["narration mix"],
+      "decision": "reuse",
+      "ref": "core:audio.mixdown",
+      "reason": "Mixes and masters narration.json as it is."
+    },
+    {
+      "id": "voice",
+      "need": "A Vietnamese voice for four lines",
+      "category": "audio",
+      "searched": ["voice narration"],
+      "decision": "create",
+      "reason": "Narration belongs to one script, so there is nothing to reuse.",
+      "output": "assets/narration",
+      "promotion": {
+        "state": "declined",
+        "review": { "by": "Production workflow thread", "date": "2026-12-22", "notes": "Speaks only this script, with a robotic test voice." }
+      }
+    },
+    {
       "id": "light-wave",
       "need": "A light wave drawn at its true relative wavelength",
       "category": "components",

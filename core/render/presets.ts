@@ -134,6 +134,11 @@ export const RenderJobSchema = z
     frameRange: z.union([z.number().int().min(0), z.tuple([z.number().int().min(0), z.number().int().min(0)])]).optional(),
     inputProps: z.record(z.string(), z.unknown()).default({}),
     overrides: RenderOverridesSchema.prefault({}),
+    /**
+     * Sound track for a video, usually a mixdown (core/audio/node/mixdown.ts) that starts at the first
+     * frame of the composition. It replaces any sound the composition plays itself.
+     */
+    audio: z.object({ file: z.string(), bitrate: z.string().regex(/^\d+k$/).default("256k") }).strict().optional(),
   })
   .strict();
 export type RenderJob = z.output<typeof RenderJobSchema>;
