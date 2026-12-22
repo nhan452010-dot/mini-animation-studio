@@ -34,14 +34,14 @@
       }
     },
     {
-      "id": "20261222-023118-preview",
+      "id": "20261222-023311-preview",
       "quality": "preview",
       "composition": "Project-sample-blue-sky-Main",
-      "createdAt": "2026-12-22T02:31:18.925Z",
+      "createdAt": "2026-12-22T02:33:11.107Z",
       "inputs": "1cb10c64c43bd9d5",
       "git": {
-        "commit": "4b1d060ab8e7a84a04306cbd467c182d6217218b",
-        "dirty": true
+        "commit": "9eb41581061604e77a39fc7fa065938c03782fc8",
+        "dirty": false
       },
       "engine": "0.5.0",
       "styles": [
@@ -58,18 +58,12 @@
         "frames": 700,
         "audio": true
       },
-      "renderSeconds": 26.1,
+      "renderSeconds": 26.5,
       "qa": {
-        "status": "warn",
+        "status": "pass",
         "report": "qa/preview/qa-report.md",
         "errors": [],
-        "warnings": [
-          "Silence for 0.8 s (below -50 dBFS).",
-          "Silence for 1.05 s (below -50 dBFS).",
-          "Silence for 1 s (below -50 dBFS).",
-          "Silence for 0.75 s (below -50 dBFS).",
-          "Silence for 1.44 s (below -50 dBFS)."
-        ]
+        "warnings": []
       }
     }
   ]

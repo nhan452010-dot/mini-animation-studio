@@ -61,6 +61,63 @@
           "note": "Wavelength labels and the formula use the smallest text size of the engine.",
           "status": "accepted",
           "resolution": "They repeat what the picture shows; the neutral preset is kept because this is a technical sample."
+        },
+        {
+          "id": "beam-stands-still",
+          "scene": "white-light",
+          "note": "Found by technical QA after the first fix: the white beam hardly moves for 1.8 s.",
+          "status": "fixed",
+          "resolution": "The beam crosses the whole screen and bright pulses run along it."
+        }
+      ]
+    },
+    {
+      "id": "review-2",
+      "render": "20261222-023311-preview",
+      "by": "Production workflow thread (AI)",
+      "date": "2026-12-22",
+      "scores": [
+        {
+          "category": "Clarity of the explanation",
+          "max": 30,
+          "score": 26,
+          "note": "Each picture now shows what the voice says at that moment. Why the sky is not violet is left out on purpose."
+        },
+        {
+          "category": "Timing and motion",
+          "max": 25,
+          "score": 21,
+          "note": "The split starts with the words. Scenes hold still for reading but never freeze."
+        },
+        {
+          "category": "Composition",
+          "max": 20,
+          "score": 14,
+          "note": "Unchanged: clear focus, large empty areas."
+        },
+        {
+          "category": "Mobile readability",
+          "max": 15,
+          "score": 12,
+          "note": "Unchanged: main text is easy to read, labels are small."
+        },
+        {
+          "category": "Craft",
+          "max": 10,
+          "score": 8,
+          "note": "Technical QA passes with no warnings; neutral look by design."
+        }
+      ],
+      "evidence": [
+        "27 frames, one every 26 frames, over the whole preview",
+        "Speech found in the finished file starts within 0.02 s of the timeline for all four lines; the sound was measured, not judged by ear"
+      ],
+      "issues": [
+        {
+          "id": "robotic-voice",
+          "note": "The voice is a robotic test voice.",
+          "status": "accepted",
+          "resolution": "Technical sample only. A real video needs a natural voice."
         }
       ]
     }

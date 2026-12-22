@@ -1,8 +1,8 @@
-# Technical QA report — WARN
+# Technical QA report — PASS
 
 - Video: `out/projects/sample-blue-sky/sample-blue-sky-preview.mp4` (Vì sao bầu trời màu xanh? (mẫu thử quy trình))
 - Format: 720×1280, 30/1 fps, 700 frames, h264 yuv420p; audio: aac 48000 Hz
-- Created: 2026-12-22T02:32:09.793Z; analysis took 5.2 s
+- Created: 2026-12-22T02:34:01.850Z; analysis took 5.3 s
 - Style thresholds: test-neutral-base; non-default thresholds: none
 
 > Automated technical QA only. It does not judge art direction, composition or motion quality; those need artistic review.
@@ -18,7 +18,7 @@
 | flicker | PASS | no findings |
 | discontinuity | PASS | no findings |
 | audio-presence | PASS | no findings |
-| audio-silence | WARN | 5 warning |
+| audio-silence | PASS | 5 intentional |
 | audio-clipping | PASS | no findings |
 | audio-stereo | PASS | no findings |
 | audio-loudness | PASS | 1 info |
@@ -33,11 +33,11 @@
 
 | Severity | Check | Where | Finding |
 |---|---|---|---|
-| warning | audio-silence | 0–0.8 s | Silence for 0.8 s (below -50 dBFS). |
-| warning | audio-silence | 3.4–4.45 s | Silence for 1.05 s (below -50 dBFS). |
-| warning | audio-silence | 9.05–10.05 s | Silence for 1 s (below -50 dBFS). |
-| warning | audio-silence | 16.15–16.9 s | Silence for 0.75 s (below -50 dBFS). |
-| warning | audio-silence | 21.9–23.34 s | Silence for 1.44 s (below -50 dBFS). |
+| intentional | audio-silence | 0–0.8 s | Silence for 0.8 s (below -50 dBFS) (declared intentional). |
+| intentional | audio-silence | 3.4–4.45 s | Silence for 1.05 s (below -50 dBFS) (declared intentional). |
+| intentional | audio-silence | 9.05–10.05 s | Silence for 1 s (below -50 dBFS) (declared intentional). |
+| intentional | audio-silence | 16.15–16.9 s | Silence for 0.75 s (below -50 dBFS) (declared intentional). |
+| intentional | audio-silence | 21.9–23.34 s | Silence for 1.44 s (below -50 dBFS) (declared intentional). |
 | info | audio-loudness | — | Integrated loudness -14.1 LUFS, true peak -1.4 dBTP, LRA 2.7 LU. |
 
 ## Measurements
