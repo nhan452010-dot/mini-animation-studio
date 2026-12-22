@@ -1,6 +1,6 @@
 # CELESTIAL changelog
 
-## 0.2.0 — Phase 01 revision round (pending owner approval)
+## 0.2.0 — Phase 01 revision round (approved by the owner on 2026-12-22)
 
 - LUMI: the hood now closes under the chin with the face set inside its opening (the chin used to bulge out below
   the ring), gathered cloth at the tail, hands with thumbs. A petal mantle

@@ -1,6 +1,6 @@
 # CELESTIAL — Hero frames SF01–SF12 and AI-generation prompts
 
-Status: Phase 01 proposal, pending owner approval · 2026-12-22
+Status: Phase 01, approved by the owner · 2026-12-22
 
 ## Read this first
 

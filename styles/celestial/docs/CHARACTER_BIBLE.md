@@ -1,6 +1,6 @@
 # CELESTIAL — Character Bible: LUMI
 
-Status: **Phase 01 proposal, experimental, pending owner approval.** The model is a procedural prototype,
+Status: **Phase 01 design, approved by the owner on 2026-12-22; experimental.** The model is a procedural prototype,
 not a final character asset. Code: [`src/character/Lumi.tsx`](../src/character/Lumi.tsx),
 [`geometry.ts`](../src/character/geometry.ts), [`mantle.ts`](../src/character/mantle.ts),
 [`poses.ts`](../src/character/poses.ts), [`locomotion.ts`](../src/character/locomotion.ts).
@@ -79,4 +79,4 @@ What remains:
 | Hands are simplified: palm, one finger shape and a thumb, no finger animation | close-ups | acceptable at current framing; Phase 02 if gestures are needed |
 | Materials are matte physical with sheen; the hood has gathers but no weave, so extreme close-ups read smooth | turnaround head detail | add fabric weave normal detail in Phase 02 |
 
-These are design and asset tasks for Phase 02. Nothing here is final until the owner approves Phase 01.
+These are design and asset tasks for Phase 02. The approval covers the design direction, not a final asset.

@@ -5,7 +5,7 @@ Written 2026-12-21 (≈12:10 UTC / 19:10 ICT) for the AI coding agent that conti
 
 > **Update 2026-12-22:** this report is a snapshot from before the merges. PR #5 (QA) is merged, PR #7
 > replaced PR #4 (assets), and CI, flicker checks and a complete capability registry were added. §5.2 and
-> §5.3 are out of date. Current state: [PROJECT_STATUS.md](PROJECT_STATUS.md). §5.1 (Phase 01) still applies.
+> §5.3 are out of date. Current state: [PROJECT_STATUS.md](PROJECT_STATUS.md). Phase 01 (§5.1) is finished and approved.
 
 **How to read the evidence markers**
 

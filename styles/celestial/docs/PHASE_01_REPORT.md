@@ -1,7 +1,7 @@
 # CELESTIAL — Phase 01 Report: Art Direction & Visual Development
 
-Status: **revision round finished, resubmitted for owner review. Phase 01 is not approved yet. Phase 02 has not
-started.**
+Status: **approved by the owner on 2026-12-22, after the revision round. Phase 02 has not started: the owner reviews
+its plan first.**
 Date: 2026-12-22 · Branch: `claude/project-thread-k7kfs9` · Self-assessed Visual QA: **86/100** (first
 submission 79; approval needs ≥ 85)
 
@@ -130,6 +130,6 @@ roughly 2–7 hours depending on the shots. A GPU render host or per-shot LOD is
 2. Then Phase 02: final LUMI asset (finger and face poses, cloth detail, run), shot and camera presets,
    transitions between all worlds, render-cost work, and a first 15–30 s test video.
 
-## Decision needed from the owner
+## Owner decision
 
-Approve Phase 01, or name what still has to change. Phase 02 will not start without explicit approval.
+Phase 01 approved on 2026-12-22. The owner reviews the Phase 02 plan before any of it is built.

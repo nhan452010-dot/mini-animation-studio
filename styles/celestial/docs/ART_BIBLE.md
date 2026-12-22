@@ -1,6 +1,6 @@
 # CELESTIAL — Art Bible
 
-Status: **Phase 01 proposal, experimental, pending owner approval.** Nothing in this document is final.
+Status: **Phase 01 art direction, approved by the owner on 2026-12-22.** Resources are still experimental.
 Version 0.2.0 (revision round) · 2026-12-22 · Tokens: [`tokens/DESIGN_TOKENS.json`](../tokens/DESIGN_TOKENS.json) ·
 Character: [CHARACTER_BIBLE.md](CHARACTER_BIBLE.md) · QA: [VISUAL_QA.md](VISUAL_QA.md) ·
 Hero frames and prompts: [HERO_FRAME_PROMPTS.md](HERO_FRAME_PROMPTS.md)

@@ -3,7 +3,7 @@
   "meta": {
     "name": "CELESTIAL Motion Studio design tokens",
     "version": "0.2.0-phase01",
-    "status": "Phase 01 proposal — experimental, pending owner approval. Nothing here is final.",
+    "status": "Phase 01 art direction, approved by the owner on 2026-12-22. Resources are still experimental.",
     "notes": "Single source of truth for worlds, lighting, materials, typography and motion. Colors are sRGB hex. Lighting presets are rendered unmodified on Style-Celestial-Board-Lighting; each preset lists the per-shot overrides actually used in the hero frames (usedIn). 'artisticTarget' is the intended look, not a measured value. Sun azimuth is camera-relative and is normally set per shot."
   },
   "video": {
@@ -82,7 +82,7 @@
       "materials": "Matte, warm-lit, cool-shadowed. Grass tips translucent when backlit.",
       "environment": "Rolling meadows, ivory clouds, distant blue mountain ridges, scattered standing stones.",
       "camera": "Low camera (0.6–1.2 m), 35–50 mm equivalent, subject on lower third, horizon on upper third, sun just outside or behind subject for rim light.",
-      "status": "experimental — palette proposal, pending owner approval"
+      "status": "experimental — palette direction approved by the owner on 2026-12-22"
     },
     "celestialBlue": {
       "id": "W02",
@@ -130,7 +130,7 @@
       "materials": "Pearl and pale stone, soft cyan emissive accents kept below neon saturation (S < 55%).",
       "environment": "Floating structures, cloud banks below, luminous drifting motes.",
       "camera": "Elevated or upward-looking, wide 24–35 mm, generous negative sky space.",
-      "status": "experimental — palette proposal, pending owner approval"
+      "status": "experimental — palette direction approved by the owner on 2026-12-22"
     },
     "enchantedForest": {
       "id": "W03",
@@ -178,7 +178,7 @@
       "materials": "Velvety moss, waxy leaves, bioluminescent bulbs with soft bloom.",
       "environment": "Tall organic trunks, layered canopies, mist pooled near ground, light shafts.",
       "camera": "Eye-level 50 mm, framed through foreground foliage, light shaft as leading line.",
-      "status": "experimental — palette proposal, pending owner approval"
+      "status": "experimental — palette direction approved by the owner on 2026-12-22"
     },
     "astralNight": {
       "id": "W04",
@@ -226,7 +226,7 @@
       "materials": "Low-key matte surfaces; light comes from stars, water reflections and emissive structures.",
       "environment": "Mirror-still water, star fields, ring-shaped celestial structures, drifting motes.",
       "camera": "Centered symmetry or very low horizon (sky > 70 % of frame), slow push-ins.",
-      "status": "experimental — palette proposal, pending owner approval"
+      "status": "experimental — palette direction approved by the owner on 2026-12-22"
     },
     "crimsonHorizon": {
       "id": "W05",
@@ -273,7 +273,7 @@
       "materials": "Warm rim on every silhouette edge, shadow sides fall to purple, never black.",
       "environment": "Dramatic silhouettes: ridgelines, monoliths, lone figure against the sun.",
       "camera": "Strong backlight, silhouette-first composition, Dutch angle allowed up to 6 degrees for tension.",
-      "status": "experimental — palette proposal, pending owner approval"
+      "status": "experimental — palette direction approved by the owner on 2026-12-22"
     },
     "ivorySanctuary": {
       "id": "W06",
@@ -320,7 +320,7 @@
       "materials": "Soft limestone, gilded inlays with restrained sheen, no polished marble.",
       "environment": "Ivory arches, terraces, ring gates, clean negative space for typography.",
       "camera": "Symmetric or rule-of-thirds architectural framing, 35–50 mm, slow lateral parallax.",
-      "status": "experimental — palette proposal, pending owner approval"
+      "status": "experimental — palette direction approved by the owner on 2026-12-22"
     }
   },
   "lighting": {

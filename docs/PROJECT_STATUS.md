@@ -7,7 +7,7 @@ exists and for maturity definitions.
 
 | Id | Workstream | Priority | Thread | Status | Branch / isolation | Integration readiness |
 |---|---|---|---|---|---|---|
-| P01 | CELESTIAL art direction | Critical | Phase 01 | Revision round done, resubmitted for owner review (self-score 86/100, needs 85) | `claude/project-thread-k7kfs9` | Owner decision: approve Phase 01, or name further changes |
+| P01 | CELESTIAL art direction | Critical | Phase 01 | Approved by the owner on 2026-12-22 (self-score 86/100, needs 85) | `claude/project-thread-k7kfs9` | Owner reviews the Phase 02 plan before it is built |
 | A | Rendering infrastructure | Critical | Core | Merged | PR #3 | On main |
 | I | Style Pack architecture & registry | Critical | Core | Merged | PR #3 | On main |
 | B | Cinematic camera system | Critical | Animation | Merged | PR #2 | On main |
@@ -48,8 +48,8 @@ CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-te
   synthetic Vietnamese voice, taken through all steps, with its QA reports and artistic reviews in the same folder.
 - **Remaining:** a natural voice; music in a project (proven by tests only); a way to change only the sound of a
   long video without rendering its pictures again.
-- **Next action:** a first real video with a Style Pack. It needs an approved Phase 01, or the owner's agreement to
-  use CELESTIAL as it is.
+- **Next action:** a first real video with a Style Pack. The Phase 02 plan proposes a 25–30 s
+  CELESTIAL test video; it waits for the owner's agreement.
 
 ## K — Resource reusability
 
@@ -69,7 +69,7 @@ CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-te
   differ by at most 0.045 px, no overflow, all boxes in the safe area); `docs/evidence/typography/`.
 - **Remaining:** a test with a natural voice (see G); fractions; a dictionary for compound words if passing
   them by hand proves tedious.
-- **Next action:** after Phase 01 approval, CELESTIAL can move its fonts and `ChemText` onto `FontSet` and
+- **Next action:** in Phase 02, CELESTIAL can move its fonts and `ChemText` onto `FontSet` and
   `\ce{…}`. Phase 01 code was not changed.
 
 ## G — Audio foundation
@@ -135,7 +135,7 @@ H Typography ──> CELESTIAL typography styles (after P01 approval)
 
 ## P01 — CELESTIAL Phase 01
 
-Resubmitted for owner review on 2026-12-22 after the revision round. Report: `styles/celestial/docs/PHASE_01_REPORT.md`.
+Approved by the owner on 2026-12-22 after the revision round. Report: `styles/celestial/docs/PHASE_01_REPORT.md`.
 
 - Delivered: tokens, LUMI turnaround and pose sheet, hero frames SF01–SF12 with AI prompts, prototypes A–C,
   lighting / materials / typography / worlds boards, ART_BIBLE, CHARACTER_BIBLE, VISUAL_QA, ASSET_MANIFEST.
@@ -144,7 +144,7 @@ Resubmitted for owner review on 2026-12-22 after the revision round. Report: `st
   foot-locked walk and a world-to-world cloud passage.
 - Technical QA: 13 motion clips pass `npm run qa`.
 - Visual QA self-score: **86/100** (first submission 79). No critical failure.
-- Next: owner approves Phase 01 or names further changes. Phase 02 needs explicit approval.
+- Next: the owner reviews the Phase 02 plan. Phase 02 is not started and needs the owner's agreement to that plan.
 
 ## B, C — Camera and animation
 

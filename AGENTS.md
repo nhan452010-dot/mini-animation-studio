@@ -51,11 +51,12 @@ The engine keeps formats configurable; do not hardcode platform (TikTok etc.) ru
 ## Phase control (strict)
 
 - Only the currently authorized phase may be worked on. **Phase 01 — CELESTIAL Art Direction & Visual
-  Development** is the authorized phase and is **not finished** (see `docs/HANDOFF.md` §5).
-- **STOP after Phase 01** and wait for the owner's explicit approval. Do not start Phase 02 (production
-  animation engine for CELESTIAL, final character/environment assets, final presets).
+  Development** is **finished and approved by the owner (2026-12-22)**.
+- **Phase 02 is in planning only.** The owner approved writing the Phase 02 plan and reviews it before any of it is
+  built. Do not start Phase 02 work (production animation engine for CELESTIAL, final character/environment assets,
+  final presets) until the owner has agreed to the plan; `docs/PROJECT_STATUS.md` records that decision.
 - Merging a phase PR is **not** approval to start the next phase.
-- Until Phase 01 is approved, do not finalize CELESTIAL character models, environment art, final palettes,
+- Until the Phase 02 plan is agreed, do not finalize CELESTIAL character models, environment art, final palettes,
   lighting/material presets, grass/cloud/water look, typography styling, or artistic camera/motion presets.
   Neutral technical work in `core/` is allowed.
 - Do not start other official Style Packs (FLOW, MICROCOSM, …) yet.
