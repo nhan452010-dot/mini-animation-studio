@@ -1,8 +1,8 @@
 # Technical QA report — PASS
 
-- Video: `out/motion/protoC_motion.mp4`
-- Format: 720×1280, 30/1 fps, 120 frames, h264 yuvj420p; audio: none
-- Created: 2026-12-22T00:10:34.663Z; analysis took 1.8 s
+- Video: `out/motion/sf11.mp4`
+- Format: 720×1280, 30/1 fps, 90 frames, h264 yuvj420p; audio: none
+- Created: 2026-12-22T02:49:30.934Z; analysis took 1.4 s
 - Style thresholds: celestial; non-default thresholds: none
 
 > Automated technical QA only. It does not judge art direction, composition or motion quality; those need artistic review.
@@ -30,7 +30,7 @@
 
 ## Measurements
 
-- Mean luma 41.04; mean frame-to-frame change 0.56
+- Mean luma 96.04; mean frame-to-frame change 1.14
 
 ## Contact sheet
 

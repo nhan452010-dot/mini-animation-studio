@@ -1,8 +1,8 @@
 # Technical QA report — PASS
 
-- Video: `out/protoB/protoB_motion.mp4`
+- Video: `out/motion/protoB.mp4`
 - Format: 720×1280, 30/1 fps, 120 frames, h264 yuvj420p; audio: none
-- Created: 2026-12-22T00:05:51.399Z; analysis took 1.6 s
+- Created: 2026-12-22T03:08:57.745Z; analysis took 1.5 s
 - Style thresholds: celestial; non-default thresholds: none
 
 > Automated technical QA only. It does not judge art direction, composition or motion quality; those need artistic review.
@@ -20,6 +20,7 @@
 | audio-presence | PASS | no findings |
 | audio-silence | SKIPPED | no audio stream |
 | audio-clipping | SKIPPED | no audio stream |
+| audio-stereo | SKIPPED | no audio stream |
 | audio-loudness | SKIPPED | no audio stream |
 | av-duration | SKIPPED | no audio stream |
 | camera | SKIPPED | no camera samples supplied |
@@ -30,7 +31,7 @@
 
 ## Measurements
 
-- Mean luma 159.23; mean frame-to-frame change 0.63
+- Mean luma 152.05; mean frame-to-frame change 0.52
 
 ## Contact sheet
 
