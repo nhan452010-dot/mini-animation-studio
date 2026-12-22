@@ -175,13 +175,20 @@ class Frame:
     """Linear HDR frame buffer with depth, and the drawing calls that work on it."""
 
     def __init__(self, shot, f, S=1.0):
-        self.shot, self.f, self.t, self.S = shot, f, f / T.FPS, S; self.late = self._sweep = None; self.W, self.H = int(T.W * S), int(T.H * S); self.fb = np.zeros((self.H, self.W, 4), np.float32); self.zb = np.full((self.H, self.W), 1e6, np.float32); self.cam, self.pos, self.R, self.fpx = camera(shot, self.t, S); self.look = look_at(shot, self.t); self.ksun, self.ksky = light(shot, self.t); h = self.look["haze"]; self.haze = Haze(f3(*h[0]), f3(*h[1]), h[2], 1 / 900., f3(*w.sun_dir(*T.LIGHT[shot]["sun"])), .55); self.frames = round((T.SHOTS[shot][1] - T.SHOTS[shot][0]) * T.FPS)
+        self.shot, self.f, self.t, self.S = shot, f, f / T.FPS, S; self.late = self._sweep = self.lay = None; self.W, self.H = int(T.W * S), int(T.H * S); self.fb = np.zeros((self.H, self.W, 4), np.float32); self.zb = np.full((self.H, self.W), 1e6, np.float32); self.cam, self.pos, self.R, self.fpx = camera(shot, self.t, S); self.look = look_at(shot, self.t); self.ksun, self.ksky = light(shot, self.t); h = self.look["haze"]; self.haze = Haze(f3(*h[0]), f3(*h[1]), h[2], 1 / 900., f3(*w.sun_dir(*T.LIGHT[shot]["sun"])), .55); self.frames = round((T.SHOTS[shot][1] - T.SHOTS[shot][0]) * T.FPS)
 
     def plate(self, name, gains, over=False, drift=None, shadow=None, haze=True):
         """Draw a plate; gains: group -> rgb; shadow: 2-D raster that dims the sun group; drift: cloud shift (x, y) in metres for skies."""
         G, z, pc, c = load_plate(name, plate_focal(name) > 1.8 * self.fpx); ks = list(gains); imgs = (vp * len(ks))(*[G[k].ctypes.data for k in ks]); g = np.array([np.broadcast_to(gains[k], 3) for k in ks], np.float32); h_, w_ = G[ks[0]].shape[:2]; sg = None; sd = None
         if shadow is not None: sg = Grid(GX0, GY0, GDX, GNX, GNY, 1, ptr(shadow)); sd = f3(*w.sun_dir(-60, 62))
+        track = over and self.lay is not None; o3 = self.fb[..., 3].copy() if track else None
+        if track: self.fb[..., 3] = 0
         L.plate(ptr(self.fb), ptr(self.zb), self.W, self.H, C.byref(self.cam), imgs, len(ks), ptr(g), ptr(z), w_, h_, C.byref(pc), C.byref(sg) if sg else None, ks.index("sun") if "sun" in ks else -1, C.cast(sd, vp) if sd else None, C.byref(self.haze) if haze and z is not None else None, int(over), 1500.0 if drift else 0.0, C.cast(f3(*drift, 0), vp) if drift else None)
+        if track: a = self.fb[..., 3].copy(); self.under(a, self.zb); self.fb[..., 3] = a + o3 * (1 - a)
+
+    def under(self, a, z):
+        """Something with coverage a and depth z came in front of the remembered layers."""
+        if self.lay is not None: self.lay = self.lay * (1 - a[..., None]); self.back = np.where(a > .5, z, self.back).astype(np.float32)
 
     def sky_front(self, name, el, soft=16.0, gain=1.0, drift=None):
         """Lay a second sky over the first below a rising front (elevation in degrees, torn edge)."""
@@ -210,7 +217,12 @@ class Frame:
         if draw: self.layer(l, z, -2.0)
         return l, z
 
-    def layer(self, rgba, z=None, bias=0.0): L.layer(ptr(self.fb), ptr(self.zb), self.W, self.H, ptr(rgba), ptr(z), bias)
+    def layer(self, rgba, z=None, bias=0.0):
+        """Draw a layer and remember what it covers (lay, layz) and the depth behind it (back), so that volumes can treat its soft edges properly."""
+        if z is not None:
+            if self.lay is None: self.back = self.zb.copy(); self.lay = np.zeros_like(rgba); self.layz = np.full_like(self.zb, 1e6)
+            m = np.clip((self.zb - z - bias + .1) / .2, 0, 1); m = (m * m * (3 - 2 * m))[..., None]; a = rgba[..., 3:] * m; self.lay = rgba * m + self.lay * (1 - a); self.layz = np.where(a[..., 0] > .02, z, self.layz)
+        L.layer(ptr(self.fb), ptr(self.zb), self.W, self.H, ptr(rgba), ptr(z), bias)
 
     def splats(self, s, ztest=True): s = np.ascontiguousarray(s); L.splats(ptr(self.fb), ptr(self.zb) if ztest else None, self.W, self.H, ptr(s), len(s))
 
@@ -224,7 +236,10 @@ class Frame:
         if motion:
             dx, dy, roll = self.sweep(); m = np.hypot(dx, dy) + abs(roll) * self.H * .4
             if m > .9: o = np.empty_like(self.fb); mo = np.array([dx, dy, roll], np.float32); L.warp(ptr(self.fb), ptr(o), self.W, self.H, None, 0, 0, ptr(mo), int(np.clip(m * 1.1 + 2, 3, 32))); self.fb = o
-        for s in self.late or (): self.splats(s)      # their streaks already contain the camera's own movement
+        for s in self.late or ():      # their streaks already contain the camera's own movement. One half hidden behind stalks is drawn whole but fainter, not as a dotted line
+            v = np.zeros(len(s), np.float32)
+            for k in np.linspace(.04, .96, 9): x, y = s["x0"] + (s["x1"] - s["x0"]) * k, s["y0"] + (s["y1"] - s["y0"]) * k; v += self.zb[np.clip(y.astype(int), 0, self.H - 1), np.clip(x.astype(int), 0, self.W - 1)] > s["z"]
+            v /= 9; s["col"] *= v[:, None]; s["a"] *= v; self.splats(s[v > 0], ztest=False)
         k = dict(self.look, **kw); P = Post(k["expo"], k["bloom"], k.get("bthr", 1.0), k.get("vig", .20), k.get("grain", .016), k["sat"], k["contrast"], f3(*k.get("lift", (0, 0, 0))), f3(*k["gain"]), 0, 0, self.f + int(self.shot[1:]) * 1000, k.get("sharp", .35)); out = np.empty((self.H, self.W, 3), np.uint8); L.post(ptr(self.fb), self.W, self.H, C.byref(P), ptr(out)); return out
 
 

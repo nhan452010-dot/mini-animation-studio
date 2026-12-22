@@ -92,9 +92,12 @@ def bits(F, C, f, light, alb=None, shine=.25):
 
 
 def clods(F, C, f, light):
-    """Stones and lumps of earth. They fade out between 3.2 and 1.6 m from the lens: closer ones would be large plain discs."""
+    """Stones and lumps of earth: three merged lumps each, darker below and lit from above, half sunk where they come to rest. They fade out between 3.2 and 1.6 m from the lens: closer ones would only be large blurred discs."""
     m = C.alive(f)
-    if m.any(): draw(F, C.x[f][m], C.v[f][m], C.r[m], C.alb[m] * np.asarray(light), near=1.6, fade=1.6)
+    if not m.any(): return
+    i = np.flatnonzero(m).astype(float); x, v, r, col = C.x[f][m], C.v[f][m], C.r[m], C.alb[m] * np.asarray(light); h = lambda k: np.modf(np.abs(np.sin(i * 12.9898 + k * 78.233) * 43758.5453))[0] * 2 - 1; kw = dict(near=1.6, fade=1.6)
+    for k in range(3):
+        p = x + np.stack([h(k + .1), h(k + .2), .45 * h(k + .3) + .55], 1) * .55 * r[:, None]; q = r * (.62 + .16 * h(k + .4)); draw(F, p, v, q, col * .5, **kw); draw(F, p + np.array([0, 0, .42]) * q[:, None], v, q * .62, col * .42, soft=.6, **kw)
 
 
 def axes(rng, n):
