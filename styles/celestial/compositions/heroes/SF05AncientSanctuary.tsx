@@ -94,15 +94,15 @@ export const SF05AncientSanctuary: React.FC<HeroQualityProps> = ({ quality = "fi
             brightness={0.95}
             edgeFade={1500}
           />
-          <Terrain height={height} size={[240, 240]} center={[0, -40]} segments={[240, 240]} colors={["#6E7048", "#8E8E58", "#B4AE72"]} />
+          <Terrain height={height} size={[240, 240]} center={[0, -40]} segments={[240, 240]} colors={["#4A5030", "#686C3E", "#8E8A52"]} />
           <Grass
             height={height}
             region={[-40, -20, 40, 40]}
             count={preview ? 60000 : 320000}
             focus={[cam[0], cam[2]]}
-            densityFalloff={40}
+            densityFalloff={9}
             bladeHeight={[0.12, 0.34]}
-            bladeWidth={0.035}
+            bladeWidth={0.024}
             colors={["#4E5634", "#7E8248", "#C8C080"]}
             exclude={exclude}
             seed={9}
