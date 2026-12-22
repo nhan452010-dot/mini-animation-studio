@@ -1,6 +1,6 @@
 # AGENTS.md — rules for AI coding agents (Codex, Claude, others)
 
-Read this file first, then **`docs/HANDOFF.md`** (full project state, open branches, next steps).
+Read this file first, then **`docs/PROJECT_STATUS.md`**. `docs/HANDOFF.md` is historical.
 The project owner is **Kazan** (GitHub `nhan452010-dot`). The owner writes in Vietnamese; write code,
 code comments and docs in English, and reply to the owner in Vietnamese.
 
@@ -52,13 +52,12 @@ The engine keeps formats configurable; do not hardcode platform (TikTok etc.) ru
 
 - Only the currently authorized phase may be worked on. **Phase 01 — CELESTIAL Art Direction & Visual
   Development** is **finished and approved by the owner (2026-12-22)**.
-- **Phase 02 is in planning only.** The owner approved writing the Phase 02 plan and reviews it before any of it is
-  built. Do not start Phase 02 work (production animation engine for CELESTIAL, final character/environment assets,
-  final presets) until the owner has agreed to the plan; `docs/PROJECT_STATUS.md` records that decision.
-- Merging a phase PR is **not** approval to start the next phase.
-- Until the Phase 02 plan is agreed, do not finalize CELESTIAL character models, environment art, final palettes,
-  lighting/material presets, grass/cloud/water look, typography styling, or artistic camera/motion presets.
-  Neutral technical work in `core/` is allowed.
+- The owner approved the **Phase 02 plan for photosynthesis** and authorized **Stage 1 only**.
+  Scope: fact-checked script, storyboard, rough frames, grass profiling and optimization, a camera
+  study and sound proposals. Use estimated timings. No generated voice, paid services or rented GPU.
+- Stop for explicit owner review after each stage. A merge does not approve the storyboard or the next
+  stage. Do not build production LUMI or science scenes, assemble a video preview, finalize sound,
+  render the full film, build other worlds or promote resources during Stage 1.
 - Do not start other official Style Packs (FLOW, MICROCOSM, …) yet.
 
 ## Visual QA (Phase 01 acceptance)

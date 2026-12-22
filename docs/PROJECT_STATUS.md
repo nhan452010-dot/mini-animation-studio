@@ -7,7 +7,8 @@ exists and for maturity definitions.
 
 | Id | Workstream | Priority | Thread | Status | Branch / isolation | Integration readiness |
 |---|---|---|---|---|---|---|
-| P01 | CELESTIAL art direction | Critical | Phase 01 | Approved by the owner on 2026-12-22 (self-score 86/100, needs 85) | `claude/project-thread-k7kfs9` | Owner reviews the Phase 02 plan before it is built |
+| P01 | CELESTIAL art direction | Critical | Phase 01 | Approved by the owner on 2026-12-22 (self-score 86/100, needs 85) | `claude/project-thread-k7kfs9` | Design direction approved |
+| P02 | CELESTIAL photosynthesis | Critical | Phase 02 | Plan approved, Stage 1 only | `codex/phase02-stage1` | Await owner storyboard review before Stage 2 |
 | A | Rendering infrastructure | Critical | Core | Merged | PR #3 | On main |
 | I | Style Pack architecture & registry | Critical | Core | Merged | PR #3 | On main |
 | B | Cinematic camera system | Critical | Animation | Merged | PR #2 | On main |
@@ -22,8 +23,15 @@ exists and for maturity definitions.
 
 ## Order of work
 
-The owner asked on 2026-12-22 to run Phase 01 (revision round), G and J + K in parallel. Phase 01 is still the
-only authorized art phase. F is the remaining workstream.
+The owner approved the Phase 02 plan. Only **Stage 1** is authorized. F remains separate.
+
+1. Storyboard and technical foundation for [photosynthesis](../projects/photosynthesis/): research, estimated
+   voice timing, rough frames, grass benchmark, camera study and sound options. Stop for storyboard approval.
+2. LUMI and science scenes (blocked).
+3. Assembly and 720×1280 preview (blocked).
+4. Full-size render, remaining four worlds and library (blocked).
+
+Each stage needs its own owner review. No voice generation or audio selection in Stage 1.
 CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-test on every PR.
 
 ## D — Asset pipeline
@@ -48,8 +56,7 @@ CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-te
   synthetic Vietnamese voice, taken through all steps, with its QA reports and artistic reviews in the same folder.
 - **Remaining:** a natural voice; music in a project (proven by tests only); a way to change only the sound of a
   long video without rendering its pictures again.
-- **Next action:** a first real video with a Style Pack. The Phase 02 plan proposes a 25–30 s
-  CELESTIAL test video; it waits for the owner's agreement.
+- **Next action:** a first production project with owner approval gates, CELESTIAL photosynthesis (25–30 s).
 
 ## K — Resource reusability
 
@@ -83,7 +90,7 @@ CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-te
   (2026-12-22); the speech tools of the connector are still switched off in the owner's settings. The free plan has
   no commercial licence, so a published video needs a plan or another voice.
 - **Not decided on purpose:** CELESTIAL's sound identity.
-- **Next action:** generate a few voices, align them, compare the timing error with the test voice.
+- **Next action:** defer voice tests until separately authorized.
 
 ## E — Automated QA
 
@@ -144,7 +151,7 @@ Approved by the owner on 2026-12-22 after the revision round. Report: `styles/ce
   foot-locked walk and a world-to-world cloud passage.
 - Technical QA: 13 motion clips pass `npm run qa`.
 - Visual QA self-score: **86/100** (first submission 79). No critical failure.
-- Next: the owner reviews the Phase 02 plan. Phase 02 is not started and needs the owner's agreement to that plan.
+- Next: Phase 02 Stage 1 only, as recorded above.
 
 ## B, C — Camera and animation
 
