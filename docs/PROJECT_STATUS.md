@@ -15,10 +15,10 @@ exists and for maturity definitions.
 | D | Asset production pipeline | Critical | Assets | First version merged, metadata format 2 added with J + K | [PR #7](https://github.com/nhan452010-dot/mini-animation-studio/pull/7) (replaces #4) | On main; follow-ups below |
 | E | Automated QA | High | QA | Merged | [PR #5](https://github.com/nhan452010-dot/mini-animation-studio/pull/5), [PR #9](https://github.com/nhan452010-dot/mini-animation-studio/pull/9) | On main, runs in CI |
 | F | Advanced rendering & shader research | High | — | Not started | — | — |
-| G | Audio foundation | Medium | Audio | First version merged | `claude/project-thread-ag2p7t` | On main; follow-ups below |
+| G | Audio foundation | Medium | Audio | First version merged | [PR #13](https://github.com/nhan452010-dot/mini-animation-studio/pull/13) | On main; follow-ups below |
 | H | Typography foundation | Medium | Typography | First version merged | [PR #11](https://github.com/nhan452010-dot/mini-animation-studio/pull/11) | On main; follow-ups below |
-| J | Production workflow architecture | High | Workflow | First version complete | `claude/project-thread-qk30wt` | Connected to G |
-| K | Resource reusability & library growth | High | Workflow | First version complete | `claude/project-thread-qk30wt` | No open dependency |
+| J | Production workflow architecture | High | Workflow | First version complete | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | Connected to G |
+| K | Resource reusability & library growth | High | Workflow | First version complete | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | No open dependency |
 
 ## Order of work
 
