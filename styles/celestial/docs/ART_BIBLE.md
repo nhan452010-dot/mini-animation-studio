@@ -59,7 +59,7 @@ luminous world, light as the reward, wordless warmth. CELESTIAL keeps principles
 | Axis | Rule |
 |---|---|
 | **Shape** | Soft rounded masses (clouds, stones, canopies) against tapering verticals (spires, trunks, crystals). Circles and rings mean the sacred and the cosmic. Petals and leaves mean life. No hard boxes. |
-| **Scale** | Every environment shot has a human-scale cue (LUMI, a tree, a column). LUMI ≈ 1.1 m; hero islands are 40–120 m across. |
+| **Scale** | Every environment shot has a human-scale cue (LUMI, a tree, a column). LUMI ≈ 1.0 m tall without the hood tip; hero islands are 40–120 m across. |
 | **Light** | Low or back light by default (rim, translucency, silver lining). Sun just outside frame or behind the subject. Physically scaled intensity (irradiance/π) so presets stay comparable. |
 | **Colour** | Warm key, cool shade. Multiplicative split-tone grade (shadow tint, highlight tint). Saturation lives in the sky and the light; materials stay muted. |
 | **Atmosphere** | Analytic exponential height fog, sun-tinted toward the sun, lavender or blue away from it. Distance is always readable. |
@@ -113,7 +113,7 @@ isolation with its production component.
 
 | Family | Look | Implementation | Key parameters |
 |---|---|---|---|
-| celestialGrass | dense blades, translucent tips when backlit, wind waves | `Grass.tsx` (instanced, up to ~320k) | translucency 0.3–0.5, gust field from motion tokens |
+| celestialGrass | dense blades, translucent tips when backlit, wind waves | `Grass.tsx` (instanced, 420k in Prototype A) | translucency 0.3–0.5, gust field from motion tokens |
 | softStone | rounded, matte, warm-cool | `Stones.tsx`, `FloatingIsland.tsx` (strata, grain, cracks on walls) | smooth normals after merge; roughness 0.95 |
 | ancientArchitecture | ivory fluted stone, grain, veins, gold inlay | `Sanctuary.tsx` | entasis, broken tops, emissive gold |
 | flowingCloth | capelet and petal wings with follow-through | `Lumi.tsx` | wind amplitude, petal lift |

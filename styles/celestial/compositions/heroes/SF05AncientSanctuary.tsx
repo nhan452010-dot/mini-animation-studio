@@ -55,8 +55,8 @@ export const SF05AncientSanctuary: React.FC<HeroQualityProps> = ({ quality = "fi
           overrides={{
             sunElevation: 34,
             sunAzimuth: 38,
-            sunIntensity: 3.3,
-            ambientIntensity: 1.0,
+            sunIntensity: 3.5,
+            ambientIntensity: 0.8,
             fogDensity: 0.003,
             fogHeightFalloff: 0.02,
             fogBaseHeight: -40,
@@ -117,9 +117,10 @@ export const SF05AncientSanctuary: React.FC<HeroQualityProps> = ({ quality = "fi
           shadowTint="#8A90B0"
           highlightTint="#FFE6BC"
           splitStrength={0.26}
-          saturation={1.02}
-          contrast={1.08}
+          saturation={1.04}
+          contrast={1.14}
           exposure={0.95}
+          vignette={0.4}
           dof={{ focusDistance: 14, focusRange: 24, bokehScale: 0.8 }}
         />
       </StudioCanvas>

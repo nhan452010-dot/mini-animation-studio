@@ -219,7 +219,7 @@
       {
         "id": "grass",
         "status": "experimental",
-        "description": "Instanced wind-blown grass field (up to ~320k blades)",
+        "description": "Instanced wind-blown grass field (420k blades in Prototype A)",
         "file": "src/env/Grass.tsx",
         "since": "0.1.0"
       },

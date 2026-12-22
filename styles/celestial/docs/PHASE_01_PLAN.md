@@ -1,6 +1,6 @@
 # CELESTIAL — Phase 01 Execution Plan
 
-Status: active · Author: Claude (Art Director / Technical Artist role) · Date: 2026-12-21
+Status: **completed, submitted for owner review** (see [PHASE_01_REPORT.md](PHASE_01_REPORT.md)) · Author: Claude (Art Director / Technical Artist role) · Started 2026-12-21, submitted 2026-12-22
 
 ## 1. Repository audit (facts, 2026-12-21 06:35 UTC+0)
 
@@ -21,23 +21,27 @@ Status: active · Author: Claude (Art Director / Technical Artist role) · Date:
 2. No image generation: hero frames are **rendered prototypes**, not paintings. Where a frame falls short of the concept, the gap is documented and an AI prompt is supplied for future concept exploration.
 3. Preview renders use 720×1280 (motion) and 1440×2560 (hero stills where render time allows).
 
-## 3. Architecture (reusable, deterministic)
+## 3. Architecture (as built, inside the V2.0 studio layout)
+
+The original plan used `design/` and `src/celestial/`. After the studio adopted the three-layer layout
+(ADR-001), everything lives in the Style Pack folder `styles/celestial/`:
 
 ```
-design/DESIGN_TOKENS.json      single source of truth: worlds, lighting, materials, type, motion
-src/celestial/                 reusable framework layer
-  tokens.ts                    typed access to DESIGN_TOKENS.json
-  core/                        PRNG, noise (JS + GLSL), easing, deterministic time
-  shaders/                     GLSL chunks: noise, aerial-perspective fog, wrap lighting
-  env/                         SkyDome, Terrain, Grass, Clouds, Mountains, Water, Particles, Islands, Waterfall, Flora, Architecture, LightRibbons
-  character/                   LUMI procedural model, rig, pose library, secondary motion
-  science/                     Molecule (RDKit coordinates), RedBloodCell (Evans–Fung shape)
-  post/                        CinematicPost (bloom, tone mapping, vignette, grain, DOF)
-  camera/                      deterministic cinematic camera rigs
-  typography/                  Vietnamese title / label / formula / subtitle components
-src/compositions/              style frames, prototypes, boards, motion studies
-scripts/                       batch render + contact-sheet tooling
-renders/phase01/               inspected outputs (stills, motion previews, boards)
+styles/celestial/
+  style.json, index.ts        Style Pack manifest + runtime module (registered in styles/index.ts)
+  tokens/DESIGN_TOKENS.json   worlds, lighting, materials, typography, motion
+  src/world.tsx               CelestialWorld: sun, sky, height fog, rim, cloud shadows
+  src/lib/, src/shaders/      PRNG, noise (JS + GLSL), atmosphere chunks
+  src/env/                    sky, terrain, grass, clouds (lobe + volumetric), islands, trees, shafts,
+                              stones, mountains, waterfall, light trail, astral water, crystals, sanctuary
+  src/character/              LUMI model, rig, poses
+  src/science/                molecule (RDKit data), chloroplast, leaf
+  src/post/, src/camera/      CinematicPost, CameraRig
+  src/typography/             fonts, editorial block, anchored labels, chemical text
+  src/scenes/                 meadow, archipelago
+  compositions/               prototypes, heroes (SF01–SF12), boards
+  data/molecules/, scripts/   generated coordinates, render + molecule scripts
+  docs/                       this plan, art bible, character bible, prompts, QA, report, asset manifest
 ```
 
 Rule: every animated value derives from `useCurrentFrame()`; no `useFrame`, no wall-clock time, seeded randomness only.

@@ -56,11 +56,13 @@ export const SF03FloatingIslands: React.FC<HeroQualityProps> = ({ quality = "fin
             fogFarDistance: 1800,
             rimStrength: 0.95,
             rimColor: "#FFE6C4",
+            // softer, less saturated blue than the world token so the island, not the sky, holds the eye
+            sky: { zenith: "#3A68A6", upper: "#7AA6D2", horizon: "#D2E7EE" },
           }}
           shadowFocus={[0, 190, -260]}
           shadowExtent={70}
         >
-          <SkyDome radius={15000} cirrus={0.4} sunSize={1.3} sunIntensity={9} glowStrength={1.0} horizonBand={0.55} cumulus={0.45} cumulusCoverage={0.2} cumulusScale={1.3} cumulusSeed={7} />
+          <SkyDome radius={15000} cirrus={0.18} sunSize={1.3} sunIntensity={9} glowStrength={1.0} horizonBand={0.55} cumulus={0.45} cumulusCoverage={0.2} cumulusScale={1.3} cumulusSeed={7} />
           <ArchipelagoScene quality={quality} nearClouds={[{ center: [10, -470], radius: 300, count: 34, seed: 41, size: [30, 80] }]} />
           <Lumi pose={POSES.glide} position={lumiPos} yaw={Math.atan2(heading[0], heading[2])} time={time} wind={1.2} showMote />
           <Motes count={90} box={[lumiPos[0] - 10, lumiPos[1] - 4, lumiPos[2] - 10, lumiPos[0] + 10, lumiPos[1] + 6, lumiPos[2] + 10]} size={[0.03, 0.08]} intensity={4} />
