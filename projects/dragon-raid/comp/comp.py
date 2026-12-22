@@ -35,7 +35,7 @@ SUNI = np.array([16.1, 11.96, 7.5]); BARLEY = np.array([.96, 1.10, 1.13]); SKYI 
 # per-shot look: haze colour / forward sun lobe / extinction, focus (m), lens blur strength, exposure, grade
 LOOK = dict(S01=dict(haze=((.44, .58, .80), (.50, .36, .20), .00042), focus=14.0, coc=.0045, expo=.46, bloom=.10, sat=1.10, contrast=.10, gain=(1.03, 1.0, .95)), S02=dict(haze=((.44, .58, .80), (.50, .36, .20), .00042), focus=8.5, coc=.0055, expo=.46, bloom=.10, sat=1.10, contrast=.10, gain=(1.03, 1.0, .95)), S03=dict(haze=((.44, .58, .80), (.46, .34, .20), .00050), focus=16.0, coc=.0030, expo=.44, bloom=.09, sat=1.08, contrast=.10, gain=(1.03, 1.0, .96)),
             S04=dict(haze=((.40, .46, .52), (.4, .28, .15), .0011), focus=12.0, coc=.0045, expo=.50, bloom=.10, sat=1.0, contrast=.12, gain=(1.0, 1.0, 1.0)), S05=dict(haze=((.055, .080, .120), (.08, .06, .04), .0010), focus=60.0, coc=.0035, expo=.74, bloom=.14, sat=1.02, contrast=.14, gain=(1.0, .99, 1.02)), S06=dict(haze=((.055, .080, .120), (.08, .06, .04), .0010), focus=16.0, coc=.0045, expo=.85, bloom=.14, sat=1.02, contrast=.14, gain=(1.0, .99, 1.02)),
-            S07=dict(haze=((.060, .080, .115), (.10, .065, .035), .0014), focus=35.0, coc=.0040, expo=.80, bloom=.18, sat=1.05, contrast=.14, gain=(1.03, .99, .97)), S08=dict(haze=((.21, .19, .18), (.2, .1, .05), .0050), focus=14.0, coc=.0030, expo=.85, bloom=.20, sat=1.05, contrast=.14, gain=(1.04, .99, .96)), S09=dict(haze=((.18, .165, .16), (.15, .1, .05), .0050), focus=11.0, coc=.0045, expo=.95, bloom=.20, sat=1.05, contrast=.15, gain=(1.03, .98, .98)), S10=dict(haze=((.18, .165, .16), (.15, .1, .05), .0050), focus=9.0, coc=.0070, expo=.90, bloom=.22, sat=1.05, contrast=.15, gain=(1.03, .98, .98)))
+            S07=dict(haze=((.060, .080, .115), (.10, .065, .035), .0014), focus=35.0, coc=.0040, expo=.80, bloom=.18, sat=1.05, contrast=.14, gain=(1.03, .99, .97)), S08=dict(haze=((.195, .135, .10), (.2, .1, .05), .0050), focus=14.0, coc=.0030, expo=.85, bloom=.20, sat=1.05, contrast=.14, gain=(1.04, .99, .96)), S09=dict(haze=((.165, .108, .074), (.15, .1, .05), .0050), focus=11.0, coc=.0045, expo=.95, bloom=.20, sat=1.05, contrast=.15, gain=(1.03, .98, .98)), S10=dict(haze=((.165, .108, .074), (.15, .1, .05), .0050), focus=9.0, coc=.0070, expo=.90, bloom=.22, sat=1.05, contrast=.15, gain=(1.03, .98, .98)))
 PLATE_OF = dict(S01="P1", S02="P2", S03="P3", S04="P4", S05="P4", S07="P7", S08="P8", S09="P9", S10="P10"); SKYKIND = dict(S01="fair", S02="fair", S03="fair", S04="fair", S05="storm", S06="storm", S07="storm", S08="storm", S09="storm", S10="storm")
 
 
@@ -175,7 +175,7 @@ class Frame:
     """Linear HDR frame buffer with depth, and the drawing calls that work on it."""
 
     def __init__(self, shot, f, S=1.0):
-        self.shot, self.f, self.t, self.S = shot, f, f / T.FPS, S; self.W, self.H = int(T.W * S), int(T.H * S); self.fb = np.zeros((self.H, self.W, 4), np.float32); self.zb = np.full((self.H, self.W), 1e6, np.float32); self.cam, self.pos, self.R, self.fpx = camera(shot, self.t, S); self.look = look_at(shot, self.t); self.ksun, self.ksky = light(shot, self.t); h = self.look["haze"]; self.haze = Haze(f3(*h[0]), f3(*h[1]), h[2], 1 / 900., f3(*w.sun_dir(*T.LIGHT[shot]["sun"])), .55); self.frames = round((T.SHOTS[shot][1] - T.SHOTS[shot][0]) * T.FPS)
+        self.shot, self.f, self.t, self.S = shot, f, f / T.FPS, S; self.late = self._sweep = None; self.W, self.H = int(T.W * S), int(T.H * S); self.fb = np.zeros((self.H, self.W, 4), np.float32); self.zb = np.full((self.H, self.W), 1e6, np.float32); self.cam, self.pos, self.R, self.fpx = camera(shot, self.t, S); self.look = look_at(shot, self.t); self.ksun, self.ksky = light(shot, self.t); h = self.look["haze"]; self.haze = Haze(f3(*h[0]), f3(*h[1]), h[2], 1 / 900., f3(*w.sun_dir(*T.LIGHT[shot]["sun"])), .55); self.frames = round((T.SHOTS[shot][1] - T.SHOTS[shot][0]) * T.FPS)
 
     def plate(self, name, gains, over=False, drift=None, shadow=None, haze=True):
         """Draw a plate; gains: group -> rgb; shadow: 2-D raster that dims the sun group; drift: cloud shift (x, y) in metres for skies."""
@@ -214,11 +214,17 @@ class Frame:
 
     def splats(self, s, ztest=True): s = np.ascontiguousarray(s); L.splats(ptr(self.fb), ptr(self.zb) if ztest else None, self.W, self.H, ptr(s), len(s))
 
+    def sweep(self):
+        """Rotation of the camera during the exposure (120 degree shutter, so that every frame stays readable): shift of the picture in pixels (dx, dy) and roll."""
+        if self._sweep is None: _, _, R1, _ = camera(self.shot, self.t + .33 / T.FPS, self.S); q = R1[2]; self._sweep = self.fpx * (q @ self.R[0]) / (q @ self.R[2]), -self.fpx * (q @ self.R[1]) / (q @ self.R[2]), R1[0] @ self.R[1]
+        return self._sweep
+
     def finish(self, motion=True, **kw):
         """Shake blur, bloom, grade, tone curve and grain. Returns uint8 RGB."""
-        if motion:   # rotation of the camera during the exposure, 120 degree shutter, so that every frame stays readable
-            _, _, R1, _ = camera(self.shot, self.t + .33 / T.FPS, self.S); q = R1[2]; dx, dy = self.fpx * (q @ self.R[0]) / (q @ self.R[2]), -self.fpx * (q @ self.R[1]) / (q @ self.R[2]); roll = R1[0] @ self.R[1]; m = np.hypot(dx, dy) + abs(roll) * self.H * .4
+        if motion:
+            dx, dy, roll = self.sweep(); m = np.hypot(dx, dy) + abs(roll) * self.H * .4
             if m > .9: o = np.empty_like(self.fb); mo = np.array([dx, dy, roll], np.float32); L.warp(ptr(self.fb), ptr(o), self.W, self.H, None, 0, 0, ptr(mo), int(np.clip(m * 1.1 + 2, 3, 32))); self.fb = o
+        for s in self.late or (): self.splats(s)      # their streaks already contain the camera's own movement
         k = dict(self.look, **kw); P = Post(k["expo"], k["bloom"], k.get("bthr", 1.0), k.get("vig", .20), k.get("grain", .016), k["sat"], k["contrast"], f3(*k.get("lift", (0, 0, 0))), f3(*k["gain"]), 0, 0, self.f + int(self.shot[1:]) * 1000, k.get("sharp", .35)); out = np.empty((self.H, self.W, 3), np.uint8); L.post(ptr(self.fb), self.W, self.H, C.byref(P), ptr(out)); return out
 
 

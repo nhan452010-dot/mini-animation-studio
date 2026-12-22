@@ -12,6 +12,7 @@ from synth import *
 DUR = max(b for _, b in tl.SHOTS.values())
 N = ns(DUR)
 T = {name: t for t, name, _ in tl.CUES}
+IGNITE = [(t + tl.LAG, x, y) for t, x, y in tl.IGNITE]      # when the flames show
 STEMS = ("ambience", "creature", "fire", "foley", "music")
 IRS = dict(field=dict(rt60=1.5, bright=.35, pre=.03, diffuse=.45, echoes=[(.09, .10), (.17, .07), (.31, .16), (.47, .09), (.66, .12), (.92, .05)]),
            lane=dict(rt60=.75, bright=.6, pre=.008, diffuse=.55, echoes=[(.013, .32), (.022, .28), (.031, .2), (.047, .22), (.064, .14), (.093, .1)]),
@@ -449,7 +450,7 @@ def fire_jet(bus):
     """The breath from its first whoosh to the sputtering end."""
     g = rng("jet"); t = T["breath"]; end = nums("breath")[-1]; d = end - t + .45; n = ns(d)
     e = env(n, [(0, 0), (.025, .55), (.22, 1.15), (.6, .9), (1.8, .8), (3.2, 1.0), (end - t - .15, .9), (end - t + .1, .35), (d, 0)]) * (1 + .12 * wander(g, n, 1.7))
-    for ti, _, _ in tl.IGNITE: e = e * (1 - .45 * np.where(tt(n) + t >= ti - .01, np.exp(-np.clip(tt(n) + t - ti, 0, None) / .16), 0) * np.clip((tt(n) + t - ti + .01) / .01, 0, 1))
+    for ti, _, _ in IGNITE: e = e * (1 - .45 * np.where(tt(n) + t >= ti - .01, np.exp(-np.clip(tt(n) + t - ti, 0, None) / .16), 0) * np.clip((tt(n) + t - ti + .01) / .01, 0, 1))
     y = flame(g, n) * e
     p = np.interp(tt(n), [0, d], [.12, -.08]); y[0] *= 1 - p; y[1] *= 1 + p
     bus.add("fire", y, t, -14.5, rms=True, send={"field": .18}, tag="breath")
@@ -459,7 +460,7 @@ def fire_jet(bus):
 
 def ignitions(bus):
     """A thump of catching fire where the breath touches the field, nearer every time."""
-    for k, (t, x, y) in enumerate(tl.IGNITE):
+    for k, (t, x, y) in enumerate(IGNITE):
         g = rng(f"ignite{k}"); n = ns(1.1)
         low = norm(svf(white(g, n), env(n, [(0, 120), (.08, 420), (.4, 180), (1.1, 90)]), .9)) * env(n, [(0, 0), (.015, 1), (.12, .75), (.45, .25), (1.1, 0)])
         sub = np.sin(2 * np.pi * np.cumsum(env(n, [(0, 80), (.25, 40), (1.1, 34)])) / SR) * perc(n, .012, .5)
@@ -470,8 +471,8 @@ def ignitions(bus):
 
 def fire_bed(bus):
     """Burning field and village: 1/f roar with flutter, hiss of sap, Poisson crackle that grows with every ignition."""
-    g = rng("bed"); t0 = tl.IGNITE[0][0]; n = ns(DUR - t0); t = tt(n) + t0
-    grow = sum(np.clip((t - ti) / 1.2, 0, 1) for ti, _, _ in tl.IGNITE) / len(tl.IGNITE)
+    g = rng("bed"); t0 = IGNITE[0][0]; n = ns(DUR - t0); t = tt(n) + t0
+    grow = sum(np.clip((t - ti) / 1.2, 0, 1) for ti, _, _ in IGNITE) / len(IGNITE)
     level = db(np.interp(t, [t0, T["village_burning"] - .1, T["village_burning"] + .4, T["claw_1"] - .1, T["claw_1"] + .3, T["inhale"], T["final_fire"] - .1, T["final_fire"] + .2, DUR], [-3, -1, 1, 0, -8, -8, -11, 2, 2]))
 
     def bed(gg):

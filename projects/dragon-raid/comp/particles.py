@@ -52,20 +52,22 @@ SPLAT = np.dtype([(k, "f4") for k in ("x0", "y0", "x1", "y1", "r0", "r1", "z")] 
 
 
 def draw(F, x, v, r, col, a=1.0, soft=0.0, half=None, shutter=.5, near=.12, rmin=.55, dof=True, fade=1.5, haze=True):
-    """Draw particles into Frame F: x, v (n, 3) world, r radius in metres, col (n, 3) radiance, a opacity, soft 0 disc .. 1 glow, half (n, 3) half length vector for straws. Small ones keep their energy as faint points, defocused ones spread it."""
+    """Draw particles into Frame F: x, v (n, 3) world, r radius in metres, col (n, 3) radiance, a opacity, soft 0 disc .. 1 glow, half (n, 3) half length vector for straws. Small ones keep their energy as faint points, defocused ones spread it. With F.late (a list) they are kept for the end and streak along their path relative to the shaking camera; blurring a finished streak a second time would turn it into a slanted square."""
     if not len(x): return
     n = len(x); r = np.broadcast_to(np.asarray(r, float), n); a = np.broadcast_to(np.asarray(a, float), n); col = np.broadcast_to(np.asarray(col, float), (n, 3)); d = v * (.5 * shutter / 30); p0, p1 = x - d, x + d
     if half is not None: s = np.sign((half * d).sum(1, keepdims=True)); s[s == 0] = 1; p0, p1 = p0 - half * s, p1 + half * s
     R, c = F.R, F.cam; q0, q1 = (p0 - F.pos) @ R.T, (p1 - F.pos) @ R.T; ok = (q0[:, 2] > near) & (q1[:, 2] > near)
     if not ok.any(): return
-    q0, q1, r, a, col = q0[ok], q1[ok], r[ok], a[ok], col[ok]; z = .5 * (q0[:, 2] + q1[:, 2]); px = lambda q: (c.cx + c.fpx * q[:, 0] / q[:, 2], c.cy - c.fpx * q[:, 1] / q[:, 2]); X0, Y0 = px(q0); X1, Y1 = px(q1); m = (np.maximum(X0, X1) > -80) & (np.minimum(X0, X1) < F.W + 80) & (np.maximum(Y0, Y1) > -80) & (np.minimum(Y0, Y1) < F.H + 80)
+    q0, q1, r, a, col = q0[ok], q1[ok], r[ok], a[ok], col[ok]; z = .5 * (q0[:, 2] + q1[:, 2]); px = lambda q: (c.cx + c.fpx * q[:, 0] / q[:, 2], c.cy - c.fpx * q[:, 1] / q[:, 2]); X0, Y0 = px(q0); X1, Y1 = px(q1)
+    if F.late is not None: dx, dy, roll = F.sweep(); mx, my = dx - roll * (.5 * (Y0 + Y1) - F.H * .5), dy + roll * (.5 * (X0 + X1) - F.W * .5); X0, X1, Y0, Y1 = X0 + .5 * mx, X1 - .5 * mx, Y0 + .5 * my, Y1 - .5 * my
+    m = (np.maximum(X0, X1) > -80) & (np.minimum(X0, X1) < F.W + 80) & (np.maximum(Y0, Y1) > -80) & (np.minimum(Y0, Y1) < F.H + 80)
     if not m.any(): return
     X0, Y0, X1, Y1, z, r, a, col = X0[m], Y0[m], X1[m], Y1[m], z[m], r[m], a[m], col[m]; rp = r * c.fpx / z; L = np.hypot(X1 - X0, Y1 - Y0); co = F.look["coc"] * abs(z - F.look["focus"]) / (z * F.look["focus"]) * c.fpx * .5 if dof else 0 * z; R_ = np.sqrt(np.maximum(rp, rmin * max(F.S, .5)) ** 2 + co ** 2)
     if half is None: e = np.minimum(1, (rp * (rp * np.pi + 2 * 0)) / (R_ * (np.pi * R_ + 2 * L)) * (1 + 0 * L)) if soft == 0 else np.minimum(1, rp ** 2 / R_ ** 2 * np.pi * R_ / (np.pi * R_ + 2 * L))
     else: e = np.minimum(1, rp / R_ * np.clip(np.linalg.norm(half[ok][m], axis=1) * 2 * c.fpx / z / np.maximum(L, 1e-3), .15, 1))
     e = e * np.clip((z - near) / fade, 0, 1) if fade else e; s = np.zeros(len(z), SPLAT); s["x0"], s["y0"], s["x1"], s["y1"] = X0, Y0, X1, Y1; s["r0"] = s["r1"] = R_; s["z"] = z; k = a * e
     if haze: T = np.exp(-F.look["haze"][2] * z); col = col * T[:, None] + np.array(F.look["haze"][0]) * (1 - T)[:, None] * (soft == 0)
-    s["col"] = col * k[:, None]; s["a"] = k * (soft == 0); s["soft"] = np.where(co > 1.5, np.maximum(soft, .6), soft); o = np.argsort(-z); F.splats(s[o])
+    s["col"] = col * k[:, None]; s["a"] = k * (soft == 0); s["soft"] = np.where(co > 1.5, np.maximum(soft, .6), soft); s = s[np.argsort(-z)]; F.splats(s) if F.late is None else F.late.append(s)
 
 
 def heat(h):
@@ -90,9 +92,9 @@ def bits(F, C, f, light, alb=None, shine=.25):
 
 
 def clods(F, C, f, light):
-    """Stones and lumps of earth."""
+    """Stones and lumps of earth. They fade out between 3.2 and 1.6 m from the lens: closer ones would be large plain discs."""
     m = C.alive(f)
-    if m.any(): draw(F, C.x[f][m], C.v[f][m], C.r[m], C.alb[m] * np.asarray(light), fade=.3)
+    if m.any(): draw(F, C.x[f][m], C.v[f][m], C.r[m], C.alb[m] * np.asarray(light), near=1.6, fade=1.6)
 
 
 def axes(rng, n):

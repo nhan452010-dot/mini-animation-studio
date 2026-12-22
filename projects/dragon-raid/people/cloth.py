@@ -101,6 +101,7 @@ def step(X, V, N, G0, G1, md, E, L, al, th, tl, near, nearb, C0, C1, CN, thick, 
             if md[i] == 0:
                 for k in range(3): V[i, k] = (P[i, k] - X[i, k]) / h; X[i, k] = P[i, k]
                 continue
+            u0 = u1 = u2 = w0 = w1 = w2 = 0.
             for lay in range(3):
                 b = near[i] if lay == 0 else nearb[i] if lay == 1 else near2[i]
                 if b < 0: continue
@@ -109,10 +110,12 @@ def step(X, V, N, G0, G1, md, E, L, al, th, tl, near, nearb, C0, C1, CN, thick, 
                 e0, e1, e2 = P[i, 0] - c0, P[i, 1] - c1, P[i, 2] - c2; d = e0 * m0 + e1 * m1 + e2 * m2
                 if d < t and e0 * e0 + e1 * e1 + e2 * e2 < .0225:
                     p = min(t - d, .03); P[i, 0] += p * m0; P[i, 1] += p * m1; P[i, 2] += p * m2
+                    if lay == 2: u0, u1, u2, w0, w1, w2 = u0 + p * m0, u1 + p * m1, u2 + p * m2, m0, m1, m2      # cloth on cloth: moved apart without gaining speed (a headscarf that starts inside the bodice was thrown over the face)
                     if lay < 2:                                                                      # friction: follow the moving body tangentially
                         b0, b1, b2 = (C1[b, 0] - C0[b, 0]) / sub, (C1[b, 1] - C0[b, 1]) / sub, (C1[b, 2] - C0[b, 2]) / sub; s0, s1, s2 = P[i, 0] - X[i, 0] - b0, P[i, 1] - X[i, 1] - b1, P[i, 2] - X[i, 2] - b2; sn = s0 * m0 + s1 * m1 + s2 * m2; P[i, 0] -= fr * (s0 - sn * m0); P[i, 1] -= fr * (s1 - sn * m1); P[i, 2] -= fr * (s2 - sn * m2)
             if P[i, 2] < floor[i]: P[i, 2] = floor[i]
-            for k in range(3): V[i, k] = min(max((P[i, k] - X[i, k]) / h, -18.), 18.); X[i, k] = P[i, k]
+            v0, v1, v2 = (P[i, 0] - X[i, 0] - u0) / h, (P[i, 1] - X[i, 1] - u1) / h, (P[i, 2] - X[i, 2] - u2) / h; vn = min(v0 * w0 + v1 * w1 + v2 * w2, 0.); V[i, 0], V[i, 1], V[i, 2] = min(max(v0 - vn * w0, -18.), 18.), min(max(v1 - vn * w1, -18.), 18.), min(max(v2 - vn * w2, -18.), 18.)
+            for k in range(3): X[i, k] = P[i, k]
 
 
 def links(F, V, stretch=1.0, bend=.12, shear=.25, order=None):
