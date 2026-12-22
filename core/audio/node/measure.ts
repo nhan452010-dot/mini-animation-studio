@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { resolveBinary } from "../../render/node/environment";
 import { probeMedia } from "../../render/node/ffprobe";
 import { pcmSeconds } from "../pcm";
-import type { AudioMixConfig, Narration, SourceFacts } from "../schema";
+import { AudioMixSchema, NarrationSchema, type AudioMixConfig, type Narration, type SourceFacts } from "../schema";
 import { decodeAudio } from "./decode";
 
 export interface Loudness {
@@ -33,12 +33,18 @@ export function measureLoudness(file: string): Loudness {
   return { lufs: lufs !== null && lufs > -70 ? lufs : null, truePeakDb: pick(/Peak:\s+(-?[\d.]+|-inf)\s+dBFS/) };
 }
 
-/** The duration is counted on decoded samples: MP3 headers include up to 50 ms of padding, enough to break a loop. */
+/**
+ * The duration is counted on decoded samples: MP3 headers include up to 50 ms of padding, enough to break a
+ * loop. It is not rounded, because loops repeat after exactly this time: rounding opens gaps between them.
+ */
 export function sourceFacts(file: string): SourceFacts {
-  return { duration: Math.round(pcmSeconds(decodeAudio(file)) * 1000) / 1000, ...measureLoudness(file) };
+  return { duration: pcmSeconds(decodeAudio(file)), ...measureLoudness(file) };
 }
 
-/** Copies of the configurations with `source` measured for every file under `root`. */
+/**
+ * Copies of the configurations with `source` measured for every file under `root`. They are validated again,
+ * because some rules (a crossfade longer than its loop) can only be checked once the length is known.
+ */
 export function measureSources<N extends Narration | undefined>(root: string, mix: AudioMixConfig, narration: N): { mix: AudioMixConfig; narration: N } {
   const cache = new Map<string, SourceFacts>();
   const facts = (file: string) => {
@@ -46,7 +52,8 @@ export function measureSources<N extends Narration | undefined>(root: string, mi
     return cache.get(file)!;
   };
   return {
-    mix: { ...mix, tracks: mix.tracks.map((t) => ({ ...t, source: facts(t.file) })) },
-    narration: narration && { ...narration, lines: narration.lines.map((l) => (l.file ? { ...l, source: facts(l.file) } : l)) },
+    mix: AudioMixSchema.parse({ ...mix, tracks: mix.tracks.map((t) => ({ ...t, source: facts(t.file) })) }),
+    // The schema adds nothing and removes nothing, so placed lines stay placed.
+    narration: narration && (NarrationSchema.parse({ ...narration, lines: narration.lines.map((l) => (l.file ? { ...l, source: facts(l.file) } : l)) }) as N),
   };
 }

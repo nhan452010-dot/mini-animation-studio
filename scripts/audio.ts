@@ -68,7 +68,7 @@ if (command === "measure") {
       continue;
     }
     const s = sourceFacts(f);
-    console.log(`${f}: ${s.duration} s, ${s.lufs ?? "silent"} LUFS, true peak ${s.truePeakDb ?? "-inf"} dBTP`);
+    console.log(`${f}: ${ms(s.duration)} s, ${s.lufs ?? "silent"} LUFS, true peak ${s.truePeakDb ?? "-inf"} dBTP`);
   }
 } else if (command === "analyze") {
   const file = need(files[0], "a music file");
@@ -76,7 +76,7 @@ if (command === "measure") {
   const x = pcm.channels[0]!;
   const beats = detectBeats(x, 24000);
   console.log(`${file}: ${beats.bpm ? `${beats.bpm} BPM, ${beats.beats.length} beats` : "no steady beat found"}, confidence ${beats.confidence}`);
-  save(need(values.out, "--out"), MusicAnalysisSchema.parse({ version: 1, duration: ms(x.length / 24000), ...beats, levels: bandLevels(x, 24000, 60) }));
+  save(need(values.out, "--out"), MusicAnalysisSchema.parse({ version: 1, duration: x.length / 24000, ...beats, levels: bandLevels(x, 24000, 60) }));
 } else if (command === "align") {
   const file = need(files[0], "a voice file");
   const script = readFileSync(need(values.script, "--script"), "utf8").trim();

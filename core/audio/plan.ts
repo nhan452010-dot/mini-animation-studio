@@ -36,9 +36,9 @@ export function placeInSequence(n: Narration, { start = 0, gap = 0.4 } = {}): Pl
   };
 }
 
-/** Word timings in video time, ready for buildCues() of core/typography. */
+/** Word timings in video time and in time order, ready for buildCues() of core/typography. */
 export const narrationWords = (n: PlacedNarration) =>
-  n.lines.flatMap((l) => l.words.map((w) => ({ text: w.text, start: l.start + w.start, end: l.start + w.end })));
+  n.lines.flatMap((l) => l.words.map((w) => ({ text: w.text, start: l.start + w.start, end: l.start + w.end }))).sort((a, b) => a.start - b.start);
 
 /** When the narrator speaks, in video time. Pauses shorter than `bridge` count as speech. */
 export function speechSpans(n: PlacedNarration, bridge = 0.3): Span[] {
@@ -136,6 +136,10 @@ export function planAudio(mix: AudioMixConfig, narration: PlacedNarration = EMPT
     }
     if (t.loop && !t.source) {
       add(t.id, "error", "A looped track needs the length of its file. Run `npm run audio -- measure`.");
+      continue;
+    }
+    if (t.loop && t.source && t.source.duration - t.trim <= t.loop.crossfade) {
+      add(t.id, "error", "The crossfade is as long as the loop.");
       continue;
     }
     const base = levelDb(t.id, t.source, t.level ?? identity.levels[t.kind], t.gain);

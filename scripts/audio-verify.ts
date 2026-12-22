@@ -10,12 +10,12 @@ import { parseArgs } from "node:util";
 import { detectBeats, detectSpeech } from "../core/audio/analysis";
 import { DEMO_FPS, DEMO_SECONDS, demoMix, demoMusic, demoNarration, SYNC_SECONDS, syncMix } from "../core/audio/demo/config";
 import reference from "../core/audio/demo/fixtures/timing-reference.json";
-import { decodeAudio } from "../core/audio/node/decode";
+import { decodeAudio, writeWav } from "../core/audio/node/decode";
 import { measureLoudness } from "../core/audio/node/measure";
 import { mixdown } from "../core/audio/node/mixdown";
 import { toMono } from "../core/audio/pcm";
 import { planAudio, speechSpans } from "../core/audio/plan";
-import { NEUTRAL_SOUND } from "../core/audio/schema";
+import { AudioMixSchema, NEUTRAL_SOUND } from "../core/audio/schema";
 import { beatsInVideo } from "../core/audio/sync";
 import { alignScript, alignToSpeech, snapToSpeech, wordsFromTranscript } from "../core/audio/timing";
 import { resolveBinary, runBinary } from "../core/render/node/environment";
@@ -90,6 +90,21 @@ const plan = planAudio(demoMix, demoNarration, demo);
 const heard = beatsInVideo(demoMix.tracks[0]!, demoMusic, DEMO_SECONDS);
 const gaps = heard.slice(1).map((b, i) => b - heard[i]!);
 check("Beat distance across the loop point", plan.clips.filter((c) => c.kind === "music").length === 2 && gaps.every((g) => Math.abs(g - 0.6) < 0.01), `${ms(Math.min(...gaps))} to ${ms(Math.max(...gaps))}`, "600 ± 10 ms");
+
+// A constant signal whose length is no whole number of milliseconds: a gap or overlap of one sample is a step.
+writeWav(`${OUT}/constant.wav`, { sampleRate: 48000, channels: [new Float32Array(1000).fill(0.25)] });
+const constant = (crossfade: number) => AudioMixSchema.parse({ version: 1, tracks: [{ id: "constant", kind: "music", file: "constant.wav", loop: { crossfade } }] });
+mixdown({ root: OUT, fps: 30, durationInFrames: 60, mix: constant(0), output: `${OUT}/loop.wav` });
+const looped = decodeAudio(`${OUT}/loop.wav`).channels[0]!;
+const jump = looped.subarray(1, -200).reduce((top, v, i) => Math.max(top, Math.abs(v - looped[i]!)), 0);
+check("Loop of 1000 samples, 96 times", jump < 0.001, `largest step ${jump.toFixed(5)}`, "< 0.001 of full scale");
+let refused = "";
+try {
+  mixdown({ root: OUT, fps: 30, durationInFrames: 60, mix: constant(1), output: `${OUT}/loop-bad.wav` });
+} catch (e) {
+  refused = String(e);
+}
+check("Crossfade longer than an unmeasured loop", refused.includes("crossfade"), refused ? "refused" : "accepted", "refused");
 
 // Sync: ticks and flashes in rendered videos ------------------------------------------------------------
 const ffmpeg = resolveBinary("ffmpeg");
