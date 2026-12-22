@@ -1,0 +1,38 @@
+--- a/styles/celestial/src/env/Grass.tsx
++++ b/styles/celestial/src/env/Grass.tsx
+@@ -38,7 +38,7 @@
+   wedge?: { origin: [number, number]; yawDeg: number; halfAngleDeg: number; near?: number; far: number };
+ };
+
+-const SEGMENTS = 5;
++const SEGMENTS = 2;
+ const PATCH_SIZE = 256;
+ const BLADES_PER_ROW = PATCH_SIZE * 2;
+ const VERTICES_PER_BLADE = (SEGMENTS + 1) * 2;
+@@ -51,7 +51,8 @@
+   const c = new THREE.Color();
+   for (let blade = 0; blade < PATCH_SIZE; blade++) {
+     for (let i = 0; i <= SEGMENTS; i++) {
+-      const f = i / SEGMENTS;
++      // Raise the elbow slightly to better fit the five-segment silhouette.
++      const f = i === 1 ? 0.54 : i / SEGMENTS;
+       const w = 0.5 * Math.pow(1 - f, 0.9) * (i === SEGMENTS ? 0 : 1);
+       // slight cupping: edges forward
+       verts.push(-w, f, 0.04 * w, w, f, 0.04 * w);
+@@ -212,13 +213,14 @@
+             vec2 localWind = transpose(yaw) * uWindDir.xz;
+             vec2 rp = root.xz;
+             float g = snoise(vec3(rp * uGustScale - uWindDir.xz * uTime * uGustSpeed * uGustScale * 8.0, uTime * 0.12));
+-            float g2 = snoise(vec3(rp * uGustScale * 3.1 + 7.0 - uWindDir.xz * uTime * uGustSpeed * uGustScale * 14.0, uTime * 0.3));
++            // Preserve the broad gust and per-blade flutter, approximate the fine noise.
++            float g2 = 0.55 * sin(dot(rp, vec2(9.4, 6.0)) * uGustScale - uTime * uGustSpeed * 2.0);
+             float gustAmt = smoothstep(-0.35, 0.9, g) * uGust + g2 * 0.08;
+             float flutter = sin(uTime * 3.3 + aShape.z * 6.2831 + dot(rp, uWindDir.xz) * 1.7) * 0.05;
+             float w = uWindBase + gustAmt + flutter;
+             vec2 lean = vec2(aShape.w, aShape.w * 0.6);
+             vec2 T = localWind * w + lean * 0.5;
+-            float k = f * f;
++            float k = f * f - 0.12 * f * (1.0 - f);
+             transformed.xz += T * H * k;
+             transformed.y -= length(T) * H * k * 0.45;
+             transformed.xz = yaw * transformed.xz;
