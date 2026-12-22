@@ -264,7 +264,7 @@ export const RenderRecordSchema = z.strictObject({
   styles: z.array(text),
   narration: z.enum(["none", "estimated", "measured", "mixed"]),
   file: z.strictObject({
-    /** Not in git (out/ is ignored); the hash identifies the delivered file. */
+    /** Not in git (out/ is ignored). The hash is of the file as rendered. */
     path: text,
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
     bytes: z.number().int().positive(),

@@ -10,5 +10,10 @@
   "durationSeconds": 24,
   "width": 1440,
   "height": 2560,
-  "fps": 30
+  "fps": 30,
+  "status": "delivered",
+  "delivery": {
+    "date": "2026-12-22",
+    "location": "Project files: workflow/video-mau-bau-troi.mp4"
+  }
 }

@@ -137,8 +137,9 @@ music, any silence is.
 
 ## Rendering a delivered video again
 
-`renders.json` keeps the commit, engine and style versions and the SHA-256 of each file; the videos
-themselves are not in git. To render one again, check out the commit and run the same command. `dirty: true`
+`renders.json` keeps the commit, engine and style versions and the SHA-256 of each file as it was rendered; the
+videos themselves are not in git. A storage service may add metadata to its copy, which changes that hash. Then
+compare the picture and sound: `ffmpeg -i <file> -map 0 -c copy -f streamhash -`. To render one again, check out the commit and run the same command. `dirty: true`
 means other files had changed on top of that commit, so commit before the production render. Pull requests
 are merged by squashing, which leaves the branch's own commits outside `main`: merge first and render from
 `main` when the video must stay reproducible.
