@@ -1,0 +1,39 @@
+{
+  "research": {
+    "status": "done",
+    "notes": "Read the OpenStax Biology 2e chapter source. Section 8.1, figure fig-ch08_01_04 (alt text and caption) supports the closing net equation including its coefficients. Sections 8.1 and 8.2 support the light and oxygen annotations. Sections 8.1 and 8.3 support the carbon count and later glucose example. Light marks energy, never a carbon atom. The opening question and invitation are narrative."
+  },
+  "sources": [
+    {
+      "id": "overview",
+      "title": "OpenStax Biology 2e, 8.1 Overview of Photosynthesis",
+      "url": "https://github.com/openstax/osbooks-biology-bundle/blob/main/modules/m66473/index.cnxml",
+      "accessed": "2026-12-22",
+      "supports": "Leaf chloroplasts, thylakoid chlorophyll, chemical energy stored in carbohydrates, the simplified net equation and two three-carbon precursors for glucose."
+    },
+    {
+      "id": "light",
+      "title": "OpenStax Biology 2e, 8.2 The Light-Dependent Reactions of Photosynthesis",
+      "url": "https://github.com/openstax/osbooks-biology-bundle/blob/main/modules/m66474/index.cnxml",
+      "accessed": "2026-12-22",
+      "supports": "Pigments absorb light. Water oxidation at photosystem II releases oxygen. ATP and NADPH supply the next stage."
+    },
+    {
+      "id": "carbon",
+      "title": "OpenStax Biology 2e, 8.3 Using Light Energy to Make Organic Molecules",
+      "url": "https://github.com/openstax/osbooks-biology-bundle/blob/main/modules/m66475/index.cnxml",
+      "accessed": "2026-12-22",
+      "supports": "Calvin cycle in the stroma, carbon dioxide fixation, ATP and NADPH use, one net three-carbon G3P per three turns and subsequent carbohydrate synthesis."
+    }
+  ],
+  "keepTogether": ["quang hợp", "diệp lục", "lục lạp", "ánh sáng", "chu trình Calvin", "ba carbon"],
+  "lines": [
+    { "id": "question", "kind": "story", "text": "Một chiếc lá làm gì với nắng sớm?" },
+    { "id": "follow", "kind": "story", "text": "Hãy theo tia nắng vào bên trong lá." },
+    { "id": "capture", "kind": "fact", "text": "Trong lục lạp, diệp lục hấp thụ ánh sáng.", "sources": ["overview", "light"] },
+    { "id": "oxygen", "kind": "fact", "text": "Khi nước bị tách, khí ôxy được giải phóng.", "sources": ["light"] },
+    { "id": "fixation", "kind": "fact", "text": "Chu trình Calvin dùng CO₂ để tạo G3P, một loại đường ba carbon.", "sources": ["overview", "carbon"] },
+    { "id": "sugar", "kind": "fact", "text": "Qua nhiều bước nữa, cây có thể tạo glucose.", "sources": ["overview", "carbon"] },
+    { "id": "answer", "kind": "fact", "text": "Nhờ quang hợp, cây tích trữ năng lượng của nắng trong đường.", "sources": ["overview"] }
+  ]
+}
