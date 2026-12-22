@@ -1,0 +1,13 @@
+{
+  "scenes": [
+    {
+      "id": "opening",
+      "title": "TODO",
+      "purpose": "TODO what the viewer understands or feels after this scene",
+      "visual": "TODO what is on screen",
+      "camera": "TODO",
+      "motion": "TODO",
+      "lines": ["line-1"]
+    }
+  ]
+}

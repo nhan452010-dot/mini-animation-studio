@@ -3,7 +3,7 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { meshopt } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import { renameSync, statSync, writeFileSync } from "node:fs";
-import { assetInfo, publishModel, sharedAssetIds } from "../../core/assets/node/library";
+import { assetInfo, sharedAssetIds, syncAssets } from "../../core/assets/node/library";
 
 /** Untouched Principled BSDF: base colour 0.8 grey, no texture, not metallic. */
 const isBlenderDefault = (m: Material) =>
@@ -43,5 +43,5 @@ for (const id of ids) {
   const doc = await io.read(file);
   if (!doc.getRoot().listMeshes().length) throw new Error("Model has no meshes");
   console.log(id, "read and decode (ms)", (performance.now() - start).toFixed(2));
-  console.log(publishModel(root, id));
 }
+console.log(syncAssets(root).join("\n"));

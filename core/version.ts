@@ -5,4 +5,4 @@
  * Bump the minor version when a capability is added and the major version when a public API
  * that Style Packs rely on changes incompatibly (see docs/ARCHITECTURE_DECISIONS.md, ADR-005).
  */
-export const ENGINE_VERSION = "0.3.0";
+export const ENGINE_VERSION = "0.4.0";

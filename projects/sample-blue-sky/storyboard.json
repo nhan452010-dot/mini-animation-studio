@@ -1,0 +1,43 @@
+{
+  "scenes": [
+    {
+      "id": "question",
+      "title": "Câu hỏi",
+      "purpose": "Người xem tò mò về một điều họ thấy mỗi ngày",
+      "visual": "Tiêu đề lớn; bên dưới là vòm trời và Mặt Trời đi dọc theo vòm",
+      "motion": "Chữ hiện từng từ, Mặt Trời đi chậm và không dừng lại",
+      "lines": ["question"],
+      "timing": { "leadIn": 0.8, "tail": 0.9 }
+    },
+    {
+      "id": "white-light",
+      "title": "Ánh sáng trắng gồm mọi màu",
+      "purpose": "Người xem thấy ánh sáng trắng là hỗn hợp của nhiều bước sóng",
+      "visual": "Một tia trắng tách thành sáu sóng, mỗi sóng có màu và bước sóng riêng, đúng tỉ lệ",
+      "motion": "Tia chạy vào từ trái, các sóng toả ra và trôi liên tục",
+      "onScreenText": ["Đỏ 700 nm", "Tím 400 nm"],
+      "lines": ["white-light"],
+      "transition": { "type": "dissolve", "seconds": 0.4 },
+      "timing": { "leadIn": 0.6 }
+    },
+    {
+      "id": "short-waves",
+      "title": "Bước sóng ngắn tán xạ mạnh hơn",
+      "purpose": "Người xem nhớ một con số: khoảng 4,9 lần",
+      "visual": "Hai cột so sánh lượng tán xạ ở 700 nm và 470 nm, có công thức và con số chạy",
+      "motion": "Cột và số tăng cùng lúc",
+      "onScreenText": ["(700/470)^4 ≈ 4,9 lần"],
+      "lines": ["short-waves"]
+    },
+    {
+      "id": "everywhere",
+      "title": "Màu xanh ở mọi hướng",
+      "purpose": "Người xem tự trả lời được câu hỏi ban đầu",
+      "visual": "Vòm trời của cảnh đầu, nay đầy các hạt tán xạ màu xanh; ánh sáng đi từ mọi hướng tới người nhìn",
+      "motion": "Vòm chuyển xanh từ từ, các tia đi tới người nhìn, Mặt Trời đi tiếp từ chỗ cảnh đầu để lại",
+      "lines": ["everywhere"],
+      "transition": { "type": "dissolve", "seconds": 0.4 },
+      "timing": { "leadIn": 0.6, "tail": 1.4 }
+    }
+  ]
+}

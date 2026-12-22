@@ -43,7 +43,7 @@ along `extends`. Every resolution reports which pack supplied the value.
 
 ### ADR-005 — Semantic versioning and version locking · Accepted
 
-Packs and the engine (`core/version.ts`, now 0.3.0) use semver. Packs declare an `engine` range and
+Packs and the engine (`core/version.ts`, now 0.4.0) use semver. Packs declare an `engine` range and
 required capabilities. Several versions of one pack can be registered. Projects should pin an exact
 `styleVersion`; a range resolves to the highest match with a `VERSION_NOT_LOCKED` warning. Manifest
 format changes bump `specVersion`.
@@ -123,3 +123,35 @@ every word explicitly; the browser never wraps. Reasons: Vietnamese needs its ow
 function words, compound words), sub/superscripts and reaction arrows sit inside normal text, animated
 units must not shift, and overflow has to be known before a frame is painted. Text that does not fit stops
 the render with a message instead of being clipped. Cost: text must be inside `<FontGate>`.
+
+### ADR-018 — A project's status is derived from its files · Accepted
+
+`projects/<id>/` holds small JSON files with strict schemas (`core/workflow/schemas.ts`). The state of the
+sixteen production steps is computed from them on every call and never stored, so it cannot claim more than
+what exists. Renders and approvals carry a fingerprint of what they refer to; a later change makes them
+outdated. Rejected: a status field per step, because it goes stale without anyone noticing.
+
+### ADR-019 — Two owner approvals per video · Accepted, the owner may change it
+
+The storyboard (before building) and the preview (before the full-quality render). The production render is
+refused until earlier steps are finished; everything else can continue while the owner decides. Projects with
+`purpose: "test"` skip both approvals and the minimum score, and never count as artwork.
+
+### ADR-020 — The storyboard and the narration set the timing · Accepted
+
+Scene lengths come from line lengths and pauses, rounded to whole frames from absolute times, so rounding does
+not add up. The same function serves the compositions, the subtitles, the checks and technical QA. Timings are
+estimates until `core/audio` supplies measured ones, and every render record says which were used.
+
+### ADR-021 — The library is an index, not a store · Accepted
+
+`core/library` reads the capability registry document, the Style Pack manifests and the asset metadata, and
+gives each entry one address. Nothing is described twice. The cost: `docs/CAPABILITY_REGISTRY.md` is now
+parsed, so its table columns and maturity words are checked by tests. Promotion is a reviewed decision
+recorded in the project that made the resource; files are moved in a normal pull request.
+
+### ADR-022 — Asset metadata format 2 covers all scopes and types · Accepted
+
+Replaces format 1 (shared models only). Scope and status are separate fields. Shared, style and project assets
+use the same schema and are published to `public/` by the same step (extends ADR-015), which now also removes
+files of deleted assets. Style and project assets live in the folder of their owner.

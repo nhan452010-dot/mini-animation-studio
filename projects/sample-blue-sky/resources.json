@@ -1,0 +1,82 @@
+{
+  "needs": [
+    {
+      "id": "on-screen-text",
+      "need": "Titles, headings and labels in Vietnamese, measured so nothing overflows",
+      "category": "engine",
+      "searched": ["text layout"],
+      "decision": "reuse",
+      "ref": "core:typography.layout",
+      "reason": "Measured Vietnamese layout with word reveals; exactly what the titles need."
+    },
+    {
+      "id": "subtitles",
+      "need": "Script lines shown in time with the pictures",
+      "category": "engine",
+      "searched": ["subtitle"],
+      "decision": "reuse",
+      "ref": "core:typography.subtitles",
+      "reason": "Builds cues from the timeline's words."
+    },
+    {
+      "id": "formula",
+      "need": "The fourth-power formula, readable on a phone",
+      "category": "engine",
+      "scenes": ["short-waves"],
+      "searched": ["maths formula"],
+      "decision": "reuse",
+      "ref": "core:typography.formulas",
+      "reason": "Inline superscripts are supported."
+    },
+    {
+      "id": "counting-number",
+      "need": "A number that counts up with its bar",
+      "category": "engine",
+      "scenes": ["short-waves"],
+      "searched": ["counting number"],
+      "decision": "reuse",
+      "ref": "core:typography.numbers",
+      "reason": "Digits do not jitter and the Vietnamese decimal comma is built in."
+    },
+    {
+      "id": "motion-curves",
+      "need": "Eased drawing, growing and fading",
+      "category": "engine",
+      "searched": ["easing"],
+      "decision": "reuse",
+      "ref": "core:animation.easing",
+      "reason": "Covers every movement in this video."
+    },
+    {
+      "id": "air-molecules",
+      "need": "Evenly spread scattering points inside the sky dome, always in slight motion",
+      "category": "engine",
+      "scenes": ["everywhere"],
+      "searched": ["seeded random"],
+      "decision": "reuse",
+      "ref": "core:animation.random-noise",
+      "reason": "Seeded positions and phases are enough: each point circles its place, so the particle system is not needed."
+    },
+    {
+      "id": "light-wave",
+      "need": "A light wave drawn at its true relative wavelength",
+      "category": "components",
+      "scenes": ["white-light", "short-waves"],
+      "searched": ["light wave", "sine wave"],
+      "considered": [
+        { "ref": "core:animation.path-morph", "why": "Draws and morphs point outlines; a sine wave with a moving phase is one short function." }
+      ],
+      "decision": "create",
+      "reason": "Nothing in the library draws a wave from a wavelength.",
+      "output": "scenes/LightWave.tsx",
+      "promotion": {
+        "state": "declined",
+        "review": {
+          "by": "Production workflow thread",
+          "date": "2026-12-22",
+          "notes": "Used in one test video only. Propose it again when a second video needs waves, together with amplitude envelopes and a glow-free line style per Style Pack."
+        }
+      }
+    }
+  ]
+}
