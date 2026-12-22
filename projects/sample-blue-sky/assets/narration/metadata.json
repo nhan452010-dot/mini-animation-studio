@@ -1,0 +1,21 @@
+{
+  "schema": 2,
+  "id": "narration",
+  "name": "Test narration",
+  "description": "Four Vietnamese lines spoken by a robotic synthesizer, to test timing and mixing. Not for a published video.",
+  "type": "audio",
+  "version": "1.0.0",
+  "scope": "project",
+  "owner": "sample-blue-sky",
+  "status": "experimental",
+  "source": { "kind": "procedural", "creator": "Mini Animation Studio", "tool": "eSpeak NG 1.51, scripts/audio/espeak_words.py, voice vi, 150 wpm" },
+  "rights": { "license": "UNLICENSED", "commercialUse": true },
+  "compatibleStyles": ["*"],
+  "files": [
+    { "path": "question.mp3", "role": "main" },
+    { "path": "white-light.mp3", "role": "other" },
+    { "path": "short-waves.mp3", "role": "other" },
+    { "path": "everywhere.mp3", "role": "other" }
+  ],
+  "tags": ["voice", "test"]
+}

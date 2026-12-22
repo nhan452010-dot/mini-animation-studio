@@ -1,0 +1,103 @@
+{
+  "renders": [
+    {
+      "id": "20261222-022516-preview",
+      "quality": "preview",
+      "composition": "Project-sample-blue-sky-Main",
+      "createdAt": "2026-12-22T02:25:16.981Z",
+      "inputs": "d604ecd8ba925963",
+      "git": {
+        "commit": "8e6b0cf63bc17b1da255d8ba2f18b5661f57b18a",
+        "dirty": false
+      },
+      "engine": "0.4.0",
+      "styles": [
+        "test-neutral-base@1.1.0"
+      ],
+      "narration": "estimated",
+      "file": {
+        "path": "out/projects/sample-blue-sky/sample-blue-sky-preview.mp4",
+        "sha256": "547c52abd630f77352eeef49dc6f80f5ef63f8d80f18d947a72bbf1b851bd843",
+        "bytes": 618326,
+        "width": 720,
+        "height": 1280,
+        "fps": 30,
+        "frames": 702,
+        "audio": false
+      },
+      "renderSeconds": 25.1,
+      "qa": {
+        "status": "pass",
+        "report": "qa/preview/qa-report.md",
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "20261222-023311-preview",
+      "quality": "preview",
+      "composition": "Project-sample-blue-sky-Main",
+      "createdAt": "2026-12-22T02:33:11.107Z",
+      "inputs": "1cb10c64c43bd9d5",
+      "git": {
+        "commit": "9eb41581061604e77a39fc7fa065938c03782fc8",
+        "dirty": false
+      },
+      "engine": "0.5.0",
+      "styles": [
+        "test-neutral-base@1.1.0"
+      ],
+      "narration": "measured",
+      "file": {
+        "path": "out/projects/sample-blue-sky/sample-blue-sky-preview.mp4",
+        "sha256": "1b3831ac8dbb6b49d839b5f3979b0d4430d8b4f9608fe0061ff610c2649b429d",
+        "bytes": 1173089,
+        "width": 720,
+        "height": 1280,
+        "fps": 30,
+        "frames": 700,
+        "audio": true
+      },
+      "renderSeconds": 26.5,
+      "qa": {
+        "status": "pass",
+        "report": "qa/preview/qa-report.md",
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "20261222-023427-production",
+      "quality": "production",
+      "composition": "Project-sample-blue-sky-Main",
+      "createdAt": "2026-12-22T02:34:27.982Z",
+      "inputs": "1cb10c64c43bd9d5",
+      "git": {
+        "commit": "50c65cd8313ee780793132b2d871297f8b6d6d01",
+        "dirty": false
+      },
+      "engine": "0.5.0",
+      "styles": [
+        "test-neutral-base@1.1.0"
+      ],
+      "narration": "measured",
+      "file": {
+        "path": "out/projects/sample-blue-sky/sample-blue-sky-production.mp4",
+        "sha256": "a175270a19139a45a9d2dbfb25e18854db5250dd3ccfd9e84c8aa6acc3921c76",
+        "bytes": 2967244,
+        "width": 1440,
+        "height": 2560,
+        "fps": 30,
+        "frames": 700,
+        "audio": true
+      },
+      "renderSeconds": 56.9,
+      "qa": {
+        "status": "pass",
+        "report": "qa/production/qa-report.md",
+        "errors": [],
+        "warnings": []
+      }
+    }
+  ]
+}

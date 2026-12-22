@@ -62,7 +62,8 @@ const scale = 1 + 0.1 * beatPulse(beats, frame / fps);
 ```
 
 `<AudioMix>` is for listening in the Studio. **Deliver with the mixdown** ([ADR-018](../../docs/ARCHITECTURE_DECISIONS.md)):
-with `--audio`, the render mutes the composition and uses the mixed file.
+with `--audio`, the render mutes the composition and uses the mixed file. A composition that shows only a part of a
+video passes the length of the whole one as `durationInFrames`.
 
 ## Configuration
 

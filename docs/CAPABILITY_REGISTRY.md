@@ -1,7 +1,8 @@
 # Capability registry
 
 What the studio can already do, where it lives, and how far it is validated. Search here (and in the
-selected Style Pack) before building anything new. Capability ids match `core/capabilities.ts`, which
+selected Style Pack) before building anything new; `npm run library:search -- "<words>"` searches this
+document, the Style Packs and the assets together ([RESOURCE_LIBRARY.md](RESOURCE_LIBRARY.md)). Capability ids match `core/capabilities.ts`, which
 Style Packs reference in `requires.capabilities`.
 
 Maturity ladder: **Research** → **Experimental prototype** → **Technical implementation** →
@@ -21,7 +22,7 @@ Maturity ladder: **Research** → **Experimental prototype** → **Technical imp
 | `render.diagnostics` | Environment diagnostics incl. WebGL probe inside the render browser | `core/render/node/diagnostics.ts` | RENDERING.md | Validated | all | memory sampler Linux-only | `npm run diagnose` |
 | `render.ffprobe` | FFprobe wrapper and output validation (size, fps, frames, duration, codec, pix_fmt, color, audio drift) | `core/render/node/ffprobe.ts` | RENDERING.md | Validated | all | — | `npm run probe -- file.mp4 --fps 30` |
 | (tooling) | Programmatic render + JSON logs + metrics; frame extraction; hashing; benchmark; verification | `core/render/node/*.ts`, `scripts/` | RENDERING.md | Validated | all | — | `npm run render:verify` |
-| `style.registry` | Style Pack manifest spec v1, validation, discovery, versions, engine/capability checks, dependency graph | `core/style-registry/` | STYLE_PACK_SPEC.md | Validated (neutral fixtures) | all | no real pack registered yet | `StyleRegistry.from(installedStylePacks)` |
+| `style.registry` | Style Pack manifest spec v1, validation, discovery, versions, engine/capability checks, dependency graph | `core/style-registry/` | STYLE_PACK_SPEC.md | Validated (neutral fixtures) | all | — | `StyleRegistry.from(installedStylePacks)` |
 | `style.resource-resolution` | Resource lookup through extends/dependencies; token deep-merge | `core/style-registry/registry.ts` | STYLE_PACK_SPEC.md | Validated (neutral fixtures) | all | resource values untyped at registry level | `registry.resolveResource(pack, "lighting", id)` |
 | `style.scene-selection` | Project selection with version locking, mixability, scene-level `StyleScope` | `core/style-registry/react.tsx` | STYLE_PACK_SPEC.md | Validated (render demo) | all | — | `<StyleScope styleId="…">` |
 
@@ -54,13 +55,35 @@ not at 1440×2560.
 | `camera.validation` | Speed, acceleration, jumps, FOV rate, invalid lenses, clearance; path plots | `validation.ts`, `visualize.ts` | Validated | Obstacles are axis-aligned boxes | `validateCameraShot(shot, fps)` |
 | `camera.three` | Applies a shot to the Three.js camera inside a Remotion canvas | `adapter.ts`, `react/ShotCamera.tsx` | Validated | — | `<ShotCamera shot={shot} />` |
 
-### Shared assets (`core/assets/`, docs: `ASSETS.md`)
+### Assets (`core/assets/`, docs: `ASSETS.md`)
 
 | Capability id | What | Location | Maturity | Known limitations | Example |
 |---|---|---|---|---|---|
-| `assets.metadata` | Metadata schema v1: id, creator, license, source, units | `metadata.ts` | Technical implementation | No type, scope, status, compatible styles, dependencies or preview | `assetMetadata.parse(json)` |
-| `assets.publish` | Publishes models to `public/` before every bundle; Meshopt compression with a material report | `node/library.ts`, `scripts/assets/manage.ts` | Validated | Shared scope only; deleted assets are not pruned; no texture compression or LOD | `npm run assets:compress -- <id>` |
+| `assets.metadata` | Metadata format 2 for every asset type: scope (shared, style, project), status, source, rights, compatible styles, dependencies, files with levels of detail, preview, review | `metadata.ts` | Validated | One real asset uses it so far | `assetMetadata.parse(json)` |
+| `assets.publish` | Copies shared, style and project assets to `public/` before every bundle and removes what no longer exists; Meshopt compression with a material report; address helpers | `node/library.ts`, `urls.ts`, `scripts/assets/manage.ts` | Validated | No texture compression, no automatic levels of detail | `npm run assets:sync` |
 | `assets.gltf` | Loads a shared GLB (Meshopt) in React Three Fiber | `SharedModel.tsx` | Technical implementation (one sample) | No rigged characters or animation clips | `<SharedModel id="orbit-study" />` |
+
+### Resource library (`core/library/`, docs: `RESOURCE_LIBRARY.md`)
+
+Evidence: unit tests, `npm run library:check` (also in CI) and the resource plan of `projects/sample-blue-sky/`.
+
+| Capability id | What | Location | Maturity | Known limitations | Example |
+|---|---|---|---|---|---|
+| `library.search` | One search over engine capabilities, Style Pack resources, assets and things made in projects, in reuse order, with compatibility and maturity filters | `cards.ts`, `search.ts`, `node/load.ts`, `scripts/library.ts` | Validated | Matches words, not meaning: descriptions are English, so search in English | `npm run library:search -- "wind grass" --style celestial` |
+| `library.promotion` | Resource plan of a project (reuse, adapt, create) with evidence for each decision, and a reviewed promotion of new things into the library | `plan.ts`, `check.ts` | Validated | Nothing has been promoted yet; moving the files is done by hand | `projects/<id>/resources.json` |
+
+### Video projects (`core/workflow/`, docs: `PRODUCTION_WORKFLOW.md`)
+
+Evidence: unit tests, `npm run project:check` (also in CI) and the test video `projects/sample-blue-sky/`, which
+went through all sixteen steps with the neutral fixture style.
+
+| Capability id | What | Location | Maturity | Known limitations | Example |
+|---|---|---|---|---|---|
+| `workflow.project` | Data files of a video project (configuration, brief, script with sources, storyboard, narration, sound, reviews, renders), checked one by one and against each other; template and generator | `schemas.ts`, `check.ts`, `node/create.ts`, `projects/_template/` | Validated | Written by hand or by an agent; no editor | `npm run project:new -- my-video --style <id> --duration 60` |
+| `workflow.timeline` | Scene and line timing from the narration: whole frames, transitions, one recording per line or one continuous recording, subtitle cues, intent for QA | `timeline.ts` | Validated | Tested with a synthetic voice, not yet with a natural one | `buildTimeline({ project, script, storyboard })` |
+| `workflow.video` | One composition for the video and one per scene, built from the storyboard; hooks for project, scene, line and word timing; plays the sound in the Studio | `define.tsx`, `sound.ts`, `react/` | Validated | Uses the neutral sound identity until a Style Pack defines one | `defineVideoProject({ … })` |
+| `workflow.status` | The sixteen steps derived from the files: done, open, outdated after a change, or waiting for the owner; approvals tied to what was approved | `steps.ts`, `node/load.ts` | Validated | — | `npm run project:status -- my-video` |
+| `workflow.render` | Preview and production render with the mastered sound mix, technical QA, a record (commit, versions, hash) and a QA report beside the project; production is refused while earlier steps are open | `node/render.ts`, `scripts/project.ts` | Validated | One render at a time; a change of sound alone renders the pictures again | `npm run project:render -- my-video --quality production` |
 
 ### Typography and subtitles (`core/typography/`, docs: `core/typography/README.md`)
 
@@ -107,7 +130,13 @@ Evidence: `npm run qa:selftest` (40 cases, also in CI) and `docs/evidence/qa/`. 
 
 | Style | Version | Status | Location | Notes |
 |---|---|---|---|---|
-| CELESTIAL | — | Phase 01 in progress (not registered yet) | `styles/celestial/` | First official Style Pack; artistic decisions pending owner approval |
+| CELESTIAL | 0.1.0 | Phase 01 under revision, not approved | `styles/celestial/` | First official Style Pack; 51 experimental resources |
+
+## Video projects (Layer C)
+
+| Project | Purpose | Style | Location |
+|---|---|---|---|
+| `sample-blue-sky` | Test of the production workflow, 23 s, Vietnamese; not artwork | neutral fixture | `projects/sample-blue-sky/` |
 
 ## Shared assets
 

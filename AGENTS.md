@@ -42,8 +42,9 @@ The engine keeps formats configurable; do not hardcode platform (TikTok etc.) ru
 6. Report technical limitations honestly. Mark anything you did not verify as unverified.
 7. Use external generation tools (image, 3D, audio, TTS) only when access exists and the owner authorized
    it. None is available today. Document the source and usage rights of every asset.
-8. Prefer reusable components; search `docs/CAPABILITY_REGISTRY.md`, `core/` and the Style Pack before
-   writing something new. No large refactors without a reason.
+8. Prefer reusable components; run `npm run library:search -- "<words>" --style <id>` before writing something
+   new, and record the decision in the project's `resources.json` (`docs/RESOURCE_LIBRARY.md`). Reuse must not
+   make a scene weaker. No large refactors without a reason.
 9. No destructive git operations (force-push to shared branches, history rewrites, branch deletion) without
    the owner's approval.
 
@@ -88,6 +89,14 @@ prototypes look like a sparse low-poly game, Phase 01 is not acceptable.
 
 Automated technical QA (`core/qa`, `docs/QA.md`) checks defects; it never replaces this artistic review.
 
+## Video projects
+
+- Follow `docs/PRODUCTION_WORKFLOW.md`. Start with `npm run project:new`, then do what
+  `npm run project:status -- <id>` says.
+- The owner approves the storyboard and the preview. Record an approval only with the owner's own words; never
+  write one yourself. Artistic reviews are written after watching the render, with evidence.
+- `purpose: "test"` is only for technical samples, never to get around an approval.
+
 ## Working conventions
 
 - TypeScript strict, ESM, `moduleResolution: "bundler"`, relative extensionless imports, no path aliases.
@@ -116,6 +125,8 @@ npm run typography:verify  # text measurement, overflow and safe areas in the re
 npm run audio -- mix audio.json --narration narration.json --root assets --seconds 30 --out out/mix.wav
 npm run audio:verify     # word timings, beats, loudness, ducking, picture/sound sync
 npm run styles:check
+npm run library:check      # assets; library:search and library:candidates to look things up
+npm run project:check      # video projects; project:new, project:status and project:render to work on one
 npm run qa -- out/x.mp4 --expect 720x1280@30 --frames 120   # technical QA of a render
 npm run qa:selftest      # ~2 min; also runs in CI
 ```
