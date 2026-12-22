@@ -5,6 +5,7 @@ import { useCelestial } from "../world";
 import { patchCelestialMaterial } from "../lib/atmosphere";
 import { createNoise } from "../lib/noise";
 import { mulberry32 } from "../lib/rng";
+import { useStable } from "../lib/useStable";
 
 /**
  * Ivory Sanctuary architecture kit (original CELESTIAL design): concentric chamfered terraces, a ring of
@@ -187,15 +188,17 @@ export const Sanctuary: React.FC<SanctuaryProps> = ({
   stepHeight = 0.32,
   columns = 12,
   columnHeight = 7.6,
-  broken = { 2: 0.45, 7: 0.7, 9: 0.3 },
+  broken: brokenProp = { 2: 0.45, 7: 0.7, 9: 0.3 },
   gateAngle = -Math.PI / 2,
   gateRadius = 5.4,
   openAngle = Math.PI / 2,
-  stoneColors = ["#F2EAD8", "#D9CBB0", "#B9AD94"],
+  stoneColors: stoneColorsProp = ["#F2EAD8", "#D9CBB0", "#B9AD94"],
   goldColor = "#D6AE5C",
   orb = true,
   seed = 3,
 }) => {
+  const broken = useStable(brokenProp);
+  const stoneColors = useStable(stoneColorsProp);
   const { atmo, time } = useCelestial();
   const [cx, cy, cz] = center;
   const topY = steps * stepHeight;

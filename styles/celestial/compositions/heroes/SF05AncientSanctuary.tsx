@@ -21,6 +21,8 @@ import type { HeroQualityProps } from "./SF03FloatingIslands";
  * LUMI pauses on the stairs looking up. The plateau falls away to a cloud sea.
  */
 const SANCT_R = 14;
+/** Grass density centre: a fixed point on the camera path (see GrassProps.focus). */
+const GRASS_FOCUS: [number, number] = [4.9, 24.8];
 
 export const SF05AncientSanctuary: React.FC<HeroQualityProps> = ({ quality = "final" }) => {
   const frame = useCurrentFrame();
@@ -99,7 +101,7 @@ export const SF05AncientSanctuary: React.FC<HeroQualityProps> = ({ quality = "fi
             height={height}
             region={[-40, -20, 40, 40]}
             count={preview ? 60000 : 320000}
-            focus={[cam[0], cam[2]]}
+            focus={GRASS_FOCUS}
             densityFalloff={9}
             bladeHeight={[0.12, 0.34]}
             bladeWidth={0.024}

@@ -1,17 +1,21 @@
-import React, { useLayoutEffect, useMemo } from "react";
+import React, { useMemo } from "react";
 import * as THREE from "three";
 import { useCelestial } from "../world";
 import { patchCelestialMaterial } from "../lib/atmosphere";
 import { mulberry32 } from "../lib/rng";
 import { createNoise } from "../lib/noise";
 import type { HeightFn } from "./Terrain";
+import { useDispose, useStable } from "../lib/useStable";
 
 export type GrassProps = {
   height: HeightFn;
   /** Axis-aligned XZ region [xMin, zMin, xMax, zMax] to populate. */
   region: [number, number, number, number];
   count: number;
-  /** Camera XZ used for distance-based density falloff (more blades near camera). */
+  /**
+   * Centre of the density falloff, near the camera path. Keep it fixed during a shot: a moving centre re-seeds part
+   * of the field on every frame, so blades pop, and rebuilding it is the slowest part of a frame.
+   */
   focus: [number, number];
   densityFalloff?: number;
   bladeHeight?: [number, number];
@@ -74,16 +78,16 @@ const makeBladeGeometry = (rootCol: THREE.Color, midCol: THREE.Color, tipCol: TH
 /** Instanced, wind-animated celestial grass (MeshLambert + shader hooks; receives real shadows). */
 export const Grass: React.FC<GrassProps> = ({
   height,
-  region,
+  region: regionProp,
   count,
-  focus,
+  focus: focusProp,
   densityFalloff = 14,
-  bladeHeight = [0.35, 0.75],
+  bladeHeight: bladeHeightProp = [0.35, 0.75],
   bladeWidth = 0.055,
-  colors = ["#2f4a22", "#7f9a3c", "#e2cf7e"],
+  colors: colorsProp = ["#2f4a22", "#7f9a3c", "#e2cf7e"],
   hueJitter = 0.12,
   seed = 11,
-  windDir = [1, 0.35],
+  windDir: windDirProp = [1, 0.35],
   windBase = 0.12,
   gust = 0.35,
   gustScale = 0.045,
@@ -93,8 +97,14 @@ export const Grass: React.FC<GrassProps> = ({
   exclude,
   rim = 0.35,
   cloudShadow = true,
-  wedge,
+  wedge: wedgeProp,
 }) => {
+  const region = useStable(regionProp);
+  const focus = useStable(focusProp);
+  const bladeHeight = useStable(bladeHeightProp);
+  const colors = useStable(colorsProp);
+  const windDir = useStable(windDirProp);
+  const wedge = useStable(wedgeProp);
   const { atmo } = useCelestial();
   const wd = useMemo(() => new THREE.Vector2(...windDir).normalize(), [windDir]);
   const uniforms = useMemo(
@@ -239,6 +249,6 @@ export const Grass: React.FC<GrassProps> = ({
     return im;
   }, [geometry, material, matrices, colorsArr, actual]);
 
-  useLayoutEffect(() => () => mesh.dispose(), [mesh]);
+  useDispose(mesh, geometry, material);
   return <primitive object={mesh} />;
 };

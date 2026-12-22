@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { useCelestial } from "../world";
 import { patchCelestialMaterial } from "../lib/atmosphere";
 import { createNoise } from "../lib/noise";
+import { useStable } from "../lib/useStable";
 
 export type MountainsProps = {
   center?: [number, number];
@@ -21,18 +22,23 @@ export type MountainsProps = {
 
 /** Distant organic ridgelines (ridged multifractal), softened so silhouettes stay painterly. */
 export const Mountains: React.FC<MountainsProps> = ({
-  center = [0, 0],
-  radius = [380, 1100],
-  arc = [-75, 75],
+  center: centerProp = [0, 0],
+  radius: radiusProp = [380, 1100],
+  arc: arcProp = [-75, 75],
   amplitude = 150,
   baseHeight = -8,
   scale = 0.0042,
   seed = 21,
-  colors = ["#6f7f9e", "#b8a9a6"],
-  segments = [360, 90],
+  colors: colorsProp = ["#6f7f9e", "#b8a9a6"],
+  segments: segmentsProp = [360, 90],
   sharpness = 1.0,
   rim = 0.8,
 }) => {
+  const center = useStable(centerProp);
+  const radius = useStable(radiusProp);
+  const arc = useStable(arcProp);
+  const colors = useStable(colorsProp);
+  const segments = useStable(segmentsProp);
   const { atmo } = useCelestial();
   const geometry = useMemo(() => {
     const n = createNoise(seed);

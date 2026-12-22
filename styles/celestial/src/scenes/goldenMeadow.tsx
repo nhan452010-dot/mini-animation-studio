@@ -12,7 +12,7 @@ export const MEADOW_KNOLL: [number, number] = [0.9, -4.5];
 
 export type GoldenMeadowSetProps = {
   height: HeightFn;
-  /** Grass density centre, view wedge and count. Keep these references stable: they rebuild the field. */
+  /** Grass density centre, view wedge and count. Do not animate them: a change re-seeds the field and blades pop. */
   grassFocus: [number, number];
   grassWedge?: GrassProps["wedge"];
   grassCount?: number;

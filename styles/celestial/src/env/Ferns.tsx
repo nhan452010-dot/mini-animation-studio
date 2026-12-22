@@ -4,6 +4,7 @@ import { useCelestial } from "../world";
 import { CELESTIAL_FRAGMENT_HEADER, CELESTIAL_VERTEX_HEADER } from "../lib/atmosphere";
 import { mulberry32 } from "../lib/rng";
 import type { HeightFn } from "./Terrain";
+import { useDispose, useStable } from "../lib/useStable";
 
 /**
  * Forest-floor ferns: rosettes of arching fronds. Each frond is one curved strip; its leaflets are cut in the
@@ -78,10 +79,11 @@ void main() {
 export const Ferns: React.FC<FernsProps> = ({
   plants,
   frondsPerPlant = 13,
-  colors = ["#12261E", "#2F5A37", "#86A95A"],
+  colors: colorsProp = ["#12261E", "#2F5A37", "#86A95A"],
   translucencyColor = "#CFE98A",
   wind = 1,
 }) => {
+  const colors = useStable(colorsProp);
   const { atmo } = useCelestial();
   const mesh = useMemo(() => {
     const geo = new THREE.PlaneGeometry(1, 1, 4, SEGMENTS);
@@ -121,6 +123,7 @@ export const Ferns: React.FC<FernsProps> = ({
     im.frustumCulled = false;
     return im;
   }, [plants, frondsPerPlant, colors, translucencyColor, wind, atmo]);
+  useDispose(mesh, mesh.geometry, mesh.material);
   return <primitive object={mesh} />;
 };
 

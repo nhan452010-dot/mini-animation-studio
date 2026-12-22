@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useCelestial } from "../world";
 import { mulberry32 } from "../lib/rng";
+import { useStable } from "../lib/useStable";
 
 export type MotesProps = {
   count?: number;
@@ -52,7 +53,7 @@ void main() {
 /** Luminous floating motes / seeds of light (additive point sprites, frame-deterministic drift). */
 export const Motes: React.FC<MotesProps> = ({
   count = 400,
-  box,
+  box: boxProp,
   size = [0.04, 0.12],
   color = "#ffe2a0",
   color2 = "#fff6e0",
@@ -61,6 +62,7 @@ export const Motes: React.FC<MotesProps> = ({
   sway = 0.25,
   seed = 5,
 }) => {
+  const box = useStable(boxProp);
   const { time } = useCelestial();
   const geometry = useMemo(() => {
     const r = mulberry32(seed);

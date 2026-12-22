@@ -10,6 +10,9 @@ import { POSES, blendPose } from "../../src/character/poses";
 
 export type ProtoGoldenMeadowProps = { withCharacter?: boolean; dof?: boolean; grass?: boolean; csOffset?: [number, number] };
 
+/** Grass density centre: the end of the camera path (see GrassProps.focus). */
+const GRASS_FOCUS: [number, number] = [0.2, 3.5];
+
 export const ProtoGoldenMeadow: React.FC<ProtoGoldenMeadowProps> = ({ withCharacter = true, dof = true, grass = true, csOffset = [-23, 31] }) => {
   const { width, height, durationInFrames } = useVideoConfig();
   const frame = useCurrentFrame();
@@ -23,7 +26,7 @@ export const ProtoGoldenMeadow: React.FC<ProtoGoldenMeadowProps> = ({ withCharac
     <AbsoluteFill>
       <StudioCanvas gl={{ antialias: false, powerPreference: "high-performance" }} camera={{ fov: 38, near: 0.05, far: 6000 }}>
         <CameraRig position={cam} target={target} fov={38} />
-        <GoldenMeadowSet height={heightFn} grassFocus={[cam[0], cam[2]]} grass={grass} cloudShadowOffset={csOffset}>
+        <GoldenMeadowSet height={heightFn} grassFocus={GRASS_FOCUS} grass={grass} cloudShadowOffset={csOffset}>
           {withCharacter && <Lumi
             pose={blendPose(POSES.idle, POSES.turnToLight, interpolate(frame, [30, 95], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.bezier(0.45, 0, 0.2, 1) }))}
             position={[0.9, heightFn(0.9, -4.5) - 0.02, -4.5]}

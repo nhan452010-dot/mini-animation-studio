@@ -7,6 +7,7 @@ import { Grass } from "./Grass";
 import { makeStoneGeometry } from "./Stones";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { mulberry32 } from "../lib/rng";
+import { useStable } from "../lib/useStable";
 
 /**
  * Floating island: soft grassy dome on top, rounded earthy lip, and a tapering stratified rock keel.
@@ -70,19 +71,19 @@ export const makeIslandShape = (p: { position: [number, number, number]; radius:
 };
 
 export const FloatingIsland: React.FC<FloatingIslandProps> = ({
-  position,
+  position: positionProp,
   radius,
   depth = radius * 1.5,
   topHeight = radius * 0.12,
   seed = 1,
   rotation = 0,
-  topColors = ["#6f8f4a", "#9fb35e"],
+  topColors: topColorsProp = ["#6f8f4a", "#9fb35e"],
   soilColor = "#8a6a4c",
-  rockColors = ["#6a5a72", "#a88a7c", "#e0c49c"],
+  rockColors: rockColorsProp = ["#6a5a72", "#a88a7c", "#e0c49c"],
   grassCount = 0,
-  grassColors = ["#3d5a2c", "#6f9046", "#bccb72"],
-  grassHeight = [0.12, 0.3],
-  grassFocus,
+  grassColors: grassColorsProp = ["#3d5a2c", "#6f9046", "#bccb72"],
+  grassHeight: grassHeightProp = [0.12, 0.3],
+  grassFocus: grassFocusProp,
   rim = 0.6,
   segments = 112,
   spires = 5,
@@ -90,6 +91,12 @@ export const FloatingIsland: React.FC<FloatingIslandProps> = ({
   shadows = true,
   rockBump = 0.35,
 }) => {
+  const position = useStable(positionProp);
+  const topColors = useStable(topColorsProp);
+  const rockColors = useStable(rockColorsProp);
+  const grassColors = useStable(grassColorsProp);
+  const grassHeight = useStable(grassHeightProp);
+  const grassFocus = useStable(grassFocusProp);
   const { atmo } = useCelestial();
   const shape = useMemo(() => makeIslandShape({ position, radius, topHeight, seed, rotation }), [position, radius, topHeight, seed, rotation]);
 

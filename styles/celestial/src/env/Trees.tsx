@@ -4,6 +4,7 @@ import { useCelestial } from "../world";
 import { CELESTIAL_FRAGMENT_HEADER, CELESTIAL_VERTEX_HEADER, MaterialHooks, patchCelestialMaterial } from "../lib/atmosphere";
 import { mulberry32 } from "../lib/rng";
 import { createNoise } from "../lib/noise";
+import { useDispose, useStable } from "../lib/useStable";
 
 /**
  * Stylised painterly trees: organic tapered trunks with flared roots and branches (merged Lambert mesh),
@@ -174,14 +175,17 @@ const BARK_HOOKS: MaterialHooks = {
 
 export const ForestTrees: React.FC<ForestTreesProps> = ({
   trees,
-  barkColors = ["#3B2F36", "#6E5A55", "#5D7A45"],
-  leafColors = ["#1E4A3A", "#4E8A4E", "#B9D477"],
+  barkColors: barkColorsProp = ["#3B2F36", "#6E5A55", "#5D7A45"],
+  leafColors: leafColorsProp = ["#1E4A3A", "#4E8A4E", "#B9D477"],
   translucencyColor = "#D9F28A",
   cardsPerClump = 380,
-  cardSize = [0.75, 1.35],
+  cardSize: cardSizeProp = [0.75, 1.35],
   wind = 1,
   rim = 0.5,
 }) => {
+  const barkColors = useStable(barkColorsProp);
+  const leafColors = useStable(leafColorsProp);
+  const cardSize = useStable(cardSizeProp);
   const { atmo } = useCelestial();
 
   const { trunkGeo, clumps } = useMemo(() => {
@@ -342,6 +346,7 @@ export const ForestTrees: React.FC<ForestTreesProps> = ({
     im.frustumCulled = false;
     return im;
   }, [clumps, cardsPerClump, cardSize, atmo, wind, leafColors, translucencyColor]);
+  useDispose(leaves, leaves.geometry, leaves.material);
 
   return (
     <group>

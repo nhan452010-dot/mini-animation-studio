@@ -4,6 +4,7 @@ import { useThree } from "@react-three/fiber";
 import { AtmosphereUniforms, createAtmosphereUniforms, sunDirection } from "./lib/atmosphere";
 import { useSceneTime } from "./lib/time";
 import { getLighting, getWorld, LightingKey, LightingTokens, WorldKey, WorldTokens } from "./tokens";
+import { useStable } from "./lib/useStable";
 
 export type SkyOverride = Partial<WorldTokens["sky"]>;
 
@@ -66,7 +67,7 @@ export const CelestialWorld: React.FC<CelestialWorldProps> = ({
   world: worldKey,
   lighting: lightingKey,
   overrides = {},
-  shadowFocus = [0, 0, 0],
+  shadowFocus: shadowFocusProp = [0, 0, 0],
   shadowExtent = 12,
   shadowMapSize = 2048,
   shadowNormalBias = 0.03,
@@ -74,6 +75,7 @@ export const CelestialWorld: React.FC<CelestialWorldProps> = ({
   timeOffset = 0,
   children,
 }) => {
+  const shadowFocus = useStable(shadowFocusProp);
   const world = getWorld(worldKey);
   const lighting = getLighting(lightingKey ?? (world.light.preset as LightingKey));
   const time = useSceneTime(timeOffset);

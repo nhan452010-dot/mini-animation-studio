@@ -24,6 +24,9 @@ const makeForestHeight = (seed = 5) => {
   return (x: number, z: number) => 0.35 * n.fbm2(x * 0.06, z * 0.06, 3) + 0.08 * n.fbm2(x * 0.3, z * 0.3, 2) + Math.max(0, -z - 30) * 0.04;
 };
 
+/** Grass density centre: a fixed point on the camera path (see GrassProps.focus). */
+const GRASS_FOCUS: [number, number] = [-0.36, 3.9];
+
 export const SF04EnchantedForest: React.FC = () => {
   const { fps } = useVideoConfig();
   const frame = useCurrentFrame();
@@ -117,7 +120,7 @@ export const SF04EnchantedForest: React.FC = () => {
             region={[-30, -90, 30, 6]}
             count={260000}
             wedge={{ origin: [-0.4, 9], yawDeg: 4, halfAngleDeg: 24, near: 3, far: 70 }}
-            focus={[cam[0], cam[2]]}
+            focus={GRASS_FOCUS}
             densityFalloff={11}
             bladeHeight={[0.1, 0.3]}
             bladeWidth={0.016}

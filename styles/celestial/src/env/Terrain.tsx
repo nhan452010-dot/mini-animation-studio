@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { useCelestial } from "../world";
 import { patchCelestialMaterial } from "../lib/atmosphere";
 import { createNoise } from "../lib/noise";
+import { useStable } from "../lib/useStable";
 
 export type HeightFn = (x: number, z: number) => number;
 
@@ -24,15 +25,19 @@ export type TerrainProps = {
 /** Organic heightfield ground with low-frequency colour variation (matte, Lambert). */
 export const Terrain: React.FC<TerrainProps> = ({
   height,
-  size = [400, 400],
-  center = [0, -120],
-  segments = [320, 320],
-  colors = ["#4f6431", "#7d8f45", "#b7b65e"],
+  size: sizeProp = [400, 400],
+  center: centerProp = [0, -120],
+  segments: segmentsProp = [320, 320],
+  colors: colorsProp = ["#4f6431", "#7d8f45", "#b7b65e"],
   seed = 7,
   receiveShadow = true,
   rim = 0.25,
   cloudShadow = true,
 }) => {
+  const size = useStable(sizeProp);
+  const center = useStable(centerProp);
+  const segments = useStable(segmentsProp);
+  const colors = useStable(colorsProp);
   const { atmo } = useCelestial();
   const geometry = useMemo(() => {
     const g = new THREE.PlaneGeometry(size[0], size[1], segments[0], segments[1]);
