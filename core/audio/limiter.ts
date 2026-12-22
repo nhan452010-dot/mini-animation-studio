@@ -74,10 +74,12 @@ export function limit(pcm: Pcm, gain: number, ceiling: number, { lookahead = 0.0
 
   // Averaging over the last L samples turns the steps into ramps that end when the peak arrives.
   const channels = pcm.channels.map(() => new Float32Array(n));
-  let sum = L; // before the start the gain is 1
+  // As if the first gain had always applied: a peak in the first L samples has no time to ramp down.
+  const before = held[0] ?? 1;
+  let sum = L * before;
   let lowest = 1;
   for (let i = 0; i < n; i++) {
-    sum += held[i]! - (i >= L ? held[i - L]! : 1);
+    sum += held[i]! - (i >= L ? held[i - L]! : before);
     const applied = Math.min(1, sum / L);
     if (applied < lowest) lowest = applied;
     for (let c = 0; c < channels.length; c++) channels[c]![i] = pcm.channels[c]![i]! * gain * applied;

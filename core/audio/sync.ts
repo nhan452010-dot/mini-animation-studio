@@ -5,6 +5,7 @@ import type { AudioTrack, MusicAnalysis } from "./schema";
 export function beatsInVideo(track: Pick<AudioTrack, "start" | "trim" | "duration" | "loop">, music: MusicAnalysis, videoEnd: number): number[] {
   const length = music.duration - track.trim;
   const period = track.loop ? length - track.loop.crossfade : Infinity;
+  if (period <= 0) throw new Error("The crossfade is as long as the loop.");
   const end = Math.min(videoEnd, track.start + (track.duration ?? Infinity), track.loop ? Infinity : track.start + length);
   const out: number[] = [];
   for (let offset = 0; track.start + offset < end; offset += period) {

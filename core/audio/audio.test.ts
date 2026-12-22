@@ -89,6 +89,7 @@ describe("planAudio", () => {
     const issues = (m: ReturnType<typeof mix>, n?: ReturnType<typeof narration>) => planAudio(m, n && placeInSequence(n), { fps: 30, durationInFrames: 90 }).issues.map((i) => `${i.severity} ${i.id}`);
     expect(issues(mix([{ id: "late", kind: "sfx", file: "a.wav", start: 5, source }]))).toEqual(["error late"]);
     expect(issues(mix([{ id: "loop", kind: "music", file: "a.wav", loop: {} }]))).toEqual(["error loop"]);
+    expect(issues({ ...mix([]), tracks: [{ ...mix([{ id: "short", kind: "music", file: "a.wav", loop: { crossfade: 1 } }]).tracks[0]!, source: { ...source, duration: 1 } }] })).toEqual(["error short"]);
     expect(issues(mix([{ id: "raw", kind: "sfx", file: "a.wav" }]))).toEqual(["warning raw"]);
     expect(issues(mix([]), narration(line("a"), line("b")))).toEqual(["error b"]);
     expect(issues(mix([]), narration(line("a", { start: 0 }), line("b", { start: 1 })))).toEqual(["warning a"]);
@@ -105,6 +106,10 @@ describe("planAudio", () => {
     const n = placeInSequence(narration(line("a"), line("b")), { start: 1, gap: 1 });
     expect(narrationWords(n).map((w) => w.start)).toEqual([1.1, 1.9, 4.1, 4.9]);
     expect(speechSpans(n)).toEqual([{ start: 1.1, end: 2.8 }, { start: 4.1, end: 5.8 }]);
+  });
+  it("puts words in time order when lines are not", () => {
+    const n = placeInSequence(narration(line("late", { start: 5 }), line("early", { start: 0 })));
+    expect(narrationWords(n).map((w) => w.start)).toEqual([0.1, 0.9, 5.1, 5.9]);
   });
 });
 
@@ -124,6 +129,15 @@ describe("limiter", () => {
     expect(maxReductionDb).toBeCloseTo(20 * Math.log10(1.8 / 0.8), 1);
     expect(pcm.channels[0]![1000]).toBeCloseTo(loud[1000]! * 2, 6);
     for (const i of [1000, 21000, 25000]) expect(pcm.channels[1]![i]).toBeCloseTo(pcm.channels[0]![i]! / 2, 5);
+  });
+});
+
+describe("limiter at the start of the sound", () => {
+  it.each([0, 100, 239])("catches a peak at sample %i", (at) => {
+    const x = new Float32Array(4800);
+    x[at] = 0.9;
+    const { pcm } = limit({ sampleRate: 48000, channels: [x] }, 2, 0.8);
+    expect(truePeaks(pcm).reduce((a, b) => Math.max(a, b), 0)).toBeLessThanOrEqual(0.801);
   });
 });
 

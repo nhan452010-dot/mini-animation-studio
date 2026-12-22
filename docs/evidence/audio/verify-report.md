@@ -13,6 +13,8 @@ All checks passed. Speech: 3 spans, 39 words, eSpeak NG test voice.
 | PASS | The same after AAC encoding | -14.1 LUFS, -1.4 dBTP | -14 ± 0.3, ≤ -1 |
 | PASS | Ducking under speech | 5.90 dB lower | 6 ± 0.5 dB |
 | PASS | Beat distance across the loop point | 597 ms to 603 ms | 600 ± 10 ms |
+| PASS | Loop of 1000 samples, 96 times | largest step 0.00041 | < 0.001 of full scale |
+| PASS | Crossfade longer than an unmeasured loop | refused | refused |
 | PASS | Sound against picture, mixdown | 0.0, 0.0, 0.0, 0.0 ms | within 10 ms |
 | PASS | Sound against picture, Studio playback | 0.0, 0.0, 0.0, 0.0 ms | within 10 ms |
 | PASS | Sound of a partial render (frames 45-74) | tick at 0.5000 s | 0.5 s ± 10 ms |
