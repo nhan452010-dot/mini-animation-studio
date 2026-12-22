@@ -32,7 +32,7 @@ export interface ProjectData {
   reviews: Reviews;
   renders: Renders;
   /** Fingerprints of the files as they are now. */
-  digests: { story: string; inputs: string };
+  digests: { story: string; inputs: string; /** Engine, Style Pack and shared assets the project uses. */ shared: string };
   /** What only the disk knows. */
   disk: {
     registered: boolean;
@@ -64,6 +64,15 @@ export interface ProjectReport {
 export const latestRender = (renders: Renders, quality: RenderRecord["quality"]): RenderRecord | undefined =>
   renders.renders.filter((r) => r.quality === quality).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1);
 
+/** Finished videos keep their record: the engine goes on changing, and the record names its commit. */
+export const isClosed = (project?: Pick<VideoProject, "status">): boolean => project?.status === "delivered" || project?.status === "archived";
+
+/** What changed after a render: the project itself, or the engine, style and shared assets under it. */
+export function renderState(data: Pick<ProjectData, "project" | "digests">, r: Pick<RenderRecord, "inputs" | "shared">): "current" | "project-changed" | "shared-changed" {
+  if (r.inputs !== data.digests.inputs) return "project-changed";
+  return r.shared === data.digests.shared || isClosed(data.project) ? "current" : "shared-changed";
+}
+
 export type GateState = "not-needed" | "missing" | "outdated" | "approved";
 /** Owner approval of a gate, compared with what the project contains now. */
 export function gateState(data: ProjectData, gate: Gate): GateState {
@@ -81,7 +90,7 @@ export function checkProject(data: ProjectData, library: { cards: readonly Resou
   const add = (level: WorkflowLevel, step: StepId, file: string, message: string) => issues.push({ level, step, file, message });
   const { project, brief, script, storyboard, resources } = data;
   // A finished video keeps its record even when the packs it used have moved on.
-  const closed = project?.status === "delivered" || project?.status === "archived";
+  const closed = isClosed(project);
   const live: WorkflowLevel = closed ? "warning" : "error";
 
   if (project && project.projectId !== data.id) add("error", "brief", "project.json", `projectId is "${project.projectId}", but the folder is "${data.id}".`);
@@ -160,6 +169,10 @@ export function checkProject(data: ProjectData, library: { cards: readonly Resou
   }
   for (const gate of ["storyboard", "preview"] as const) {
     if (gateState(data, gate) === "outdated") add("warning", gate === "storyboard" ? "storyboard" : "revision", "reviews.json", `The project changed after the owner approved the ${gate}. Show the change and ask again.`);
+  }
+  const seen = data.reviews.approvals.filter((a) => a.gate === "preview").at(-1);
+  if (seen?.shared && seen.shared !== data.digests.shared && !closed && gateState(data, "preview") === "approved") {
+    add("warning", "revision", "reviews.json", "The engine or the style changed after the owner approved the preview. Compare a new preview with the approved one, and ask again if it looks different.");
   }
   return { data, selection, timeline, sound, minimumScore, issues };
 }

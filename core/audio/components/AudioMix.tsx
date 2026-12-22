@@ -9,6 +9,8 @@ export interface AudioMixProps {
   identity?: SoundIdentity;
   /** Turns a path of the configuration into a URL, e.g. (p) => staticFile(`projects/demo/${p}`). */
   resolveUrl: (file: string) => string;
+  /** Length of the whole mix, when the composition shows only a part of the video. Default: the composition's length. */
+  durationInFrames?: number;
 }
 
 /**
@@ -19,8 +21,10 @@ export interface AudioMixProps {
  * Remotion renders volume curves in steps of 1/97 of full scale, held for a whole frame, and mixes in
  * 16 bit, which is audible on quiet, ducked music.
  */
-export const AudioMix: React.FC<AudioMixProps> = ({ mix, narration, identity, resolveUrl }) => {
-  const { fps, durationInFrames } = useVideoConfig();
+export const AudioMix: React.FC<AudioMixProps> = ({ mix, narration, identity, resolveUrl, ...props }) => {
+  const video = useVideoConfig();
+  const { fps } = video;
+  const durationInFrames = props.durationInFrames ?? video.durationInFrames;
   const plan = useMemo(() => planAudio(mix, narration, { fps, durationInFrames, identity }), [mix, narration, fps, durationInFrames, identity]);
   const errors = plan.issues.filter((i) => i.severity === "error");
   if (errors.length) throw new Error(`Audio mix: ${errors.map((e) => `${e.id}: ${e.message}`).join(" ")}`);

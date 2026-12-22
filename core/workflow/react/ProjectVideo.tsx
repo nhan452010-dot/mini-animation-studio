@@ -75,7 +75,7 @@ export const ProjectVideo: React.FC<ProjectVideoProps> = ({ value, registry, sce
             {Overlay ? <Overlay /> : null}
           </StyleProvider>
         </ProjectVideoContext.Provider>
-        {sound.audible ? <AudioMix mix={sound.mix} narration={sound.narration} resolveUrl={(file) => projectAssetUrl(projectId, file)} /> : null}
+        {sound.audible ? <AudioMix mix={sound.mix} narration={sound.narration} durationInFrames={timeline.durationInFrames} resolveUrl={(file) => projectAssetUrl(projectId, file)} /> : null}
         <QaLayoutProbe />
       </FontGate>
     </AbsoluteFill>

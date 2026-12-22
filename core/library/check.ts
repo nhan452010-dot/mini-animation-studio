@@ -32,10 +32,12 @@ export function checkResourcePlan(plan: ResourcePlan, { cards, project, styles }
       if (!card) add("error", "REF_UNKNOWN", need, `${need.ref} is not in the library.`);
       else {
         if (!usableWith(card, styles)) add("error", "REF_STYLE", need, `${need.ref} belongs to ${card.styles.join(", ")}, not to ${styles.join(", ")}.`);
-        if (card.ref.startsWith("asset:project/") && !card.ref.startsWith(`asset:project/${project}/`)) {
-          add("error", "REF_PRIVATE", need, `${need.ref} is private to its project. Promote it to a shared asset first.`);
+        // Someone else's unpromoted work may be copied and adapted, but not used in place.
+        const inPlace = need.decision === "reuse";
+        if (inPlace && card.ref.startsWith("asset:project/") && !card.ref.startsWith(`asset:project/${project}/`)) {
+          add("error", "REF_PRIVATE", need, `${need.ref} is private to its project. Promote it to a shared asset, or adapt a copy.`);
         }
-        if (layerOf(card.ref) === "project") add("error", "REF_PRIVATE", need, `${need.ref} was made for another video and is not promoted yet. Promote it, or adapt a copy and say so in the reason.`);
+        if (inPlace && layerOf(card.ref) === "project") add("error", "REF_PRIVATE", need, `${need.ref} was made for another video and is not promoted yet. Promote it, or adapt a copy and say so in the reason.`);
         if (card.status === "deprecated") add("warning", "REF_DEPRECATED", need, `${need.ref} is deprecated${card.replacedBy ? `; use ${card.replacedBy}` : ""}.`);
         if (card.status === "research") add("warning", "REF_IMMATURE", need, `${need.ref} is still research.`);
       }

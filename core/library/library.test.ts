@@ -110,6 +110,10 @@ describe("resource plan", () => {
     expect(codes(reuse("style:test-neutral-base/components/old-label"))).toEqual(["warning REF_DEPRECATED"]);
     expect(codes(reuse("asset:project/other-video/voice"))).toEqual(["error REF_PRIVATE"]);
     expect(codes(reuse("project:other-video/glow-ring"))).toEqual(["error REF_PRIVATE"]);
+    // A copy may be adapted before the original is promoted.
+    for (const ref of ["project:other-video/glow-ring", "asset:project/other-video/voice"]) {
+      expect(codes({ decision: "adapt", ref, output: "scenes/Ring.tsx", promotion: { state: "proposed" } })).toEqual([]);
+    }
   });
 
   it("asks why an obvious match was not used", () => {

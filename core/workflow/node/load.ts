@@ -1,5 +1,4 @@
 /** Node-only: reads a video project from projects/<id>/. */
-import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { z } from "zod";
@@ -11,6 +10,7 @@ import { healthyFixtures } from "../../style-registry/__fixtures__/packs";
 import { checkProject, PROJECT_FILES, type ProjectData, type ProjectReport } from "../check";
 import { BriefSchema, RendersSchema, ReviewsSchema, ScriptSchema, StoryboardSchema, VideoProjectSchema, type StepId, type WorkflowIssue } from "../schemas";
 import { blockersFor, projectSteps, type StepStatus } from "../steps";
+import { projectDigests, sharedDigest } from "./fingerprint";
 
 export const PROJECTS_DIR = "projects";
 /** Text left by the template. Such a file counts as unfinished, not as wrong. */
@@ -21,44 +21,6 @@ export const listProjects = (root: string): string[] => {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && !/^[._]/.test(d.name)).map((d) => d.name).sort();
 };
-
-const sha = (parts: Iterable<string | Buffer>): string => {
-  const h = createHash("sha256");
-  for (const p of parts) h.update(p).update("\0");
-  return h.digest("hex").slice(0, 16);
-};
-
-/** Records about the project rather than parts of the video: they do not change its fingerprint. */
-const isRecord = (file: string) => ["reviews.json", "renders.json", "README.md"].includes(file) || file.startsWith("qa/") || /\.test\.tsx?$/.test(file);
-/** Files the operating system leaves behind. */
-const isLitter = (file: string) => /(?:^|\/)(?:\.[^/]*|Thumbs\.db|desktop\.ini)$/.test(file);
-const TEXT_FILE = /\.(?:json|tsx?|css|glsl|vert|frag|svg|md|txt|srt|vtt|csv)$/;
-
-/** project.json without the fields that only track progress. */
-const videoSettings = (json: string): string => {
-  try {
-    const { status: _status, delivery: _delivery, title: _title, ...rest } = JSON.parse(json) as Record<string, unknown>;
-    return JSON.stringify(rest);
-  } catch {
-    return json;
-  }
-};
-
-/** Git may check text out with Windows line endings; that is not a change. */
-const contents = (file: string): string | Buffer => (TEXT_FILE.test(file) ? readFileSync(file, "utf8").replace(/\r\n/g, "\n") : readFileSync(file));
-
-/** Fingerprints of what the owner approves (story) and of everything the project puts on screen (inputs). */
-export function projectDigests(dir: string): ProjectData["digests"] {
-  const files = readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((e) => e.isFile())
-    .map((e) => path.relative(dir, path.join(e.parentPath, e.name)).split(path.sep).join("/"))
-    .filter((f) => !isRecord(f) && !isLitter(f))
-    .sort();
-  return {
-    story: sha(["brief.json", "script.json", "storyboard.json"].map((f) => (existsSync(path.join(dir, f)) ? contents(path.join(dir, f)) : ""))),
-    inputs: sha(files.flatMap((f) => [f, f === "project.json" ? videoSettings(readFileSync(path.join(dir, f), "utf8")) : contents(path.join(dir, f))])),
-  };
-}
 
 function placeholders(value: unknown, at = ""): string[] {
   if (typeof value === "string") return PLACEHOLDER.test(value) ? [at] : [];
@@ -108,7 +70,7 @@ export function loadProject(root: string, id: string): ProjectData {
     audio: load(PROJECT_FILES.audio, AudioMixSchema),
     reviews: load(PROJECT_FILES.reviews, ReviewsSchema) ?? { approvals: [], reviews: [] },
     renders: load(PROJECT_FILES.renders, RendersSchema) ?? { renders: [] },
-    digests: projectDigests(dir),
+    digests: { ...projectDigests(dir), shared: own ? sharedDigest(root, own, (resources?.needs ?? []).flatMap((n) => n.ref ?? [])) : "" },
     disk: {
       registered: existsSync(index) && new RegExp(`^import .* from ["']\\./${id}(?:/index)?["']`, "m").test(readFileSync(index, "utf8")),
       hasIndex: own !== undefined,

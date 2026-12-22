@@ -114,6 +114,7 @@ export function buildTimeline({ project, script, storyboard, narration = [] }: T
       }
     }
     const durationInFrames = Math.max(1, Math.ceil(stop * fps - EPS) - from);
+    if (transitionFrames >= durationInFrames) add("error", `Scene "${scene.id}" (${r2(durationInFrames / fps)} s) is not longer than its transition (${r2(transitionFrames / fps)} s).`);
     end = from + durationInFrames;
     scenes.push({ id: scene.id, index, from, durationInFrames, transitionFrames, lines });
   });

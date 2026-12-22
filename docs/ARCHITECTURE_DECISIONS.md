@@ -141,6 +141,11 @@ sixteen production steps is computed from them on every call and never stored, s
 what exists. Renders and approvals carry a fingerprint of what they refer to; a later change makes them
 outdated. Rejected: a status field per step, because it goes stale without anyone noticing.
 
+Renders carry a second fingerprint of the engine and Style Pack code the project imports, its shared assets and the
+package versions. A change there means a new preview and review, but only a warning on the owner's approval: most
+engine changes are not visible, and asking again each time would make approvals meaningless. Delivered videos ignore
+it; their records name the commit.
+
 ### ADR-020 — Two owner approvals per video · Accepted, the owner may change it
 
 The storyboard (before building) and the preview (before the full-quality render). The production render is

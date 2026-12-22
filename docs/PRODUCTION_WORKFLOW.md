@@ -47,9 +47,13 @@ unfinished**.
 - **Preview**: the last look before the slow full-quality render.
 
 `project:approve` records the owner's own words with a fingerprint of what they saw. If the brief, script or
-storyboard changes later, the storyboard approval becomes outdated and the status says so; any change that
-affects the picture does the same to the preview approval. **An agent never records an approval that the
-owner did not give.**
+storyboard changes later, the storyboard approval becomes outdated and the status says so. Any change in the
+project's folder that can affect the picture does the same to the preview approval. **An agent never records an
+approval that the owner did not give.**
+
+A change in the engine, the Style Pack or a shared asset that the video uses makes the preview outdated, so it has
+to be rendered and reviewed again before the production render. The approval stays, with a warning: compare the
+two previews, and ask the owner again if the picture looks different. Delivered videos are not affected.
 
 ## Files
 
@@ -89,7 +93,8 @@ A text that starts with `TODO` counts as unfinished work, not as an error. That 
 ## Timing
 
 Nobody types frame numbers. A scene is as long as its lines plus three pauses (`leadIn` 0.4 s, `gap` 0.25 s,
-`tail` 0.6 s by default) or exactly `timing.seconds`. A transition overlaps the end of the scene before it.
+`tail` 0.6 s by default) or exactly `timing.seconds`. A transition overlaps the end of the scene before it
+and must be shorter than the scene it leads into.
 When a recording gets longer, all later scenes move.
 
 - Without a recording, line lengths are **estimated** from the text, and the status says so.

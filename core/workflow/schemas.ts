@@ -209,6 +209,8 @@ export const ReviewsSchema = z.strictObject({
         link: z.url().optional(),
         /** Fingerprint of what was approved; a later change makes the approval outdated. */
         digest: text,
+        /** Preview only: engine, style and shared assets at that time. A change there is a warning. */
+        shared: text.optional(),
       }),
     )
     .default([]),
@@ -258,6 +260,8 @@ export const RenderRecordSchema = z.strictObject({
   createdAt: z.iso.datetime(),
   /** Fingerprint of the project's files at render time. */
   inputs: text,
+  /** Fingerprint of the engine and style code and the shared assets it used. Without it a render counts as outdated. */
+  shared: text.optional(),
   /** Commit and whether other files were changed on top of it: what to check out to render it again. */
   git: z.strictObject({ commit: text, dirty: z.boolean() }).nullable(),
   engine: text,

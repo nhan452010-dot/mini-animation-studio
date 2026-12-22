@@ -4,7 +4,7 @@
  */
 import { ASSET_TYPES } from "../assets/metadata";
 import { undecided } from "../library";
-import { gateState, latestRender, reviewPasses, type ProjectReport } from "./check";
+import { gateState, latestRender, renderState, reviewPasses, type ProjectReport } from "./check";
 import { reviewTotal, STEPS, type Gate, type RenderRecord, type StepId } from "./schemas";
 
 /**
@@ -42,14 +42,16 @@ export function projectSteps(report: ProjectReport): StepStatus[] {
   };
   const render = (r: RenderRecord | undefined): Result => {
     if (!r) return ["open", "not rendered"];
-    if (r.inputs !== data.digests.inputs) return ["outdated", `${r.id} shows an older version of the project`];
+    const state = renderState(data, r);
+    if (state === "project-changed") return ["outdated", `${r.id} shows an older version of the project`];
+    if (state === "shared-changed") return ["outdated", `the engine, style or a shared asset changed after ${r.id}: render again and compare`];
     return ["done", `${r.id}, ${r.file.width}x${r.file.height}, ${r.file.frames} frames`];
   };
   const preview = latestRender(data.renders, "preview");
   const production = latestRender(data.renders, "production");
   const qa = (r: RenderRecord | undefined): Result => {
     if (!r) return ["open", "needs a render"];
-    if (r.inputs !== data.digests.inputs) return ["outdated", `ran on ${r.id}`];
+    if (renderState(data, r) !== "current") return ["outdated", `ran on ${r.id}`];
     if (r.qa.status === "fail") return ["problem", r.qa.errors[0] ?? "failed"];
     return ["done", r.qa.warnings.length ? `passed, ${count(r.qa.warnings.length, "warning")} to look at` : "passed"];
   };
@@ -95,7 +97,7 @@ export function projectSteps(report: ProjectReport): StepStatus[] {
     "technical-qa": () => qa(preview),
     "artistic-qa": () => {
       if (!preview) return ["open", "needs a preview"];
-      if (preview.inputs !== data.digests.inputs) return ["outdated", "the review was made on an older preview"];
+      if (renderState(data, preview) !== "current") return ["outdated", "the review was made on an older preview"];
       if (!review) return ["open", `watch ${preview.id} and score it in reviews.json`];
       const score = `${reviewTotal(review)}/100${purpose === "test" ? "" : `, needs ${minimumScore}`}`;
       if (review.criticalFailures.length) return ["problem", `rejected: ${review.criticalFailures[0]}`];

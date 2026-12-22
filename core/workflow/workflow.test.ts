@@ -8,7 +8,8 @@ import { healthyFixtures } from "../style-registry/__fixtures__/packs";
 import { SUBTITLE_RULES } from "../typography/subtitles/types";
 import { defineVideoProject } from "./define";
 import { createProject, registerProject } from "./node/create";
-import { loadProject, projectDigests, reportProject, type Studio } from "./node/load";
+import { projectDigests } from "./node/fingerprint";
+import { loadProject, reportProject, type Studio } from "./node/load";
 import { keepRenders, recordApproval, renderBlockers } from "./node/render";
 import { BriefSchema, ReviewsSchema, ScriptSchema, StoryboardSchema, VideoProjectSchema, type RenderRecord, type StoryboardInput } from "./schemas";
 import { blockersFor, nextStep } from "./steps";
@@ -103,6 +104,8 @@ describe("timeline", () => {
     expect(build(scene("a", ["one", "two", "three", "four"]))).toContain('"four", which is not in the script');
     expect(build(scene("a", ["one", "two", "three"], { timing: { seconds: 4 } }))).toContain("fixed at 4 s");
     expect(build(scene("a", ["one"], { timing: { tail: 0 } }), scene("b", ["two", "three"], { transition: { type: "scene", seconds: 1 }, timing: { leadIn: 0 } }))).toContain("overlap by 1 s");
+    const short = board(scene("a", ["one", "two", "three"]), scene("b", [], { timing: { seconds: 1 }, transition: { type: "dissolve", seconds: 2 } }));
+    expect(errors(buildTimeline({ project, script, storyboard: short, narration: n })).join("\n")).toContain('"b" (1 s) is not longer than its transition (2 s)');
     expect(errors(buildTimeline({ project: { ...project, durationSeconds: 30 }, script, storyboard: board(scene("a", ["one", "two", "three"])), narration: n }))[0]).toContain("target is 30 s");
   });
 
@@ -183,7 +186,7 @@ describe("a project on disk", () => {
   const BRIEF = { request: "r", topic: "t", audience: "a", objective: "o", keyMessages: ["k"], tone: "t", narration: "none" };
   const NEED = { id: "text", need: "Titles", category: "engine", searched: ["text"], decision: "reuse", ref: "core:typography.layout", reason: "Fits" };
   const registry = StyleRegistry.from(healthyFixtures);
-  const cards = [{ ref: "core:typography.layout", layer: "core" as const, category: "typography", name: "layout", description: "Text", location: "", status: "validated" as const, styles: ["*"], tags: [] }];
+  const cards = [{ ref: "core:typography.layout", layer: "core" as const, category: "typography", name: "layout", description: "Text", location: "", status: "validated" as const, styles: ["*"], tags: [] }, { ref: "asset:shared/crate", layer: "asset" as const, category: "model", name: "crate", description: "Crate", location: "", status: "validated" as const, styles: ["*"], tags: [] }];
 
   /** A production project that is ready for its preview. */
   const setup = (files: Record<string, unknown> = {}) => {
@@ -201,7 +204,7 @@ describe("a project on disk", () => {
     const studio: Studio = { root, library, fixtures: library };
     const state = () => Object.fromEntries(reportProject(studio, "demo").steps.map((s) => [s.id, s.state]));
     const record = (quality: "preview" | "production", patch: Partial<RenderRecord> = {}): RenderRecord => ({
-      id: `r-${quality}`, quality, composition: "Project-demo-Main", createdAt: "2026-12-22T00:00:00.000Z", inputs: projectDigests(dir).inputs, git: null, engine: "0.0.0", styles: [], narration: "estimated",
+      id: `r-${quality}`, quality, composition: "Project-demo-Main", createdAt: "2026-12-22T00:00:00.000Z", inputs: projectDigests(dir).inputs, shared: loadProject(root, "demo").digests.shared, git: null, engine: "0.0.0", styles: [], narration: "estimated",
       file: { path: "out/x.mp4", sha256: "0".repeat(64), bytes: 1, width: 720, height: 1280, fps: 30, frames: 1, audio: false }, renderSeconds: 1,
       qa: { status: "pass", report: "qa/preview/qa-report.md", errors: [], warnings: [] }, ...patch,
     });
@@ -253,6 +256,43 @@ describe("a project on disk", () => {
     expect(projectDigests(dir)).toEqual(before);
     write("index.ts", "a\nc\n");
     expect(projectDigests(dir)).not.toEqual(before);
+  });
+
+  it("notices a change in the engine, the style or a shared asset, but only where the video uses it", () => {
+    const need = { ...NEED, id: "crate", category: "model", ref: "asset:shared/crate" };
+    const p = setup({ "index.ts": 'import { a } from "../../core/a";\nexport { b } from "./b";', "b.ts": 'import x from "remotion";', "resources.json": { needs: [NEED, need] } });
+    const file = (name: string, text: string) => {
+      mkdirSync(path.dirname(path.join(p.root, name)), { recursive: true });
+      writeFileSync(path.join(p.root, name), text);
+    };
+    file("core/a.ts", 'export * from "./deep/index";');
+    file("core/deep/index.tsx", "export const a = 1;");
+    file("core/other.ts", "1");
+    file("assets/shared/crate/model.glb", "1");
+    file("package.json", '{ "dependencies": { "three": "1.0.0" }, "scripts": {} }');
+    const shared = () => loadProject(p.root, "demo").digests.shared;
+    const before = shared();
+    file("core/other.ts", "2");
+    file("package.json", '{ "dependencies": { "three": "1.0.0" }, "scripts": { "x": "y" } }');
+    expect(shared()).toBe(before);
+
+    approve(p.studio, "storyboard");
+    p.write("renders.json", { renders: [p.record("preview")] });
+    p.write("reviews.json", { approvals: JSON.parse(readFileSync(path.join(p.dir, "reviews.json"), "utf8")).approvals, reviews: [REVIEW] });
+    approve(p.studio, "preview");
+    expect(p.state()).toMatchObject({ preview: "done", "artistic-qa": "done", revision: "done" });
+
+    for (const [name, text] of [["core/deep/index.tsx", "export const a = 2;"], ["assets/shared/crate/model.glb", "2"], ["package.json", '{ "dependencies": { "three": "2.0.0" } }']] as const) {
+      const old = readFileSync(path.join(p.root, name), "utf8");
+      file(name, text);
+      expect(p.state(), name).toMatchObject({ storyboard: "done", preview: "outdated", "technical-qa": "outdated", "artistic-qa": "outdated", revision: "done" });
+      expect(reportProject(p.studio, "demo").issues.some((i) => i.level === "warning" && i.message.includes("Compare a new preview"))).toBe(true);
+      file(name, old);
+    }
+    // A delivered video keeps its record while the engine moves on.
+    file("core/deep/index.tsx", "export const a = 3;");
+    p.write("project.json", { ...PROJECT, status: "delivered", delivery: { date: "2026-12-22", location: "Library" } });
+    expect(p.state()).toMatchObject({ preview: "done", "artistic-qa": "done" });
   });
 
   it("does not change the fingerprint for progress notes, reviews and reports", () => {

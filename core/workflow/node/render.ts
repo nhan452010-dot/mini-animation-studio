@@ -16,7 +16,7 @@ import { mainCompositionId } from "../define";
 import { RendersSchema, ReviewsSchema, type Gate, type RenderRecord, type Renders, type Reviews } from "../schemas";
 import { blockersFor, type StepStatus } from "../steps";
 import { projectSafeArea, timelineQaContext } from "../timeline";
-import { PROJECTS_DIR, projectDigests, reportProject, type FullReport, type Studio } from "./load";
+import { PROJECTS_DIR, reportProject, type FullReport, type Studio } from "./load";
 
 export type ProjectQuality = Extract<RenderRecord["quality"], "preview" | "production">;
 
@@ -81,7 +81,7 @@ export async function renderProject(studio: Studio, id: string, quality: Project
   const dir = path.join(root, PROJECTS_DIR, id);
   const compositionId = mainCompositionId(id);
   // Taken before rendering: an edit made meanwhile must show up as "outdated".
-  const inputs = data.digests.inputs;
+  const { inputs, shared } = data.digests;
   const git = gitState(root, id);
   const createdAt = new Date().toISOString();
   const renderId = `${createdAt.slice(0, 19).replace(/[-:]/g, "").replace("T", "-")}-${quality}`;
@@ -123,6 +123,7 @@ export async function renderProject(studio: Studio, id: string, quality: Project
     composition: compositionId,
     createdAt,
     inputs,
+    shared,
     git,
     engine: ENGINE_VERSION,
     styles: [selection!.primary, ...selection!.secondary].map((p) => p.key),
@@ -166,9 +167,9 @@ export function recordApproval(studio: Studio, id: string, a: ApprovalInput): vo
   if (errors.length) throw new Error(`Fix the project first: ${errors[0]!.file}: ${errors[0]!.message}`);
   const step = report.steps.find((s) => s.id === (a.gate === "storyboard" ? "storyboard" : "revision"))!;
   if (step.state !== "waiting") throw new Error(`"${step.title}" is ${step.state} (${step.note}), so there is nothing to approve.`);
-  const digests = projectDigests(path.join(studio.root, PROJECTS_DIR, id));
+  const { story, inputs, shared } = data.digests;
   const file = path.join(studio.root, PROJECTS_DIR, id, "reviews.json");
   const reviews = readRecords(file, (v) => ReviewsSchema.parse(v));
-  reviews.approvals.push({ gate: a.gate, by: a.by, date: a.date, quote: a.quote, ...(a.link ? { link: a.link } : {}), digest: a.gate === "storyboard" ? digests.story : digests.inputs });
+  reviews.approvals.push({ gate: a.gate, by: a.by, date: a.date, quote: a.quote, ...(a.link ? { link: a.link } : {}), ...(a.gate === "storyboard" ? { digest: story } : { digest: inputs, shared }) });
   writeJson(file, ReviewsSchema.parse(reviews));
 }
