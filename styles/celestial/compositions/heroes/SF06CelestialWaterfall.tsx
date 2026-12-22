@@ -1,0 +1,84 @@
+import React from "react";
+import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { StudioCanvas } from "../../../../core/render/components/StudioCanvas";
+import { CelestialWorld } from "../../src/world";
+import { SkyDome } from "../../src/env/SkyDome";
+import { Motes } from "../../src/env/Motes";
+import { CinematicPost } from "../../src/post/CinematicPost";
+import { CameraRig, Vec3 } from "../../src/camera/CameraRig";
+import { Lumi } from "../../src/character/Lumi";
+import { POSES } from "../../src/character/poses";
+import { ArchipelagoScene, heroLip, SEA_TOP, WATERFALL_THETA } from "../../src/scenes/archipelago";
+import type { HeroQualityProps } from "./SF03FloatingIslands";
+
+const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const norm = (a: Vec3): Vec3 => {
+  const l = Math.hypot(a[0], a[1], a[2]);
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+
+/**
+ * SF06 — Celestial Waterfall. Low three-quarter view up the fall: the water leaves the sunlit lip, fans
+ * out and dissolves into mist on the cloud sea. LUMI hovers beside the curtain for scale, back-lit.
+ */
+export const SF06CelestialWaterfall: React.FC<HeroQualityProps> = ({ quality = "final" }) => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const time = frame / fps;
+  const t = interpolate(frame, [0, durationInFrames - 1], [0, 1], { easing: Easing.bezier(0.4, 0, 0.3, 1) });
+  const lip = heroLip(WATERFALL_THETA);
+  const out: Vec3 = [Math.cos(WATERFALL_THETA), 0, Math.sin(WATERFALL_THETA)];
+  const side: Vec3 = [-out[2], 0, out[0]];
+  // camera: three-quarter, partly back-lit view across the fall so the arc and the mist glow read
+  const cam: Vec3 = [lip[0] - side[0] * 96 + out[0] * 92, lip[1] - 36 + t * 3, lip[2] - side[2] * 96 + out[2] * 92];
+  const target: Vec3 = [lip[0] + out[0] * 6, lip[1] - 26, lip[2] + out[2] * 6];
+  const f = norm([target[0] - cam[0], target[1] - cam[1], target[2] - cam[2]]);
+  const r = norm([-f[2], 0, f[0]]);
+  // LUMI flies in from the lower left toward the curtain (3/4 side view, wings open)
+  const heading = norm([0.55 * f[0] + 0.83 * r[0], 0.05, 0.55 * f[2] + 0.83 * r[2]]);
+  const base = add(add(add(cam, f, 15), r, -1.6), [0, 1, 0], -2.6);
+  const lumiPos = add(base, heading, time * 1.4);
+  lumiPos[1] += Math.sin(time * 1.4) * 0.12;
+  const yaw = Math.atan2(heading[0], heading[2]);
+
+  return (
+    <AbsoluteFill>
+      <StudioCanvas gl={{ antialias: false }} camera={{ fov: 44, near: 0.1, far: 20000 }}>
+        <CameraRig position={cam} target={target} fov={40} near={0.1} far={20000} />
+        <CelestialWorld
+          world="celestialBlue"
+          overrides={{
+            sunElevation: 20,
+            sunAzimuth: -100,
+            sunIntensity: 3.0,
+            sunColor: "#FFE4BA",
+            ambientIntensity: 1.45,
+            fogDensity: 0.0011,
+            fogHeightFalloff: 0.006,
+            fogBaseHeight: SEA_TOP,
+            fogFarDistance: 1800,
+            rimStrength: 1.0,
+            rimColor: "#FFE6C4",
+          }}
+          shadowFocus={[0, 190, -260]}
+          shadowExtent={70}
+        >
+          <SkyDome radius={15000} cirrus={0.4} sunSize={1.3} sunIntensity={9} glowStrength={1.0} horizonBand={0.55} cumulus={0.45} cumulusCoverage={0.2} cumulusScale={1.3} cumulusSeed={7} />
+          <ArchipelagoScene quality={quality} nearClouds={[]} />
+          <Lumi pose={POSES.glide} position={lumiPos} yaw={yaw} time={time} wind={1.2} showMote />
+          <Motes count={120} box={[lumiPos[0] - 12, lumiPos[1] - 5, lumiPos[2] - 12, lumiPos[0] + 12, lumiPos[1] + 8, lumiPos[2] + 12]} size={[0.03, 0.08]} intensity={4} />
+        </CelestialWorld>
+        <CinematicPost
+          bloomIntensity={0.8}
+          bloomThreshold={0.8}
+          bloomRadius={0.8}
+          shadowTint="#7c8cc4"
+          highlightTint="#ffe1b4"
+          splitStrength={0.28}
+          saturation={1.04}
+          dof={{ focusDistance: 15, focusRange: 60, bokehScale: 0.8 }}
+        />
+      </StudioCanvas>
+    </AbsoluteFill>
+  );
+};

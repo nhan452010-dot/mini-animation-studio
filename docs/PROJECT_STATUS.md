@@ -7,7 +7,7 @@ exists and for maturity definitions.
 
 | Id | Workstream | Priority | Thread | Status | Branch / isolation | Integration readiness |
 |---|---|---|---|---|---|---|
-| P01 | CELESTIAL art direction | Critical | Phase 01 | In progress | `claude/project-thread-k7kfs9` at `a1ab55c` | Integrate with current studio root and validate renders |
+| P01 | CELESTIAL art direction | Critical | Phase 01 | Submitted for owner review (self-score 79/100, needs 85) | `claude/project-thread-k7kfs9` | Owner decision: approve, or run the revision round in VISUAL_QA §4 |
 | A | Rendering infrastructure | Critical | Core | Merged | PR #3 | On main |
 | I | Style Pack architecture & registry | Critical | Core | Merged | PR #3 | On main |
 | B | Cinematic camera system | Critical | Animation | Merged | PR #2 | On main |
@@ -96,21 +96,20 @@ H Typography ──> CELESTIAL typography styles (after P01 approval)
   `npm run styles:check`, neutral fixtures, render demo `Core-StyleRegistry-Demo`.
 - **Validation evidence:** unit tests in `core/style-registry/**.test.ts`; demo stills in
   `docs/evidence/style-registry/`; demo video with frame code verified (90/90 frames).
-- **Remaining:** register CELESTIAL (Phase 01 thread, ADR-013); typed resource helpers once real packs exist.
+- **Remaining:** typed resource helpers once real packs exist. CELESTIAL is registered (`styles/celestial/style.json`, 51 experimental resources).
 - **Next action:** share spec with Phase 01 thread; review its `style.json` when it lands.
 
 ## P01 — CELESTIAL Phase 01
 
-The Phase 01 branch contains design tokens, environment and postprocessing,
-LUMI with turnaround and poses, and prototypes A–C. The handover reports a 120-frame
-motion test for C and hybrid clouds for B. The branch contains forest geometry
-but no registered SF04 composition.
+Submitted for owner review on 2026-12-22. Report: `styles/celestial/docs/PHASE_01_REPORT.md`.
 
-- Render motion tests for Golden Meadow and Cloud Kingdom.
-- Finish and render SF01–SF12 and lighting, materials and typography boards.
-- Complete ART_BIBLE, CHARACTER_BIBLE, VISUAL_QA and REPORT.
-- Score actual renders against the Phase 01 plan. Require at least 85 and
-  owner approval before progressing beyond Phase 01.
+- Delivered: tokens, LUMI turnaround and pose sheet, hero frames SF01–SF12 with AI prompts, prototypes A–C,
+  lighting / materials / typography / worlds boards, ART_BIBLE, CHARACTER_BIBLE, VISUAL_QA, ASSET_MANIFEST.
+- CELESTIAL is registered as a Style Pack; all resources are `experimental`.
+- Technical QA: five motion studies pass `npm run qa` (a local flicker on the SF07 water was found and fixed).
+- Visual QA self-score: **79/100** (revision required band). No critical failure.
+- Next: owner decides between approving Phase 01 and the revision round in `VISUAL_QA.md` §4.
+  Phase 02 needs explicit approval.
 
 ## B, C — Camera and animation
 

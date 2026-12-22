@@ -1,0 +1,569 @@
+{
+  "$schema": "../../core/style-registry/style-pack.schema.json",
+  "specVersion": 1,
+  "id": "celestial",
+  "displayName": "CELESTIAL",
+  "description": "Original celestial-fantasy look: luminous skies, cloud seas, floating islands and soft painterly light, with an editorial science layer, for Vietnamese 9:16 motion graphics.",
+  "version": "0.1.0",
+  "status": "experimental",
+  "engine": ">=0.1.0 <1.0.0",
+  "requires": {
+    "capabilities": [
+      "render.three",
+      "render.postprocessing"
+    ]
+  },
+  "mixableWith": [],
+  "tokens": "tokens/DESIGN_TOKENS.json",
+  "docs": {
+    "artBible": "docs/ART_BIBLE.md",
+    "characterBible": "docs/CHARACTER_BIBLE.md",
+    "visualQa": "docs/VISUAL_QA.md",
+    "phase01Plan": "docs/PHASE_01_PLAN.md",
+    "phase01Report": "docs/PHASE_01_REPORT.md",
+    "assetManifest": "docs/ASSET_MANIFEST.json",
+    "aiPrompts": "docs/HERO_FRAME_PROMPTS.md"
+  },
+  "provides": {
+    "components": [
+      {
+        "id": "celestial-world",
+        "status": "experimental",
+        "description": "World context: sun, sky, analytic height fog, rim light, cloud shadows from world + lighting tokens",
+        "file": "src/world.tsx",
+        "since": "0.1.0",
+        "tags": [
+          "core"
+        ]
+      },
+      {
+        "id": "cinematic-post",
+        "status": "experimental",
+        "description": "Post stack: DOF, bloom, exposure, ACES tone map, multiplicative split-tone grade, vignette, grain",
+        "file": "src/post/CinematicPost.tsx",
+        "since": "0.1.0",
+        "tags": [
+          "post"
+        ]
+      },
+      {
+        "id": "molecule",
+        "status": "experimental",
+        "description": "Luminous-glass ball-and-stick molecule from RDKit-generated coordinates",
+        "file": "src/science/Molecule.tsx",
+        "since": "0.1.0",
+        "tags": [
+          "science"
+        ]
+      },
+      {
+        "id": "chloroplast",
+        "status": "experimental",
+        "description": "Cut-away chloroplast: double envelope, grana stacks, lamellae, starch, ribosomes (simplified counts)",
+        "file": "src/science/Chloroplast.tsx",
+        "since": "0.1.0",
+        "tags": [
+          "science"
+        ]
+      },
+      {
+        "id": "leaf",
+        "status": "experimental",
+        "description": "Back-lit leaf with procedural venation, areoles, transmitted light and phloem flow points",
+        "file": "src/science/Leaf.tsx",
+        "since": "0.1.0",
+        "tags": [
+          "science"
+        ]
+      }
+    ],
+    "shaders": [
+      {
+        "id": "celestial-atmosphere",
+        "status": "experimental",
+        "description": "Height fog, sun-tinted aerial perspective and rim-light GLSL chunks injected via patchCelestialMaterial",
+        "file": "src/shaders/atmosphere.glsl.ts",
+        "since": "0.1.0",
+        "tags": [
+          "glsl"
+        ]
+      },
+      {
+        "id": "simplex-noise",
+        "status": "experimental",
+        "description": "Ashima simplex noise and fbm (MIT) for procedural shaders",
+        "file": "src/shaders/noise.glsl.ts",
+        "since": "0.1.0",
+        "tags": [
+          "glsl"
+        ]
+      }
+    ],
+    "materials": [
+      {
+        "id": "celestial-grass",
+        "status": "experimental",
+        "description": "Instanced blades with tip translucency and wind sway (Grass.tsx)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "material-token"
+        ]
+      },
+      {
+        "id": "soft-stone",
+        "status": "experimental",
+        "description": "Rounded noise-displaced stone with wrap diffuse and smooth normals (Stones.tsx, FloatingIsland.tsx)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "material-token"
+        ]
+      },
+      {
+        "id": "ancient-architecture",
+        "status": "experimental",
+        "description": "Ivory fluted stone with grain, mottling, veins and gold inlay (Sanctuary.tsx)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "material-token"
+        ]
+      },
+      {
+        "id": "flowing-cloth",
+        "status": "experimental",
+        "description": "LUMI cape and petal cloth with wind follow-through (Lumi.tsx)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "material-token"
+        ]
+      },
+      {
+        "id": "atmospheric-clouds",
+        "status": "experimental",
+        "description": "Lobe-cluster clouds near camera, raymarched volume sea/towers far (Clouds.tsx, VolumetricClouds.tsx)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "material-token"
+        ]
+      },
+      {
+        "id": "mystic-water",
+        "status": "experimental",
+        "description": "Planar reflection with ripple rings, swell, fresnel and glow (AstralWater.tsx); waterfall curtain (Waterfall.tsx)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "material-token"
+        ]
+      },
+      {
+        "id": "luminous-crystal",
+        "status": "experimental",
+        "description": "Faceted prisms with emissive core gradient and fresnel edge (Crystals.tsx)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "material-token"
+        ]
+      },
+      {
+        "id": "organic-translucency",
+        "status": "experimental",
+        "description": "Transmitted backlight through leaf blade and membranes (Leaf.tsx, Chloroplast.tsx)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "material-token"
+        ]
+      },
+      {
+        "id": "scientific-molecules",
+        "status": "experimental",
+        "description": "CPK-derived glass atoms and bonds with inner glow (Molecule.tsx)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "material-token"
+        ]
+      },
+      {
+        "id": "living-energy",
+        "status": "experimental",
+        "description": "Additive particles, light trails and flowing points (Motes.tsx, LightTrail.tsx, Leaf.tsx)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "material-token"
+        ]
+      }
+    ],
+    "environments": [
+      {
+        "id": "sky-dome",
+        "status": "experimental",
+        "description": "Gradient sky with sun glow, cirrus, cumulus, stars and milky way",
+        "file": "src/env/SkyDome.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "terrain",
+        "status": "experimental",
+        "description": "Height-function ground with palette, rim and cloud shadows",
+        "file": "src/env/Terrain.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "grass",
+        "status": "experimental",
+        "description": "Instanced wind-blown grass field (420k blades in Prototype A)",
+        "file": "src/env/Grass.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "lobe-clouds",
+        "status": "experimental",
+        "description": "Stylised noise-displaced cumulus lobe clusters",
+        "file": "src/env/Clouds.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "volumetric-clouds",
+        "status": "experimental",
+        "description": "Raymarched cloud sea / tower volume with silver lining and corridor clearing",
+        "file": "src/env/VolumetricClouds.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "floating-island",
+        "status": "experimental",
+        "description": "Floating island with strata, spires, satellites, grass and trees",
+        "file": "src/env/FloatingIsland.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "forest-trees",
+        "status": "experimental",
+        "description": "Stylised forest trees with layered canopies",
+        "file": "src/env/Trees.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "light-shafts",
+        "status": "experimental",
+        "description": "Volumetric-look god-ray cards with floor fade",
+        "file": "src/env/Trees.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "motes",
+        "status": "experimental",
+        "description": "Floating light motes and bokeh particles",
+        "file": "src/env/Motes.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "stones",
+        "status": "experimental",
+        "description": "Rounded stones with smooth normals",
+        "file": "src/env/Stones.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "mountains",
+        "status": "experimental",
+        "description": "Distant ridge silhouettes with aerial perspective",
+        "file": "src/env/Mountains.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "waterfall",
+        "status": "experimental",
+        "description": "Ballistic waterfall curtain with flow streaks, tearing and breakup",
+        "file": "src/env/Waterfall.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "mist-puffs",
+        "status": "experimental",
+        "description": "Rising camera-facing mist puffs",
+        "file": "src/env/Waterfall.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "light-trail",
+        "status": "experimental",
+        "description": "Camera-facing additive ribbon trail",
+        "file": "src/env/LightTrail.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "astral-water",
+        "status": "experimental",
+        "description": "Reflective night water with ripple rings (three Reflector)",
+        "file": "src/env/AstralWater.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "crystals",
+        "status": "experimental",
+        "description": "Luminous crystal clusters",
+        "file": "src/env/Crystals.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "sanctuary",
+        "status": "experimental",
+        "description": "Original Ivory Sanctuary kit: terraces, fluted columns, ring gate, pedestal, orb",
+        "file": "src/env/Sanctuary.tsx",
+        "since": "0.1.0"
+      }
+    ],
+    "characters": [
+      {
+        "id": "lumi",
+        "status": "experimental",
+        "description": "LUMI, the original CELESTIAL guide character (procedural, 10 poses)",
+        "file": "src/character/Lumi.tsx",
+        "since": "0.1.0",
+        "tags": [
+          "character"
+        ]
+      }
+    ],
+    "lighting": [
+      {
+        "id": "golden-sunrise",
+        "status": "experimental",
+        "description": "Low warm sun, lavender shade (token goldenSunrise)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "lighting-token"
+        ]
+      },
+      {
+        "id": "soft-daylight",
+        "status": "experimental",
+        "description": "High soft daylight (token softDaylight)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "lighting-token"
+        ]
+      },
+      {
+        "id": "overcast-atmospheric",
+        "status": "experimental",
+        "description": "Diffuse overcast, dense air (token overcastAtmospheric)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "lighting-token"
+        ]
+      },
+      {
+        "id": "forest-filtered",
+        "status": "experimental",
+        "description": "Sun filtered through canopy (token forestFiltered)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "lighting-token"
+        ]
+      },
+      {
+        "id": "sunset",
+        "status": "experimental",
+        "description": "Grazing red-orange sun (token sunset)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "lighting-token"
+        ]
+      },
+      {
+        "id": "moonlight",
+        "status": "experimental",
+        "description": "Cool moon key with star sky (token moonlight)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "lighting-token"
+        ]
+      },
+      {
+        "id": "celestial-illumination",
+        "status": "experimental",
+        "description": "Bright ivory sanctuary light (token celestialIllumination)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "lighting-token"
+        ]
+      },
+      {
+        "id": "scientific-macro",
+        "status": "experimental",
+        "description": "Neutral-cool macro key for science scenes (token scientificMacro)",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0",
+        "tags": [
+          "lighting-token"
+        ]
+      }
+    ],
+    "camera": [
+      {
+        "id": "camera-rig",
+        "status": "experimental",
+        "description": "Deterministic position/target/fov rig driven by frame-derived values",
+        "file": "src/camera/CameraRig.tsx",
+        "since": "0.1.0"
+      }
+    ],
+    "motion": [
+      {
+        "id": "celestial-motion-tokens",
+        "status": "experimental",
+        "description": "Easing curves, durations, wind, grass, cloud, particle and fabric motion tokens",
+        "file": "tokens/DESIGN_TOKENS.json",
+        "since": "0.1.0"
+      }
+    ],
+    "typography": [
+      {
+        "id": "celestial-fonts",
+        "status": "experimental",
+        "description": "Be Vietnam Pro + Cormorant Garamond with Vietnamese subsets (OFL), loaded with delayRender",
+        "file": "src/typography/fonts.ts",
+        "since": "0.1.0"
+      },
+      {
+        "id": "editorial-block",
+        "status": "experimental",
+        "description": "Kicker, display title, caption and note block in the 9:16 safe area, with optional scrim",
+        "file": "src/typography/EditorialBlock.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "anchored-labels",
+        "status": "experimental",
+        "description": "3D-anchored callout labels with leader lines, auto side flip and optional plate",
+        "file": "src/typography/AnchoredLabels.tsx",
+        "since": "0.1.0"
+      },
+      {
+        "id": "chem-text",
+        "status": "experimental",
+        "description": "Chemical formulas with real subscripts",
+        "file": "src/typography/ChemText.tsx",
+        "since": "0.1.0"
+      }
+    ],
+    "scenes": [
+      {
+        "id": "golden-meadow",
+        "status": "experimental",
+        "description": "Golden Dawn meadow height field (Prototype A / SF01)",
+        "file": "src/scenes/meadow.ts",
+        "since": "0.1.0"
+      },
+      {
+        "id": "archipelago",
+        "status": "experimental",
+        "description": "Celestial Blue archipelago over a volumetric cloud sea (SF03, SF06)",
+        "file": "src/scenes/archipelago.tsx",
+        "since": "0.1.0"
+      }
+    ]
+  },
+  "qa": {
+    "visualQa": "docs/VISUAL_QA.md",
+    "minimumScore": 85,
+    "thresholds": {}
+  },
+  "demos": [
+    {
+      "compositionId": "Style-Celestial-ProtoA-GoldenMeadow",
+      "description": "Prototype A: Golden Meadow motion test"
+    },
+    {
+      "compositionId": "Style-Celestial-ProtoB-CloudKingdom",
+      "description": "Prototype B: Cloud Kingdom motion test"
+    },
+    {
+      "compositionId": "Style-Celestial-ProtoC-CelestialScience",
+      "description": "Prototype C: Celestial Science motion test"
+    },
+    {
+      "compositionId": "Style-Celestial-SF01-GoldenMeadow",
+      "description": "Hero frame SF01"
+    },
+    {
+      "compositionId": "Style-Celestial-SF02-OceanOfClouds",
+      "description": "Hero frame SF02"
+    },
+    {
+      "compositionId": "Style-Celestial-SF03-FloatingIslands",
+      "description": "Hero frame SF03"
+    },
+    {
+      "compositionId": "Style-Celestial-SF04-EnchantedForest",
+      "description": "Hero frame SF04"
+    },
+    {
+      "compositionId": "Style-Celestial-SF05-AncientSanctuary",
+      "description": "Hero frame SF05"
+    },
+    {
+      "compositionId": "Style-Celestial-SF06-CelestialWaterfall",
+      "description": "Hero frame SF06"
+    },
+    {
+      "compositionId": "Style-Celestial-SF07-AstralOcean",
+      "description": "Hero frame SF07"
+    },
+    {
+      "compositionId": "Style-Celestial-SF08-FlightThroughLight",
+      "description": "Hero frame SF08"
+    },
+    {
+      "compositionId": "Style-Celestial-SF09-CelestialMolecule",
+      "description": "Hero frame SF09"
+    },
+    {
+      "compositionId": "Style-Celestial-SF10-MicroscopicUniverse",
+      "description": "Hero frame SF10"
+    },
+    {
+      "compositionId": "Style-Celestial-SF11-LivingEnergy",
+      "description": "Hero frame SF11"
+    },
+    {
+      "compositionId": "Style-Celestial-SF12-EditorialMotion",
+      "description": "Hero frame SF12"
+    },
+    {
+      "compositionId": "Style-Celestial-Board-LumiTurnaround",
+      "description": "LUMI turnaround board"
+    },
+    {
+      "compositionId": "Style-Celestial-Board-LumiPoseSheet",
+      "description": "LUMI 10-pose sheet"
+    },
+    {
+      "compositionId": "Style-Celestial-Board-Lighting",
+      "description": "Lighting board: 8 presets on one test set"
+    }
+  ],
+  "provenance": {
+    "origin": "original",
+    "license": "project license; fonts OFL-1.1, Ashima simplex noise MIT, three.js Reflector MIT; see docs/ASSET_MANIFEST.json",
+    "notes": "All geometry, textures and shaders are procedural and written for this pack. Mood inspired by, but not copied from, existing celestial-fantasy games."
+  },
+  "changelog": "CHANGELOG.md"
+}

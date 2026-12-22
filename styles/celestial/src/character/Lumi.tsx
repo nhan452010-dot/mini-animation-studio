@@ -1,0 +1,444 @@
+import React, { useLayoutEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { useCelestial } from "../world";
+import { patchCelestialMaterial } from "../lib/atmosphere";
+import { createNoise } from "../lib/noise";
+import { limbGeometry, petalGeometry, seedStarShapes, taperedTube } from "./geometry";
+import { Pose } from "./poses";
+
+export type LumiPalette = {
+  hood: string;
+  lining: string;
+  tunic: string;
+  sash: string;
+  petalBase: string;
+  petalTip: string;
+  leggings: string;
+  boots: string;
+  skin: string;
+  eyes: string;
+  emblem: string;
+  emblemIntensity: number;
+  petalGlow: number;
+};
+
+export const LUMI_PALETTES: Record<"dawn" | "astral" | "sanctuary" | "crimson", LumiPalette> = {
+  dawn: { hood: "#2F3F78", lining: "#F1E7D3", tunic: "#F1E7D3", sash: "#D9963F", petalBase: "#C46F32", petalTip: "#FFCF85", leggings: "#4A5276", boots: "#7A5640", skin: "#EFD8C4", eyes: "#1E2240", emblem: "#FFE6A8", emblemIntensity: 4, petalGlow: 0.35 },
+  astral: { hood: "#3A2F6E", lining: "#E3E1F2", tunic: "#E7E4F0", sash: "#8C7FC4", petalBase: "#6F86D0", petalTip: "#DCE6FF", leggings: "#262A4A", boots: "#4A3F5E", skin: "#EAD6C8", eyes: "#14162E", emblem: "#CFF4FF", emblemIntensity: 6, petalGlow: 0.9 },
+  sanctuary: { hood: "#E6D8BC", lining: "#FBF6EA", tunic: "#F7F1E3", sash: "#C89B4A", petalBase: "#D6AE5C", petalTip: "#FFF0C8", leggings: "#6F6A7E", boots: "#8A6A4A", skin: "#EFD8C4", eyes: "#2A2A40", emblem: "#FFE9B0", emblemIntensity: 3.5, petalGlow: 0.3 },
+  crimson: { hood: "#4A2448", lining: "#F3E2D0", tunic: "#F0E0CC", sash: "#E07A3C", petalBase: "#D9573F", petalTip: "#FFC27A", leggings: "#2C1A3E", boots: "#5A3A2E", skin: "#EBD0BC", eyes: "#1E1426", emblem: "#FFD9A0", emblemIntensity: 5, petalGlow: 0.6 },
+};
+
+export type LumiProps = {
+  pose: Pose;
+  position?: [number, number, number];
+  yaw?: number;
+  scale?: number;
+  palette?: keyof typeof LUMI_PALETTES | LumiPalette;
+  time?: number;
+  wind?: number;
+  emblemGlow?: number;
+  showMote?: boolean;
+  castShadow?: boolean;
+  /** 0 = no atmosphere (studio sheets), 1 = full world fog/rim. */
+  atmosphere?: number;
+};
+
+// --- proportions (metres). Total height ≈ 1.0 m (hood tip excluded), ≈ 3.3 heads. ---
+const HIP_Y = 0.37;
+const THIGH = 0.155;
+const SHIN = 0.15;
+const UPPER_ARM = 0.14;
+const FOREARM = 0.125;
+const SPINE_Y = 0.1; // waist above hips
+const NECK_Y = 0.235; // neck base above waist
+const HEAD_Y = 0.12; // head centre above neck base
+const HOOD_R = 0.142;
+
+const PETAL_ANGLES = [-1.85, -1.4, -0.93, -0.46, 0, 0.46, 0.93, 1.4, 1.85].map((k) => Math.PI + k);
+
+const useLumiMaterials = (pal: LumiPalette, atmosphere: number) => {
+  const { atmo } = useCelestial();
+  return useMemo(() => {
+    const opts = (rim: number, key: string) => ({ rim: rim * atmosphere * 1.6, fog: atmosphere, key });
+    const cloth = (color: string, sheenColor: string, rough = 0.85) =>
+      patchCelestialMaterial(new THREE.MeshPhysicalMaterial({ color, roughness: rough, sheen: 0.6, sheenRoughness: 0.55, sheenColor: new THREE.Color(sheenColor) }), atmo, opts(1, "lumi-cloth"));
+    const petalTipGlow = { value: pal.petalGlow };
+    const petal = patchCelestialMaterial(
+      new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.75, sheen: 0.25, sheenColor: new THREE.Color(pal.petalTip), side: THREE.DoubleSide }),
+      atmo,
+      {
+        rim: 1.3 * atmosphere,
+        fog: atmosphere,
+        key: "lumi-petal",
+        hooks: {
+          uniforms: { uTipGlow: petalTipGlow, uTipColor: { value: new THREE.Color(pal.petalTip) } },
+          vertexHead: "varying float vPV;",
+          beginVertex: "vPV = uv.y;",
+          fragmentHead: "varying float vPV; uniform float uTipGlow; uniform vec3 uTipColor;",
+          fragmentFinal: "gl_FragColor.rgb += uTipColor * uTipGlow * smoothstep(0.55, 1.0, vPV);",
+        },
+      },
+    );
+    return {
+      hood: cloth(pal.hood, "#8ea0d8", 0.8),
+      lining: patchCelestialMaterial(new THREE.MeshPhysicalMaterial({ color: pal.lining, roughness: 0.9, sheen: 0.4, sheenColor: new THREE.Color("#ffffff"), side: THREE.BackSide }), atmo, opts(0.4, "lumi-lining")),
+      rim: cloth(pal.lining, "#ffffff", 0.9),
+      tunic: cloth(pal.tunic, "#fff6e6", 0.88),
+      sash: cloth(pal.sash, "#ffd9a0", 0.75),
+      leggings: cloth(pal.leggings, "#7d86b8", 0.9),
+      boots: patchCelestialMaterial(new THREE.MeshStandardMaterial({ color: pal.boots, roughness: 0.75 }), atmo, opts(0.8, "lumi-boots")),
+      skin: patchCelestialMaterial(new THREE.MeshStandardMaterial({ color: pal.skin, roughness: 0.62 }), atmo, opts(0.6, "lumi-skin")),
+      eyes: new THREE.MeshStandardMaterial({ color: pal.eyes, roughness: 0.25 }),
+      catchlight: new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffffff").multiplyScalar(1.6) }),
+      emblem: new THREE.MeshBasicMaterial({ color: new THREE.Color(pal.emblem).multiplyScalar(pal.emblemIntensity), side: THREE.DoubleSide }),
+      emblemSoft: new THREE.MeshBasicMaterial({ color: new THREE.Color(pal.emblem).multiplyScalar(pal.emblemIntensity * 0.35), side: THREE.DoubleSide }),
+      mote: new THREE.MeshBasicMaterial({ color: new THREE.Color(pal.emblem).multiplyScalar(9) }),
+      petal,
+      petalTipGlow,
+    };
+  }, [atmo, pal, atmosphere]);
+};
+
+const useLumiGeometry = (pal: LumiPalette) =>
+  useMemo(() => {
+    // Hood shell: sphere stretched toward the crescent tail, with a front opening for the face.
+    const tailDir = new THREE.Vector3(0, 0.35, -1).normalize();
+    const A = 0.78;
+    const B = 0.64;
+    const b0 = -0.1;
+    const inOpening = (d: THREE.Vector3) => {
+      const a = Math.atan2(d.x, d.z);
+      const b = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
+      return (a / A) ** 2 + ((b - b0) / B) ** 2 < 1;
+    };
+    const W = 96;
+    const H = 64;
+    const pos: number[] = [];
+    const dirs: THREE.Vector3[] = [];
+    for (let j = 0; j <= H; j++) {
+      const th = (j / H) * Math.PI;
+      for (let i = 0; i <= W; i++) {
+        const ph = (i / W) * Math.PI * 2;
+        const d = new THREE.Vector3(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph));
+        dirs.push(d);
+        const k = Math.pow(Math.max(0, d.dot(tailDir)), 3);
+        const r = HOOD_R * (1 + 0.28 * k) * (d.y < -0.2 ? 1 - (-(d.y) - 0.2) * 0.35 : 1);
+        pos.push(d.x * r, d.y * r + 0.012, d.z * r - 0.01);
+      }
+    }
+    const idx: number[] = [];
+    for (let j = 0; j < H; j++) {
+      for (let i = 0; i < W; i++) {
+        const a = j * (W + 1) + i;
+        const b = a + W + 1;
+        const tri = [
+          [a, b, a + 1],
+          [b, b + 1, a + 1],
+        ];
+        for (const t of tri) {
+          const allIn = t.every((v) => inOpening(dirs[v]));
+          const tooLow = t.every((v) => dirs[v].y < -0.8);
+          if (!allIn && !tooLow) idx.push(...t);
+        }
+      }
+    }
+    const shell = new THREE.BufferGeometry();
+    shell.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    shell.setIndex(idx);
+    shell.computeVertexNormals();
+    const lining = shell.clone();
+    lining.scale(0.965, 0.965, 0.965);
+    // rim around the face opening
+    const rimPts: THREE.Vector3[] = [];
+    for (let s = 0; s < 64; s++) {
+      const t = (s / 64) * Math.PI * 2;
+      const a = A * Math.cos(t);
+      const b = b0 + B * Math.sin(t);
+      const d = new THREE.Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b));
+      const k = Math.pow(Math.max(0, d.dot(tailDir)), 3);
+      const r = HOOD_R * (1 + 0.28 * k) * 0.99;
+      rimPts.push(new THREE.Vector3(d.x * r, d.y * r + 0.012, d.z * r - 0.01));
+    }
+    const rim = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rimPts, true), 128, 0.0125, 10, true);
+
+    const face = new THREE.SphereGeometry(1, 48, 32);
+    face.scale(0.106, 0.116, 0.09);
+    face.translate(0, -0.014, 0.034);
+    const eye = new THREE.SphereGeometry(1, 20, 14);
+    const catchlight = new THREE.SphereGeometry(0.0042, 10, 8);
+
+    // Bodice (spine-local, waist at y=0) and skirt (hips-local).
+    const bodiceProfile = [
+      [0.0, -0.02], [0.102, -0.02], [0.108, 0.05], [0.116, 0.12], [0.112, 0.17], [0.095, 0.2], [0.06, 0.225], [0.04, 0.24], [0.0, 0.245],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const bodice = new THREE.LatheGeometry(bodiceProfile, 40);
+    bodice.scale(1, 1, 0.8);
+    const skirtProfile = [
+      [0.188, -0.196], [0.2, -0.19], [0.198, -0.178], [0.178, -0.13], [0.155, -0.07], [0.13, 0.0], [0.112, 0.06], [0.104, 0.12],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const skirt = new THREE.LatheGeometry(skirtProfile, 56);
+    skirt.scale(1, 1, 0.86);
+    const sash = new THREE.TorusGeometry(0.108, 0.016, 10, 48);
+    sash.rotateX(Math.PI / 2);
+    sash.scale(1, 1, 0.82);
+    // hooded mantle: joins the hood to the shoulders like a short cloak
+    // lathe profiles must run bottom → top so faces point outward
+    const mantleProfile = [
+      [0.15, 0.106], [0.156, 0.112], [0.142, 0.14], [0.112, 0.19], [0.082, 0.235], [0.064, 0.262], [0.0, 0.265],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const mantle = new THREE.LatheGeometry(mantleProfile, 48);
+    mantle.scale(1.05, 1, 0.86);
+    const collar = new THREE.TorusGeometry(0.07, 0.018, 10, 32);
+    collar.rotateX(Math.PI / 2);
+    collar.scale(1, 1, 0.85);
+
+    const upperArm = limbGeometry(UPPER_ARM, 0.037, 0.031);
+    const forearm = limbGeometry(FOREARM, 0.031, 0.026);
+    const cuff = new THREE.TorusGeometry(0.028, 0.009, 8, 20);
+    cuff.rotateX(Math.PI / 2);
+    const hand = new THREE.SphereGeometry(1, 20, 14);
+    hand.scale(0.029, 0.037, 0.025);
+    const thigh = limbGeometry(THIGH, 0.046, 0.037);
+    const shin = limbGeometry(SHIN, 0.037, 0.03);
+    const boot = new THREE.SphereGeometry(1, 24, 16);
+    boot.scale(0.046, 0.046, 0.075);
+    boot.translate(0, -0.03, 0.022);
+    const bootCuff = new THREE.TorusGeometry(0.036, 0.012, 8, 20);
+    bootCuff.rotateX(Math.PI / 2);
+
+    const petalGeo = (len: number, wid: number) => {
+      const g = petalGeometry(len, wid, 0.028, 0.05);
+      const uv = g.attributes.uv as THREE.BufferAttribute;
+      const col = new Float32Array(uv.count * 3);
+      const c0 = new THREE.Color(pal.petalBase);
+      const c1 = new THREE.Color(pal.petalTip);
+      const c = new THREE.Color();
+      for (let i = 0; i < uv.count; i++) {
+        c.copy(c0).lerp(c1, THREE.MathUtils.smoothstep(uv.getY(i), 0.15, 1.0));
+        c.multiplyScalar(0.92 + 0.08 * Math.cos((uv.getX(i) - 0.5) * Math.PI));
+        col.set([c.r, c.g, c.b], i * 3);
+      }
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      return g;
+    };
+    const petals = PETAL_ANGLES.map((a) => {
+      const backness = Math.cos(a - Math.PI) * 0.5 + 0.5;
+      return petalGeo(0.22 + 0.2 * backness, 0.19 + 0.05 * backness);
+    });
+    const [ring, star] = seedStarShapes(0.062);
+    const emblemRing = new THREE.ShapeGeometry(ring, 24);
+    const emblemStar = new THREE.ShapeGeometry(star, 8);
+    const [ring2, star2] = seedStarShapes(0.09);
+    const backRing = new THREE.ShapeGeometry(ring2, 24);
+    const backStar = new THREE.ShapeGeometry(star2, 8);
+    const mote = new THREE.SphereGeometry(0.018, 16, 12);
+    return { shell, lining, rim, face, eye, catchlight, bodice, skirt, sash, collar, mantle, upperArm, forearm, cuff, hand, thigh, shin, boot, bootCuff, petals, emblemRing, emblemStar, backRing, backStar, mote };
+  }, [pal]);
+
+/** Hood tail: crescent curl that streams back with `lift` and sways with `sway`. */
+const tailGeometry = (lift: number, sway: number) => {
+  const L = THREE.MathUtils.clamp(lift, -0.5, 1.2);
+  const rest = [
+    [0, 0.06, -0.08], [0, 0.085, -0.17], [0, 0.1, -0.26], [0, 0.135, -0.33], [0, 0.185, -0.335], [0, 0.205, -0.29],
+  ];
+  const stream = [
+    [0, 0.06, -0.08], [0, 0.08, -0.18], [0, 0.095, -0.29], [0, 0.115, -0.4], [0, 0.14, -0.48], [0, 0.165, -0.51],
+  ];
+  const pts = rest.map((r, i) => {
+    const s = stream[i];
+    const t = Math.max(0, L);
+    const droop = Math.min(0, L);
+    const w = i / (rest.length - 1);
+    return new THREE.Vector3(
+      sway * 0.07 * w * w,
+      THREE.MathUtils.lerp(r[1], s[1], t) + droop * 0.06 * w,
+      THREE.MathUtils.lerp(r[2], s[2], t),
+    );
+  });
+  const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+  return taperedTube(curve, (t) => 0.08 * Math.pow(1 - t, 1.15) + 0.004, 48, 16, [1, 0.8]);
+};
+
+const skirtDeform = (base: Float32Array, out: THREE.BufferAttribute, pose: Pose, time: number, wind: number, noise: ReturnType<typeof createNoise>) => {
+  const n = base.length / 3;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    v.set(base[i * 3], base[i * 3 + 1], base[i * 3 + 2]);
+    const below = THREE.MathUtils.clamp((0.06 - v.y) / 0.25, 0, 1); // 0 at hip, 1 at hem
+    if (below > 0) {
+      const ang = Math.atan2(v.x, v.z); // 0 = front
+      // thighs push the skirt: forward swing lifts the front, backward swing lifts the back
+      const legs: [number, number][] = [
+        [pose.thighL[0], 0.55],
+        [pose.thighR[0], -0.55],
+      ];
+      let rot = 0;
+      for (const [th, legAng] of legs) {
+        const fwd = Math.max(0, -th);
+        const back = Math.max(0, th);
+        const dFront = Math.abs(Math.atan2(Math.sin(ang - legAng * 0.6), Math.cos(ang - legAng * 0.6)));
+        const dBack = Math.abs(Math.atan2(Math.sin(ang - Math.PI), Math.cos(ang - Math.PI)));
+        rot -= fwd * Math.exp(-(dFront * dFront) / 0.9) * 0.95;
+        rot += back * Math.exp(-(dBack * dBack) / 1.4) * 0.6;
+      }
+      const flutter = noise.noise3(Math.cos(ang) * 1.5, Math.sin(ang) * 1.5, time * 0.9) * 0.05 * (0.3 + wind);
+      const r = rot * below;
+      const y = v.y - 0.0;
+      const z = v.z;
+      v.y = y * Math.cos(r) - z * Math.sin(r);
+      v.z = y * Math.sin(r) + z * Math.cos(r);
+      const rad = Math.hypot(v.x, v.z);
+      const grow = 1 + flutter * below;
+      v.x *= grow;
+      v.z *= grow;
+      v.y += flutter * below * 0.4 * rad;
+    }
+    out.setXYZ(i, v.x, v.y, v.z);
+  }
+  out.needsUpdate = true;
+};
+
+/** LUMI — CELESTIAL's silent celestial explorer (procedural model + rig). */
+export const Lumi: React.FC<LumiProps> = ({
+  pose,
+  position = [0, 0, 0],
+  yaw = 0,
+  scale = 1,
+  palette = "dawn",
+  time = 0,
+  wind = 0.3,
+  emblemGlow = 1,
+  showMote = false,
+  castShadow = true,
+  atmosphere = 1,
+}) => {
+  const pal = typeof palette === "string" ? LUMI_PALETTES[palette] : palette;
+  const mats = useLumiMaterials(pal, atmosphere);
+  const geo = useLumiGeometry(pal);
+  const noise = useMemo(() => createNoise(77), []);
+  const tail = useMemo(() => tailGeometry(pose.tail[0], pose.tail[1] + Math.sin(time * 1.4) * 0.15 * wind), [pose.tail, time, wind]);
+  const skirtGeo = useMemo(() => geo.skirt.clone(), [geo]);
+  const skirtBase = useMemo(() => new Float32Array((geo.skirt.attributes.position as THREE.BufferAttribute).array), [geo]);
+  const root = useRef<THREE.Group>(null);
+
+  useLayoutEffect(() => {
+    skirtDeform(skirtBase, skirtGeo.attributes.position as THREE.BufferAttribute, pose, time, wind, noise);
+    skirtGeo.computeVertexNormals();
+  });
+  useLayoutEffect(() => {
+    root.current?.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.castShadow = castShadow && m.material !== mats.emblem && m.material !== mats.mote;
+        m.receiveShadow = true;
+      }
+    });
+  });
+  useLayoutEffect(() => () => tail.dispose(), [tail]);
+
+  const blink = pose.eyes;
+  const flutter = (k: number) => Math.sin(time * 4.1 + k * 0.75) * 0.05 * (0.3 + wind) + Math.sin(time * 1.7 + k * 0.4) * 0.03 * wind;
+
+  const renderArm = (side: 1 | -1) => {
+    const sh = side === 1 ? pose.shoulderL : pose.shoulderR;
+    const el = side === 1 ? pose.elbowL : pose.elbowR;
+    const wr = side === 1 ? pose.wristL : pose.wristR;
+    return (
+      <group key={`arm${side}`} position={[0.112 * side, 0.185, -0.005]} rotation={sh}>
+        <mesh geometry={geo.upperArm} material={mats.tunic} />
+        <group position={[0, -UPPER_ARM, 0]} rotation={[el, 0, 0]}>
+          <mesh geometry={geo.forearm} material={mats.tunic} />
+          <mesh geometry={geo.cuff} material={mats.sash} position={[0, -FOREARM + 0.012, 0]} />
+          <group position={[0, -FOREARM, 0]} rotation={wr}>
+            <mesh geometry={geo.hand} material={mats.skin} position={[0, -0.03, 0.004]} />
+          </group>
+        </group>
+      </group>
+    );
+  };
+
+  const renderLeg = (side: 1 | -1) => {
+    const th = side === 1 ? pose.thighL : pose.thighR;
+    const kn = side === 1 ? pose.kneeL : pose.kneeR;
+    const an = side === 1 ? pose.ankleL : pose.ankleR;
+    return (
+      <group key={`leg${side}`} position={[0.058 * side, -0.02, 0]} rotation={th}>
+        <mesh geometry={geo.thigh} material={mats.leggings} />
+        <group position={[0, -THIGH, 0]} rotation={[kn, 0, 0]}>
+          <mesh geometry={geo.shin} material={mats.leggings} />
+          <group position={[0, -SHIN, 0]} rotation={[an, 0, 0]}>
+            <mesh geometry={geo.bootCuff} material={mats.boots} position={[0, 0.018, 0]} />
+            <mesh geometry={geo.boot} material={mats.boots} />
+          </group>
+        </group>
+      </group>
+    );
+  };
+
+  return (
+    <group ref={root} position={position} rotation={[0, yaw, 0]} scale={scale}>
+      {/* body pivot near the centre of mass so flight poses rotate naturally */}
+      <group position={[0, 0.62, 0]} rotation={[pose.rootPitch, 0, pose.rootRoll]}>
+        <group position={[0, -0.62 + HIP_Y + pose.rootY, 0]} rotation={pose.hips}>
+          <mesh geometry={skirtGeo} material={mats.tunic} />
+          {renderLeg(1)}
+          {renderLeg(-1)}
+          <group position={[0, SPINE_Y, 0]} rotation={pose.spine}>
+            <mesh geometry={geo.bodice} material={mats.tunic} />
+            <mesh geometry={geo.sash} material={mats.sash} position={[0, 0.0, 0]} />
+            <mesh geometry={geo.mantle} material={mats.hood} />
+            {/* Seed Star pendant */}
+            <group position={[0, 0.142, 0.122]} rotation={[-0.5, 0, 0]} scale={1.15}>
+              <mesh geometry={geo.emblemRing} material={mats.emblem} scale={emblemGlow > 0 ? 1 : 0} />
+              <mesh geometry={geo.emblemStar} material={mats.emblem} position={[0, 0, 0.001]} />
+            </group>
+            {/* Petal capelet */}
+            {PETAL_ANGLES.map((a, k) => {
+              const backness = Math.cos(a - Math.PI) * 0.5 + 0.5;
+              // spread opens the side petals like wings; back petals keep trailing along the body (reads as a cape, not a flower)
+              const side = Math.abs(Math.sin(a));
+              const tilt = -(0.16 + pose.petalSpread * (0.18 + 1.2 * side) + pose.petalLift * (0.25 + 0.35 * backness) + flutter(k));
+              const fan = (a - Math.PI) * pose.petalSpread * 0.35;
+              return (
+                <group key={k} position={[Math.sin(a) * 0.118, 0.13, Math.cos(a) * 0.1 - 0.008]} rotation={[0, a + fan, 0]}>
+                  <group rotation={[tilt, 0, 0]}>
+                    <mesh geometry={geo.petals[k]} material={mats.petal} />
+                    {k === 4 && (
+                      <group position={[0, -0.24, 0.014]} rotation={[0, 0, 0]}>
+                        <mesh geometry={geo.backRing} material={mats.emblemSoft} />
+                        <mesh geometry={geo.backStar} material={mats.emblemSoft} position={[0, 0, 0.001]} />
+                      </group>
+                    )}
+                  </group>
+                </group>
+              );
+            })}
+            {renderArm(1)}
+            {renderArm(-1)}
+            <group position={[0, NECK_Y, 0]} rotation={pose.neck}>
+              <group position={[0, HEAD_Y, 0]} rotation={pose.head}>
+                <mesh geometry={geo.face} material={mats.skin} />
+                {[1, -1].map((s) => (
+                  <group key={s} position={[0.039 * s, -0.006, 0.117]} rotation={[0, 0.3 * s, 0]}>
+                    <mesh geometry={geo.eye} material={mats.eyes} scale={[0.0145, 0.021 * Math.max(0.08, blink), 0.006]} />
+                    {blink > 0.4 && <mesh geometry={geo.catchlight} material={mats.catchlight} position={[0.004 * s, 0.007, 0.005]} />}
+                  </group>
+                ))}
+                <mesh geometry={geo.shell} material={mats.hood} />
+                <mesh geometry={geo.lining} material={mats.lining} />
+                <mesh geometry={geo.rim} material={mats.rim} />
+                <mesh geometry={tail} material={mats.hood} />
+              </group>
+            </group>
+          </group>
+        </group>
+      </group>
+      {showMote && (
+        <group position={[Math.cos(time * 1.1) * 0.42, 1.12 + Math.sin(time * 2.3) * 0.06, Math.sin(time * 1.1) * 0.42]}>
+          <mesh geometry={geo.mote} material={mats.mote} />
+        </group>
+      )}
+    </group>
+  );
+};
