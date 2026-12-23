@@ -12,6 +12,7 @@ from synth import *
 DUR = max(b for _, b in tl.SHOTS.values())
 N = ns(DUR)
 T = {name: t for t, name, _ in tl.CUES}
+T["last_burst"] = tl.SHOTS["S10"][0] + 5.12     # the violet fire bursts out once more in the dark: STARE in comp/scenes.py
 IGNITE = [(t + tl.LAG, x, y) for t, x, y in tl.IGNITE]      # when the flames show
 STEMS = ("ambience", "creature", "fire", "foley", "music")
 IRS = dict(field=dict(rt60=1.5, bright=.35, pre=.03, diffuse=.45, echoes=[(.09, .10), (.17, .07), (.31, .16), (.47, .09), (.66, .12), (.92, .05)]),
@@ -508,37 +509,45 @@ def roof_collapse(bus):
     bus.add("fire", embers, t + .35, -13, send={"lane": .3})
 
 
+def jet(bus, name, at, long=False, lv=-8.5):
+    """One burst of violet fire: it tears open like a gas jet and dies down."""
+    g = rng(name); d = 2.3 if long else 1.3; n = ns(d); hold = .75 if long else .35
+    hiss = np.stack([svf(white(g, n), env(n, [(0, 500), (.05, 4200), (.4, 1900), (d, 600)]), 1.1, "bp") for _ in range(2)]) * env(n, [(0, 0), (.018, 1), (.25, .5), (d, 0)])
+    fire = flame(g, n, 1.7) * env(n, [(0, 0), (.03, 1), (.5 * d, hold), (d, 0)]); thump = np.sin(2 * np.pi * np.cumsum(env(n, [(0, 130), (.12, 55), (d, 40)])) / SR) * perc(n, .004, .45)
+    whine = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + .012 * wander(g, n, 6))) / SR) for f in (415, 622, 933)) * env(n, [(0, 0), (.06, 1), (.6 * d, .4), (d, 0)])
+    bus.add("fire", norm(fire) + .55 * norm(hiss) + .5 * thump + .06 * whine, at, lv, send={"lane": .25, "sky": .12}, fin=.002, fout=.1)
+
+
 def violet_jets(bus):
-    """The wounds under pressure: every burst of violet fire tears open like a gas jet and dies down; the last one of S09 lasts as long as the roar."""
+    """The wounds under pressure; the last burst of S09 lasts as long as the roar."""
     from shots.dragon import BURSTS
     for shot, times in BURSTS.items():
-        for k, dt in enumerate(times):
-            g = rng(f"jet_{shot}_{k}"); long = shot == "S09" and k == len(times) - 1; d = 2.3 if long else 1.3; n = ns(d); hold = .75 if long else .35
-            hiss = np.stack([svf(white(g, n), env(n, [(0, 500), (.05, 4200), (.4, 1900), (d, 600)]), 1.1, "bp") for _ in range(2)]) * env(n, [(0, 0), (.018, 1), (.25, .5), (d, 0)])
-            fire = flame(g, n, 1.7) * env(n, [(0, 0), (.03, 1), (.5 * d, hold), (d, 0)]); thump = np.sin(2 * np.pi * np.cumsum(env(n, [(0, 130), (.12, 55), (d, 40)])) / SR) * perc(n, .004, .45)
-            whine = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + .012 * wander(g, n, 6))) / SR) for f in (415, 622, 933)) * env(n, [(0, 0), (.06, 1), (.6 * d, .4), (d, 0)])
-            bus.add("fire", norm(fire) + .55 * norm(hiss) + .5 * thump + .06 * whine, tl.SHOTS[shot][0] + dt, -8.5, send={"lane": .25, "sky": .12}, fin=.002, fout=.1)
+        for k, dt in enumerate(times): jet(bus, f"jet_{shot}_{k}", tl.SHOTS[shot][0] + dt, shot == "S09" and k == len(times) - 1)
+
+
+def blast(bus, g, at, f, lv):
+    """The pressure wave of a fire that goes off all at once."""
+    m = ns(1.6); boom = np.sin(2 * np.pi * np.cumsum(env(m, [(0, f), (.15, 48), (1.6, 34)])) / SR) * env(m, [(0, 0), (.006, 1), (.5, .5), (1.6, 0)]); hit = lp(white(g, m), 900, 2) * perc(m, .002, .45)
+    bus.add("fire", np.tanh(1.8 * boom) + .8 * norm(hit), at, lv, fin=.001, fout=.05)
 
 
 def final_fire(bus):
     """The breath that ends the film: it tears out of the throat, hits the lens a third of a second later, beats around it and sputters out while the ears close."""
     g = rng("final"); t = T["final_fire"]; die = T["fire_dies"] - t; d = die + 1.3; n = ns(d); hit_ = .33
-    e = env(n, [(0, 0), (.012, .8), (.24, .6), (hit_, .75), (hit_ + .03, 1.3), (.75, 1.05), (die, 1.0), (die + .3, .5), (die + .7, .14), (die + 1.1, .03), (d, 0)]) * (1 + .16 * wander(g, n, 9)) * (1 + .22 * np.sin(2 * np.pi * 8.7 * tt(n)) * env(n, [(0, 1), (die, 1), (die + .5, 0), (d, 0)]))
+    e = env(n, [(0, 0), (.012, .8), (.24, .6), (hit_, .75), (hit_ + .03, 1.3), (.75, 1.05), (die, 1.0), (die + .2, .42), (die + .45, .08), (die + .9, .02), (d, 0)]) * (1 + .16 * wander(g, n, 9)) * (1 + .22 * np.sin(2 * np.pi * 8.7 * tt(n)) * env(n, [(0, 1), (die, 1), (die + .5, 0), (d, 0)]))
     close = env(n, [(0, 15000), (hit_, 15000), (.6, 9500), (die, 7000), (die + .6, 1700), (d, 700)]); y = np.stack([svf(c, close, .7) for c in np.tanh(2.2 * flame(g, n, 1.5) * e)])
     bus.add("fire", y, t, -6.5, rms=True, fin=.002, fout=.05, tag="final_fire")
-    m = ns(1.6)
-    for dt, f, lv in ((0, 120, -9), (hit_, 150, -5)):
-        boom = np.sin(2 * np.pi * np.cumsum(env(m, [(0, f), (.15, 48), (1.6, 34)])) / SR) * env(m, [(0, 0), (.006, 1), (.5, .5), (1.6, 0)]); hit = lp(white(g, m), 900, 2) * perc(m, .002, .45)
-        bus.add("fire", np.tanh(1.8 * boom) + .8 * norm(hit), t + dt, lv, fin=.001, fout=.05)
+    for dt, f, lv in ((0, 120, -9), (hit_, 150, -5)): blast(bus, g, t + dt, f, lv)
     bus.add("creature", roar("last_roar", die + .25, [(0, 90), (.8, 130), (die, 108), (die + .25, 80)], 1.0, 1.4), t + .04, -2.5, fout=.2)
 
 
 def stare(bus):
-    """The dragon in the dark: ears that ring from the blast, two slow heart beats, a breath through its throat, embers that tick and go out."""
+    """The dragon in the dark: ears that ring from the blast, two slow heart beats, a breath through its throat; then the violet fire bursts out of its whole body with a growl, embers tick and go out."""
     g = rng("stare"); a, t, b = T["fire_dies"] + .2, T["stare"], T["cut_to_black"]; n = ns(b - a); k = tt(n)
     ring = (np.sin(2 * np.pi * 3170 * k) + .5 * np.sin(2 * np.pi * 3177 * k) + .25 * np.sin(2 * np.pi * 4730 * k)) * env(n, [(0, 0), (.35, 1), (b - a, .3)]); bus.add("ambience", ring, a, -35, fin=.05, fout=.05)
     for dt, lv in ((.36, -7), (.58, -11), (.92, -6), (1.12, -10)): bus.add("creature", lp(drum(g, 43, .35), 260), t + dt, lv, send={"sky": .15}, fin=.001)
     y = roar("dark_breath", 1.3, [(0, 34), (.45, 45), (1.3, 32)], .22, .05); bus.add("creature", lp(y, 950, 2) * (1 + .4 * wander(g, y.shape[1], 17)), t - .02, -10, send={"sky": .2}, fin=.12, fout=.25)
+    jet(bus, "jet_dark", T["last_burst"], True, 1.5); blast(bus, rng("dark_blast"), T["last_burst"], 140, -5); y = roar("last_growl", b - T["last_burst"], [(0, 52), (.25, 74), (.9, 60), (b - T["last_burst"], 48)], .75, .5); bus.add("creature", lp(y, 2600, 2), T["last_burst"] + .02, -5, send={"sky": .25}, fin=.03, fout=.1)
     bus.add("fire", np.stack([crackle(g, n, env(n, [(0, 90), (.6, 34), (b - a, 14)]), 1800, 9000, .004, 1.3) for _ in range(2)]), a, -20, send={"lane": .2}, fin=.05, fout=.08)
 
 

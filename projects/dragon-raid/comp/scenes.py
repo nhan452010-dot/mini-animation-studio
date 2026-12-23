@@ -617,7 +617,7 @@ def s09(F):
 
 
 IGNITE, HIT = 2.95, .33          # S10: the fire leaves the jaws; so many seconds later it reaches the lens
-STARE = (50, 4.70, 6.15)         # S10: frame whose pose stands in the dark when the fire has burnt out, from when until when
+STARE = (50, 4.70, 5.12, 6.15)   # S10: frame whose pose stands in the dark when the fire has burnt out, from when, when its own fire bursts out, until when
 
 
 def sheet(F, k, s, at, roll=0.0, flip=1, dens=.9, emis=.12, violet=False, seed=0, scale=.5):
@@ -656,9 +656,9 @@ def finale(F, t):
         if 0 < a and s < 2.8: puffs.append((s, j, a))
     for s, j, a in sorted(puffs):
         far = 1 - float(S(.15, .9, s)); vio = j % 3 == 1; c = at + s * .16 * np.array([np.sin(j * 2.4), .6 * np.cos(j * 1.7)]); over(sheet(F, 1.5 + 2.3 * (1 - np.exp(-4 * a)), s, c, roll=1.9 * j, flip=1 if j % 2 else -1, dens=.5, emis=(.09 + .30 * far ** 1.5) * (1.3 if vio else 1) * fl, violet=vio, seed=j) * ragged(F, c, .36 * s, j), float(S(0, .04, a) * S(2.8, 1.7, s)))
-    k = 30 * (t - HIT)
-    if k > 0:
-        over(sheet(F, k, 1.0, at, emis=(.17 - .08 * float(S(1.3, 1.9, t))) * fl, seed=14, scale=fine)); near = S(.20, .48, polar(F, at)[0]).astype(np.float32)
+    k = 30 * (t - HIT); kick = max(0.0, t + IGNITE - STARE[2])          # the last burst of violet fire throws the smoke off the lens
+    if k > 0 and kick < .15:
+        over(sheet(F, k, 1 + 7 * kick, at, emis=(.17 - .08 * float(S(1.3, 1.9, t))) * fl, seed=14, scale=fine), float(S(.15, 0, kick))); near = S(.20, .48, polar(F, at)[0]).astype(np.float32)
         if k > 6: V = sheet(F, k - 5, 1.9, at, roll=.4, flip=-1, dens=.6, emis=.10 * fl, seed=15, scale=.2); over(cv2.GaussianBlur(V, (0, 0), .014 * F.H) * cv2.resize(near, (F.W, F.H))[..., None], .55 * float(S(1.75, 1.35, t)))
     F.veil = T_[..., 0]
     F.settle()
@@ -683,16 +683,17 @@ def cinders(F, t, t0=4.45, t1=6.3, n=520):
 
 
 def stare(F):
-    """What the dying fire leaves: the dragon in the dark, lit by nothing but its own violet fire. It comes a little closer until the light goes out."""
-    i, t0, t1 = STARE; t = F.t; k = float(S(t0, t0 + .5, t) * S(t1, t1 - .16, t)) * (1 + .10 * np.sin(19 * t) * np.sin(7 * t + 1) + .35 * float(S(t1 - .45, t1 - .25, t)))
+    """What the dying fire leaves: two eyes and a glowing throat in the dark. Then the violet fire bursts out of the whole body once more and shows how large the dragon is, and the light goes out."""
+    i, t0, tb, t1 = STARE; t = F.t; k = float(S(t0, t0 + .5, t) * S(t1, t1 - .16, t)) * (1 + .10 * np.sin(19 * t) * np.sin(7 * t + 1) + .35 * float(S(t1 - .45, t1 - .25, t)))
     if k <= 0: return
-    G = C.Frame("S10", i, F.S); G.fb[:] = 0; G.zb[:] = 1e6; dragon(G, air=0, base=0, fire=.03 + .16 * np.exp(-(t - t0) / .35), violet=2.2, maw=.05); st = Stage(); dragon_fire(st, "S10", t, T.WIND["S10"], size=.72, emis=.13, lamp=240, drop=(0,), smoke=0, dens=.3, blow=1.2, pose=i / 30, press=.55); sk = G.ksun, G.ksky; G.ksun = G.ksky = .004; volumes(G, st, haze=False); q = 1 + .06 * (t - t0) / (t1 - t0); M = np.array([[q, 0, (1 - q) * F.W * .5], [0, q, (1 - q) * F.H * .42]], np.float32); F.fb[..., :3] += cv2.warpAffine(G.fb[..., :3], M, (F.W, F.H), flags=cv2.INTER_LINEAR) * k
+    b = float(S(tb, tb + .16, t)); G = C.Frame("S10", i, F.S); G.fb[:] = 0; G.zb[:] = 1e6; dragon(G, air=0, base=0, fire=.035 + .16 * np.exp(-(t - t0) / .35), violet=1.9 + 2.3 * b, maw=.05); st = Stage(); dragon_fire(st, "S10", sd.BURSTS["S10"][-1] + t - tb + .10, T.WIND["S10"], size=.72, emis=.095, lamp=240, drop=(0,), smoke=0, dens=.4, blow=1.35, pose=i / 30, press=.95 * float(S(tb, tb + .10, t))); G.ksun = G.ksky = .004; volumes(G, st, haze=False)
+    q = 1 + .06 * (t - t0) / (t1 - t0) + .035 * b; M = np.array([[q, 0, (1 - q) * F.W * .5], [0, q, (1 - q) * F.H * .42]], np.float32); F.fb[..., :3] += cv2.warpAffine(G.fb[..., :3], M, (F.W, F.H), flags=cv2.INTER_LINEAR) * k
 
 
 def s10(F):
     t, g = F.t, F.t + 39.5; q = t - IGNITE; F.late = []
     if g >= T.BLACK - 1e-6: F.black = True; return
-    if q < .60: s10_scene(F, t, g)
+    if q < .60: s10_scene(F, t, g); F.fb[..., :3] *= float(S(.60, .44, q))          # the scene sinks behind the fire
     elif t > STARE[1]: stare(F)
     finale(F, q); cinders(F, t)
 
