@@ -15,6 +15,10 @@ CPU only (4 vCPU, 15 GB), so a frame is not path traced as one scene. Static pla
 - Images with alpha are premultiplied. Frame numbers are local to the shot, starting at 0. Everything must be deterministic: same frame number, same picture (seeded noise only).
 - Motion must obey physics: gravity, inertia, drag, buoyancy, wind from `WIND[shot]`.
 
+## The full-size film
+- `render/final.sh S10:0:128 S02:0:135 ...` renders pieces of a shot on one machine: villagers, dragon, pictures, encoding, check. Layers stay on that machine and are deleted piece by piece; only the encoded pieces go to `farm/final`. It can be stopped and started again.
+- `render/assemble_final.py OUT.mp4` joins the pieces without encoding them again, adds the black end (from 43.75 s) and the sound, and compares every picture with the pieces.
+
 ## Working rules
 - Python: `. /home/user/work/bpyenv/bin/activate` (bpy 5.3.1, numpy, scipy, numba, opencv, pillow, OpenEXR, scikit-image, lz4). C++: g++ 13, `-O3 -march=native -ffast-math -fopenmp`. Helpers: `lib/geo.py`, `lib/bl.py` (Blender scene, materials, light groups, EXR), `lib/oidn.py` (denoiser), `lib/sdf.py`. Read them before writing your own.
 - Source goes to this folder (in your own sub-folder only); caches, frames and tests go to `/home/user/work/dragon/<your area>/` and `/home/user/work/tests/<your area>/`. Never put renders into the git repository, never commit or push, never publish or upload anything, never write under a path that is not listed here.

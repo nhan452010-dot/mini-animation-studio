@@ -110,12 +110,12 @@ def dragon(F, draw=True, **kw):
 def smoke_light(F): sk = C.SKYI[C.SKYKIND[F.shot]]; return dict(sun_dir=w.sun_dir(*T.LIGHT[F.shot]["sun"]), sun_rgb=C.SUNI * F.ksun, sky_rgb=sk * F.ksky)
 
 
-def volumes(F, st, scale=.5, zmin=None, zmax=None, gain=1.0, over=True, haze=True, step=1.0):
+def volumes(F, st, scale=.5, zmin=None, zmax=None, gain=1.0, over=True, haze=True, step=1.0, fine=False):
     """March the volumes of a stage in front of the opaque scene and lay them over the frame. Returns the layer.
-    Where a dragon or villager layer has just been drawn, the fire in front of it and the fire behind it are marched separately and mixed by its soft edge; one depth per pixel would give a saw-tooth outline in front of bright flames."""
+    Where a dragon or villager layer has just been drawn, the fire in front of it and the fire behind it are marched separately and mixed by its soft edge; one depth per pixel would give a saw-tooth outline in front of bright flames. fine: straws of the plate that stand in front of the flames are mixed by coverage (one more march of their part of the picture)."""
     if F.lay is not None and over: return _volumes_deep(F, st, scale, zmin, 1e9 if zmax is None else zmax, gain, haze, step)
-    zb = np.minimum(F.solid(F.zb), 1e9 if zmax is None else zmax).astype(np.float32); V = st.render((F.pos, F.R, F.fpx, F.cam.cx, F.cam.cy), F.W, F.H, scale, zmin=zmin, zmax=np.ascontiguousarray(zb), haze=F.haze if haze else None, seed=F.f, step=step, **smoke_light(F))
-    if zmax is not None or F.S > .7: thin(F, st, V, zb, 1e9 if zmax is None else zmax, scale, zmin, haze, step)
+    zb = np.minimum(F.solid(F.zb) if fine else F.zb, 1e9 if zmax is None else zmax).astype(np.float32); V = st.render((F.pos, F.R, F.fpx, F.cam.cx, F.cam.cy), F.W, F.H, scale, zmin=zmin, zmax=np.ascontiguousarray(zb), haze=F.haze if haze else None, seed=F.f, step=step, **smoke_light(F))
+    if fine: thin(F, st, V, zb, 1e9 if zmax is None else zmax, scale, zmin, haze, step)
     if gain != 1.0: V[..., :3] *= gain
     soften(V, zb)
     if over: F.fb[..., :3] = V[..., :3] + F.fb[..., :3] * (1 - V[..., 3:])
@@ -137,7 +137,7 @@ def soften(V, z):
 
 def _volumes_deep(F, st, scale, zmin, zmax, gain, haze, step):
     l, a, z = F.lay[..., :3], F.lay[..., 3:], F.layz; k = lambda n: np.ones((n, n), np.uint8); on = cv2.dilate((a[..., 0] > .01).astype(np.uint8), k(7)) > 0; full = cv2.erode((a[..., 0] > .995).astype(np.uint8), k(9)) > 0
-    z1 = np.where(on, np.minimum(np.where(a[..., 0] > .02, z, cv2.erode(z, k(9))), zmax), 0); z0 = np.where(full, 0, np.minimum(F.solid(F.back), zmax)); go = lambda zz: st.render((F.pos, F.R, F.fpx, F.cam.cx, F.cam.cy), F.W, F.H, scale, zmin=zmin, zmax=np.ascontiguousarray(zz.astype(np.float32)), haze=F.haze if haze else None, seed=F.f, step=step, **smoke_light(F))
+    z1 = np.where(on, np.minimum(np.where(a[..., 0] > .02, z, cv2.erode(z, k(9))), zmax), 0); z0 = np.where(full, 0, np.minimum(F.back, zmax)); go = lambda zz: st.render((F.pos, F.R, F.fpx, F.cam.cx, F.cam.cy), F.W, F.H, scale, zmin=zmin, zmax=np.ascontiguousarray(zz.astype(np.float32)), haze=F.haze if haze else None, seed=F.f, step=step, **smoke_light(F))
     V1, V0 = go(z1), go(z0); V1[..., :3] *= gain; V0[..., :3] *= gain; soften(V1, z1); soften(V0, z0)
     F.fb[..., :3] = a * V1[..., :3] + (1 - V1[..., 3:]) * l + (1 - a) * V0[..., :3] + (1 - V0[..., 3:]) * np.maximum(F.fb[..., :3] - l, 0); F.lay = None; return a * V1 + (1 - a) * V0
 
@@ -435,10 +435,10 @@ def s07(F):
     dragon_fire(st, "S07", t, T.WIND["S07"], smoke=.9, eye=F.pos); plate(F, "P7", dict(sun=F.ksun, sky=F.ksky), lights=L if len(L) else None); soil(F); F.sails("P7", dict(sun=F.ksun, sky=F.ksky)) if os.path.exists(f"{C.PL}/sails_P7.json") else None
     G = C.field("S07", F.f, F.frames); G[C.G_BURN] = burnt_field(t); light_field(G, L); y0 = 21.9; fc = tuple(FIRE * 1.0); A, nr = C.row_set(y0, nt=3); ys = -np.array([A[i].y for i in range(nr)]); done, far = 0, None; zs = lambda x, y: float((np.array([x, y, gz(x, y) + 1.0]) - F.pos) @ F.R[2]); l, z, _ = people(F, fire=.55); cuts = lit[1::2] if n > 3 else lit; kw = {}
     if l is not None: l = tuck(F, l, z); kw = dict(layer=l, layer_y=world_y(F, z))
-    for x, y in cuts: i = int(np.searchsorted(ys, -(y - 2.6))); F.barley(G, y0, first=done, last=i, fire=fc, burnt=True, **kw); done = i; zn = zs(x, y - 2.6); volumes(F, st, zmin=zn, zmax=far); far = zn
+    for x, y in cuts: i = int(np.searchsorted(ys, -(y - 2.6))); F.barley(G, y0, first=done, last=i, fire=fc, burnt=True, **kw); done = i; zn = zs(x, y - 2.6); volumes(F, st, zmin=zn, zmax=far, fine=True); far = zn
     F.barley(G, y0, first=done, fire=fc, burnt=True, **kw)
     if l is not None: mark(F, l, z)
-    V = volumes(F, st, zmax=far); c = loose("S07"); F.late = []; shimmer(F, F.fb * (F.fb[..., :1] > 6), amp=2.0); Q.embers(F, c["ember"], F.f, gain=34); Q.embers(F, c["spark"], F.f, gain=14, violet=True); Q.flakes(F, c["ash"], F.f, skylight(F) + FIRE * .25)
+    V = volumes(F, st, zmax=far, fine=True); c = loose("S07"); F.late = []; shimmer(F, F.fb * (F.fb[..., :1] > 6), amp=2.0); Q.embers(F, c["ember"], F.f, gain=34); Q.embers(F, c["spark"], F.f, gain=14, violet=True); Q.flakes(F, c["ash"], F.f, skylight(F) + FIRE * .25)
 
 
 def ember_sky(F, name, t, dark=.30, top=.085):
@@ -503,17 +503,17 @@ def picture(shot, f, S_=1.0, **kw):
 
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument("shot"); a.add_argument("--frames", default="0"); a.add_argument("--scale", type=float, default=.5); a.add_argument("--people"); a.add_argument("--dragon"); a.add_argument("--out", default="/home/user/work/tests/scene"); a.add_argument("--mp4"); a.add_argument("--skip", action="store_true"); a = a.parse_args(); os.makedirs(a.out, exist_ok=True)
+    a = argparse.ArgumentParser(); a.add_argument("shot"); a.add_argument("--frames", default="0"); a.add_argument("--scale", type=float, default=.5); a.add_argument("--people"); a.add_argument("--dragon"); a.add_argument("--out", default="/home/user/work/tests/scene"); a.add_argument("--mp4"); a.add_argument("--crf", type=int, default=18); a.add_argument("--preset", default="fast"); a.add_argument("--skip", action="store_true"); a = a.parse_args(); os.makedirs(a.out, exist_ok=True)
     if a.people: LAYERS["people"] = a.people
     if a.dragon: LAYERS["dragon"] = a.dragon
-    fr = [int(v) for v in a.frames.split(",")] if ":" not in a.frames else list(range(*[int(v) for v in a.frames.split(":")])); e = C.encoder(a.mp4, a.scale, 18, "fast") if a.mp4 else None
+    fr = [int(v) for v in a.frames.split(",")] if ":" not in a.frames else list(range(*[int(v) for v in a.frames.split(":")])); e = C.encoder(a.mp4, a.scale, a.crf, a.preset) if a.mp4 else None
     for f in fr:
         p = f"{a.out}/{a.shot}_{f:04d}.jpg"
         if a.skip and not e and os.path.exists(p): continue
         t = time.time(); im = picture(a.shot, f, a.scale); print(a.shot, f, round(time.time() - t, 2), "s", flush=True)
         if e: e.stdin.write(im.tobytes())
         else: C.save_jpg(p, im, 94)
-    if e: e.stdin.close(); e.wait()
+    if e: e.stdin.close(); sys.exit(e.wait())
 
 
 if __name__ == "__main__": main()
