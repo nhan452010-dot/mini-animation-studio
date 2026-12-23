@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-22 (Vietnam time). See [CAPABILITY_REGISTRY.md](CAPABILITY_REGISTRY.md) for what
+Last updated: 2026-12-23 (Vietnam time). See [CAPABILITY_REGISTRY.md](CAPABILITY_REGISTRY.md) for what
 exists and for maturity definitions.
 
 ## Overview
@@ -20,6 +20,7 @@ exists and for maturity definitions.
 | H | Typography foundation | Medium | Typography | First version merged | [PR #11](https://github.com/nhan452010-dot/mini-animation-studio/pull/11) | On main; follow-ups below |
 | J | Production workflow architecture | High | Workflow | First version complete | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | Connected to G |
 | K | Resource reusability & library growth | High | Workflow | First version complete | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | No open dependency |
+| L | Photoreal clips with Blender | High | Dragon raid | First film finished at full size on 2026-12-23, waits for the owner's review | `claude/project-thread-gr4567` | Stands alone in [`blender/dragon-raid`](../blender/dragon-raid/README.md); turning it into a reusable style is separate work |
 
 ## Order of work
 
