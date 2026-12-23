@@ -115,6 +115,7 @@ def smoke_light(F): sk = C.SKYI[C.SKYKIND[F.shot]]; return dict(sun_dir=w.sun_di
 def volumes(F, st, scale=.5, zmin=None, zmax=None, gain=1.0, over=True, haze=True, step=1.0, fine=False, move=None):
     """March the volumes of a stage in front of the opaque scene and lay them over the frame. Returns the layer.
     Where a dragon or villager layer has just been drawn, the fire in front of it and the fire behind it are marched separately and mixed by its soft edge; one depth per pixel would give a saw-tooth outline in front of bright flames. move: movement across the picture during the exposure (see moves). fine: straws of the plate that stand in front of the flames are mixed by coverage (one more march of their part of the picture)."""
+    if F.own is not None and over: return _volumes_follow(F, st, scale, zmin, 1e9 if zmax is None else zmax, gain, haze, step)
     if F.lay is not None and over: return _volumes_deep(F, st, scale, zmin, 1e9 if zmax is None else zmax, gain, haze, step, move)
     zb = np.minimum(F.solid(F.zb) if fine else F.zb, 1e9 if zmax is None else zmax).astype(np.float32); V = st.render((F.pos, F.R, F.fpx, F.cam.cx, F.cam.cy), F.W, F.H, scale, zmin=zmin, zmax=np.ascontiguousarray(zb), haze=F.haze if haze else None, seed=F.f, step=step, **smoke_light(F))
     if fine: thin(F, st, V, zb, 1e9 if zmax is None else zmax, scale, zmin, haze, step)
@@ -140,6 +141,15 @@ def soften(V, z):
 def calm(z):
     """Depth of a moving layer without its noise: every pixel holds the depth at one random moment of the exposure, and flames that touch the surface would break up into dots."""
     z = np.minimum(z, 1e5).astype(np.float32); m = cv2.medianBlur(cv2.medianBlur(z, 5), 5); b = cv2.GaussianBlur(m, (0, 0), 1.6); return np.where(abs(b - m) < .02 * m + .15, b, m)
+
+
+def _volumes_follow(F, st, scale, zmin, zmax, gain, haze, step):
+    """As _volumes_deep where the camera follows the dragon (FOLLOW). The dragon's layer is already blurred by its movement relative to the lens, so the camera's own movement blurs only what is behind it and what stands in front of it (grass, ground), each on its own; the flames in front of the dragon move with it."""
+    l, z, base = F.own; a = l[..., 3:]; k = lambda n: np.ones((n, n), np.uint8); n = 2 * int(min(np.hypot(*F.sweep()[:2]), 60) * .7) + 9; on = cv2.dilate((a[..., 0] > .01).astype(np.uint8), k(7)) > 0
+    zd = np.where(a[..., 0] > .02, calm(z), cv2.erode(z, k(n))); f = np.where(zd < 9e4, S(-1.9, -2.1, F.back - zd), 0).astype(np.float32); full = (cv2.erode((a[..., 0] > .995).astype(np.uint8), k(n)) > 0) & (cv2.dilate(f, k(n)) < .01)          # f: what stands in front of the dragon, whose depth is carried on a little beyond its outline
+    go = lambda zz: st.render((F.pos, F.R, F.fpx, F.cam.cx, F.cam.cy), F.W, F.H, scale, zmin=zmin, zmax=np.ascontiguousarray(zz.astype(np.float32)), haze=F.haze if haze else None, seed=F.f, step=step, **smoke_light(F)); z1, z0 = np.where(on, np.minimum(zd, zmax), 0), np.where(full, 0, np.minimum(F.back, zmax)); V1, V0 = go(z1), go(z0); V1[..., :3] *= gain; V0[..., :3] *= gain; soften(V1, z1); soften(V0, z0); mv = moves(F, F.shot, F.t); V1 = V1 if mv is None else C.smear(V1, mv); V = a * V1 + (1 - a) * V0
+    R = V0.copy(); R[..., :3] += base[..., :3] * (1 - V0[..., 3:]); R[..., 3] = 1; top = F.swept(np.ascontiguousarray(R * f[..., None])); R = F.swept(R); X = a * V1[..., :3] + (1 - V1[..., 3:]) * l[..., :3] + (1 - a) * R[..., :3]
+    F.fb[..., :3] = top[..., :3] + (1 - top[..., 3:]) * X; F.panned = True; F.lay = F.own = None; return V
 
 
 def _volumes_deep(F, st, scale, zmin, zmax, gain, haze, step, move):
@@ -307,7 +317,7 @@ def jaws(st, shot, t, wind, emis=.2, k=1.0):
 
 def moves(F, shot, t, step=16):
     """How far everything on the dragon moves across the picture while the shutter is open, in pixels on a coarse grid: flames that stay sharp on a body blurred by its own speed would look painted on. Where the camera follows the dragon (FOLLOW) the movement counts relative to the lens, as in its layer."""
-    h = .25 / 30; q = [wounds(shot, max(t + k * h, 0)) for k in (-1, 1)]; b = [skel(shot, t + k * h) for k in (-1, 1)]
+    h = (C.OPEN if shot in C.FOLLOW else .5) / 60; q = [wounds(shot, max(t + k * h, 0)) for k in (-1, 1)]; b = [skel(shot, t + k * h) for k in (-1, 1)]
     if any(x is None for x in (*q, *b)): return None
     p = []
     for k, x, y in zip((-1, 1), q, b):

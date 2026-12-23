@@ -173,14 +173,17 @@ API void post(const F* fb, int W, int H, const Post* P, uint8_t* out) {
     } }
 }
 
+// tap k of n along a streak: its place t (parts of the streak) and its weight. The exposure opens and closes gradually, bright points leave streaks with soft ends instead of bars
+static inline F tap(int k, int n, F& t) { if (n < 2) { t = 0; return 1; } F u = (k + .5f) / n, a = std::min(1.f, std::min(u, 1 - u) / .38f); t = (u - .5f) * 1.36f; return a * a * (3 - 2 * a); }
+
 // motion blur of a premultiplied layer along a field of movements (pixels during the exposure, given at a coarse size w x h)
 API void smear(const F* in, F* out, int W, int H, const F* v, int w, int h) {
 #pragma omp parallel for schedule(dynamic, 8)
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
         F bx = cl((x + .5f) * w / W - .5f, 0, w - 1.001f), by = cl((y + .5f) * h / H - .5f, 0, h - 1.001f); int i = (int)bx, j = (int)by; F f = bx - i, g = by - j; const F* p = v + ((size_t)j * w + i) * 2; F dx = mixf(mixf(p[0], p[2], f), mixf(p[2 * w], p[2 * w + 2], f), g), dy = mixf(mixf(p[1], p[3], f), mixf(p[2 * w + 1], p[2 * w + 3], f), g);
-        F L = hypotf(dx, dy); int n = L < .6f ? 1 : std::min(64, (int)(L * .9f) + 2); F s[4] = {0, 0, 0, 0};
-        for (int k = 0; k < n; k++) { F t = n > 1 ? (F)k / (n - 1) - .5f : 0, a = cl(x + dx * t, 0, W - 1.001f), b = cl(y + dy * t, 0, H - 1.001f); int u = (int)a, r = (int)b; F e = a - u, q = b - r; const F *c = in + ((size_t)r * W + u) * 4, *d = c + (size_t)W * 4; for (int m = 0; m < 4; m++) s[m] += mixf(mixf(c[m], c[m + 4], e), mixf(d[m], d[m + 4], e), q); }
-        F* o = out + ((size_t)y * W + x) * 4; for (int m = 0; m < 4; m++) o[m] = s[m] / n;
+        F L = hypotf(dx, dy); int n = L < .6f ? 1 : std::min(72, (int)(L * 1.2f) + 3); F s[4] = {0, 0, 0, 0}, sum = 0;
+        for (int k = 0; k < n; k++) { F t, g_ = tap(k, n, t), a = cl(x + dx * t, 0, W - 1.001f), b = cl(y + dy * t, 0, H - 1.001f); int u = (int)a, r = (int)b; F e = a - u, q = b - r; const F *c = in + ((size_t)r * W + u) * 4, *d = c + (size_t)W * 4; sum += g_; for (int m = 0; m < 4; m++) s[m] += g_ * mixf(mixf(c[m], c[m + 4], e), mixf(d[m], d[m + 4], e), q); }
+        F* o = out + ((size_t)y * W + x) * 4; for (int m = 0; m < 4; m++) o[m] = s[m] / sum;
     }
 }
 
@@ -188,5 +191,5 @@ API void smear(const F* in, F* out, int W, int H, const F* v, int w, int h) {
 API void warp(const F* in, F* out, int W, int H, const F* disp, int w, int h, const F* mot, int n) {
 #pragma omp parallel for schedule(dynamic, 8)
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { F ox = 0, oy = 0; if (disp) { F bx = cl((x + .5f) * w / W - .5f, 0, w - 1.001f), by = cl((y + .5f) * h / H - .5f, 0, h - 1.001f); int i = (int)bx, j = (int)by; F f = bx - i, g = by - j; const F* p = disp + ((size_t)j * w + i) * 2; ox = mixf(mixf(p[0], p[2], f), mixf(p[2 * w], p[2 * w + 2], f), g); oy = mixf(mixf(p[1], p[3], f), mixf(p[2 * w + 1], p[2 * w + 3], f), g); }
-        F s[3] = {0, 0, 0}; for (int k = 0; k < n; k++) { F t = n > 1 ? (F)k / (n - 1) - .5f : 0; F u = x + ox + (mot ? mot[0] * t - mot[2] * t * (y - H * .5f) : 0), v = y + oy + (mot ? mot[1] * t + mot[2] * t * (x - W * .5f) : 0); u = cl(u, 0, W - 1.001f); v = cl(v, 0, H - 1.001f); int i = (int)u, j = (int)v; F f = u - i, g = v - j; const F* p = in + ((size_t)j * W + i) * 4; const F* q = p + (size_t)W * 4; for (int c = 0; c < 3; c++) s[c] += mixf(mixf(p[c], p[c + 4], f), mixf(q[c], q[c + 4], f), g); } F* o = out + ((size_t)y * W + x) * 4; for (int c = 0; c < 3; c++) o[c] = s[c] / n; o[3] = 1; }
+        F s[3] = {0, 0, 0}, sum = 0; for (int k = 0; k < n; k++) { F t, e_ = tap(k, n, t); sum += e_; F u = x + ox + (mot ? mot[0] * t - mot[2] * t * (y - H * .5f) : 0), v = y + oy + (mot ? mot[1] * t + mot[2] * t * (x - W * .5f) : 0); u = cl(u, 0, W - 1.001f); v = cl(v, 0, H - 1.001f); int i = (int)u, j = (int)v; F f = u - i, g = v - j; const F* p = in + ((size_t)j * W + i) * 4; const F* q = p + (size_t)W * 4; for (int c = 0; c < 3; c++) s[c] += e_ * mixf(mixf(p[c], p[c + 4], f), mixf(q[c], q[c + 4], f), g); } F* o = out + ((size_t)y * W + x) * 4; for (int c = 0; c < 3; c++) o[c] = s[c] / sum; o[3] = 1; }
 }

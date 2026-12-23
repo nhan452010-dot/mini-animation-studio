@@ -22,7 +22,16 @@ class Stage:
         self.D = pickle.load(open(p, "rb")); self.rig = dg.Rig(self.D); topo = dg.topology(self.D); self.sc = sc = bl.reset(); self.mats = ds.materials(bl); self.groups = groups or GROUPS[shot]; self.cache = {}; X = self.points(0 if T.dragon_path(shot, 0) is not None else 1); self.ob = {}
         for m in self.mats: m.cycles.emission_sampling = "NONE"
         for k, v in X.items(): t = topo[k]; me = bl.mesh_from_arrays(k, v, t["T"], t["Q"], t["TM"], t["QM"], t["A"], self.mats); me.attributes.new("velocity", "FLOAT_VECTOR", "POINT"); self.ob[k] = bl.obj(k, me, lightgroup="violet")
-        self.nodes = [n for m in self.mats for n in m.node_tree.nodes if n.name.startswith(("TIME", "GLOW"))]; sun = T.LIGHT[shot]["sun"]; bl.sun(w.sun_dir(*sun), (1, .743, .466), 16.1, angle_deg=6.0, group="sun"); bl.world_env(P.env("storm", sun), 1.0, group="sky"); bl.sun((.15, -.35, -1), (1, .74, .40), 2.2 if shot in ("S05", "S06", "S07") else .8, angle_deg=130, group="sky", name="bounce"); self.lamps = {}; self.lights(); bl.setup_render(64, 64, spp, groups=self.groups, threshold=.05, min_spp=min(6, spp)); sc.render.threads_mode = "FIXED"; sc.render.threads = threads; sc.render.fps = T.FPS; sc.render.use_motion_blur = blur; sc.render.motion_blur_shutter = .5; sc.render.motion_blur_position = "CENTER"; sc.cycles.max_bounces = 3; sc.cycles.transparent_max_bounces = 12; self.cam = None
+        self.nodes = [n for m in self.mats for n in m.node_tree.nodes if n.name.startswith(("TIME", "GLOW"))]; sun = T.LIGHT[shot]["sun"]; bl.sun(w.sun_dir(*sun), (1, .743, .466), 16.1, angle_deg=6.0, group="sun"); bl.world_env(P.env("storm", sun), 1.0, group="sky"); bl.sun((.15, -.35, -1), (1, .74, .40), 2.2 if shot in ("S05", "S06", "S07") else .8, angle_deg=130, group="sky", name="bounce"); self.lamps = {}; self.lights(); bl.setup_render(64, 64, spp, groups=self.groups, threshold=.05, min_spp=min(6, spp)); sc.render.threads_mode = "FIXED"; sc.render.threads = threads; sc.render.fps = T.FPS; sc.render.use_motion_blur = blur; sc.render.motion_blur_position = "CENTER"; self.shutter(sc); sc.cycles.max_bounces = 3; sc.cycles.transparent_max_bounces = 12; self.cam = None
+
+    def shutter(self, sc, open_=.68, ramp=.38):
+        """Exposure of about half a frame that opens and closes gradually: what glows leaves streaks with soft ends, not bars."""
+        sc.render.motion_blur_shutter = open_; m = sc.render.motion_blur_shutter_curve; c = m.curves[0]
+        while len(c.points) > 2: c.points.remove(c.points[1])
+        c.points[0].location, c.points[1].location = (0, 0), (1, 0)
+        for x in (ramp, 1 - ramp): c.points.new(x, 1)
+        for q in c.points: q.handle_type = "AUTO_CLAMPED"
+        m.update()
 
     def points(self, f):
         """Posed vertices of a frame (fractional frames allowed), with a small cache for the velocities."""
@@ -56,14 +65,14 @@ class Stage:
         from comp import comp as c; from mathutils import Matrix
         bl, sc, t = self.bl, self.sc, f / T.FPS
         if sd.pose(self.shot, t) is None: return None
-        X = self.points(f); s = sd.state(self.shot, t); cam, pos, R, fp = c.camera(self.shot, t, self.S); Wf, Hf = int(T.W * self.S), int(T.H * self.S); V1 = self.points(f + 1) if self.blur else None; V0 = self.cache.get(round((f - 1) * 100)) if self.blur else None; lo, hi = np.array([1e9, 1e9]), np.array([-1e9, -1e9])
+        X = self.points(f); s = sd.state(self.shot, t); cam, pos, R, fp = c.camera(self.shot, t, self.S); Wf, Hf = int(T.W * self.S), int(T.H * self.S); near = self.blur and self.shot in c.FOLLOW; V1 = self.points(f + (.25 if near else 1)) if self.blur else None; V0 = None if not self.blur else self.points(f - .25) if near else self.cache.get(round((f - 1) * 100)); lo, hi = np.array([1e9, 1e9]), np.array([-1e9, -1e9])
         def seen(x, n):          # the camera follows the dragon: movement relative to the lens
             _, o, Q, _ = c.camera(self.shot, (f + n) / T.FPS, self.S); return (pos + (x - o) @ Q.T @ R).astype(np.float32)
         for k, v in X.items():
             vel = None
             if self.blur: a, b = V1[k], None if V0 is None else V0[k]
-            if self.blur and self.shot in c.FOLLOW: a, b = seen(a, 1), None if b is None else seen(b, -1)
-            if self.blur: vel = (a - b) * (T.FPS / 2) if b is not None else (a - v) * T.FPS
+            if near: vel = (seen(a, .25) - seen(b, -.25)) * (4 * c.OPEN * T.FPS)          # exposed as long as the camera's own movement
+            elif self.blur: vel = (a - b) * (T.FPS / 2) if b is not None else (a - v) * T.FPS
             me = self.ob[k].data; me.vertices.foreach_set("co", v.ravel()); a = me.attributes["velocity"]; a.data.foreach_set("vector", (vel if vel is not None else np.zeros_like(v)).ravel()); me.update()
             for off in ((-.25, .25) if vel is not None else (0,)):
                 q = ((v if vel is None else v + vel * off / T.FPS) - pos) @ R.T; z = q[:, 2]; m = z > .15

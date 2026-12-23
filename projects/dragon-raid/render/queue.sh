@@ -8,13 +8,14 @@ JOBS=(); for q in S09:120:15 S10:88:11 S08:165:24 S07:165:28 S06:90:30 S02:135:4
 [ "$N" = list ] && { printf '%s\n' "${JOBS[@]}"; exit; }
 ready() { IFS=: read s a b <<< "$1"; local m=$(((a+b+1)/2)); [ -s $X/${s}_$(printf %04d $a).mp4 ] && [ -s $X/${s}_$(printf %04d $m).mp4 ]; }
 rival() { local p f t; for p in $C/${1//:/_}.*; do f=${p##*.}; [ -e "$p" ] && [ "$f" != "$N" ] || continue; read t u < $p; [ -n "$u" ] && [ $(($(date +%s)-u)) -lt 900 ] || continue; [ -z "$2" ] && return 0; { [ "$t" -lt "$2" ] || { [ "$t" = "$2" ] && [[ "$f" < "$N" ]]; }; } && return 0; done; return 1; }      # a living claim of another machine (older than time $2)
+m=; b=; trap '[ -z "$b" ] || kill $b 2>/dev/null; [ -z "$m" ] || rm -f "$m"' EXIT; trap 'exit 1' INT TERM      # a machine that is stopped gives its piece back
 while :; do
   left=0; did=0
   for ((k=0; k<${#JOBS[@]}; k++)); do
     j=${JOBS[$(((k+I)%${#JOBS[@]}))]}; ready $j && continue; left=$((left+1)); rival $j "" && continue
-    m=$C/${j//:/_}.$N; t=$(date +%s); echo "$t $t" > $m; sleep 20; if ready $j || rival $j $t; then rm -f "$m"; continue; fi
+    m=$C/${j//:/_}.$N; t=$(date +%s); echo "$t $t" > $m; sleep 20; if ready $j || rival $j $t; then rm -f "$m"; m=; continue; fi
     ( while sleep 120; do echo "$t $(date +%s)" > $m; done ) & b=$!
-    PIECE=999 bash $H/final.sh $j; r=$?; kill $b; wait $b 2>/dev/null; rm -f "$m"; did=1; [ $r = 0 ] || { echo "FAILED: $j"; exit 1; }; sleep 12; break
+    PIECE=999 bash $H/final.sh $j; r=$?; kill $b; wait $b 2>/dev/null; b=; rm -f "$m"; m=; did=1; [ $r = 0 ] || { echo "FAILED: $j"; exit 1; }; sleep 12; break
   done
   [ $left = 0 ] && { echo "ALL PIECES DONE"; exit; }; [ $did = 0 ] && { echo "$left pieces left, all claimed by others"; sleep 120; }
 done
