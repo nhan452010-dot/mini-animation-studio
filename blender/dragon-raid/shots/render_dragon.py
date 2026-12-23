@@ -18,7 +18,7 @@ class Stage:
     def __init__(self, shot, scale=1.0, spp=16, threads=2, lod="hi", blur=True, groups=None):
         from lib import bl; import bpy, pickle
         self.bl, self.bpy, self.shot, self.S, self.blur = bl, bpy, shot, scale, blur; p = f"{WORK}/dragon{'' if lod == 'hi' else '_lo'}.pkl"
-        if not os.path.exists(p): D = dg.build(h=.15, dens=.62); pickle.dump(D, open(p + ".new", "wb"), 4); os.replace(p + ".new", p)
+        if not os.path.exists(p): D = dg.build(**(dict(h=.075) if lod == "hi" else dict(h=.15, dens=.62))); pickle.dump(D, open(p + ".new", "wb"), 4); os.replace(p + ".new", p)
         self.D = pickle.load(open(p, "rb")); self.rig = dg.Rig(self.D); topo = dg.topology(self.D); self.sc = sc = bl.reset(); self.mats = ds.materials(bl); self.groups = groups or GROUPS[shot]; self.cache = {}; X = self.points(0 if T.dragon_path(shot, 0) is not None else 1); self.ob = {}
         for m in self.mats: m.cycles.emission_sampling = "NONE"
         for k, v in X.items(): t = topo[k]; me = bl.mesh_from_arrays(k, v, t["T"], t["Q"], t["TM"], t["QM"], t["A"], self.mats); me.attributes.new("velocity", "FLOAT_VECTOR", "POINT"); self.ob[k] = bl.obj(k, me, lightgroup="violet")
@@ -65,7 +65,8 @@ class Stage:
         from comp import comp as c; from mathutils import Matrix
         bl, sc, t = self.bl, self.sc, f / T.FPS
         if sd.pose(self.shot, t) is None: return None
-        X = self.points(f); s = sd.state(self.shot, t); cam, pos, R, fp = c.camera(self.shot, t, self.S); Wf, Hf = int(T.W * self.S), int(T.H * self.S); near = self.blur and self.shot in c.FOLLOW; V1 = self.points(f + (.25 if near else 1)) if self.blur else None; V0 = None if not self.blur else self.points(f - .25) if near else self.cache.get(round((f - 1) * 100)); lo, hi = np.array([1e9, 1e9]), np.array([-1e9, -1e9])
+        X = self.points(f); s = sd.state(self.shot, t); cam, pos, R, fp = c.camera(self.shot, t, self.S); Wf, Hf = int(T.W * self.S), int(T.H * self.S); near = self.blur and self.shot in c.FOLLOW; V1 = self.points(f + (.25 if near else 1)) if self.blur else None; V0 = None if not self.blur else self.points(f - .25) if near else self.points(f - 1) if f and sd.pose(self.shot, (f - 1) / T.FPS) is not None else None; lo, hi = np.array([1e9, 1e9]), np.array([-1e9, -1e9])
+        # V0 and V1 come from the neighbouring moments themselves, never from what happened to be rendered before: same picture, same blur
         def seen(x, n):          # the camera follows the dragon: movement relative to the lens
             _, o, Q, _ = c.camera(self.shot, (f + n) / T.FPS, self.S); return (pos + (x - o) @ Q.T @ R).astype(np.float32)
         for k, v in X.items():

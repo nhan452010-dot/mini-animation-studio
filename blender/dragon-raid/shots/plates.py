@@ -5,6 +5,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from assets import world as w
 from shots import timeline as T
+from sim import elements
 
 WORK = os.environ.get("DRAGON_WORK", "/home/user/work/dragon"); OUT = f"{WORK}/plates"
 FAIR = dict(cov=.14, seed=.61, cscale=1.0, erode=.45, cloudsun=1.8, dark=1.25, wx=-900)      # the same sky in S01-S03
@@ -20,7 +21,7 @@ BURNT = {0: 1.15, 1: .95, 2: 1.05, 3: 1.2, 4: 1.0, 5: .8, 6: .9, 7: 1.0}
 def sun_of(shot): return T.LIGHT[shot[:3]]["sun"]
 
 
-def sky_cmd(out, W, H, sun, **kw): r = subprocess.run([f"{WORK}/sky", f"w={W}", f"h={H}", f"out={out}", f"sunaz={sun[0]}", f"sunel={sun[1]}"] + [f"{k}={v}" for k, v in kw.items()], capture_output=True, text=True); assert r.returncode == 0, r.stderr; a = np.fromfile(out, np.float32).reshape(H, W, 4); os.remove(out); return a
+def sky_cmd(out, W, H, sun, **kw): elements.build(("sky",)); r = subprocess.run([f"{WORK}/sky", f"w={W}", f"h={H}", f"out={out}", f"sunaz={sun[0]}", f"sunel={sun[1]}"] + [f"{k}={v}" for k, v in kw.items()], capture_output=True, text=True); assert r.returncode == 0, r.stderr; a = np.fromfile(out, np.float32).reshape(H, W, 4); os.remove(out); return a
 
 
 def env(kind, sun):

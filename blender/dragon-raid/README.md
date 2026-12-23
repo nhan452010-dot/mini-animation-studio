@@ -59,11 +59,11 @@ Work data goes to `DRAGON_WORK` (default `/home/user/work/dragon`), never into t
 | Barley strips | `python assets/render_barley.py day\|fire\|burnt FIRST LAST` |
 | Simulations | `python sim/elements.py wildfire_a …` (names in the file) |
 | Villagers' cloth | `python people/render.py S01 --bake`, one call per shot with people |
-| Dragon model | `assets.dragon.build(h=.07)`, pickled to `$DRAGON_WORK/dragon.pkl` |
+| Dragon model | built by `shots/render_dragon.py` on first use (half a minute) and kept as `$DRAGON_WORK/dragon.pkl` |
 | Sound | `python audio/mix.py --out mix.wav` |
 | Test pictures | `python comp/scenes.py S09 --frames 0:120:30 --scale .5` |
 | Full-size pieces | `bash render/final.sh S02:0:135 S10:0:88 …` |
-| Look for flashes and gaps | `python render/check.py S06 --out strip.jpg` |
+| Look for flashes and missing pictures | `python render/check.py S06 --out strip.jpg` |
 | Join with the sound | `python render/assemble_final.py OUT.mp4` |
 
 `render/setup.sh` and `render/full.sh` put the finished data packages from the project's shared folder on a new machine; `render/queue.sh NAME` then shares the pieces of the film between any number of machines through claim files. Pieces are 11 to 45 pictures long, finished ones are skipped, so a machine can stop and start again at any time.
