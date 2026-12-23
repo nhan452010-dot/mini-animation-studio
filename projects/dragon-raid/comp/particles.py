@@ -1,10 +1,11 @@
 """Loose matter: embers, ash, straw, leaves, clods, chaff. Every cloud is integrated from its forces (gravity, drag towards a turbulent wind, bounce on the ground) with a fixed seed, then drawn as motion-blurred streaks."""
 import functools, os, sys
+import cv2
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from assets import world as w
 
-G = 9.81
+G, S = 9.81, w.S
 
 
 def turb(seed, L=6.0, n=7):
@@ -84,20 +85,62 @@ def embers(F, C, f, gain=30.0, violet=False, size=1.0):
     draw(F, C.x[f][m], C.v[f][m], C.r[m] * size, col, soft=.35, fade=.8, haze=False)
 
 
-def bits(F, C, f, light, alb=None, shine=.25):
-    """Straw, leaves, chaff: thin slats that turn; light (3,) or (n, 3) irradiance over pi."""
-    m = C.alive(f)
+def bits(F, C, f, light, alb=None, shine=.25, m=None):
+    """Straw, leaves, chaff: thin slats that turn; light (3,) or (n, 3) irradiance over pi; m: only these."""
+    m = C.alive(f) if m is None else m
     if not m.any(): return
     age = C.age[f][m]; an = C.ph[m] + C.fl[m] * age; e1, e2 = C.e1[m], C.e2[m]; d = e1 * np.cos(an)[:, None] + e2 * np.sin(an)[:, None]; k = .55 + .45 * abs(np.sin(an * 1.37 + 1)); col = (C.alb[m] if alb is None else np.asarray(alb)) * np.asarray(light) * k[:, None] * (1 + shine * (np.sin(an * 2 + C.ph[m]) > .9)[:, None]); u = np.minimum(1, np.minimum(age / .1, (C.life[m] - age) / .4)); draw(F, C.x[f][m], C.v[f][m], C.r[m], col, a=u, half=d * C.len[m][:, None] / 2)
 
 
+@functools.lru_cache(None)
+def lumps(n=12, k=56):
+    """Normal maps with coverage (k, k, 4) of a few irregular lumps of earth; one unit is k / 2.9 pixels."""
+    from lib.geo import fbm
+    y, x = np.mgrid[0:k, 0:k]; x, y = (x + .5) / k * 2.9 - 1.45, 1.45 - (y + .5) / k * 2.9; out = []
+    for i in range(n):
+        a = np.arctan2(y, x); q = lambda s, o: fbm(np.stack([x * s + o, y * s - o, 0 * x + 7 * i], -1), 4); rim = .86 + .30 * fbm(np.stack([np.cos(a) * 1.1, np.sin(a) * 1.1, 0 * a + 5 * i], -1), 3) + .10 * np.cos(2 * a + i); d = np.hypot(x, y) / rim; h = np.sqrt(np.clip(1 - d ** 2, 0, 1)) + .34 * q(2.2, 3.) * np.clip(1 - d, 0, 1) ** .5
+        gy, gx = np.gradient(h, 2.9 / k); m = np.stack([-gx, gy, np.full_like(h, .8)], -1); m /= np.linalg.norm(m, axis=-1, keepdims=True); out.append(np.concatenate([m, S(1.03, .95, d)[..., None]], -1).astype(np.float32))
+    return out
+
+
 def clods(F, C, f, light):
-    """Stones and lumps of earth: three merged lumps each, darker below and lit from above, half sunk where they come to rest. They fade out between 3.2 and 1.6 m from the lens: closer ones would only be large blurred discs."""
+    """Stones and lumps of earth, lit from above, tumbling while they fly and half sunk where they come to rest. They fade out between 3.2 and 1.6 m from the lens: closer ones would only be large blurred discs."""
     m = C.alive(f)
     if not m.any(): return
-    i = np.flatnonzero(m).astype(float); x, v, r, col = C.x[f][m], C.v[f][m], C.r[m], C.alb[m] * np.asarray(light); h = lambda k: np.modf(np.abs(np.sin(i * 12.9898 + k * 78.233) * 43758.5453))[0] * 2 - 1; kw = dict(near=1.6, fade=1.6)
-    for k in range(3):
-        p = x + np.stack([h(k + .1), h(k + .2), .45 * h(k + .3) + .55], 1) * .55 * r[:, None]; q = r * (.62 + .16 * h(k + .4)); draw(F, p, v, q, col * .5, **kw); draw(F, p + np.array([0, 0, .42]) * q[:, None], v, q * .62, col * .42, soft=.6, **kw)
+    i = np.flatnonzero(m); v, r = C.v[f][m], C.r[m]; turn = 2.4 * i + np.where(np.linalg.norm(v, axis=1) > .05, C.age[f][m] * (6 + i % 7), 0); x, col = C.x[f][m] + np.array([0, 0, .35]) * r[:, None], C.alb[m] * np.asarray(light); _lumps(F, i, x, v, r, col, turn, None, 1.6, 1.6, 1.2, lambda b: draw(F, x[b], v[b], r[b], col[b] * .75, near=1.6, fade=1.6))
+
+
+def flakes(F, C, f, light):
+    """Ash: torn flakes of soot that turn over while they drift."""
+    m = C.alive(f)
+    if not m.any(): return
+    i = np.flatnonzero(m); an = C.ph[m] + C.fl[m] * C.age[f][m]
+    def small(b): k = np.zeros(len(m), bool); k[i[b]] = True; bits(F, C, f, light, m=k)
+    _lumps(F, i, C.x[f][m], C.v[f][m], .8 * C.r[m] + .45 * C.len[m], C.alb[m] * np.asarray(light), .6 * an + i, .16 + .84 * abs(np.cos(.8 * an + 3 * C.ph[m])), .35, .8, 1.6, small)
+
+
+def _lumps(F, i, x, v, r, col, turn, flat, near, fade, least, small):
+    """Draw the particles i as lumps (flat: their thickness 0..1 when they are flakes); small(mask) draws those below `least` pixels or too fast to show a shape."""
+    q = (x - F.pos) @ F.R.T; e = v @ F.R.T * (.25 / 30); z = q[:, 2]; ok = z > near; zz = np.maximum(z, .3); X, Y = F.cam.cx + F.fpx * q[:, 0] / zz, F.cam.cy - F.fpx * q[:, 1] / zz; dx, dy, roll = F.sweep() if F.late is not None else (0, 0, 0)
+    sx, sy = 2 * F.fpx * (e[:, 0] - q[:, 0] / zz * e[:, 2]) / zz - dx + roll * (Y - F.H / 2), -2 * F.fpx * (e[:, 1] - q[:, 1] / zz * e[:, 2]) / zz - dy - roll * (X - F.W / 2); L, rp = np.hypot(sx, sy), r * F.fpx / zz; big = ok & (rp > least) & (L < 5 * rp) & (X > -40) & (X < F.W + 40) & (Y > -40) & (Y < F.H + 40)
+    if (~big & ok).any(): small(~big & ok)
+    if not big.any(): return
+    J = np.flatnonzero(big); job = [(int(i[k]), X[k], Y[k], rp[k], z[k], r[k], sx[k], sy[k], float(np.clip((z[k] - near) / fade, 0, 1)), col[k], turn[k], None if flat is None else flat[k]) for k in J[np.argsort(-z[J])]]
+    paint = lambda G: [_lump(G, *a) for a in job]
+    paint(F) if F.late is None else F.late.append(paint)
+
+
+def _lump(F, i, X, Y, rp, z, r, sx, sy, a, col, ang, flat):
+    N = lumps(); q = N[i % len(N)]; k = q.shape[0]; s = rp * 2.9 / k; t = s * (flat or 1); L = np.hypot(sx, sy); h = int(np.ceil(rp * 1.5 + L / 2 + 2)); x0, y0 = int(np.floor(X)) - h, int(np.floor(Y)) - h; n = 2 * h + 1; X0, Y0, X1, Y1 = max(x0, 0), max(y0, 0), min(x0 + n, F.W), min(y0 + n, F.H)
+    if X1 <= X0 or Y1 <= Y0: return
+    c, w_ = np.cos(ang), np.sin(ang); M = np.array([[c * s, w_ * t, X - x0 - .5 - (c * s + w_ * t) * (k - 1) / 2], [-w_ * s, c * t, Y - y0 - .5 - (c * t - w_ * s) * (k - 1) / 2]]); p = cv2.warpAffine(q if t > .5 else cv2.GaussianBlur(q, (0, 0), sigmaX=max(.4 / s, .01), sigmaY=max(.4 / t, .01)), M, (n, n), flags=cv2.INTER_LINEAR)
+    nx, ny = p[..., 0] * c - p[..., 1] * w_, p[..., 0] * w_ + p[..., 1] * c; lit = .24 + .95 * np.clip(.20 * nx + .88 * ny + .42 * p[..., 2], 0, 1); al = p[..., 3]
+    if flat: lit = .35 * lit + .45
+    g = np.dstack([lit * al, al, p[..., 2]])
+    if L > 1.2: t = int(np.ceil(L)) | 1; K = np.zeros((t + 2, t + 2), np.float32); o = (t + 1) / 2; cv2.line(K, (int(round(o - sx / 2)), int(round(o - sy / 2))), (int(round(o + sx / 2)), int(round(o + sy / 2))), 1.0, 1, cv2.LINE_AA); g = cv2.filter2D(g, -1, K / K.sum())
+    g = g[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0]; zb = F.zb[Y0:Y1, X0:X1]; vis = cv2.blur(S(-.2, .2, (zb - z) / r + g[..., 2]).astype(np.float32), (3, 3)) * a
+    if F.veil is not None: vis = vis * F.veil[Y0:Y1, X0:X1]
+    T = np.exp(-F.look["haze"][2] * z); o = F.fb[Y0:Y1, X0:X1]; al = (g[..., 1] * vis)[..., None]; o[..., :3] = o[..., :3] * (1 - al) + (g[..., 0] * vis)[..., None] * (col * T).astype(np.float32) + al * (np.array(F.look["haze"][0]) * (1 - T)).astype(np.float32)
 
 
 def axes(rng, n):

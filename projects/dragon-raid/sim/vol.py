@@ -4,8 +4,8 @@ import numpy as np, lz4.block
 
 VOL = os.environ.get("DRAGON_WORK", "/home/user/work/dragon") + "/vol"; _fp = ctypes.POINTER(ctypes.c_float); _lib = None
 RAMPS = dict(fire=0, violet=1)
-WILD = dict(edge=(0, 6, 1.5, 1.5, 0, 0))
-LOOK = dict(wildfire_a=WILD, wildfire_b=WILD, roof=dict(ext=1.5, edge=(0, 9, 5, 2, 2.8, 6)), roofx=dict(ext=1.5, edge=(2.5, 5, 0, 8, 2.8, 6)), roofy=dict(ext=1.5, edge=(2.5, 5, 0, 8, 2.8, 6)), collapse=dict(edge=(0, 3, 1.5, 1, 0, 3)), breath=dict(edge=(0, 6, 2.5, 2.5, 2, 8)), dust=dict(ext=1.6), wash=dict(ext=.9), column=dict(ext=.35, edge=(0, 32, 10, 10, 0, 40)), trail=dict(ext=3.0, edge=(1, 1, 1, 1, 0, 6)), violet=dict(fext=1.5, ext=3.0), blast=dict(fext=1.6))          # extinction 1/m per unit of density (default 2.6) and of flame (default 0.8); edge: widths in metres over which the density fades towards the six sides of the box
+WILD = dict(edge=(0, 6, 1.5, 1.5, 0, 0), foot=1.1)
+LOOK = dict(wildfire_a=WILD, wildfire_b=WILD, roof=dict(ext=1.5, edge=(0, 9, 5, 2, 2.8, 6)), roofx=dict(ext=1.5, edge=(2.5, 5, 0, 8, 2.8, 6)), roofy=dict(ext=1.5, edge=(2.5, 5, 0, 8, 2.8, 6)), collapse=dict(edge=(0, 3, 1.5, 1, 0, 3)), breath=dict(edge=(0, 6, 2.5, 2.5, 2, 8)), dust=dict(ext=1.6), wash=dict(ext=.9), column=dict(ext=.35, edge=(0, 32, 10, 10, 0, 40)), trail=dict(ext=3.0, edge=(1, 1, 1, 1, 0, 6)), violet=dict(fext=1.5, ext=3.0, foot=.30), blast=dict(fext=1.6))          # extinction 1/m per unit of density (default 2.6) and of flame (default 0.8); edge: widths in metres over which the density fades towards the six sides of the box; foot: height in metres above the source below which the flames thin out in uneven tongues instead of standing on a flat floor
 
 
 class InstC(ctypes.Structure):
@@ -40,6 +40,9 @@ class Element:
         o[:N] = np.frombuffer(lz4.block.decompress(d[:la], uncompressed_size=N), np.uint8); o[N:] = np.frombuffer(lz4.block.decompress(d[la:], uncompressed_size=N), np.uint8); o = o.reshape(2, *self.n)
         for s, w in enumerate(LOOK.get(self.name, {}).get("edge", ())):
             if w: k = int(w / self.voxel); t = (np.arange(k) + .5) / k; f = np.sqrt(t * t * (3 - 2 * t)).astype(np.float32); v = np.moveaxis(o[0], s // 2, 0); v = v[::-1] if s % 2 else v; v[:k] = v[:k] * f[:, None, None] + .5
+        if h := LOOK.get(self.name, {}).get("foot"):
+            from lib.geo import fbm
+            k = int((1.6 * h - self.origin[2]) / self.voxel); x, y = np.meshgrid(*((np.arange(n) + .5) * self.voxel / h for n in self.n[:2]), indexing="ij"); t = np.clip((((np.arange(k) + .5) * self.voxel + self.origin[2]) / h - (.55 + 1.1 * fbm(np.stack([x / 1.2 - i * .03, y / .8, x * 0 + i * .05], -1), 3).clip(-.5, .5))[..., None]) / .55 + .5, 0, 1); o[:, :, :, :k] = o[:, :, :, :k] * np.sqrt(t * t * (3 - 2 * t))[None].astype(np.float32) + .5
         return o
 
     def span(self):

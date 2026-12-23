@@ -17,9 +17,12 @@ STORMY = C.SKYI["storm"] / C.SKYI["fair"]
 
 
 # ---------------------------------------------------------------- placing things
-def place(o, s=1.0, yaw=0.0, stretch=(1, 1, 1), mirror=False):
-    """Matrix local -> world: scale, optional mirror in y, turn about the vertical, move."""
-    c, q = np.cos(yaw), np.sin(yaw); M = np.eye(4); M[:3, :3] = np.array([[c, -q, 0], [q, c, 0], [0, 0, 1]]) @ np.diag(np.array(stretch) * s * [1, -1 if mirror else 1, 1]); M[:3, 3] = o; return M
+def place(o, s=1.0, yaw=0.0, stretch=(1, 1, 1), mirror=False, slope=(0, 0)):
+    """Matrix local -> world: scale, optional mirror in y, turn about the vertical, lean the floor to the slope of the ground, move."""
+    c, q = np.cos(yaw), np.sin(yaw); M = np.eye(4); M[:3, :3] = np.array([[c, -q, 0], [q, c, 0], [0, 0, 1]]) @ np.diag(np.array(stretch) * s * [1, -1 if mirror else 1, 1]); M[2, :3] += np.asarray(slope) @ M[:2, :3]; M[:3, 3] = o; return M
+
+
+def slope(x, y, d=3.5): return (gz(x + d, y) - gz(x - d, y)) / (2 * d), (gz(x, y + d) - gz(x, y - d)) / (2 * d)
 
 
 def along(o, d, s=1.0, axis="z", up=(0, 0, 1), long=1.0, roll=0.0):
@@ -65,7 +68,7 @@ def plate(F, name, gains, q=None, lights=None, over=True, esky=1.0, **kw):
     for k, v in part.items():
         m = up(q["g" + k]) if q is not None and "g" + k in q.files else 1.0; out[..., :3] += v[..., :3] * m; out[..., 3] = v[..., 3]
     if lights is not None and len(lights): P, N, d = world_points(F, np.where(new, z, 1e6)); E = irradiance(P, lights, N) * (d < 900)[..., None]; out[..., :3] += part["sky"][..., :3] / np.maximum(np.broadcast_to(gains["sky"], 3), 1e-3) / esky * up(E)
-    C.L.air(C.ptr(out), C.ptr(z), F.W, F.H, C.C.byref(F.cam), C.C.byref(F.haze), 1.0); F.fb = np.ascontiguousarray(out + fb * (1 - out[..., 3:])); F.zb = np.ascontiguousarray(np.where(out[..., 3] > .5, z, zb).astype(np.float32)); F.lay = lay; F.under(out[..., 3], z)
+    C.L.air(C.ptr(out), C.ptr(z), F.W, F.H, C.C.byref(F.cam), C.C.byref(F.haze), 1.0); F.fb = np.ascontiguousarray(out + fb * (1 - out[..., 3:])); F.zb = np.ascontiguousarray(np.where(out[..., 3] > .5, z, zb).astype(np.float32)); F.lay = lay; F.under(out[..., 3], z); F.note()
 
 
 def soil(F, rgb=(.050, .034, .018)):
@@ -84,7 +87,7 @@ def people(F, fire=.5, tint=None):
     """Villagers of this frame: (rgba, depth, file) or (None, None, None)."""
     p = f"{LAYERS['people']}/{F.shot}/{F.f:04d}.npz"
     if not os.path.exists(p): return None, None, None
-    q = np.load(p); x0, y0 = np.round(q["box"][:2] * F.S).astype(int); a = q["a"].astype(np.float32); h, w_ = a.shape; h, w_ = min(h, F.H - y0), min(w_, F.W - x0); l = np.zeros((F.H, F.W, 4), np.float32); z = np.full((F.H, F.W), 1e6, np.float32); a = a[:h, :w_]; sk = np.array(STORMY if C.SKYKIND[F.shot] == "storm" else (1, 1, 1)) if tint is None else np.asarray(tint); rgb = q["sun"][:h, :w_] * np.float32(F.ksun) + q["sky"][:h, :w_] * (sk * F.ksky).astype(np.float32) + q["fire"][:h, :w_] * np.float32(fire); l[y0:y0 + h, x0:x0 + w_, :3] = rgb; l[y0:y0 + h, x0:x0 + w_, 3] = a; z[y0:y0 + h, x0:x0 + w_] = np.where(a > .01, q["z"][:h, :w_], 1e6); C.L.air(C.ptr(l), C.ptr(z), F.W, F.H, C.C.byref(F.cam), C.C.byref(F.haze), 1.0); return l, z, q
+    q = np.load(p); x0, y0 = np.round(q["box"][:2] * F.S).astype(int); a = q["a"].astype(np.float32); h, w_ = a.shape; h, w_ = min(h, F.H - y0), min(w_, F.W - x0); l = np.zeros((F.H, F.W, 4), np.float32); z = np.full((F.H, F.W), 1e6, np.float32); a = a[:h, :w_]; sk = np.array(STORMY if C.SKYKIND[F.shot] == "storm" else (1, 1, 1)) if tint is None else np.asarray(tint); rgb = q["sun"][:h, :w_] * np.float32(F.ksun) + q["sky"][:h, :w_] * (sk * F.ksky).astype(np.float32) + q["fire"][:h, :w_] * np.float32(fire); l[y0:y0 + h, x0:x0 + w_, :3] = rgb; l[y0:y0 + h, x0:x0 + w_, 3] = a; z[y0:y0 + h, x0:x0 + w_] = np.where(a > .01, q["z"][:h, :w_].astype(np.float32), 1e6); C.L.air(C.ptr(l), C.ptr(z), F.W, F.H, C.C.byref(F.cam), C.C.byref(F.haze), 1.0); return l, z, q
 
 
 def world_y(F, z):
@@ -111,11 +114,20 @@ def volumes(F, st, scale=.5, zmin=None, zmax=None, gain=1.0, over=True, haze=Tru
     """March the volumes of a stage in front of the opaque scene and lay them over the frame. Returns the layer.
     Where a dragon or villager layer has just been drawn, the fire in front of it and the fire behind it are marched separately and mixed by its soft edge; one depth per pixel would give a saw-tooth outline in front of bright flames."""
     if F.lay is not None and over: return _volumes_deep(F, st, scale, zmin, 1e9 if zmax is None else zmax, gain, haze, step)
-    zb = F.zb if zmax is None else np.minimum(F.zb, zmax).astype(np.float32); V = st.render((F.pos, F.R, F.fpx, F.cam.cx, F.cam.cy), F.W, F.H, scale, zmin=zmin, zmax=np.ascontiguousarray(zb), haze=F.haze if haze else None, seed=F.f, step=step, **smoke_light(F))
+    zb = np.minimum(F.solid(F.zb), 1e9 if zmax is None else zmax).astype(np.float32); V = st.render((F.pos, F.R, F.fpx, F.cam.cx, F.cam.cy), F.W, F.H, scale, zmin=zmin, zmax=np.ascontiguousarray(zb), haze=F.haze if haze else None, seed=F.f, step=step, **smoke_light(F))
+    if zmax is not None or F.S > .7: thin(F, st, V, zb, 1e9 if zmax is None else zmax, scale, zmin, haze, step)
     if gain != 1.0: V[..., :3] *= gain
     soften(V, zb)
     if over: F.fb[..., :3] = V[..., :3] + F.fb[..., :3] * (1 - V[..., 3:])
     return V
+
+
+def thin(F, st, V, zb, zmax, scale, zmin, haze, step):
+    """Thin straws of the plate that zb leaves out: march once more up to them and mix by their share of the pixels around."""
+    if F.zp is None: return
+    m = (F.zb == F.zp) & (zb > 1.03 * F.zb + .05) & (F.zb < 60); c = cv2.GaussianBlur(m.astype(np.float32), (5, 5), 1.0); y, x = np.nonzero((c > .02) & (V[..., 3] > .02))
+    if len(y) < 40: return
+    x0, y0, x1, y1 = int(max(x.min() - 8, 0)) & ~1, int(max(y.min() - 8, 0)) & ~1, int(min(x.max() + 9, F.W)), int(min(y.max() + 9, F.H)); k = np.s_[y0:y1, x0:x1]; z = np.ascontiguousarray(np.minimum(cv2.erode(np.minimum(F.zb, 1e9), np.ones((5, 5), np.uint8)), zmax)[k].astype(np.float32)); near = st.render((F.pos, F.R, F.fpx, F.cam.cx - x0, F.cam.cy - y0), x1 - x0, y1 - y0, scale, zmin=None if zmin is None else (np.ascontiguousarray(zmin[k]) if np.ndim(zmin) else zmin), zmax=z, haze=F.haze if haze else None, seed=F.f, step=step, **smoke_light(F)); c = c[k][..., None]; V[k] += (near - V[k]) * c
 
 
 def soften(V, z):
@@ -125,7 +137,7 @@ def soften(V, z):
 
 def _volumes_deep(F, st, scale, zmin, zmax, gain, haze, step):
     l, a, z = F.lay[..., :3], F.lay[..., 3:], F.layz; k = lambda n: np.ones((n, n), np.uint8); on = cv2.dilate((a[..., 0] > .01).astype(np.uint8), k(7)) > 0; full = cv2.erode((a[..., 0] > .995).astype(np.uint8), k(9)) > 0
-    z1 = np.where(on, np.minimum(np.where(a[..., 0] > .02, z, cv2.erode(z, k(9))), zmax), 0); z0 = np.where(full, 0, np.minimum(F.back, zmax)); go = lambda zz: st.render((F.pos, F.R, F.fpx, F.cam.cx, F.cam.cy), F.W, F.H, scale, zmin=zmin, zmax=np.ascontiguousarray(zz.astype(np.float32)), haze=F.haze if haze else None, seed=F.f, step=step, **smoke_light(F))
+    z1 = np.where(on, np.minimum(np.where(a[..., 0] > .02, z, cv2.erode(z, k(9))), zmax), 0); z0 = np.where(full, 0, np.minimum(F.solid(F.back), zmax)); go = lambda zz: st.render((F.pos, F.R, F.fpx, F.cam.cx, F.cam.cy), F.W, F.H, scale, zmin=zmin, zmax=np.ascontiguousarray(zz.astype(np.float32)), haze=F.haze if haze else None, seed=F.f, step=step, **smoke_light(F))
     V1, V0 = go(z1), go(z0); V1[..., :3] *= gain; V0[..., :3] *= gain; soften(V1, z1); soften(V0, z0)
     F.fb[..., :3] = a * V1[..., :3] + (1 - V1[..., 3:]) * l + (1 - a) * V0[..., :3] + (1 - V0[..., 3:]) * np.maximum(F.fb[..., :3] - l, 0); F.lay = None; return a * V1 + (1 - a) * V0
 
@@ -326,13 +338,19 @@ def field_shot(F, name, y0, people_=True, sun_raster=None, mid=None):
     """Plate, sails, villagers sorted between the rows of barley; mid = (world y, function): drawn when the rows behind that y are done."""
     g = dict(sun=F.ksun, sky=F.ksky); l, z, q = people(F) if people_ else (None, None, None); plate(F, name, g, q, **({} if sun_raster is None else dict(shadow=sun_raster)))
     if os.path.exists(f"{C.PL}/sails_{name}.json"): F.sails(name, g)
-    soil(F); G = C.field(F.shot, F.f, F.frames)
+    soil(F); church_cross(F); G = C.field(F.shot, F.f, F.frames); z0 = F.zb.copy()
     if sun_raster is not None: G[C.G_SUN] *= sun_raster
     if l is not None: l = tuck(F, l, z)
     kw = dict(layer=l, layer_y=None if l is None else world_y(F, z)); i = 0
     if mid: A, n = C.row_set(y0); i = int(np.searchsorted([-A[k].y for k in range(n)], -mid[0])); F.barley(G, y0, last=i, **kw); mark(F, l, z) if l is not None else None; mid[1](F)
     F.barley(G, y0, first=i, **kw)
     if l is not None: mark(F, l, z)
+    F.mend(z0)
+
+
+def church_cross(F):
+    """The iron cross on the spire, too thin for the plates: they lose parts of it."""
+    p = np.array([[1.821, 214.322, 52.22], [1.820, 214.324, 52.52]]); e = F.pos - p; p = p + e / np.linalg.norm(e, axis=1, keepdims=True); Q.draw(F, p, np.zeros((2, 3)), np.full(2, .062), np.array([.05, .052, .058]) * (.35 + .65 * F.ksun), half=np.array([[0, 0, .95], [.417, -.05, 0]]), fade=0)
 
 
 def birds(F, n=5, seed=3, at=(-14, 70, 26), v=(4.2, 1.5, .3)):
@@ -359,7 +377,7 @@ def chimneys(st, shot, t):
 
 
 def s03(F):
-    t = F.t; F.plate("sky_S03", dict(sky=1.0), drift=(9 * (t + 9.5), -3 * (t + 9.5))); F.zb[:] = 1e6; g = dict(sun=F.ksun, sky=F.ksky); l, z, q = people(F); e = np.s_[int(.20 * F.H):int(.245 * F.H), :int(.03 * F.W)]; sky = F.fb[e].copy(); plate(F, "P3b", g, q); plate(F, "P3a", g); F.fb[e] = sky; F.zb[e] = 1e6      # the tip of a finial that only flickers in and out at the left edge
+    t = F.t; F.plate("sky_S03", dict(sky=1.0), drift=(9 * (t + 9.5), -3 * (t + 9.5))); F.zb[:] = 1e6; g = dict(sun=F.ksun, sky=F.ksky); l, z, q = people(F); e = np.s_[int(.20 * F.H):int(.245 * F.H), :int(.03 * F.W)]; sky = F.fb[e].copy(); plate(F, "P3b", g, q); plate(F, "P3a", g); F.fb[e] = sky; F.zb[e] = 1e6; church_cross(F)      # the tip of a finial that only flickers in and out at the left edge
     if l is not None: F.layer(l, z, 0.0)
     st = Stage(); chimneys(st, "S03", t); volumes(F, st); c = loose("S03")["motes"]; Q.draw(F, c.x[F.f], c.v[F.f], c.r, c.alb * 5.0, a=.0, soft=.5)
 
@@ -409,7 +427,7 @@ def s07(F):
     t = F.t; F.plate("sky_S07", dict(sky=.92), drift=(9 * t, -3 * t)); F.zb[:] = 1e6; dragon(F); st = Stage(); B = burn_line(); lit = []
     for i, (ti, x, y) in enumerate(B):
         if t <= ti: continue
-        st.add(el("wildfire_a" if i % 2 else "wildfire_b"), min((t - ti) * 30, 239), place((x - 1.8 + .9 * np.sin(2.3 * i), y, gz(x, y) - .1), .92 + .10 * np.sin(1.7 * i), -.33 + .10 * np.sin(i), (1.05, 1.5, 1.0), mirror=i % 3 == 0), smoke=(.19, .155, .12), dens=1.1); lit.append((x, y))
+        st.add(el("wildfire_a" if i % 2 else "wildfire_b"), min((t - ti) * 30, 239), place((x - 1.8 + .9 * np.sin(2.3 * i), y, gz(x, y) - .1), .92 + .10 * np.sin(1.7 * i), -.33 + .10 * np.sin(i), (1.05, 1.5, 1.0), mirror=i % 3 == 0, slope=slope(x, y)), smoke=(.19, .155, .12), dens=1.1); lit.append((x, y))
     n = len(lit); b = skel("S07", t); a = sd.aim_point(t); m = b["mouth"]; jet = t > .92; u = a - m
     if jet: q = t - .92; st.add(el("breath"), q * 30 + 9 * (1 - np.exp(-5 * q)), along(m, u, .92, axis="x", long=1.30), dens=.28, emis=.6 - .2 * float(S(3.4, 5.0, t)), smoke=(.12, .10, .08))     # little smoke of its own: the dragon behind it stays visible
     L = st.lights(per=1, items=range(n)) if n else np.zeros((0, 7), np.float32)
@@ -420,7 +438,7 @@ def s07(F):
     for x, y in cuts: i = int(np.searchsorted(ys, -(y - 2.6))); F.barley(G, y0, first=done, last=i, fire=fc, burnt=True, **kw); done = i; zn = zs(x, y - 2.6); volumes(F, st, zmin=zn, zmax=far); far = zn
     F.barley(G, y0, first=done, fire=fc, burnt=True, **kw)
     if l is not None: mark(F, l, z)
-    V = volumes(F, st, zmax=far); c = loose("S07"); F.late = []; shimmer(F, F.fb * (F.fb[..., :1] > 6), amp=2.0); Q.embers(F, c["ember"], F.f, gain=34); Q.embers(F, c["spark"], F.f, gain=14, violet=True); Q.bits(F, c["ash"], F.f, skylight(F) + FIRE * .25)
+    V = volumes(F, st, zmax=far); c = loose("S07"); F.late = []; shimmer(F, F.fb * (F.fb[..., :1] > 6), amp=2.0); Q.embers(F, c["ember"], F.f, gain=34); Q.embers(F, c["spark"], F.f, gain=14, violet=True); Q.flakes(F, c["ash"], F.f, skylight(F) + FIRE * .25)
 
 
 def ember_sky(F, name, t, dark=.30, top=.085):
@@ -434,7 +452,7 @@ def blaze(F, k=0.0, g=.9): return dict(sun=F.ksun, sky=F.ksky * np.array([1.12, 
 def s08(F):
     t, g = F.t, F.t + 30; ember_sky(F, "sky_S08", t); dragon(F, fire=.12); l, z, q = people(F, fire=.55); gn = blaze(F); boom = float(np.exp(-max(t - 3.05, 0) / .5) * (t > 3.0)); gn["fireR"] *= 1 + .9 * boom; plate(F, "P8b", gn, q); plate(F, "P8a", gn)
     if l is not None: F.layer(l, z, 0.0)
-    st = Stage(); village_fire(st, "S08", t, dens=.55, emis=.6); columns(st, g, ((-27, 192, .50, 20), (24, 186, .46, 90), (-52, 226, .72, 60), (47, 272, .80, 130)), .55); st.add(el("collapse"), (t - 3.0) * 30, place((7.4, 154.8, float(w.height(8.1, 154.8)) + 3.4), .78, -.3), smoke=(.10, .08, .065)); dragon_fire(st, "S08", t, T.WIND["S08"], size=1.35, smoke=1.0, eye=F.pos); V = volumes(F, st); shimmer(F, V); c = loose("S08"); F.late = []; Q.embers(F, c["ember"], F.f, gain=30); Q.embers(F, c["burst"], F.f, gain=42); Q.embers(F, c["spark"], F.f, gain=14, violet=True); Q.bits(F, c["ash"], F.f, skylight(F) + FIRE * .5)
+    st = Stage(); village_fire(st, "S08", t, dens=.55, emis=.6); columns(st, g, ((-27, 192, .50, 20), (24, 186, .46, 90), (-52, 226, .72, 60), (47, 272, .80, 130)), .55); st.add(el("collapse"), (t - 3.0) * 30, place((7.4, 154.8, float(w.height(8.1, 154.8)) + 3.4), .78, -.3), smoke=(.10, .08, .065)); dragon_fire(st, "S08", t, T.WIND["S08"], size=1.35, smoke=1.0, eye=F.pos); V = volumes(F, st); shimmer(F, V); c = loose("S08"); F.late = []; Q.embers(F, c["ember"], F.f, gain=30); Q.embers(F, c["burst"], F.f, gain=42); Q.embers(F, c["spark"], F.f, gain=14, violet=True); Q.flakes(F, c["ash"], F.f, skylight(F) + FIRE * .5)
 
 
 def dust_at(st, t, t0, x, y, s=1.0, dens=1.0, yaw=0.0, col=DUST): st.add(el("dust"), (t - t0) * 30, place((x, y, gz(x, y) - .05), s, yaw), dens=dens, smoke=col)
@@ -450,7 +468,7 @@ def snort(st, shot, t, k=1.0):
 def s09(F):
     t, g = F.t, F.t + 35.5; ember_sky(F, "sky_S09", t); s = sd.state("S09", t); gn = blaze(F, 1.0, .46); gn.update(violet=.26 * s["glow"], maw=.02 + .10 * S(1.7, 2.6, t)); l, z, q = people(F, fire=.55); plate(F, "P9", gn, q); dragon(F, air=.5, fire=.075, maw=.32, violet=1.1)
     if l is not None: F.layer(l, z, 0.0)
-    st = Stage(); village_fire(st, "S09", t, houses=(2, 3, 4, 5, 6, 7), dens=.5, emis=.6); columns(st, g, ((-24, 205, .42, 40), (30, 200, .42, 110)), .55); dust_at(st, t, .28, -2.4, 154.4, .95, .42, col=SOOTY); dust_at(st, t, .98, 3.7, 151.4, .95, .42, 1.1, SOOTY); dragon_fire(st, "S09", t, np.array(T.WIND["S09"]), size=.66, rise=6.5, emis=.17, lamp=240, eye=F.pos, drop=(0,)); snort(st, "S09", t, S(1.5, 2.3, t)) if t > 1.5 else None; V = volumes(F, st); shimmer(F, V); c = loose("S09"); F.late = []; li = skylight(F) + FIRE * .7; Q.clods(F, c["clod1"], F.f, li); Q.clods(F, c["clod2"], F.f, li); Q.embers(F, c["ember"], F.f, gain=30); Q.embers(F, c["spark"], F.f, gain=16, violet=True); Q.bits(F, c["ash"], F.f, li * .6)
+    st = Stage(); village_fire(st, "S09", t, houses=(2, 3, 4, 5, 6, 7), dens=.5, emis=.6); columns(st, g, ((-24, 205, .42, 40), (30, 200, .42, 110)), .55); dust_at(st, t, .28, -2.4, 154.4, .95, .42, col=SOOTY); dust_at(st, t, .98, 3.7, 151.4, .95, .42, 1.1, SOOTY); dragon_fire(st, "S09", t, np.array(T.WIND["S09"]), size=.66, rise=6.5, emis=.17, lamp=240, eye=F.pos, drop=(0,)); snort(st, "S09", t, S(1.5, 2.3, t)) if t > 1.5 else None; V = volumes(F, st); shimmer(F, V); c = loose("S09"); F.late = []; li = skylight(F) + FIRE * .7; Q.clods(F, c["clod1"], F.f, li); Q.clods(F, c["clod2"], F.f, li); Q.embers(F, c["ember"], F.f, gain=30); Q.embers(F, c["spark"], F.f, gain=16, violet=True); Q.flakes(F, c["ash"], F.f, li * .6)
 
 
 def engulf(F, P, t, q=3):
@@ -459,7 +477,10 @@ def engulf(F, P, t, q=3):
     d = (np.asarray(P) - F.pos) @ F.R.T; cx, cy = F.cam.cx + F.fpx * d[0] / d[2], F.cam.cy - F.fpx * d[1] / d[2]; h, w_ = F.H // q, F.W // q; x, y = np.meshgrid((np.arange(w_) + .5) * q - cx, (np.arange(h) + .5) * q - cy); r = np.hypot(x, y) / F.H + 1e-3; c, s = x / F.H / r, y / F.H / r; l = np.log(r)
     f = lambda k, m, v, o, n: fbm(np.stack([c * k + o, s * k - o, l * m - t * v + 0 * c], -1), n); a = f(1.1, .9, 3.2, 3., 4); c, s = c * np.cos(.9 * a) - s * np.sin(.9 * a), s * np.cos(.9 * a) + c * np.sin(.9 * a); n1 = f(1.9, 1.25, 5.2, 11., 5); n2 = f(5.0, 2.6, 7.5, 23., 4)
     I = np.clip(.52 + 1.60 * n1 + .70 * n2 - .10 * S(.35, .7, t), 0, 1.45); C_ = np.stack([.22 + 11 * I ** 1.7, .035 + 4.0 * I ** 2.6, .006 + .8 * I ** 4.2], -1) * (.70 - .15 * S(.35, .7, t)); R = .015 + 1.9 * (t / .38) ** 1.7; A = S(1.12, .72, r / R * (1 - .55 * n1 - .25 * n2)) if t < .5 else np.ones_like(r); A = A * S(0, .06, t); big = lambda v: cv2.resize(np.ascontiguousarray(v.astype(np.float32)), (F.W, F.H), interpolation=cv2.INTER_CUBIC); A = np.clip(big(A), 0, 1)[..., None]
-    for s in F.late or (): k = 1 - A[np.clip(s["y0"].astype(int), 0, F.H - 1), np.clip(s["x0"].astype(int), 0, F.W - 1), 0]; s["col"] *= k[:, None]; s["a"] *= k
+    F.veil = 1 - A[..., 0]
+    for s in F.late or ():
+        if callable(s): continue
+        k = 1 - A[np.clip(s["y0"].astype(int), 0, F.H - 1), np.clip(s["x0"].astype(int), 0, F.W - 1), 0]; s["col"] *= k[:, None]; s["a"] *= k
     F.fb[..., :3] = F.fb[..., :3] * (1 - A) + np.maximum(big(C_), 0) * A
 
 
@@ -469,7 +490,7 @@ def s10(F):
     s = sd.state("S10", t); b = skel("S10", t); boom = float(S(2.85, 3.15, t))
     if t > 3.42: engulf(F, b["mouth"], t - 2.95); return      # nothing but fire is left to see
     ember_sky(F, "sky_S09", t + 4); gn = blaze(F, 2.0, .46); gn.update(violet=.26 * s["glow"], maw=.10 * s["maw"] * flick(t, 5) + 1.3 * boom * flick(t, 7)); bg, zb = F.fb.copy(), F.zb.copy(); plate(F, "P10", gn); fade_top(F, "P10", bg, zb); dragon(F, air=.5, fire=.075, violet=1.1, maw=.30 + .25 * boom); st = Stage(); village_fire(st, "S10", t, houses=(0, 1, 2, 3, 4, 5, 6, 7), dens=.5, emis=.6); columns(st, g, ((-24, 205, .42, 70), (30, 200, .42, 140)), .55); dust_at(st, t, .28, -1.95, 151.3, 1.0, .42, .5, SOOTY); dust_at(st, t, .29, 3.75, 150.3, 1.0, .42, 2.2, SOOTY); dragon_fire(st, "S10", t, np.array(T.WIND["S10"]), size=.66, rise=6.5, emis=.17, lamp=240, eye=F.pos, drop=(0,)); snort(st, "S10", t, S(2.2, 1.7, t)) if t < 2.2 else None
-    V = volumes(F, st); shimmer(F, V); c = loose("S10"); F.late = []; li = skylight(F) + FIRE * (.7 + 6 * boom); Q.clods(F, c["clod1"], F.f, li); Q.clods(F, c["clod2"], F.f, li); Q.embers(F, c["ember"], F.f, gain=30); Q.embers(F, c["spark"], F.f, gain=16, violet=True); Q.bits(F, c["ash"], F.f, li * .6)
+    V = volumes(F, st); shimmer(F, V); c = loose("S10"); F.late = []; li = skylight(F) + FIRE * (.7 + 6 * boom); Q.clods(F, c["clod1"], F.f, li); Q.clods(F, c["clod2"], F.f, li); Q.embers(F, c["ember"], F.f, gain=30); Q.embers(F, c["spark"], F.f, gain=16, violet=True); Q.flakes(F, c["ash"], F.f, li * .6)
     engulf(F, b["mouth"], t - 2.95)
 
 

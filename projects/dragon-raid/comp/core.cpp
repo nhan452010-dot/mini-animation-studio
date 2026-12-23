@@ -77,27 +77,41 @@ API void rows(F* fb, const F* zb, int W, int H, const Cam* cam, const Row* R, in
 
 // ------------------------------------------------------------------ plates
 static inline void cub(F f, F w[4]) { w[0] = f * (-.5f + f * (1 - .5f * f)); w[1] = 1 + f * f * (-2.5f + 1.5f * f); w[2] = f * (.5f + f * (2 - 1.5f * f)); w[3] = f * f * (-.5f + .5f * f); }
-// imgs: ng half-float images (h,w,4) premultiplied (alpha in the first); gain: ng*3; depth: z along plate camera axis (<=0 or huge = sky). sunk: index of the group that the sun raster dims.
-API void plate(F* fb, F* zb, int W, int H, const Cam* cam, const uint16_t** imgs, int ng, const F* gain, const F* depth, int w, int h, const Cam* pc, const Grid* g, int sunk, const F* sund, const Haze* hz, int over, F drift_h, const F* drift) {
+// imgs: ng half-float images (h,w,4) premultiplied (alpha in the first); gain: ng*3; depth: z along plate camera axis (<=0 or huge = sky), smoothed for the search; depth0: the same pixel by pixel, for what is drawn later. sunk: index of the group that the sun raster dims.
+API void plate(F* fb, F* zb, int W, int H, const Cam* cam, const uint16_t** imgs, int ng, const F* gain, const F* depth, const F* depth0, int w, int h, const Cam* pc, const Grid* g, int sunk, const F* sund, const Haze* hz, int over, F drift_h, const F* drift) {
     const Cam &c = *cam, &p = *pc;
-#pragma omp parallel for schedule(dynamic, 8)
-    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
-        F d[3]; ray(c, x + .5f, y + .5f, d); F u, v, z, D = 1e6f, Q[3];
-        if (!depth) { F P[3]; if (drift_h > 0 && d[2] > .004f) { F k = drift_h / d[2]; for (int i = 0; i < 3; i++) P[i] = p.p[i] + d[i] * k - (i < 2 ? drift[i] : 0); } else for (int i = 0; i < 3; i++) P[i] = p.p[i] + d[i] * 1e4f; if (!proj(p, P, u, v, z)) continue; }
+    // colour, coverage and depth seen through the picture point (px, py); zlim: depth of what is already there
+    auto look = [&](F px, F py, F zlim, F col[3], F& al, F& D) -> bool {
+        F d[3]; ray(c, px, py, d); F u, v, z, Q[3]; D = 1e6f;
+        if (!depth) { F P[3]; if (drift_h > 0 && d[2] > .004f) { F k = drift_h / d[2]; for (int i = 0; i < 3; i++) P[i] = p.p[i] + d[i] * k - (i < 2 ? drift[i] : 0); } else for (int i = 0; i < 3; i++) P[i] = p.p[i] + d[i] * 1e4f; if (!proj(p, P, u, v, z)) return false; }
         else {
-            F P[3] = {p.p[0] + d[0], p.p[1] + d[1], p.p[2] + d[2]}; if (!proj(p, P, u, v, z)) continue;
+            F P[3] = {p.p[0] + d[0], p.p[1] + d[1], p.p[2] + d[2]}; if (!proj(p, P, u, v, z)) return false;
             for (int it = 0; it < 6; it++) { int iu = (int)cl(u, 0, w - 1), iv = (int)cl(v, 0, h - 1); F zp = depth[(size_t)iv * w + iu]; if (!(zp > 0) || zp > 9e4f) zp = 9e4f; F e[3]; ray(p, u, v, e); for (int i = 0; i < 3; i++) Q[i] = p.p[i] + e[i] * zp - c.p[i]; D = Q[0] * c.f[0] + Q[1] * c.f[1] + Q[2] * c.f[2]; if (D < .05f) D = .05f; for (int i = 0; i < 3; i++) P[i] = c.p[i] + d[i] * D; if (!proj(p, P, u, v, z)) break; }
         }
         if (depth) {   // behind an edge the search jumps between the near and the far surface: fill the uncovered strip from the far one
             auto own = [&](F a, F b) { F zp = depth[(size_t)(int)cl(b, 0, h - 1) * w + (int)cl(a, 0, w - 1)], e[3]; if (!(zp > 0) || zp > 9e4f) zp = 9e4f; ray(p, a, b, e); F r = 0; for (int i = 0; i < 3; i++) r += (p.p[i] + e[i] * zp - c.p[i]) * c.f[i]; return std::max(r, .05f); };
             F D1 = own(u, v); if (fabsf(D1 - D) > .03f * D + .05f) { F P[3] = {c.p[0] + d[0] * D1, c.p[1] + d[1] * D1, c.p[2] + d[2] * D1}, u2, v2; if (proj(p, P, u2, v2, z)) { F D2 = own(u2, v2); if (D2 > D1) { u = u2; v = v2; D1 = D2; } } D = D1; }
         }
-        if (u < 0 || v < 0 || u > w || v > h) { if (over) continue; u = cl(u, 0, w); v = cl(v, 0, h); }
-        if (over && zb && depth && D > zb[(size_t)y * W + x] * 1.03f + .02f) continue;
-        F fx = u - .5f, fy = v - .5f; int ix = (int)floorf(fx), iy = (int)floorf(fy); F wx[4], wy[4]; cub(fx - ix, wx); cub(fy - iy, wy); F col[3] = {0, 0, 0}, al = 0; F Pw[3] = {c.p[0] + d[0] * D, c.p[1] + d[1] * D, c.p[2] + d[2] * D}; F sh = 1; if (g && sund && sunk >= 0 && D < 9e3f) { F k = Pw[2] / sund[2]; sh = gs(*g, 0, Pw[0] - sund[0] * k, Pw[1] - sund[1] * k); }
+        if (u < 0 || v < 0 || u > w || v > h) { if (over) return false; u = cl(u, 0, w); v = cl(v, 0, h); }
+        if (over && depth && D > zlim * 1.03f + .02f) return false;
+        F fx = u - .5f, fy = v - .5f; int ix = (int)floorf(fx), iy = (int)floorf(fy); F wx[4], wy[4]; cub(fx - ix, wx); cub(fy - iy, wy); col[0] = col[1] = col[2] = al = 0; F Pw[3] = {c.p[0] + d[0] * D, c.p[1] + d[1] * D, c.p[2] + d[2] * D}; F sh = 1; if (g && sund && sunk >= 0 && D < 9e3f) { F k = Pw[2] / sund[2]; sh = gs(*g, 0, Pw[0] - sund[0] * k, Pw[1] - sund[1] * k); }
         for (int k = 0; k < ng; k++) { __m128 s = _mm_setzero_ps(), mn = _mm_set1_ps(1e30f), mx = _mm_set1_ps(-1e30f); for (int j = 0; j < 4; j++) { int Y = std::min(std::max(iy + j - 1, 0), h - 1); __m128 q = _mm_setzero_ps(); for (int i = 0; i < 4; i++) { int X = std::min(std::max(ix + i - 1, 0), w - 1); __m128 e = _mm_cvtph_ps(_mm_loadl_epi64((const __m128i*)(imgs[k] + ((size_t)Y * w + X) * 4))); if ((i == 1 || i == 2) && (j == 1 || j == 2)) { mn = _mm_min_ps(mn, e); mx = _mm_max_ps(mx, e); } q = _mm_fmadd_ps(_mm_set1_ps(wx[i]), e, q); } s = _mm_fmadd_ps(_mm_set1_ps(wy[j]), q, s); } s = _mm_min_ps(_mm_max_ps(s, mn), mx); alignas(16) F S[4]; _mm_store_ps(S, s); F m = k == sunk ? sh : 1; for (int i = 0; i < 3; i++) col[i] += S[i] * gain[k * 3 + i] * m; if (k == 0) al = S[3]; }
         if (depth && hz && D < 8e4f) { F hc[3], ln = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]); hazeC(*hz, d, hc); F Tr = hazeT(*hz, D * ln, c.p[2], Pw[2]); for (int i = 0; i < 3; i++) col[i] = col[i] * Tr + al * hc[i] * (1 - Tr); }
-        F* o = fb + ((size_t)y * W + x) * 4; if (over) { for (int i = 0; i < 3; i++) o[i] = col[i] + o[i] * (1 - al); o[3] = al + o[3] * (1 - al); } else { for (int i = 0; i < 3; i++) o[i] = col[i]; o[3] = 1; } if (zb && (al > .5f || !over)) zb[(size_t)y * W + x] = D;
+        if (depth0) { F zp = depth0[(size_t)(int)cl(v, 0, h - 1) * w + (int)cl(u, 0, w - 1)], e[3]; if (!(zp > 0) || zp > 9e4f) zp = 9e4f; ray(p, u, v, e); D = 0; for (int i = 0; i < 3; i++) D += (p.p[i] + e[i] * zp - c.p[i]) * c.f[i]; D = std::max(D, .05f); }
+        return true;
+    };
+    std::vector<F> rgba((size_t)W * H * 4), zs((size_t)W * H);
+#pragma omp parallel for schedule(dynamic, 8)
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { size_t n = (size_t)y * W + x; F D; zs[n] = look(x + .5f, y + .5f, zb ? zb[n] : 1e9f, &rgba[n * 4], rgba[n * 4 + 3], D) ? D : -1; }
+#pragma omp parallel for schedule(dynamic, 8)
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+        size_t n = (size_t)y * W + x; F q[4], D = zs[n]; for (int i = 0; i < 4; i++) q[i] = D < 0 ? 0 : rgba[n * 4 + i];
+        if (depth) {   // outlines: nine samples instead of one, or thin straws and leaves break up into dots
+            bool edge = false; for (int j = -1; j < 2 && !edge; j++) for (int i = -1; i < 2; i++) { int X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; F e = zs[(size_t)Y * W + X]; if ((e < 0) != (D < 0) || fabsf(e - D) > .03f * std::min(e, D) + .05f) { edge = true; break; } }
+            if (edge) { for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) if (i || j) { F r[4], E; if (look(x + .5f + i / 3.f, y + .5f + j / 3.f, zb ? zb[n] : 1e9f, r, r[3], E)) { for (int k = 0; k < 4; k++) q[k] += r[k]; if (D < 0) D = E; } } for (F& k : q) k /= 9; }
+        }
+        if (D < 0) continue;
+        F* o = fb + n * 4; if (over) { for (int i = 0; i < 3; i++) o[i] = q[i] + o[i] * (1 - q[3]); o[3] = q[3] + o[3] * (1 - q[3]); } else { for (int i = 0; i < 3; i++) o[i] = q[i]; o[3] = 1; } if (zb && (q[3] > .5f || !over)) zb[n] = D;
     }
 }
 

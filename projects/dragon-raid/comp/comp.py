@@ -26,7 +26,7 @@ class RowP(C.Structure): _fields_ = [("sun", f3), ("sky", f3), ("fireb", f3), ("
 class Post(C.Structure): _fields_ = [("expo", fl), ("bloom", fl), ("bthr", fl), ("vig", fl), ("grain", fl), ("sat", fl), ("contrast", fl), ("lift", f3), ("gain", f3), ("warm", fl), ("ca", fl), ("seed", C.c_uint32), ("sharp", fl)]
 SPLAT = np.dtype([(k, "f4") for k in ("x0", "y0", "x1", "y1", "r0", "r1", "z")] + [("col", "f4", 3), ("a", "f4"), ("soft", "f4")])
 L.tex_new.restype = vp; L.tex_new.argtypes = [vp, ci, ci, ci]
-L.rows.argtypes = [vp, vp, ci, ci, vp, vp, ci, ci, ci, vp, vp, vp, vp, vp, vp, vp, vp]; L.plate.argtypes = [vp, vp, ci, ci, vp, vp, ci, vp, vp, ci, ci, vp, vp, ci, vp, vp, ci, fl, vp]; L.layer.argtypes = [vp, vp, ci, ci, vp, vp, fl]; L.splats.argtypes = [vp, vp, ci, ci, vp, ci]; L.post.argtypes = [vp, ci, ci, vp, vp]; L.warp.argtypes = [vp, vp, ci, ci, vp, ci, ci, vp, ci]
+L.rows.argtypes = [vp, vp, ci, ci, vp, vp, ci, ci, ci, vp, vp, vp, vp, vp, vp, vp, vp]; L.plate.argtypes = [vp, vp, ci, ci, vp, vp, ci, vp, vp, vp, ci, ci, vp, vp, ci, vp, vp, ci, fl, vp]; L.layer.argtypes = [vp, vp, ci, ci, vp, vp, fl]; L.splats.argtypes = [vp, vp, ci, ci, vp, ci]; L.post.argtypes = [vp, ci, ci, vp, vp]; L.warp.argtypes = [vp, vp, ci, ci, vp, ci, ci, vp, ci]
 L.air.argtypes = [vp, vp, ci, ci, vp, vp, fl]
 ptr = lambda a: a.ctypes.data_as(vp) if a is not None else None
 G_H, G_LX, G_LY, G_MASK, G_BURN, G_SUN, G_TR, G_TG, G_TB, G_FB, G_FF, G_VI, G_N = range(13)
@@ -102,9 +102,10 @@ def grid_xy(): return np.meshgrid(GX0 + GDX * np.arange(GNX), GY0 + GDX * np.ara
 def static_grid():
     """Height, field mask and tint rasters shared by all field shots."""
     from lib.geo import fbm
-    p = f"{WORK}/cache/grid_{GNX}_{GNY}.npy"; X, Y = grid_xy()
+    p = f"{WORK}/cache/grid2_{GNX}_{GNY}.npy"; X, Y = grid_xy()
     if os.path.exists(p) and os.path.getmtime(p) > os.path.getmtime(w.__file__): return np.load(p)
-    G = np.zeros((G_N, GNY, GNX), np.float32); G[G_H] = w.height(X, Y); d = w.lane_dist(X, Y); n = lambda s, o: fbm(np.stack([X / s + o, Y / s - o, 0 * X + o], -1), 4); x0, x1, y0, y1 = T.PATCH; m = w.S(2.15, 2.75, d + .5 * n(1.7, 3.)); inside = (X > x0 + .2 * n(1.1, 5.)) & (X < x1 + .2 * n(1.3, 6.)) & (Y > y0) & (Y < y1); m = np.where(inside, 0, m) * w.S(125.2, 123.8, Y); G[G_MASK] = m; G[G_SUN] = 1
+    G = np.zeros((G_N, GNY, GNX), np.float32); G[G_H] = w.height(X, Y); d = w.lane_dist(X, Y); n = lambda s, o: fbm(np.stack([X / s + o, Y / s - o, 0 * X + o], -1), 4); x0, x1, y0, y1 = T.PATCH; a = d + .5 * n(1.7, 3.) + .3 * n(.8, 9.) - 2.45; b = np.maximum(np.maximum(x0 - X, X - x1), np.maximum(y0 - Y, Y - y1)) + .5 * n(1.1, 5.); k = np.clip(.5 + (b - a) / 2.6, 0, 1)      # metres into the standing crop from the lane and from the mown patch; their corner is rounded
+    m = w.S(-.2, .8, b * (1 - k) + a * k - 1.3 * k * (1 - k)) * w.S(125.2, 123.8, Y); G[G_MASK] = m; G[G_SUN] = 1
     a, b, c = n(19., 1.3), n(6.5, 8.1), n(45., 4.4); k = 1 + .30 * a + .22 * b; G[G_TR], G[G_TG], G[G_TB] = k * (1.0 + .10 * c), k * (1.0 + .02 * c), k * (1 - .22 * c - .08 * b); np.save(p, G); return G
 
 
@@ -159,11 +160,12 @@ def row_set(y0, y1=124.0, first=.3, near=14.0, growth=.030, seed=3, nt=6):
 # ---------------------------------------------------------------- plates
 @functools.lru_cache(4)
 def load_plate(name, half=False):
-    """Images per light group, depth, camera (ctypes) and camera (dict) of a plate; half: averaged to half size for small previews."""
+    """Images per light group, depth (smooth, pixel by pixel), camera (ctypes) and camera (dict) of a plate; half: averaged to half size for small previews."""
     m = json.load(open(f"{PL}/{name}.json")); c = dict(m["cam"]); G = {g: np.load(f"{PL}/{name}_{g}.npy") for g in m["groups"]}; z = np.load(f"{PL}/{name}_z.npy") if os.path.exists(f"{PL}/{name}_z.npy") else None; R = c["R"]
-    if z is not None: from scipy.ndimage import minimum_filter; q = (G[m["groups"][0]][..., 3] > .003) & (z > 9e4); near = minimum_filter(z, 5); z = np.where(q, near, z).astype(np.float32); q &= z > 9e4; z[q] = minimum_filter(z, 9)[q]      # partly covered edge pixels take the depth of the object, not of the sky
+    if z is not None: from scipy.ndimage import maximum_filter, minimum_filter; q = (G[m["groups"][0]][..., 3] > .003) & (z > 9e4); near = minimum_filter(z, 5); z = np.where(q, near, z).astype(np.float32); q &= z > 9e4; z[q] = minimum_filter(z, 9)[q]      # partly covered edge pixels take the depth of the object, not of the sky
     if half:
         import cv2; h, w_ = (v // 2 for v in next(iter(G.values())).shape[:2]); G = {k: np.ascontiguousarray(cv2.resize(v[:2 * h, :2 * w_].astype(np.float32), (w_, h), interpolation=cv2.INTER_AREA).astype(np.float16)) for k, v in G.items()}; z = None if z is None else np.ascontiguousarray(z[:2 * h, :2 * w_].reshape(h, 2, w_, 2).min((1, 3))); c.update({k: c[k] / 2 for k in ("f", "cx", "cy")}, w=w_, h=h)
+    if z is not None: s = maximum_filter(minimum_filter(z, 5), 5); o = minimum_filter(maximum_filter(s, 3), 3); z = np.stack([minimum_filter(np.where(o < 9e4, o, s), 3), z]).astype(np.float32)      # first layer: tufts, sheaves and foliage as one surface with its blended outline; depth that jumps from pixel to pixel would break them up into dots
     return G, z, Cam(f3(*c["p"]), f3(*R[0]), f3(*R[1]), f3(*R[2]), c["f"], c["cx"], c["cy"]), c
 
 
@@ -175,7 +177,7 @@ class Frame:
     """Linear HDR frame buffer with depth, and the drawing calls that work on it."""
 
     def __init__(self, shot, f, S=1.0):
-        self.shot, self.f, self.t, self.S = shot, f, f / T.FPS, S; self.late = self._sweep = self.lay = None; self.W, self.H = int(T.W * S), int(T.H * S); self.fb = np.zeros((self.H, self.W, 4), np.float32); self.zb = np.full((self.H, self.W), 1e6, np.float32); self.cam, self.pos, self.R, self.fpx = camera(shot, self.t, S); self.look = look_at(shot, self.t); self.ksun, self.ksky = light(shot, self.t); h = self.look["haze"]; self.haze = Haze(f3(*h[0]), f3(*h[1]), h[2], 1 / 900., f3(*w.sun_dir(*T.LIGHT[shot]["sun"])), .55); self.frames = round((T.SHOTS[shot][1] - T.SHOTS[shot][0]) * T.FPS)
+        self.shot, self.f, self.t, self.S = shot, f, f / T.FPS, S; self.late = self._sweep = self.lay = self.veil = self.zp = None; self.W, self.H = int(T.W * S), int(T.H * S); self.fb = np.zeros((self.H, self.W, 4), np.float32); self.zb = np.full((self.H, self.W), 1e6, np.float32); self.cam, self.pos, self.R, self.fpx = camera(shot, self.t, S); self.look = look_at(shot, self.t); self.ksun, self.ksky = light(shot, self.t); h = self.look["haze"]; self.haze = Haze(f3(*h[0]), f3(*h[1]), h[2], 1 / 900., f3(*w.sun_dir(*T.LIGHT[shot]["sun"])), .55); self.frames = round((T.SHOTS[shot][1] - T.SHOTS[shot][0]) * T.FPS)
 
     def plate(self, name, gains, over=False, drift=None, shadow=None, haze=True):
         """Draw a plate; gains: group -> rgb; shadow: 2-D raster that dims the sun group; drift: cloud shift (x, y) in metres for skies."""
@@ -183,12 +185,27 @@ class Frame:
         if shadow is not None: sg = Grid(GX0, GY0, GDX, GNX, GNY, 1, ptr(shadow)); sd = f3(*w.sun_dir(-60, 62))
         track = over and self.lay is not None; o3 = self.fb[..., 3].copy() if track else None
         if track: self.fb[..., 3] = 0
-        L.plate(ptr(self.fb), ptr(self.zb), self.W, self.H, C.byref(self.cam), imgs, len(ks), ptr(g), ptr(z), w_, h_, C.byref(pc), C.byref(sg) if sg else None, ks.index("sun") if "sun" in ks else -1, C.cast(sd, vp) if sd else None, C.byref(self.haze) if haze and z is not None else None, int(over), 1500.0 if drift else 0.0, C.cast(f3(*drift, 0), vp) if drift else None)
+        L.plate(ptr(self.fb), ptr(self.zb), self.W, self.H, C.byref(self.cam), imgs, len(ks), ptr(g), None if z is None else ptr(z[0]), None if z is None else ptr(z[1]), w_, h_, C.byref(pc), C.byref(sg) if sg else None, ks.index("sun") if "sun" in ks else -1, C.cast(sd, vp) if sd else None, C.byref(self.haze) if haze and z is not None else None, int(over), 1500.0 if drift else 0.0, C.cast(f3(*drift, 0), vp) if drift else None)
         if track: a = self.fb[..., 3].copy(); self.under(a, self.zb); self.fb[..., 3] = a + o3 * (1 - a)
+        if z is not None: self.note()
+
+    def note(self):
+        """Remember the depth of the plates without single straws and leaves: with one depth per pixel they would stand as dark dots in front of flames."""
+        import cv2
+        self.zp = self.zb.copy(); self.zo = cv2.medianBlur(np.minimum(self.zb, 1e5).astype(np.float32), 5 if self.S > .7 else 3)
+
+    def solid(self, z):
+        """Depth z for fire and smoke: thin plate details, where nothing has been drawn over them, do not count."""
+        return z if self.zp is None else np.where(z == self.zp, self.zo, z)
 
     def under(self, a, z):
         """Something with coverage a and depth z came in front of the remembered layers."""
         if self.lay is not None: self.lay = self.lay * (1 - a[..., None]); self.back = np.where(a > .5, z, self.back).astype(np.float32)
+
+    def mend(self, z0):
+        """Average the outline of thin straws of a plate (depth z0) before barley: the depth test picks one or the other pixel by pixel."""
+        import cv2
+        m = cv2.medianBlur(z0, 3); n = cv2.boxFilter(((np.abs(z0 - m) > .03 * m + .05) & (np.minimum(z0, m) < 60)).astype(np.float32), -1, (5, 5)); y, x = np.nonzero((n > .05) & (self.zb > .97 * cv2.erode(z0, np.ones((3, 3), np.uint8)))); k = w.S(.05, .25, n[y, x])[:, None].astype(np.float32); b = cv2.GaussianBlur(self.fb, (5, 5), .85); self.fb[y, x] += (b[y, x] - self.fb[y, x]) * k
 
     def sky_front(self, name, el, soft=16.0, gain=1.0, drift=None):
         """Lay a second sky over the first below a rising front (elevation in degrees, torn edge)."""
@@ -197,7 +214,7 @@ class Frame:
 
     def sails(self, name, gains, speed=1):
         """Turning windmill sails (one stored angle per frame)."""
-        G, _, _, c = load_plate(f"sails_{name}"); i = (self.f * speed) % c["n"]; R = c["R"]; pc = Cam(f3(*c["p"]), f3(*R[0]), f3(*R[1]), f3(*R[2]), c["f"], c["cx"], c["cy"]); a = [G[k][i] for k in ("sun", "sky")]; g = np.array([np.broadcast_to(gains[k], 3) for k in ("sun", "sky")], np.float32); n = c["w"]; z = np.full((n, n), c["dist"], np.float32); L.plate(ptr(self.fb), ptr(self.zb), self.W, self.H, C.byref(self.cam), (vp * 2)(*[q.ctypes.data for q in a]), 2, ptr(g), ptr(z), n, n, C.byref(pc), None, 0, None, C.byref(self.haze), 1, 0.0, None)
+        G, _, _, c = load_plate(f"sails_{name}"); i = (self.f * speed) % c["n"]; R = c["R"]; pc = Cam(f3(*c["p"]), f3(*R[0]), f3(*R[1]), f3(*R[2]), c["f"], c["cx"], c["cy"]); a = [G[k][i] for k in ("sun", "sky")]; g = np.array([np.broadcast_to(gains[k], 3) for k in ("sun", "sky")], np.float32); n = c["w"]; z = np.full((n, n), c["dist"], np.float32); L.plate(ptr(self.fb), ptr(self.zb), self.W, self.H, C.byref(self.cam), (vp * 2)(*[q.ctypes.data for q in a]), 2, ptr(g), ptr(z), None, n, n, C.byref(pc), None, 0, None, C.byref(self.haze), 1, 0.0, None)
 
     def barley(self, G, y0, first=0, last=None, layer=None, layer_y=None, fire=None, burnt=False, ksun=None, ksky=None, focus=None, growth=.030, cut=.12):
         """Draw barley rows [first, last) of the set that starts at world y0; an optional premultiplied layer is sorted between them."""
@@ -236,7 +253,8 @@ class Frame:
         if motion:
             dx, dy, roll = self.sweep(); m = np.hypot(dx, dy) + abs(roll) * self.H * .4
             if m > .9: o = np.empty_like(self.fb); mo = np.array([dx, dy, roll], np.float32); L.warp(ptr(self.fb), ptr(o), self.W, self.H, None, 0, 0, ptr(mo), int(np.clip(m * 1.1 + 2, 3, 32))); self.fb = o
-        for s in self.late or ():      # their streaks already contain the camera's own movement. One half hidden behind stalks is drawn whole but fainter, not as a dotted line
+        for s in [q for q in self.late or () if callable(q)]: s(self)
+        for s in [q for q in self.late or () if not callable(q)]:      # their streaks already contain the camera's own movement. One half hidden behind stalks is drawn whole but fainter, not as a dotted line
             v = np.zeros(len(s), np.float32)
             for k in np.linspace(.04, .96, 9): x, y = s["x0"] + (s["x1"] - s["x0"]) * k, s["y0"] + (s["y1"] - s["y0"]) * k; v += self.zb[np.clip(y.astype(int), 0, self.H - 1), np.clip(x.astype(int), 0, self.W - 1)] > s["z"]
             v /= 9; s["col"] *= v[:, None]; s["a"] *= v; self.splats(s[v > 0], ztest=False)
