@@ -86,8 +86,8 @@ def simulate(name, **over):
 
 
 def build(which=("fluid", "vol.so")):
-    """Compile the solver and the marcher when their sources are newer."""
-    for out, s, fl in (r for r in (("fluid", "fluid.cpp", []), ("vol.so", "vol.cpp", ["-shared", "-fPIC", "-fvisibility=hidden"])) if r[0] in which):
+    """Compile the solver, the marcher or the sky renderer when their sources are newer."""
+    for out, s, fl in (r for r in (("fluid", "fluid.cpp", []), ("vol.so", "vol.cpp", ["-shared", "-fPIC", "-fvisibility=hidden"]), ("sky", "sky.cpp", [])) if r[0] in which):
         o, s = f"{OUT}/{out}", f"{HERE}/{s}"; deps = [s, HERE + "/vol.hpp", HERE + "/../comp/common.hpp"]
         if not os.path.exists(o) or os.path.getmtime(o) < max(map(os.path.getmtime, deps)): subprocess.run(["g++", "-O3", "-march=native", "-ffast-math", "-fopenmp", *fl, "-o", f"{o}.{os.getpid()}", s], check=True); os.replace(f"{o}.{os.getpid()}", o)
 
