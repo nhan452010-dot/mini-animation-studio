@@ -57,9 +57,13 @@ class Stage:
         bl, sc, t = self.bl, self.sc, f / T.FPS
         if sd.pose(self.shot, t) is None: return None
         X = self.points(f); s = sd.state(self.shot, t); cam, pos, R, fp = c.camera(self.shot, t, self.S); Wf, Hf = int(T.W * self.S), int(T.H * self.S); V1 = self.points(f + 1) if self.blur else None; V0 = self.cache.get(round((f - 1) * 100)) if self.blur else None; lo, hi = np.array([1e9, 1e9]), np.array([-1e9, -1e9])
+        def seen(x, n):          # the camera follows the dragon: movement relative to the lens
+            _, o, Q, _ = c.camera(self.shot, (f + n) / T.FPS, self.S); return (pos + (x - o) @ Q.T @ R).astype(np.float32)
         for k, v in X.items():
             vel = None
-            if self.blur: vel = (V1[k] - V0[k]) * (T.FPS / 2) if V0 is not None else (V1[k] - v) * T.FPS
+            if self.blur: a, b = V1[k], None if V0 is None else V0[k]
+            if self.blur and self.shot in c.FOLLOW: a, b = seen(a, 1), None if b is None else seen(b, -1)
+            if self.blur: vel = (a - b) * (T.FPS / 2) if b is not None else (a - v) * T.FPS
             me = self.ob[k].data; me.vertices.foreach_set("co", v.ravel()); a = me.attributes["velocity"]; a.data.foreach_set("vector", (vel if vel is not None else np.zeros_like(v)).ravel()); me.update()
             for off in ((-.25, .25) if vel is not None else (0,)):
                 q = ((v if vel is None else v + vel * off / T.FPS) - pos) @ R.T; z = q[:, 2]; m = z > .15

@@ -27,7 +27,7 @@ class Post(C.Structure): _fields_ = [("expo", fl), ("bloom", fl), ("bthr", fl), 
 SPLAT = np.dtype([(k, "f4") for k in ("x0", "y0", "x1", "y1", "r0", "r1", "z")] + [("col", "f4", 3), ("a", "f4"), ("soft", "f4")])
 L.tex_new.restype = vp; L.tex_new.argtypes = [vp, ci, ci, ci]
 L.rows.argtypes = [vp, vp, ci, ci, vp, vp, ci, ci, ci, vp, vp, vp, vp, vp, vp, vp, vp]; L.plate.argtypes = [vp, vp, ci, ci, vp, vp, ci, vp, vp, vp, ci, ci, vp, vp, ci, vp, vp, ci, fl, vp]; L.layer.argtypes = [vp, vp, ci, ci, vp, vp, fl]; L.splats.argtypes = [vp, vp, ci, ci, vp, ci]; L.post.argtypes = [vp, ci, ci, vp, vp]; L.warp.argtypes = [vp, vp, ci, ci, vp, ci, ci, vp, ci]
-L.air.argtypes = [vp, vp, ci, ci, vp, vp, fl]
+L.air.argtypes = [vp, vp, ci, ci, vp, vp, fl]; L.smear.argtypes = [vp, vp, ci, ci, vp, ci, ci]
 ptr = lambda a: a.ctypes.data_as(vp) if a is not None else None
 G_H, G_LX, G_LY, G_MASK, G_BURN, G_SUN, G_TR, G_TG, G_TB, G_FB, G_FF, G_VI, G_N = range(13)
 SUNI = np.array([16.1, 11.96, 7.5]); BARLEY = np.array([.96, 1.10, 1.13]); SKYI = dict(fair=np.array([.40, .53, .68]), storm=np.array([.22, .26, .32]))
@@ -36,6 +36,7 @@ SUNI = np.array([16.1, 11.96, 7.5]); BARLEY = np.array([.96, 1.10, 1.13]); SKYI 
 LOOK = dict(S01=dict(haze=((.44, .58, .80), (.50, .36, .20), .00042), focus=14.0, coc=.0045, expo=.46, bloom=.10, sat=1.10, contrast=.10, gain=(1.03, 1.0, .95)), S02=dict(haze=((.44, .58, .80), (.50, .36, .20), .00042), focus=8.5, coc=.0055, expo=.46, bloom=.10, sat=1.10, contrast=.10, gain=(1.03, 1.0, .95)), S03=dict(haze=((.44, .58, .80), (.46, .34, .20), .00050), focus=16.0, coc=.0030, expo=.44, bloom=.09, sat=1.08, contrast=.10, gain=(1.03, 1.0, .96)),
             S04=dict(haze=((.40, .46, .52), (.4, .28, .15), .0011), focus=12.0, coc=.0045, expo=.50, bloom=.10, sat=1.0, contrast=.12, gain=(1.0, 1.0, 1.0)), S05=dict(haze=((.055, .080, .120), (.08, .06, .04), .0010), focus=60.0, coc=.0035, expo=.74, bloom=.14, sat=1.02, contrast=.14, gain=(1.0, .99, 1.02)), S06=dict(haze=((.055, .080, .120), (.08, .06, .04), .0010), focus=16.0, coc=.0045, expo=.85, bloom=.14, sat=1.02, contrast=.14, gain=(1.0, .99, 1.02)),
             S07=dict(haze=((.060, .080, .115), (.10, .065, .035), .0014), focus=35.0, coc=.0040, expo=.80, bloom=.18, sat=1.05, contrast=.14, gain=(1.03, .99, .97)), S08=dict(haze=((.195, .135, .10), (.2, .1, .05), .0050), focus=14.0, coc=.0030, expo=.85, bloom=.20, sat=1.05, contrast=.14, gain=(1.04, .99, .96)), S09=dict(haze=((.165, .108, .074), (.15, .1, .05), .0050), focus=11.0, coc=.0045, expo=.95, bloom=.20, sat=1.05, contrast=.15, gain=(1.03, .98, .98)), S10=dict(haze=((.165, .108, .074), (.15, .1, .05), .0050), focus=9.0, coc=.0070, expo=.90, bloom=.22, sat=1.05, contrast=.15, gain=(1.03, .98, .98)))
+FOLLOW = ("S06",)          # the camera swings after the dragon: its layer is rendered with the movement relative to the lens and is not blurred by the camera again
 PLATE_OF = dict(S01="P1", S02="P2", S03="P3", S04="P4", S05="P4", S07="P7", S08="P8", S09="P9", S10="P10"); SKYKIND = dict(S01="fair", S02="fair", S03="fair", S04="fair", S05="storm", S06="storm", S07="storm", S08="storm", S09="storm", S10="storm")
 
 
@@ -173,11 +174,16 @@ def load_plate(name, half=False):
 def plate_focal(name): return json.load(open(f"{PL}/{name}.json"))["cam"]["f"]
 
 
+def smear(img, v):
+    """Motion blur of a premultiplied layer (H, W, 4) along movements v (h, w, 2) in pixels during the exposure."""
+    img = np.ascontiguousarray(img, np.float32); v = np.ascontiguousarray(v, np.float32); o = np.empty_like(img); L.smear(ptr(img), ptr(o), img.shape[1], img.shape[0], ptr(v), v.shape[1], v.shape[0]); return o
+
+
 class Frame:
     """Linear HDR frame buffer with depth, and the drawing calls that work on it."""
 
     def __init__(self, shot, f, S=1.0):
-        self.shot, self.f, self.t, self.S = shot, f, f / T.FPS, S; self.late = self._sweep = self.lay = self.veil = self.zp = None; self.W, self.H = int(T.W * S), int(T.H * S); self.fb = np.zeros((self.H, self.W, 4), np.float32); self.zb = np.full((self.H, self.W), 1e6, np.float32); self.cam, self.pos, self.R, self.fpx = camera(shot, self.t, S); self.look = look_at(shot, self.t); self.ksun, self.ksky = light(shot, self.t); h = self.look["haze"]; self.haze = Haze(f3(*h[0]), f3(*h[1]), h[2], 1 / 900., f3(*w.sun_dir(*T.LIGHT[shot]["sun"])), .55); self.frames = round((T.SHOTS[shot][1] - T.SHOTS[shot][0]) * T.FPS)
+        self.shot, self.f, self.t, self.S = shot, f, f / T.FPS, S; self.late = self._sweep = self.lay = self.veil = self.zp = None; self.panned = False; self.glowing = None; self.W, self.H = int(T.W * S), int(T.H * S); self.fb = np.zeros((self.H, self.W, 4), np.float32); self.zb = np.full((self.H, self.W), 1e6, np.float32); self.cam, self.pos, self.R, self.fpx = camera(shot, self.t, S); self.look = look_at(shot, self.t); self.ksun, self.ksky = light(shot, self.t); h = self.look["haze"]; self.haze = Haze(f3(*h[0]), f3(*h[1]), h[2], 1 / 900., f3(*w.sun_dir(*T.LIGHT[shot]["sun"])), .55); self.frames = round((T.SHOTS[shot][1] - T.SHOTS[shot][0]) * T.FPS)
 
     def plate(self, name, gains, over=False, drift=None, shadow=None, haze=True):
         """Draw a plate; gains: group -> rgb; shadow: 2-D raster that dims the sun group; drift: cloud shift (x, y) in metres for skies."""
@@ -228,6 +234,7 @@ class Frame:
         l = np.zeros((self.H, self.W, 4), np.float32); z = np.full((self.H, self.W), 1e6, np.float32); l[y0:y1, x0:x1, 3] = q["a"]; z[y0:y1, x0:x1] = np.where(q["a"] > .02, q["z"], 1e6)
         for k, v in gain.items():
             if k in q.files and v > 0: l[y0:y1, x0:x1, :3] += q[k].astype(np.float32) * v
+        self.glowing = np.s_[y0:y1, x0:x1], q["violet"].astype(np.float32) * gain["violet"] if "violet" in q.files else None      # eyes, jaws and wounds: what glows on the body itself
         from scipy.ndimage import minimum_filter; b = (l[..., 3] > .02) & (z > 9e4); z[b] = minimum_filter(z, 7)[b]; air = .6 if air is None else air
         if self.shot == "S05": l *= float(T.ease((self.t - .6) / 1.1))      # it breaks out of the clouds
         L.air(ptr(l), ptr(z), self.W, self.H, C.byref(self.cam), C.byref(self.haze), air)
@@ -248,16 +255,32 @@ class Frame:
         if self._sweep is None: _, _, R1, _ = camera(self.shot, self.t + .33 / T.FPS, self.S); q = R1[2]; self._sweep = self.fpx * (q @ self.R[0]) / (q @ self.R[2]), -self.fpx * (q @ self.R[1]) / (q @ self.R[2]), R1[0] @ self.R[1]
         return self._sweep
 
+    def pan(self):
+        """Blur what is drawn so far (premultiplied) by the camera's own movement. For a shot in which the camera follows something fast: that is drawn afterwards with its movement relative to the lens, and `panned` tells finish() that the blur is done."""
+        dx, dy, roll = self.sweep(); self.panned = True
+        if np.hypot(dx, dy) + abs(roll) * self.H * .4 > .6: y, x = (np.mgrid[0:16, 0:16] + .5) / 16; self.fb = smear(self.fb, np.stack([dx - roll * (y - .5) * self.H, dy + roll * (x - .5) * self.W], -1))
+
+    def shown(self, s):
+        """Particles s dimmed by the share of each streak that nothing hides: one half behind stalks is drawn whole but fainter, not as a dotted line."""
+        v = np.zeros(len(s), np.float32)
+        for k in np.linspace(.04, .96, 9): x, y = s["x0"] + (s["x1"] - s["x0"]) * k, s["y0"] + (s["y1"] - s["y0"]) * k; v += self.zb[np.clip(y.astype(int), 0, self.H - 1), np.clip(x.astype(int), 0, self.W - 1)] > s["z"]
+        v /= 9; s["col"] *= v[:, None]; s["a"] *= v; return s[v > 0]
+
+    def settle(self):
+        """Decide now what hides the particles that wait to be drawn at the end, before something new takes over the depth."""
+        z = self.zb.copy()
+        def held(paint):
+            def f(G): now, G.zb = G.zb, z; paint(G); G.zb = now
+            return f
+        self.late = [held(s) if callable(s) else self.shown(s) for s in self.late or ()]
+
     def finish(self, motion=True, **kw):
         """Shake blur, bloom, grade, tone curve and grain. Returns uint8 RGB."""
-        if motion:
+        if motion and not self.panned:
             dx, dy, roll = self.sweep(); m = np.hypot(dx, dy) + abs(roll) * self.H * .4
             if m > .9: o = np.empty_like(self.fb); mo = np.array([dx, dy, roll], np.float32); L.warp(ptr(self.fb), ptr(o), self.W, self.H, None, 0, 0, ptr(mo), int(np.clip(m * 1.1 + 2, 3, 32))); self.fb = o
         for s in [q for q in self.late or () if callable(q)]: s(self)
-        for s in [q for q in self.late or () if not callable(q)]:      # their streaks already contain the camera's own movement. One half hidden behind stalks is drawn whole but fainter, not as a dotted line
-            v = np.zeros(len(s), np.float32)
-            for k in np.linspace(.04, .96, 9): x, y = s["x0"] + (s["x1"] - s["x0"]) * k, s["y0"] + (s["y1"] - s["y0"]) * k; v += self.zb[np.clip(y.astype(int), 0, self.H - 1), np.clip(x.astype(int), 0, self.W - 1)] > s["z"]
-            v /= 9; s["col"] *= v[:, None]; s["a"] *= v; self.splats(s[v > 0], ztest=False)
+        for s in [q for q in self.late or () if not callable(q)]: self.splats(self.shown(s), ztest=False)      # their streaks already contain the camera's own movement
         k = dict(self.look, **kw); P = Post(k["expo"], k["bloom"], k.get("bthr", 1.0), k.get("vig", .20), k.get("grain", .016), k["sat"], k["contrast"], f3(*k.get("lift", (0, 0, 0))), f3(*k["gain"]), 0, 0, self.f + int(self.shot[1:]) * 1000, k.get("sharp", .35)); out = np.empty((self.H, self.W, 3), np.uint8); L.post(ptr(self.fb), self.W, self.H, C.byref(P), ptr(out)); return out
 
 
