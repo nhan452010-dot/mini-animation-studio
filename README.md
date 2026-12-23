@@ -31,6 +31,7 @@ default). See `docs/RENDERING.md` for presets, benchmarks and environment variab
 | `styles/<style-id>/` | B · Style Packs | Art direction, tokens, materials, shaders, presets, demos |
 | `projects/<project-id>/` | C · Video projects | Brief, script, storyboard, scenes, render config, QA, outputs |
 | `assets/shared/<id>/` | — | Assets any style may use, with source, rights and metadata |
+| `blender/<clip>/` | — | Photoreal clips made with Blender and own C++ code, without Remotion; first one: [dragon-raid](blender/dragon-raid/README.md) |
 | `src/` | — | Remotion entry and `Root.tsx` (registers compositions of all layers) |
 | `scripts/` | — | Node CLIs: render, diagnose, probe, benchmark, verify, styles |
 | `docs/` | — | Status, decisions, capability registry, specs, benchmarks, evidence |
