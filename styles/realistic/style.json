@@ -1,0 +1,695 @@
+{
+  "$schema": "../../core/style-registry/style-pack.schema.json",
+  "specVersion": 1,
+  "id": "realistic",
+  "displayName": "REALISTIC",
+  "description": "Photoreal film look for entertainment clips: pictures rendered with Blender Cycles and simulated fire, smoke and water, finished with the studio's Vietnamese text, sound and QA.",
+  "version": "0.1.0",
+  "status": "experimental",
+  "engine": ">=0.1.0 <1.0.0",
+  "requires": {
+    "capabilities": [
+      "typography.subtitles",
+      "audio.mix"
+    ]
+  },
+  "mixableWith": [],
+  "tokens": "tokens/DESIGN_TOKENS.json",
+  "docs": {
+    "howTo": "docs/HOW_TO.md",
+    "artGuide": "docs/ART_GUIDE.md"
+  },
+  "provides": {
+    "components": [
+      {
+        "id": "footage",
+        "status": "experimental",
+        "description": "Plays a clip rendered with Blender full frame, with an optional slow zoom",
+        "file": "src/Footage.tsx",
+        "since": "0.1.0",
+        "tags": [
+          "video",
+          "blender"
+        ]
+      }
+    ],
+    "typography": [
+      {
+        "id": "film-title",
+        "status": "experimental",
+        "description": "Title and small caption over footage, word by word",
+        "file": "src/text.tsx",
+        "since": "0.1.0",
+        "tags": [
+          "title"
+        ]
+      },
+      {
+        "id": "film-subtitles",
+        "status": "experimental",
+        "description": "Outlined subtitles over footage",
+        "file": "src/text.tsx",
+        "since": "0.1.0",
+        "tags": [
+          "subtitle"
+        ]
+      },
+      {
+        "id": "realistic-fonts",
+        "status": "experimental",
+        "description": "Lora for titles, Be Vietnam Pro for subtitles",
+        "file": "src/fonts.ts",
+        "since": "0.1.0",
+        "tags": [
+          "font"
+        ]
+      }
+    ],
+    "scenes": [
+      {
+        "id": "lakeside",
+        "status": "experimental",
+        "description": "Lit cottage and camp fire at a pond in the blue hour; sample scene of the library",
+        "file": "blender/scenes/lakeside.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender"
+        ]
+      }
+    ],
+    "environments": [
+      {
+        "id": "house-cottage",
+        "status": "experimental",
+        "description": "Thatched timber-framed cottage with a chimney",
+        "file": "blender/realkit/houses.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "house",
+          "building"
+        ]
+      },
+      {
+        "id": "house-cottage-small",
+        "status": "experimental",
+        "description": "Small thatched cottage, one room",
+        "file": "blender/realkit/houses.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "house",
+          "building"
+        ]
+      },
+      {
+        "id": "house-cottage-hipped",
+        "status": "experimental",
+        "description": "Thatched cottage with a hipped roof and a tall chimney",
+        "file": "blender/realkit/houses.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "house",
+          "building"
+        ]
+      },
+      {
+        "id": "house-longhouse",
+        "status": "experimental",
+        "description": "Long low thatched farm house",
+        "file": "blender/realkit/houses.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "house",
+          "building"
+        ]
+      },
+      {
+        "id": "house-farmhouse",
+        "status": "experimental",
+        "description": "Two-storey thatched farm house with an overhanging upper floor",
+        "file": "blender/realkit/houses.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "house",
+          "building"
+        ]
+      },
+      {
+        "id": "house-farmhouse-hipped",
+        "status": "experimental",
+        "description": "Two-storey thatched farm house with a hipped roof",
+        "file": "blender/realkit/houses.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "house",
+          "building"
+        ]
+      },
+      {
+        "id": "building-church",
+        "status": "experimental",
+        "description": "Stone village church with a spire",
+        "file": "blender/realkit/props.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "building"
+        ]
+      },
+      {
+        "id": "building-windmill",
+        "status": "experimental",
+        "description": "Tower windmill on a stone base with a gallery; the sails are a separate mesh",
+        "file": "blender/realkit/props.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "building"
+        ]
+      },
+      {
+        "id": "tree-oak",
+        "status": "experimental",
+        "description": "Broad full crown, 9 m",
+        "file": "blender/realkit/trees.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "tree",
+          "plant"
+        ]
+      },
+      {
+        "id": "tree-ash",
+        "status": "experimental",
+        "description": "Tall open crown with visible branches, 10 m",
+        "file": "blender/realkit/trees.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "tree",
+          "plant"
+        ]
+      },
+      {
+        "id": "tree-apple",
+        "status": "experimental",
+        "description": "Low wide crown on a thick trunk, 6 m",
+        "file": "blender/realkit/trees.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "tree",
+          "plant"
+        ]
+      },
+      {
+        "id": "tree-poplar",
+        "status": "experimental",
+        "description": "Narrow tall tree, 12 m",
+        "file": "blender/realkit/trees.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "tree",
+          "plant"
+        ]
+      },
+      {
+        "id": "tree-bare",
+        "status": "experimental",
+        "description": "Tree without leaves for winter or burnt land",
+        "file": "blender/realkit/trees.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "tree",
+          "plant"
+        ]
+      },
+      {
+        "id": "tree-bush",
+        "status": "experimental",
+        "description": "Bush, 1.2 m",
+        "file": "blender/realkit/trees.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "tree",
+          "plant"
+        ]
+      },
+      {
+        "id": "tree-shrub",
+        "status": "experimental",
+        "description": "Low shrub, 0.7 m",
+        "file": "blender/realkit/trees.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "tree",
+          "plant"
+        ]
+      },
+      {
+        "id": "ground-meadow",
+        "status": "experimental",
+        "description": "Green meadow with some dry blades",
+        "file": "blender/realkit/ground.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "ground",
+          "grass"
+        ]
+      },
+      {
+        "id": "ground-dry-grass",
+        "status": "experimental",
+        "description": "Late summer grass, straw-coloured",
+        "file": "blender/realkit/ground.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "ground",
+          "grass"
+        ]
+      },
+      {
+        "id": "ground-earth",
+        "status": "experimental",
+        "description": "Trodden yard or field road",
+        "file": "blender/realkit/ground.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "ground",
+          "grass"
+        ]
+      },
+      {
+        "id": "ground-sand",
+        "status": "experimental",
+        "description": "Beach or river sand",
+        "file": "blender/realkit/ground.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "ground",
+          "grass"
+        ]
+      },
+      {
+        "id": "water-pond",
+        "status": "experimental",
+        "description": "Sheltered water, almost a mirror",
+        "file": "blender/realkit/water.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "water"
+        ]
+      },
+      {
+        "id": "water-lake",
+        "status": "experimental",
+        "description": "Light breeze on a lake",
+        "file": "blender/realkit/water.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "water"
+        ]
+      },
+      {
+        "id": "water-river",
+        "status": "experimental",
+        "description": "Silt-brown river as in the Mekong delta",
+        "file": "blender/realkit/water.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "water"
+        ]
+      },
+      {
+        "id": "water-sea",
+        "status": "experimental",
+        "description": "Open water with a swell",
+        "file": "blender/realkit/water.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "water"
+        ]
+      },
+      {
+        "id": "sky-morning",
+        "status": "experimental",
+        "description": "Clear morning, sun from the left behind the camera",
+        "file": "blender/realkit/sky.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "sky",
+          "light"
+        ]
+      },
+      {
+        "id": "sky-golden",
+        "status": "experimental",
+        "description": "Low warm sun from the side, long shadows",
+        "file": "blender/realkit/sky.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "sky",
+          "light"
+        ]
+      },
+      {
+        "id": "sky-dawn",
+        "status": "experimental",
+        "description": "Sun just over the horizon in front of the camera, misty",
+        "file": "blender/realkit/sky.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "sky",
+          "light"
+        ]
+      },
+      {
+        "id": "sky-overcast",
+        "status": "experimental",
+        "description": "Closed cloud, soft light, no hard shadows",
+        "file": "blender/realkit/sky.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "sky",
+          "light"
+        ]
+      },
+      {
+        "id": "sky-storm",
+        "status": "experimental",
+        "description": "Dark storm clouds with thin bright places",
+        "file": "blender/realkit/sky.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "sky",
+          "light"
+        ]
+      },
+      {
+        "id": "sky-dusk",
+        "status": "experimental",
+        "description": "Blue hour after sunset with a warm rest of light; made for fires and lit windows",
+        "file": "blender/realkit/sky.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "sky",
+          "light"
+        ]
+      },
+      {
+        "id": "sky-moonlight",
+        "status": "experimental",
+        "description": "Night with a high moon (a day sky, dimmed and cooled)",
+        "file": "blender/realkit/sky.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "sky",
+          "light"
+        ]
+      },
+      {
+        "id": "effect-campfire",
+        "status": "experimental",
+        "description": "Camp or cooking fire, about 1 m high",
+        "file": "blender/realkit/effects.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "simulation",
+          "fire",
+          "smoke"
+        ]
+      },
+      {
+        "id": "effect-roof-fire",
+        "status": "experimental",
+        "description": "Burning roof of a cottage (footprint 9 x 6 m)",
+        "file": "blender/realkit/effects.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "simulation",
+          "fire",
+          "smoke"
+        ]
+      },
+      {
+        "id": "effect-window-fire",
+        "status": "experimental",
+        "description": "Flames out of a window or door towards -y",
+        "file": "blender/realkit/effects.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "simulation",
+          "fire",
+          "smoke"
+        ]
+      },
+      {
+        "id": "effect-wildfire",
+        "status": "experimental",
+        "description": "Fire front in grass or crop, 10 m wide, wind towards +x",
+        "file": "blender/realkit/effects.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "simulation",
+          "fire",
+          "smoke"
+        ]
+      },
+      {
+        "id": "effect-chimney-smoke",
+        "status": "experimental",
+        "description": "Thin pale smoke of a hearth, drifting towards +x",
+        "file": "blender/realkit/effects.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "simulation",
+          "fire",
+          "smoke"
+        ]
+      },
+      {
+        "id": "effect-smoke-column",
+        "status": "experimental",
+        "description": "Tall dark smoke of a large fire, about 150 m high",
+        "file": "blender/realkit/effects.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "simulation",
+          "fire",
+          "smoke"
+        ]
+      },
+      {
+        "id": "effect-dust-burst",
+        "status": "experimental",
+        "description": "Something heavy hits dry ground: one ring of dust, does not loop",
+        "file": "blender/realkit/effects.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "simulation",
+          "fire",
+          "smoke"
+        ]
+      },
+      {
+        "id": "prop-well",
+        "status": "experimental",
+        "description": "Stone well with a roof",
+        "file": "blender/realkit/props.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "prop"
+        ]
+      },
+      {
+        "id": "prop-cart",
+        "status": "experimental",
+        "description": "Wooden hand cart loaded with sheaves",
+        "file": "blender/realkit/props.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "prop"
+        ]
+      },
+      {
+        "id": "prop-cart-empty",
+        "status": "experimental",
+        "description": "Empty wooden cart",
+        "file": "blender/realkit/props.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "prop"
+        ]
+      },
+      {
+        "id": "prop-barrel",
+        "status": "experimental",
+        "description": "Wooden barrel",
+        "file": "blender/realkit/props.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "prop"
+        ]
+      },
+      {
+        "id": "prop-bucket",
+        "status": "experimental",
+        "description": "Wooden bucket",
+        "file": "blender/realkit/props.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "prop"
+        ]
+      },
+      {
+        "id": "prop-haystack",
+        "status": "experimental",
+        "description": "Haystack",
+        "file": "blender/realkit/props.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "prop"
+        ]
+      },
+      {
+        "id": "prop-logs",
+        "status": "experimental",
+        "description": "Fire wood in a ring of stones, for the campfire",
+        "file": "blender/realkit/props.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "prop"
+        ]
+      }
+    ],
+    "audio": [
+      {
+        "id": "realistic-sound",
+        "status": "experimental",
+        "description": "Sound identity: levels, ducking and loudness of the style",
+        "file": "src/sound.ts",
+        "since": "0.1.0",
+        "tags": [
+          "mix"
+        ]
+      },
+      {
+        "id": "ambience-fire",
+        "status": "experimental",
+        "description": "Crackling camp fire",
+        "file": "blender/sounds.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "ambience"
+        ]
+      },
+      {
+        "id": "ambience-house-fire",
+        "status": "experimental",
+        "description": "Large fire: roar, crackle, falling timber snaps",
+        "file": "blender/sounds.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "ambience"
+        ]
+      },
+      {
+        "id": "ambience-wind",
+        "status": "experimental",
+        "description": "Wind through grass and leaves in gusts",
+        "file": "blender/sounds.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "ambience"
+        ]
+      },
+      {
+        "id": "ambience-water",
+        "status": "experimental",
+        "description": "Small waves lapping at a calm bank",
+        "file": "blender/sounds.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "ambience"
+        ]
+      },
+      {
+        "id": "ambience-crickets",
+        "status": "experimental",
+        "description": "Evening crickets",
+        "file": "blender/sounds.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "ambience"
+        ]
+      },
+      {
+        "id": "ambience-birds",
+        "status": "experimental",
+        "description": "Morning birds",
+        "file": "blender/sounds.py",
+        "since": "0.1.0",
+        "tags": [
+          "blender",
+          "ambience"
+        ]
+      }
+    ]
+  },
+  "demos": [
+    {
+      "compositionId": "Style-Realistic-Lakeside",
+      "description": "Sample clip: footage, title, subtitle and sound"
+    }
+  ],
+  "provenance": {
+    "origin": "original",
+    "license": "project license; fonts OFL-1.1",
+    "notes": "All geometry, textures, simulations and sounds are procedural and written for this studio."
+  },
+  "changelog": "CHANGELOG.md"
+}

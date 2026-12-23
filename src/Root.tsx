@@ -9,6 +9,7 @@ import { compositions as audioDemos } from "../core/audio/demo";
 import { compositions as cameraDemos } from "../core/camera/demo";
 import { compositions as typographyDemos } from "../core/typography/demo";
 import { compositions as celestialCompositions } from "../styles/celestial/compositions";
+import { compositions as realisticCompositions } from "../styles/realistic/compositions";
 import { installedProjects } from "../projects";
 
 /**
@@ -20,7 +21,7 @@ import { installedProjects } from "../projects";
  */
 const core: CompositionDef[] = [...coreRenderCompositions, ...animationDemos, ...cameraDemos, ...assetCompositions, ...qaCompositions, ...typographyDemos, ...audioDemos];
 assertCompositionIds(core);
-const styles: CompositionDef[] = [...celestialCompositions];
+const styles: CompositionDef[] = [...celestialCompositions, ...realisticCompositions];
 assertCompositionIds(styles);
 const projects: CompositionDef[] = installedProjects.flatMap((p) => p.compositions);
 assertCompositionIds(projects);

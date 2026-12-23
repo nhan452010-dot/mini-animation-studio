@@ -20,7 +20,8 @@ exists and for maturity definitions.
 | H | Typography foundation | Medium | Typography | First version merged | [PR #11](https://github.com/nhan452010-dot/mini-animation-studio/pull/11) | On main; follow-ups below |
 | J | Production workflow architecture | High | Workflow | First version complete | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | Connected to G |
 | K | Resource reusability & library growth | High | Workflow | First version complete | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | No open dependency |
-| L | Photoreal clips with Blender | High | Dragon raid | First film finished at full size on 2026-12-23, waits for the owner's review | `claude/project-thread-gr4567` | Stands alone in [`blender/dragon-raid`](../blender/dragon-raid/README.md); turning it into a reusable style is separate work |
+| L | Photoreal clips with Blender | High | Dragon raid | First film finished and accepted by the owner on 2026-12-23 | PR #18, #19 | Stands alone in [`blender/dragon-raid`](../blender/dragon-raid/README.md) |
+| M | REALISTIC Style Pack | High | Realistic style | First version: Blender library and link to text, sound and QA | `claude/project-thread-qinesh` | Usable; the owner has not reviewed the library. People, more building styles and faster rendering are later work |
 
 ## Order of work
 

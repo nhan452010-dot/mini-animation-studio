@@ -1,0 +1,11 @@
+{
+  "typography": {
+    "families": { "title": "\"Lora\"", "text": "\"Be Vietnam Pro\", \"Noto Sans\", \"Noto Sans Math\"" },
+    "title": { "fontWeight": 600, "size": 0.105, "minSize": 0.06, "lineHeight": 1.25 },
+    "caption": { "fontWeight": 500, "size": 0.036, "lineHeight": 1.4 },
+    "subtitle": { "fontWeight": 600, "size": 0.05, "minSize": 0.038, "lineHeight": 1.38 }
+  },
+  "color": { "text": "#fff8ec", "outline": "#1a120a", "shadow": "0 0.02em 0.5em rgba(0,0,0,0.55), 0 0.01em 0.08em rgba(0,0,0,0.6)", "paper": "#14110d" },
+  "safeArea": 0.1,
+  "motion": { "titleIn": 24, "titleOut": 18, "subtitle": 4 }
+}

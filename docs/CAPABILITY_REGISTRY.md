@@ -131,6 +131,7 @@ Evidence: `npm run qa:selftest` (40 cases, also in CI) and `docs/evidence/qa/`. 
 | Style | Version | Status | Location | Notes |
 |---|---|---|---|---|
 | CELESTIAL | 0.2.0 | Registered, all resources `experimental`; Phase 01 approved by the owner | `styles/celestial/` | First official Style Pack; 57 experimental resources |
+| REALISTIC | 0.1.0 | Registered, all resources `experimental`; not yet reviewed by the owner | `styles/realistic/` | Blender library (houses, trees, water, skies, fire, smoke, props, ambience) rendered to footage; text, sound and QA from `core/` |
 
 ## Video projects (Layer C)
 

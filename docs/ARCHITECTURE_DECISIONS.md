@@ -170,3 +170,15 @@ recorded in the project that made the resource; files are moved in a normal pull
 Replaces format 1 (shared models only). Scope and status are separate fields. Shared, style and project assets
 use the same schema and are published to `public/` by the same step (extends ADR-015), which now also removes
 files of deleted assets. Style and project assets live in the folder of their owner.
+
+### ADR-024 — Photoreal pictures are rendered in Blender and enter the studio as footage · Accepted
+
+The REALISTIC Style Pack keeps its Blender library (`styles/realistic/blender/`, Python and C++) beside a small
+Remotion part. Blender writes a silent video; titles, subtitles, sound and technical QA come from `core/`, as for every
+other style. Reasons: path tracing does not fit into the browser renderer, both sides can change without the other,
+and the text can be corrected without rendering the pictures again. Cost: two steps, and the footage lives outside git
+(`public/footage/`, ignored), so its composition shows a notice until the file is there.
+
+The library was copied from the finished dragon film (`blender/dragon-raid`), not shared with it: the film must stay
+reproducible as delivered. `style.json` lists each library item, written by `blender/manifest.py`, so
+`library:search` finds them. Python code is not run in CI, because one check would need Blender (about 1 GB).
