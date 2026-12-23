@@ -116,7 +116,7 @@ def flakes(F, C, f, light):
     if not m.any(): return
     i = np.flatnonzero(m); an = C.ph[m] + C.fl[m] * C.age[f][m]
     def small(b): k = np.zeros(len(m), bool); k[i[b]] = True; bits(F, C, f, light, m=k)
-    _lumps(F, i, C.x[f][m], C.v[f][m], .8 * C.r[m] + .45 * C.len[m], C.alb[m] * np.asarray(light), .6 * an + i, .16 + .84 * abs(np.cos(.8 * an + 3 * C.ph[m])), .35, .8, 1.6, small)
+    _lumps(F, i, C.x[f][m], C.v[f][m], .8 * C.r[m] + .45 * C.len[m], C.alb[m] * np.asarray(light), .6 * an + i, .16 + .84 * abs(np.cos(.8 * an + 3 * C.ph[m])), .9, 1.6, 1.6, small)
 
 
 def _lumps(F, i, x, v, r, col, turn, flat, near, fade, least, small):

@@ -75,7 +75,7 @@ class Stage:
         if old is not None: self.bpy.data.objects.remove(old)
         sc.render.resolution_x, sc.render.resolution_y = cd["w"], cd["h"]
         if spp: sc.cycles.samples = spp
-        tmp = f"{WORK}/dragon/_{self.shot}_{os.getpid()}.exr"; bl.render_exr(tmp); E = bl.read_exr(tmp); os.remove(tmp); G, al = bl.denoised_groups(E, self.groups); K = T.LIGHT[self.shot]; out = dict(base=G["sun"] * K["ksun"] + G["sky"] * K["ksky"], **{k: v for k, v in G.items() if k not in ("sun", "sky")}); return dict(box=np.array([x0, y0, x1, y1]), a=al, z=E["Depth"], **out)
+        tmp = f"{WORK}/dragon/_{self.shot}_{os.getpid()}.exr"; bl.render_exr(tmp); E = bl.read_exr(tmp); os.remove(tmp); G, al = bl.denoised_groups(E, self.groups); al = smooth(al); K = T.LIGHT[self.shot]; out = dict(base=G["sun"] * K["ksun"] + G["sky"] * K["ksky"], **{k: v for k, v in G.items() if k not in ("sun", "sky")}); return dict(box=np.array([x0, y0, x1, y1]), a=al, z=E["Depth"], **out)
 
     def place(self, t, s):
         """Lamps that follow the dragon: jaws and breath."""
@@ -87,6 +87,11 @@ class Stage:
             for i, k in ((1, .22), (2, .55), (3, .93)): self.lamps[f"j{i}"].location = tuple(m + u * k + np.array([0, 0, 2.5]))
             g = t + T.SHOTS["S07"][0]
             for i, (gt, x, y) in enumerate(T.IGNITE): self.lamps[f"b{i}"].data.energy = 52000 * float(w.S(gt, gt + 1.6, g))
+
+
+def smooth(al):
+    """Coverage without its sampling noise: the edges of what moves fast would look dotted in front of bright clouds."""
+    from lib import oidn; a = np.clip(oidn.denoise(np.repeat(al[..., None], 3, -1).astype(np.float32), hdr=False).mean(-1), 0, 1); a[(al > .9999) & (a > .97)] = 1; a[(al <= 0) & (a < .02)] = 0; return a.astype(np.float32)
 
 
 def save(path, r):

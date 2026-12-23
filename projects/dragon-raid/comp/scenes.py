@@ -285,6 +285,15 @@ def dragon_fire(st, shot, t, wind, size=1.0, dens=1.0, smoke=1.0, drop=(), emis=
         else: d = d * .9 + np.array([0, 0, 7.5]); st.add(el("trail"), (t * 16.5 + i * 47) % 150 + 40, along(p, d, k * size * .55, long=.75, roll=i * 1.3), dens=1.3 * smoke * dens, smoke=(.20, .175, .225))
 
 
+def pools(st, shot, t, wind, which, emis=.20):
+    """Fire that stands in the wounds `which` themselves, seen from close by: three small flames that lean with the wind."""
+    if wounds(shot, t) is None: return
+    for i in which:
+        P, n = side(shot, t, i); e, _, _ = swept(shot, t, i, wind, 5.0); b = np.cross(n, e); b = b / np.linalg.norm(b); k = SIZES[i]
+        for j, (x, y) in enumerate(((-.42, .10), (-.05, -.38), (.12, .36))):
+            for f, w_ in loop(t * 30 * (1.25 + .1 * j) + 61 * j + 37 * i, 0, 180): st.add(el("violet"), f, along(P + (e * x + b * y) * k + n * .05, .72 * e + .55 * n, .34 * k * (1 - .1 * j), axis="z", long=1.0, roll=2.1 * j + i), dens=.7, emis=emis, ramp="violet", smoke=(.16, .13, .19), fade=w_)
+
+
 def jaws(st, shot, t, wind, emis=.2, k=1.0):
     """Fire that leaks out of the open jaws in flight: it licks over the teeth and the wind blows it back along both cheeks."""
     a, b = skel(shot, t), skel(shot, t + .05)
@@ -528,7 +537,7 @@ def s05(F):
 def s06(F):
     """The camera follows the dragon, so three things are blurred one by one: what stands behind it, the dragon itself (relative to the lens, almost sharp) and what flies and grows in front of it."""
     t = F.t; F.plate("sky_S06", dict(sky=1.0), drift=(9 * t, -3 * t)); F.zb[:] = 1e6; plate(F, "P4", dict(sun=F.ksun, sky=F.ksky)); soil(F); F.pan()
-    dragon(F); st = Stage(); dragon_fire(st, "S06", t, T.WIND["S06"], size=1.10, emis=.19, smoke=.9); jaws(st, "S06", t, T.WIND["S06"]); halo(F, volumes(F, st, move=moves(F, "S06", t))); back, F.fb = F.fb, np.zeros_like(F.fb)
+    dragon(F, melt=.0045); st = Stage(); dragon_fire(st, "S06", t, T.WIND["S06"], size=1.10, emis=.19, smoke=.9); jaws(st, "S06", t, T.WIND["S06"]); pools(st, "S06", t, T.WIND["S06"], (0, 1, 2)); halo(F, volumes(F, st, move=moves(F, "S06", t))); back, F.fb = F.fb, np.zeros_like(F.fb)
     du = Stage(); du.lamps = list(st.lamps); du.add(el("wash"), (t - 1.0) * 30, place((.1, 41.6, gz(.1, 42)), 1.0, 0.0, (1, 1, 2.5)), dens=.8, smoke=DUST); dust_at(du, t, 1.12, -4.2, 48.5, 1.25, .8, .6); dust_at(du, t, 1.20, 4.6, 50.5, 1.35, .8, 2.2); F.fb = volumes(F, du, over=False); c = loose("S06"); Q.embers(F, c["spark"], F.f, gain=14, violet=True)
     G = C.field("S06", F.f, F.frames); A, n = C.row_set(38.10, growth=0); i = int(np.searchsorted([-A[k].y for k in range(n)], -41.0)); F.barley(G, 38.10, last=i, growth=0, cut=.018); F.late = []; Q.bits(F, c["blast"], F.f, skylight(F) * 1.3); Q.draw(F, c["grit"].x[F.f], c["grit"].v[F.f], c["grit"].r, c["grit"].alb * skylight(F), a=c["grit"].alive(F.f) * .9, fade=.3); F.barley(G, 38.10, first=i, growth=0, cut=.018); Q.bits(F, c["leaf"], F.f, skylight(F) * 1.2); Q.bits(F, c["straw"], F.f, skylight(F) * 1.2)
     F.pan(); F.fb[..., :3] += back[..., :3] * (1 - F.fb[..., 3:]); F.fb[..., 3] = 1
