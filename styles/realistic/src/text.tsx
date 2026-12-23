@@ -35,7 +35,7 @@ export const FilmTitle: React.FC<FilmTitleProps> = ({ title, caption, from = 0, 
   const lines = big.style.fontSize * big.style.lineHeight * 2;
   const top = at * height - lines / 2;
   const reveal = { unit: "word" as const, start: from, duration: motion.titleIn, each: 4, dy: 0.25, blur: 0.12 };
-  const exit = { unit: "block" as const, start: from + frames - motion.titleOut, duration: motion.titleOut };
+  const exit = { unit: "word" as const, start: from + frames - motion.titleOut, duration: motion.titleOut, each: 0 };
   return (
     <AbsoluteFill>
       <TextBlock
@@ -45,7 +45,7 @@ export const FilmTitle: React.FC<FilmTitleProps> = ({ title, caption, from = 0, 
       {caption ? (
         <TextBlock
           text={caption} style={small.style} maxLines={2} x={box.x} y={top + lines + small.style.fontSize * 0.6} width={box.width}
-          align="center" color={color.text} shadow={color.shadow} reveal={{ ...reveal, unit: "block", start: from + 14 }} exit={exit} qaId="caption"
+          align="center" color={color.text} shadow={color.shadow} reveal={{ ...reveal, unit: "block", start: from + 14 }} exit={{ ...exit, unit: "block" }} qaId="caption"
         />
       ) : null}
     </AbsoluteFill>

@@ -32,6 +32,7 @@ FREE = (1,) * 6  # the box is open on all six sides
 EFFECTS = {
     "campfire": dict(
         about="Camp or cooking fire, about 1 m high",
+        glow=0.16,
         loop=(1.0, 8.0),
         smoke=(0.10, 0.09, 0.08),
         cfg=dict(

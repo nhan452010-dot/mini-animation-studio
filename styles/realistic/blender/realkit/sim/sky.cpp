@@ -103,10 +103,10 @@ int main(int ac, char** av) {
     if (clouds && d.z > .004f) {
       float a = (d.x * d.x + d.y * d.y) / (2 * 6.36e6f); auto isect = [&](float z) { return 2 * z / (d.z + std::sqrt(d.z * d.z + 4 * a * z)); };      // stable near the zenith
       float t0 = isect(std::max(150.f, Z0 - 1.4f * UND)), t1 = std::min(isect(Z1), t0 + 26000.f); if (t0 < cloudFar) {
-        float big = std::max(45.f, (t1 - t0) / NS), jit = h01(hash3(i, j, 5)), c = dot(d, sun); float t = t0 + big * jit, dt = big; bool fine = false; int miss = 0;      // long steps through clear air, short ones inside a cloud
+        float big = std::max(45.f, (t1 - t0) / NS), jit = h01(hash3(i, j, 5)), c = dot(d, sun); float t = t0 + big * jit, dt = big; bool fine = false; int miss = 0; float seen = t0;      // long steps through clear air, short ones inside a cloud
         while (T > .004f && t < t1) {
-          V3 p = d * t; float h = alt(p); if (!fine) { if (cloud(p, h, false) <= 0) { t += big; continue; } fine = true; miss = 0; t = std::max(t0, t - big); dt = clampf(t * .0019f, 9.f, 60.f); t += dt * jit; continue; }
-          float dn = cloud(p, h, true); if (dn <= 0) { if (cloud(p, h, false) <= 0) miss++; if (miss * dt > big * 1.2f) { fine = false; t += big * .5f; continue; } t += dt; continue; } miss = 0; t += dt;
+          V3 p = d * t; float h = alt(p); if (!fine) { if (cloud(p, h, false) <= 0) { t += big; continue; } fine = true; miss = 0; seen = t; t = std::max(t0, t - big); dt = clampf(t * .0019f, 9.f, 60.f); t += dt * jit; continue; }
+          float dn = cloud(p, h, true); if (dn <= 0) { if (cloud(p, h, false) <= 0) miss++; if (miss * dt > big * 1.2f) { fine = false; t = std::max(t, seen) + big * .5f; continue; } t += dt; continue; } miss = 0; t += dt;
           float od = 0, ls = 55, lt = 0; for (int s = 0; s < 7; s++) { V3 q = p + sun * (lt + ls * .5f); od += cloud(q, alt(q), s < 3) * ls; lt += ls; ls *= 1.75f; }
           float hn = sat((h - Z0) / (Z1 - Z0)), sg = SIG * dn; V3 sc = trans(RG + h * .001f, sun.z) * SUNE * sunscale, E(0.f); float aa = 1, bb = 1, cc = 1;
           for (int o = 0; o < 4; o++) { float ph = mixf(hg(c, .78f * cc), hg(c, -.18f * cc), .35f); E += sc * (aa * ph * std::exp(-od * SIG * bb)); aa *= .52f; bb *= .42f; cc *= .55f; }

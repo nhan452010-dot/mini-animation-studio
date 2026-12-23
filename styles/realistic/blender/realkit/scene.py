@@ -165,7 +165,7 @@ class Scene:
         return bl.obj(name, self.meshes[name], xform(rot((0, 0, 1), math.radians(yaw)), (at[0], at[1], z), scale), lightgroup="glow")
 
     def house(self, name, at, yaw=0.0, lit=False, burnt=0.0, chimney=False, fire=False, detail=62):
-        """A building. lit: light in the windows. burnt: roof damage 0..1.3. chimney: smoke. fire: burning roof. detail: straws per square metre of thatch."""
+        """A building. lit: light in the windows. burnt: roof damage 0..1.3. chimney: smoke, True or a density such as 2.5. fire: burning roof. detail: straws per square metre of thatch."""
         if name not in BUILDINGS:
             raise KeyError(f'no building "{name}"; there are: {", ".join(BUILDINGS)}')
         cottage = name in houses.CATALOG
@@ -187,6 +187,7 @@ class Scene:
             self.effect(
                 "chimney-smoke",
                 tuple(base + rot((0, 0, 1), a) @ houses.chimney_top(name)),
+                dens=float(chimney),
                 yaw=math.degrees(math.atan2(self.wind[1], self.wind[0])) if np.any(self.wind) else 0,
                 offset=self.rng.uniform(0, 5),
             )
@@ -273,7 +274,7 @@ class Scene:
                 offset=offset,
                 speed=speed,
                 dens=dens,
-                emis=emis * (0.35 if name in effects.FLAMES else 0.0),
+                emis=emis * effects.EFFECTS[name].get("glow", 0.35 if name in effects.FLAMES else 0.0),
                 fade=fade,
                 light=light,
             )
