@@ -5,10 +5,12 @@
 #include <immintrin.h>
 #include <omp.h>
 typedef std::vector<F> Vec;
-struct Grid { int n[3], b[3], h[3]; std::vector<uint8_t> v, skip; Vec d, f; };   // v: interleaved (density, flame) codes; skip: distance to the next used brick; d, f: decoded half-resolution means
-struct InstC { Grid* g; F vox, org[3], W2L[12], L2W[12], sd, sf, ext, fext, dens, emis, fade, smoke[3]; int ramp; };
+struct Mip { int n[3]; std::vector<uint8_t> v; };
+struct Grid { int n[3], b[3], h[3]; std::vector<uint8_t> v, skip; Vec d, f; std::vector<Mip> mip; };   // v: interleaved (density, flame) codes; skip: distance to the next used brick; d, f: decoded half-resolution means; mip: the codes at 1/2, 1/4, 1/8, .. resolution, for elements so far away that a pixel covers several voxels
+struct InstC { Grid* g; F vox, org[3], W2L[12], L2W[12], sd, sf, ext, fext, dens, emis, fade, smoke[3]; int ramp; F bend[4]; int mip; F soft, hot; };   // bend: the element follows a curve along its x axis: y += b0 x^2 + b1 x^3, z += b2 x^2 + b3 x^3 (metres, x > 0)
 struct alignas(32) Cell { F v[8]; };                                             // optical depth to sun and up (all instances), glow rgb, the same depths of this instance alone
-struct Inst { InstC c; F scale, lo[3], hi[3]; std::vector<Cell> L; Vec em; int q[3]; };
+struct Inst { InstC c; F scale, lo[3], hi[3], blo[3], bhi[3], slope; bool bent; std::vector<Cell> L; Vec em; int q[3]; };   // lo, hi: box of the grid; blo, bhi: box around the bent grid; slope: steepest part of the bend
+static inline void bend(const F* b, F x, F& y, F& z) { if (x > 0) { F q = x * x; y += q * (b[0] + b[1] * x); z += q * (b[2] + b[3] * x); } }
 struct Stage { std::vector<Inst> in; F sun[3]; };
 const int BR = 8;
 static inline F dec(F s, F q) { q *= 1 / 255.f; return s * q * q; }
@@ -32,6 +34,18 @@ API Grid* grid_make(const uint8_t* a, const uint8_t* b, F w, const int* n) {    
   return g;
 }
 API void grid_free(Grid* g) { delete g; }
+static void mips(Grid& g) {                                                       // density: mean; flame: fourth-power mean of the codes, which keeps the light of thin filaments
+  const int* n = g.n; const uint8_t* v = g.v.data(); g.mip.reserve(4);
+  for (int l = 0; l < 4; l++) {
+    Mip m; for (int a = 0; a < 3; a++) m.n[a] = std::max(2, (n[a] + 1) / 2); m.v.assign(2 * (size_t)m.n[0] * m.n[1] * m.n[2] + 64, 0);
+#pragma omp parallel for schedule(static)
+    for (int i = 0; i < m.n[0]; i++) for (int j = 0; j < m.n[1]; j++) for (int k = 0; k < m.n[2]; k++) {
+      F d = 0, f = 0; for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) for (int z = 0; z < 2; z++) { const uint8_t* p = v + 2 * (((size_t)std::min(2 * i + x, n[0] - 1) * n[1] + std::min(2 * j + y, n[1] - 1)) * n[2] + std::min(2 * k + z, n[2] - 1)); F a = p[0], b = F(p[1]) * p[1]; d += a * a; f += b * b; }
+      uint8_t* o = &m.v[2 * (((size_t)i * m.n[1] + j) * m.n[2] + k)]; o[0] = uint8_t(sqrtf(d / 8) + .5f); o[1] = uint8_t(sqrtf(sqrtf(f / 8)) + .5f);
+    }
+    g.mip.push_back(std::move(m)); n = g.mip.back().n; v = g.mip.back().v.data(); if (n[0] < 8 && n[1] < 8 && n[2] < 8) break;
+  }
+}
 
 // flame strength x -> opacity weight (returned) and source radiance: edge, body, core
 static const F RAMP[2][3][3] = {{{.8f * 4, .08f * 4, .01f * 4}, {15, .30f * 15, .05f * 15}, {40, .62f * 40, .22f * 40}}, {{.17f * 4, .005f * 4, .60f * 4}, {.42f * 14, .05f * 14, 14}, {.78f * 26, .34f * 26, 26}}};
@@ -75,7 +89,9 @@ static F tauFrom(const Inst& I, const F P[3], const F dir[3], int ch) {         
 API Stage* stage_make(const InstC* c, int n, const F* sun) {
   Stage* S = new Stage; S->in.resize(n); for (int i = 0; i < 3; i++) S->sun[i] = sun[i]; const F upw[3] = {0, 0, 1}; std::vector<Vec> ts(n), tu(n);
   for (int m = 0; m < n; m++) {
-    Inst& I = S->in[m]; I.c = c[m]; const Grid& g = *I.c.g; const int* h = g.h; I.scale = sqrtf(I.c.L2W[0] * I.c.L2W[0] + I.c.L2W[4] * I.c.L2W[4] + I.c.L2W[8] * I.c.L2W[8]); for (int a = 0; a < 3; a++) { I.lo[a] = I.c.org[a]; I.hi[a] = I.c.org[a] + g.n[a] * I.c.vox; I.q[a] = (h[a] + 1) / 2; }
+    Inst& I = S->in[m]; I.c = c[m]; if (I.c.mip && I.c.g->mip.empty()) mips(*I.c.g); const Grid& g = *I.c.g; const int* h = g.h; I.scale = sqrtf(I.c.L2W[0] * I.c.L2W[0] + I.c.L2W[4] * I.c.L2W[4] + I.c.L2W[8] * I.c.L2W[8]); for (int a = 0; a < 3; a++) { I.lo[a] = I.c.org[a]; I.hi[a] = I.c.org[a] + g.n[a] * I.c.vox; I.q[a] = (h[a] + 1) / 2; I.blo[a] = I.lo[a]; I.bhi[a] = I.hi[a]; }
+    I.bent = false; I.slope = 0; for (int a = 0; a < 4; a++) I.bent |= I.c.bend[a] != 0;
+    if (I.bent) for (int i = 0; i <= 32; i++) { F x = I.hi[0] * i / 32, y = 0, z = 0, y2 = 0, z2 = 0, e = I.hi[0] / 64; bend(I.c.bend, x, y, z); bend(I.c.bend, x + e, y2, z2); I.blo[1] = std::min(I.blo[1], I.lo[1] + y); I.bhi[1] = std::max(I.bhi[1], I.hi[1] + y); I.blo[2] = std::min(I.blo[2], I.lo[2] + z); I.bhi[2] = std::max(I.bhi[2], I.hi[2] + z); I.slope = std::max(I.slope, std::max(fabsf(y2 - y), fabsf(z2 - z)) / e); }
     size_t N = g.d.size(); Vec sig(N); F kd = I.c.sd * I.c.ext * I.c.dens * I.c.fade; for (size_t o = 0; o < N; o++) sig[o] = g.d[o] * kd; F cell = 2 * I.c.vox * I.scale;
     F s[3], u[3]; xf(I.c.W2L, sun, 0, s); xf(I.c.W2L, upw, 0, u); auto nrm = [](F* v) { F l = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); for (int i = 0; i < 3; i++) v[i] /= l; }; nrm(s); nrm(u);
     sweep(sig, h, s, cell, 0, ts[m]); sweep(sig, h, u, cell, 1.f, tu[m]);
@@ -94,7 +110,7 @@ API Stage* stage_make(const InstC* c, int n, const F* sun) {
   if (n > 1) for (int m = 0; m < n; m++) {                                       // shadows of the other instances, on a coarse grid
     Inst& I = S->in[m]; const int* h = I.c.g->h; int q[3]; for (int a = 0; a < 3; a++) q[a] = (h[a] + 3) / 4 + 1; Vec x((size_t)q[0] * q[1] * q[2] * 2, 0);
 #pragma omp parallel for schedule(dynamic, 1)
-    for (int i = 0; i < q[0]; i++) for (int j = 0; j < q[1]; j++) for (int k = 0; k < q[2]; k++) { F l[3] = {I.lo[0] + (4 * i + .5f) * 2 * I.c.vox, I.lo[1] + (4 * j + .5f) * 2 * I.c.vox, I.lo[2] + (4 * k + .5f) * 2 * I.c.vox}, P[3]; xf(I.c.L2W, l, 1, P); F* o = &x[2 * (((size_t)i * q[1] + j) * q[2] + k)]; for (int r = 0; r < n; r++) if (r != m) { o[0] += tauFrom(S->in[r], P, S->sun, 5); o[1] += tauFrom(S->in[r], P, upw, 6); } }
+    for (int i = 0; i < q[0]; i++) for (int j = 0; j < q[1]; j++) for (int k = 0; k < q[2]; k++) { F l[3] = {I.lo[0] + (4 * i + .5f) * 2 * I.c.vox, I.lo[1] + (4 * j + .5f) * 2 * I.c.vox, I.lo[2] + (4 * k + .5f) * 2 * I.c.vox}, P[3]; bend(I.c.bend, l[0], l[1], l[2]); xf(I.c.L2W, l, 1, P); F* o = &x[2 * (((size_t)i * q[1] + j) * q[2] + k)]; for (int r = 0; r < n; r++) if (r != m) { o[0] += tauFrom(S->in[r], P, S->sun, 5); o[1] += tauFrom(S->in[r], P, upw, 6); } }
 #pragma omp parallel for schedule(static)
     for (int i = 0; i < h[0]; i++) for (int j = 0; j < h[1]; j++) for (int k = 0; k < h[2]; k++) { int a = i / 4, b = j / 4, d = k / 4; F fx = (i & 3) * .25f, fy = (j & 3) * .25f, fz = (k & 3) * .25f; for (int ch = 0; ch < 2; ch++) { auto G = [&](int u, int v, int w) { return x[2 * (((size_t)(a + u) * q[1] + b + v) * q[2] + d + w) + ch]; }; I.L[((size_t)i * h[1] + j) * h[2] + k].v[ch] += mixf(mixf(mixf(G(0, 0, 0), G(0, 0, 1), fz), mixf(G(0, 1, 0), G(0, 1, 1), fz), fy), mixf(mixf(G(1, 0, 0), G(1, 0, 1), fz), mixf(G(1, 1, 0), G(1, 1, 1), fz), fy), fx); } }
   }
@@ -106,7 +122,7 @@ API void stage_glow(Stage* S, const F* L, const int* own, int k) {              
     Inst& I = S->in[m]; const int* h = I.c.g->h; int q[3]; for (int a = 0; a < 3; a++) q[a] = (h[a] + 3) / 4 + 1; Vec x((size_t)q[0] * q[1] * q[2] * 3, 0);
 #pragma omp parallel for schedule(static)
     for (int i = 0; i < q[0]; i++) for (int j = 0; j < q[1]; j++) for (int w = 0; w < q[2]; w++) {
-      F l[3] = {I.lo[0] + (4 * i + .5f) * 2 * I.c.vox, I.lo[1] + (4 * j + .5f) * 2 * I.c.vox, I.lo[2] + (4 * w + .5f) * 2 * I.c.vox}, P[3]; xf(I.c.L2W, l, 1, P); F* o = &x[3 * (((size_t)i * q[1] + j) * q[2] + w)];
+      F l[3] = {I.lo[0] + (4 * i + .5f) * 2 * I.c.vox, I.lo[1] + (4 * j + .5f) * 2 * I.c.vox, I.lo[2] + (4 * w + .5f) * 2 * I.c.vox}, P[3]; bend(I.c.bend, l[0], l[1], l[2]); xf(I.c.L2W, l, 1, P); F* o = &x[3 * (((size_t)i * q[1] + j) * q[2] + w)];
       for (int r = 0; r < k; r++) if (own[r] != (int)m) { const F* A = L + 7 * r; F d2 = A[6] * A[6]; for (int a = 0; a < 3; a++) d2 += (P[a] - A[a]) * (P[a] - A[a]); for (int a = 0; a < 3; a++) o[a] += A[3 + a] / (157.9f * d2); }
     }
 #pragma omp parallel for schedule(static)
@@ -115,11 +131,15 @@ API void stage_glow(Stage* S, const F* L, const int* own, int k) {              
 }
 }
 
-static inline void tap(const Grid& g, F x, F y, F z, F& d, F& f) {                 // trilinear lookup of the codes
+template <class G_> static inline void tap(const G_& g, F x, F y, F z, F& d, F& f) {   // trilinear lookup of the codes
   int i = x, j = y, k = z; F fx = x - i, fy = y - j, fz = z - k; const uint8_t* p = &g.v[2 * (((size_t)i * g.n[1] + j) * g.n[2] + k)]; const size_t sy = 2 * g.n[2], sx = sy * g.n[1];
   auto ld = [&](const uint8_t* q) { int32_t w; memcpy(&w, q, 4); return _mm_cvtepi32_ps(_mm_cvtepu8_epi32(_mm_cvtsi32_si128(w))); };
   __m128 a = ld(p), b = ld(p + sy), c = ld(p + sx), e = ld(p + sx + sy), Y = _mm_set1_ps(fy); a = _mm_fmadd_ps(_mm_sub_ps(b, a), Y, a); c = _mm_fmadd_ps(_mm_sub_ps(e, c), Y, c); a = _mm_fmadd_ps(_mm_sub_ps(c, a), _mm_set1_ps(fx), a);
   alignas(16) F v[4]; _mm_store_ps(v, a); d = v[0] + (v[2] - v[0]) * fz; f = v[1] + (v[3] - v[1]) * fz;
+}
+static inline void tapM(const Grid& g, F lod, F x, F y, F z, F& d, F& f) {        // lookup in the reduced grids, blended between two levels
+  lod = std::min(lod, F(g.mip.size())); int l = lod; F e = lod - l; auto get = [&](int m, F& D, F& L) { if (!m) { tap(g, x, y, z, D, L); return; } const Mip& q = g.mip[m - 1]; F s = 1.f / (1 << m); tap(q, cl((x + .5f) * s - .5f, 0, q.n[0] - 1.001f), cl((y + .5f) * s - .5f, 0, q.n[1] - 1.001f), cl((z + .5f) * s - .5f, 0, q.n[2] - 1.001f), D, L); };
+  get(l, d, f); if (e > .02f && l < (int)g.mip.size()) { F D, L; get(l + 1, D, L); d = mixf(d, D, e); f = mixf(f, L, e); }
 }
 static inline void tapS(const Grid& g, F x, F y, F z, F& d, F& f) {                // quadratic B-spline: smooth when a voxel covers many pixels
   F q[3] = {x, y, z}, w[3][3]; int c[3]; for (int a = 0; a < 3; a++) { c[a] = int(q[a] + .5f); c[a] = std::min(std::max(c[a], 1), g.n[a] - 2); F t = cl(q[a] - c[a], -.5f, .5f); w[a][0] = .5f * (.5f - t) * (.5f - t); w[a][1] = .75f - t * t; w[a][2] = .5f * (.5f + t) * (.5f + t); }
@@ -127,12 +147,17 @@ static inline void tapS(const Grid& g, F x, F y, F z, F& d, F& f) {             
 }
 
 struct Look { F sun[3], sky[3], h0, step; int haze; Haze hz; };
-struct Act { const Inst* I; F o[3], d[3], a, b, skip; };                           // ray in voxel units of the instance
+struct Act { const Inst* I; F o[3], d[3], a, b, skip, sp; };                       // ray in voxel units of the instance; sp: fastest change of a grid coordinate along the ray
+static inline F at(const Act& q, const Grid& G, F t, F x[3]) {                     // grid coordinates of the ray at t, straightened when the element is bent; returns the distance to the grid in voxels when it is beside it, otherwise 0
+  for (int i = 0; i < 3; i++) x[i] = q.o[i] + q.d[i] * t;
+  if (q.I->bent) { F y = 0, z = 0, v = q.I->c.vox; bend(q.I->c.bend, q.I->lo[0] + (x[0] + .5f) * v, y, z); x[1] -= y / v; x[2] -= z / v; F o = std::max(std::max(-.5f - x[1], x[1] - G.n[1] + .5f), std::max(-.5f - x[2], x[2] - G.n[2] + .5f)); if (o > 0) return o; }
+  for (int i = 0; i < 3; i++) x[i] = cl(x[i], 0, G.n[i] - 1.001f); return 0;
+}
 static void march(const Stage& S, const Cam& cam, const Look& lk, F px, F py, F z0, F z1, F fp, F jit, F out[4]) {
   F d[3]; ray(cam, px, py, d); F dl = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]); Act A[64]; int na = 0; F zb = 1e9f, ze = 0; z0 = std::max(z0, 0.f); out[0] = out[1] = out[2] = out[3] = 0;
   for (const Inst& I : S.in) {
-    Act& q = A[na]; F o[3], e[3]; xf(I.c.W2L, cam.p, 1, o); xf(I.c.W2L, d, 0, e); q.a = 0; q.b = z1; if (z1 <= 0 || !box(o, e, I.lo, I.hi, q.a, q.b) || q.b <= z0) continue;
-    q.b = 1e9f; q.a = 0; box(o, e, I.lo, I.hi, q.a, q.b); for (int i = 0; i < 3; i++) { q.o[i] = (o[i] - I.lo[i]) / I.c.vox - .5f; q.d[i] = e[i] / I.c.vox; } q.I = &I; q.skip = 0; zb = std::min(zb, q.a); ze = std::max(ze, q.b); if (++na == 64) break;
+    Act& q = A[na]; F o[3], e[3]; xf(I.c.W2L, cam.p, 1, o); xf(I.c.W2L, d, 0, e); q.a = 0; q.b = z1; if (z1 <= 0 || !box(o, e, I.blo, I.bhi, q.a, q.b) || q.b <= z0) continue;
+    q.b = 1e9f; q.a = 0; box(o, e, I.blo, I.bhi, q.a, q.b); for (int i = 0; i < 3; i++) { q.o[i] = (o[i] - I.lo[i]) / I.c.vox - .5f; q.d[i] = e[i] / I.c.vox; } q.I = &I; q.skip = 0; q.sp = std::max(fabsf(q.d[0]), std::max(fabsf(q.d[1]), fabsf(q.d[2])) + I.slope * fabsf(q.d[0])); zb = std::min(zb, q.a); ze = std::max(ze, q.b); if (++na == 64) break;
   }
   if (!na) return;
   const F h = lk.h0; zb = std::max(zb, z0); ze = std::min(ze, z1); if (zb >= ze) return; F T = 1, C[3] = {0, 0, 0};
@@ -146,16 +171,19 @@ static void march(const Stage& S, const Cam& cam, const Look& lk, F px, F py, F 
       F c0 = b0 + s * st, c1 = c0 + st; if (c0 >= ze) break; F t = c0 + jit * st, w = std::min(c1, z1) - std::max(c0, z0); if (w <= 0) continue; w *= dl; F sig = 0, Sr[3] = {0, 0, 0}, nxt = 1e9f;
       for (int m = 0; m < na; m++) {
         Act& q = A[m]; if (t > q.b) continue; if (t < q.a) { nxt = std::min(nxt, q.a); continue; } if (t < q.skip) { nxt = std::min(nxt, q.skip); continue; }
-        const Inst& I = *q.I; const Grid& G = *I.c.g; F x[3]; for (int i = 0; i < 3; i++) x[i] = cl(q.o[i] + q.d[i] * t, 0, G.n[i] - 1.001f);
+        const Inst& I = *q.I; const Grid& G = *I.c.g; F x[3]; if (F o = at(q, G, t, x)) { q.skip = t + o / q.sp; nxt = std::min(nxt, q.skip); continue; }
         int bi = int(x[0]) / BR, bj = int(x[1]) / BR, bk = int(x[2]) / BR, sk = G.skip[(bi * G.b[1] + bj) * G.b[2] + bk];
+        if (sk && I.bent) { F e = 1e9f; const int B[3] = {bi, bj, bk}; for (int i = 0; i < 3; i++) e = std::min(e, std::min(x[i] - (B[i] - sk + 1) * BR, (B[i] + sk) * BR - x[i])); q.skip = t + std::max(e, 0.f) / q.sp; nxt = std::min(nxt, q.skip); continue; }
         if (sk) { F e = 1e9f; const int B[3] = {bi, bj, bk}; for (int i = 0; i < 3; i++) if (fabsf(q.d[i]) > 1e-9f) e = std::min(e, ((q.d[i] > 0 ? (B[i] + sk) * BR : (B[i] - sk + 1) * BR) - q.o[i]) / q.d[i]); q.skip = std::max(e, t); nxt = std::min(nxt, q.skip); continue; }
-        nxt = 0; F D, L; F near = t * fp / (I.c.vox * I.scale); F bs = sst(.42f, .30f, near); if (bs < 1) tap(G, x[0], x[1], x[2], D, L); if (bs > 0) { F D2, L2; tapS(G, x[0], x[1], x[2], D2, L2); if (bs < 1) D = mixf(D, D2, bs), L = mixf(L, L2, bs); else D = D2, L = L2; }
+        nxt = 0; F D, L; F near = t * fp / (I.c.vox * I.scale); F bs = sst(.42f, .30f, near); F lod = I.c.mip && near > 1 ? log2f(near) : 0; if (lod > .02f) tapM(G, lod, x[0], x[1], x[2], D, L); else if (bs < 1) tap(G, x[0], x[1], x[2], D, L); if (bs > 0) { F D2, L2; tapS(G, x[0], x[1], x[2], D2, L2); if (bs < 1) D = mixf(D, D2, bs), L = mixf(L, L2, bs); else D = D2, L = L2; }
         if (D < .4f && L < .4f) continue; F d0 = dec(I.c.sd, D), ds[3] = {d0, d0, d0}, y[3], fs[3] = {dec(I.c.sf, L), 0, 0};
         if (bs > .5f) fs[1] = fs[2] = fs[0]; else if (L > 0 || D > 60) for (int e = 1; e < 3; e++) {                                 // thin sheets and dense smoke: two more stratified taps
-          F j = jit + e / 3.f, u = c0 + (j - int(j)) * st, D2, L2; for (int i = 0; i < 3; i++) y[i] = cl(q.o[i] + q.d[i] * u, 0, G.n[i] - 1.001f); tap(G, y[0], y[1], y[2], D2, L2); fs[e] = dec(I.c.sf, L2); ds[e] = dec(I.c.sd, D2);
+          F j = jit + e / 3.f, u = c0 + (j - int(j)) * st, D2 = 0, L2 = 0; if (at(q, G, u, y) == 0) { if (lod > .02f) tapM(G, lod, y[0], y[1], y[2], D2, L2); else tap(G, y[0], y[1], y[2], D2, L2); } fs[e] = dec(I.c.sf, L2); ds[e] = dec(I.c.sd, D2);
         }
-        F sd = (ds[0] + ds[1] + ds[2]) / 3 * I.c.ext * I.c.dens * I.c.fade;
-        for (int e = 0; e < 3; e++) if (fs[e] > .08f) { F c[3], sf = flame(I.c.ramp, fs[e], c) * I.c.fext * I.c.fade / 3; sig += sf; for (int i = 0; i < 3; i++) Sr[i] += sf * I.c.emis * c[i]; }
+        F fd = I.c.fade; if (I.c.soft > 0) { F u = (z1 - t) * dl / I.c.soft; if (u < 1) fd *= u * (2 - u); }      // thins out towards the surface that cuts it off, or every scale of the skin would show as a dot
+        F sd = (ds[0] + ds[1] + ds[2]) / 3 * I.c.ext * I.c.dens * fd;
+        const F em = I.c.hot > 0 ? I.c.emis * (1 + I.c.hot * expf(-std::max(I.c.org[0] + (x[0] + .5f) * I.c.vox, 0.f) / .9f)) : I.c.emis;      // hottest where it leaves the body
+        for (int e = 0; e < 3; e++) if (fs[e] > .08f) { F c[3], sf = flame(I.c.ramp, fs[e], c) * I.c.fext * fd / 3; sig += sf; for (int i = 0; i < 3; i++) Sr[i] += sf * em * c[i]; }
         if (sd > 1e-4f) {
           F l[3]; for (int i = 0; i < 3; i++) l[i] = I.c.org[i] + (x[i] + .5f) * I.c.vox; alignas(32) F v[8]; _mm256_store_ps(v, lit(I, l)); F ts = .72f * expf(-v[0]) + .28f * expf(-.3f * v[0]), tu = .6f * expf(-.9f * v[1]) + .4f * expf(-.25f * v[1]); sig += sd;
           for (int i = 0; i < 3; i++) Sr[i] += sd * I.c.smoke[i] * (lk.sun[i] * ph * ts + lk.sky[i] * tu + v[2 + i]);

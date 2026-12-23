@@ -54,6 +54,9 @@ def forearm(P, side, f, t, k=0.0):
     return dict(plant=W_, hand=f["R"], free=min(1., 3 * k), pole=T.lerp(-fw * .85 + l * .55 + u * .55, -fw * .75 + l * .62 + u * .05, q), up=T.lerp(l * (.16 + .06 * air) - fw * (.60 - .10 * air) + u * .82, u * .93 + l * (.36 + .03 * br) + fw * .05, q), fan=(T.lerp(-fw * .55 - u * .85 - l * .25, l * .90 - fw * .42 - u * .30, q), T.lerp(.66 + .10 * air + .02 * br, 1.72, q)), bend=.55 + .45 * k, curl=.04 + .06 * k, sag=.55 + .25 * k, flutter=.16, claw=f["curl"] + .08 + .5 * k, pleat=.30 * (1 - k))
 
 
+BURSTS = dict(S09=(.29, .98, 1.74), S10=(.29, 1.88))      # when the pressure of its violet fire jumps up: each claw that slams, each roar
+
+
 def state(shot, t):
     """Flap phase, jaw, violet glow, breath (0..1), mouth fire (0..1), roar (0..1) and pressure (0 idle .. 1 full jets) of its own violet fire at local time t."""
     g = t + T.SHOTS[shot][0]; fl = 1 + .10 * np.sin(23.0 * g) * np.sin(7.1 * g + 1) + .06 * np.sin(41 * g); s = dict(phase=0., jaw=.06, glow=fl, breath=0., maw=0., roar=0., press=0.); puff = lambda a, b, c: T.w.S(a, a + .07, t) * T.w.S(c, b, t)
@@ -61,7 +64,7 @@ def state(shot, t):
     if shot == "S06": s.update(phase=.28 + (t - 1.12) / 1.7, jaw=.42, glow=1.2 * fl)
     if shot == "S07": b = T.w.S(.80, 1.05, t) * T.w.S(5.35, 5.05, t); s.update(phase=.10 + t / 1.75, jaw=.12 + .55 * T.w.S(.15, .45, t) * T.w.S(5.5, 5.15, t), breath=b, maw=max(.6 * T.w.S(.35, .85, t), b), glow=(1.1 + .5 * b) * fl)
     if shot == "S08": s.update(phase=t / 1.8, jaw=.35)
-    if shot == "S09": r = T.w.S(1.80, 2.12, t) * T.w.S(3.85, 3.40, t); s.update(jaw=.10 + .60 * r + .035 * r * np.sin(34 * t) + .03 * np.sin(5 * t) * (1 - r), roar=r, press=max(.72 * puff(.29, .45, .95), .85 * puff(.98, 1.15, 1.75), T.w.S(1.72, 1.98, t) * (1 - .45 * T.w.S(3.35, 4.0, t))), glow=(1.0 + .35 * T.w.S(1.6, 3.4, t) + .45 * r) * fl)
+    if shot == "S09": r = T.w.S(1.80, 2.12, t) * T.w.S(3.85, 3.40, t); s.update(jaw=.10 + .60 * r + .035 * r * np.sin(34 * t) + .03 * np.sin(5 * t) * (1 - r), roar=r, press=max(.92 * puff(.29, .55, 1.05), puff(.98, 1.25, 1.85), T.w.S(1.72, 1.98, t) * (1 - .45 * T.w.S(3.35, 4.0, t))), glow=(1.0 + .35 * T.w.S(1.6, 3.4, t) + .45 * r) * fl)
     if shot == "S10": i = T.w.S(1.9, 3.0, t); s.update(jaw=.20 + .06 * np.sin(4 * t) * (1 - i) + .60 * T.w.S(1.9, 2.9, t), glow=(1.1 + .9 * i) * fl, maw=i, breath=T.w.S(3.08, 3.25, t), roar=i, press=max(.55 * T.w.S(.30, .0, t), .95 * puff(.29, .50, 1.45), T.w.S(1.85, 2.25, t)))
     return s
 
