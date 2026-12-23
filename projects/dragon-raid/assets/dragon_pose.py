@@ -15,13 +15,18 @@ def fly(pos, R, phase, t=0.0, amp=1.0, glide=0.0, neck=(0.0, 0.0), head=(0.0, 0.
     """Powered flight; body heaves against the wing beat, tail and neck follow with a lag."""
     k = 2 * np.pi * phase; s = lambda lag: np.sin(k - lag); a = amp * (1 - glide); y = lambda lag: np.sin(1.35 * t - lag)
     st = [(-34, -.24 + .36 * tail * s(3.7) * (.4 + a), .48 * tail * y(2.6), 0), (-25, -.16 + .26 * tail * s(2.8) * (.4 + a), .38 * tail * y(1.6), 0), (-16, -.05 + .13 * tail * s(1.9) * (.4 + a), .22 * tail * y(.7), 0), (-7, .02 + .035 * a * s(1.0), 0, 0), (0, .0, 0, 0), (4, .02, 0, 0), (8, .20 + .05 * a * s(.6) + .5 * neck[0], .5 * neck[1], 0), (11.5, .24 + .07 * a * s(.3) + neck[0], neck[1], 0), (15, .02 + .05 * a * s(.0) + .9 * neck[0], 1.1 * neck[1], 0), (17, -.12 + .8 * neck[0], 1.1 * neck[1], 0)]
-    W = flap(phase, amp, glide); return dict(pos=np.asarray(pos, float) + np.asarray(R)[:, 2] * (-.55 * a * np.cos(k + .35)), R=np.asarray(R, float), spine=st, legs=fly_legs(s(1.2), reach, hang), wingL=W, wingR=W, head=head, jaw=jaw)
+    W = [flap(phase + .012 * q * np.sin(.9 * t + .4), amp * (1 + .05 * q * np.sin(.7 * t + 1)), glide) for q in (1, -1)]; return dict(pos=np.asarray(pos, float) + np.asarray(R)[:, 2] * (-.95 * a * np.cos(k + .35)), R=np.asarray(R, float), spine=st, legs=fly_legs(s(1.2), reach, hang), wingL=W[0], wingR=W[1], head=head, jaw=jaw)
 
 
 def blend(a, b, k): return {q: a.get(q, b[q]) * (1 - k) + b[q] * k for q in b}
 
 
-def spread(lift=.10, sag=.6, **kw): return dict(dict(phi=lift, phi_f=lift - .02, phi_h=lift - .06, sweep=-.28, elbow=.50, wrist=.36, spread=1.0, twist=.0, curl=.10, sag=sag, flutter=.08), **kw)      # braking or hovering: arms forward, sails wide open
+def brake(phase, amp=.66, fold=.55, lift=.30, sweep=-.16, elbow=.52, wrist=.10, twist=.34):
+    """Braking wing beat with the body upright: arms forward, sails wide open, the whole wing scoops the air towards the front and the finger tips trail."""
+    return flap(phase, amp, 0., fold, 1.0, lift=lift, sweep=sweep, elbow=elbow, wrist=wrist, twist=twist)
+
+
+def spread(lift=.10, sag=.6, **kw): return dict(dict(phi=lift, phi_f=lift - .02, phi_h=lift - .06, sweep=-.28, elbow=.50, wrist=.36, spread=1.0, twist=.0, trail=np.zeros(4), curl=.10, sag=sag, flutter=.08), **kw)      # braking or hovering: arms forward, sails wide open
 
 
 def planted(side, S, wrist, hand, body, fan=.72, lean=(.42, .62, .75), sag=.5, flutter=.12, claw=.10):

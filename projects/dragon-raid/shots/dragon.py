@@ -55,14 +55,14 @@ def forearm(P, side, f, t, k=0.0):
 
 
 def state(shot, t):
-    """Flap phase, jaw, violet glow, breath (0..1) and mouth fire (0..1) at local time t."""
-    g = t + T.SHOTS[shot][0]; fl = 1 + .10 * np.sin(23.0 * g) * np.sin(7.1 * g + 1) + .06 * np.sin(41 * g); s = dict(phase=0., jaw=.06, glow=fl, breath=0., maw=0.)
+    """Flap phase, jaw, violet glow, breath (0..1), mouth fire (0..1), roar (0..1) and pressure (0 idle .. 1 full jets) of its own violet fire at local time t."""
+    g = t + T.SHOTS[shot][0]; fl = 1 + .10 * np.sin(23.0 * g) * np.sin(7.1 * g + 1) + .06 * np.sin(41 * g); s = dict(phase=0., jaw=.06, glow=fl, breath=0., maw=0., roar=0., press=0.); puff = lambda a, b, c: T.w.S(a, a + .07, t) * T.w.S(c, b, t)
     if shot in ("S04", "S05"): s.update(phase=.28 + (g - 19.4) / 1.7, jaw=.05 + .62 * T.w.S(17.5, 17.9, g) * T.w.S(19.3, 18.7, g) + .30 * T.w.S(20.2, 21.2, g), glow=1.15 * fl)
     if shot == "S06": s.update(phase=.28 + (t - 1.12) / 1.7, jaw=.42, glow=1.2 * fl)
     if shot == "S07": b = T.w.S(.80, 1.05, t) * T.w.S(5.35, 5.05, t); s.update(phase=.10 + t / 1.75, jaw=.12 + .55 * T.w.S(.15, .45, t) * T.w.S(5.5, 5.15, t), breath=b, maw=max(.6 * T.w.S(.35, .85, t), b), glow=(1.1 + .5 * b) * fl)
     if shot == "S08": s.update(phase=t / 1.8, jaw=.35)
-    if shot == "S09": s.update(jaw=.10 + .22 * T.w.S(1.7, 2.4, t) + .03 * np.sin(5 * t), glow=(1.0 + .35 * T.w.S(1.6, 3.4, t)) * fl)
-    if shot == "S10": i = T.w.S(1.9, 3.0, t); s.update(jaw=.20 + .06 * np.sin(4 * t) * (1 - i) + .60 * T.w.S(1.9, 2.9, t), glow=(1.1 + .9 * i) * fl, maw=i, breath=T.w.S(3.08, 3.25, t))
+    if shot == "S09": r = T.w.S(1.80, 2.12, t) * T.w.S(3.85, 3.40, t); s.update(jaw=.10 + .60 * r + .035 * r * np.sin(34 * t) + .03 * np.sin(5 * t) * (1 - r), roar=r, press=max(.72 * puff(.29, .45, .95), .85 * puff(.98, 1.15, 1.75), T.w.S(1.72, 1.98, t) * (1 - .45 * T.w.S(3.35, 4.0, t))), glow=(1.0 + .35 * T.w.S(1.6, 3.4, t) + .45 * r) * fl)
+    if shot == "S10": i = T.w.S(1.9, 3.0, t); s.update(jaw=.20 + .06 * np.sin(4 * t) * (1 - i) + .60 * T.w.S(1.9, 2.9, t), glow=(1.1 + .9 * i) * fl, maw=i, breath=T.w.S(3.08, 3.25, t), roar=i, press=max(.55 * T.w.S(.30, .0, t), .95 * puff(.29, .50, 1.45), T.w.S(1.85, 2.25, t)))
     return s
 
 
@@ -73,7 +73,7 @@ def pose(shot, t):
     p, h = d; k = 2 * np.pi * s["phase"]
     if shot in ("S04", "S05"):
         v = np.array(h); early, fl = (1 - ease((t - 1.6) / 2.2), ease((t - 2.35) / 1.75)) if shot == "S05" else (0., 0.); f = body(v); R = tilt(body(v, bank=.16 * np.sin(.9 * t + .5) * (1 - fl)), .14 + 1.02 * fl); P = dp.fly(p, R, s["phase"], t, amp=1.0, glide=.55 * early, jaw=s["jaw"], hang=.95 * fl)      # fl: it brakes, body upright, legs down, wings wide open towards the village
-        for sd, nm in ((1, "wingL"), (-1, "wingR")): P[nm] = dp.blend(P[nm], dp.spread(lift=.26 + .34 * np.cos(k), sag=.75, twist=.42, sweep=-.16 + .10 * np.cos(k), wrist=.04), fl)
+        for nm in ("wingL", "wingR"): P[nm] = dp.blend(P[nm], dp.brake(s["phase"]), fl)
         look = T.camera(shot, t)[0] - p - R[:, 0] * 12; look = look / np.linalg.norm(look) * fl + f[:, 0] * (1 - fl); return neck(P, T.lerp((.22, .20, -.05, .04 * np.sin(t)), (-.20, -.95, -1.10, .05 * np.sin(1.3 * t)), fl), look)
     if shot == "S06":
         e = .06; v = (T.dragon_path(shot, t + e)[0] - T.dragon_path(shot, t - e)[0]); R = tilt(body(v, bank=.05), .06 + .05 * np.sin(k)); P = dp.fly(p, R, s["phase"], t, amp=1.05, neck=(-.10 - .30 * T.w.S(.2, 1.0, t), 0.0), jaw=s["jaw"], reach=.42, head=(-.35 * T.w.S(.3, 1.0, t), 0.05, 0.)); return P
@@ -85,7 +85,7 @@ def pose(shot, t):
     slope = np.arctan2(T.gz(1, 166) - T.gz(1, 154), 12.0); g = T.gz(1.0, 146); s9 = shot == "S09"; tt = t if s9 else t + 4.0; r = ease((t - 1.30) / 1.35) if s9 else .62 * (1 - T.w.S(-.12, .34, t)); base = dict(legs=None, head=(0, 0, 0), jaw=s["jaw"], spine=[(-34, 0, 0, 0), (0, .06, 0, 0), (4, .14, 0, 0)])      # r: how far it rears up on its hind legs
     if s9:
         P = tail(dict(base, pos=p + np.array([0, .9 * r, 2.7 * r]), R=tilt(body(h, bank=.05 * np.sin(np.pi * np.clip(t / 1.1, 0, 1))), -slope + .10 + .40 * r)), tt); P["legs"] = dict(HL=step((3.7, 170.6), (3.7, 166.6), .20, .85, t, 1.3), HR=step((-1.7, 172.4), (-1.7, 168.4), .95, 1.65, t, 1.2)); P["wingR"] = forearm(P, -1, step((-2.6, 160.9), (-2.4, 154.6), -.35, .30, t, 3.2), tt, ease((t - 1.42) / 1.25)); P["wingL"] = forearm(P, 1, step((4.0, 158.6), (3.7, 151.6), .42, 1.0, t, 3.0), tt, ease((t - 1.50) / 1.25))
-        u = ease((t - 1.0) / 1.7); at = T.lerp((.6, p[1] - 10.5, p[2] + 8.2), (1.35, 148.6, g + 10.4), u) + np.array([.22 * np.sin(1.1 * t), .16 * np.sin(1.5 * t + 1), .16 * np.sin(1.9 * t)]); see = T.camera("S09", t)[0] + np.array([0, .5, .3]) - at; yaw = np.radians(40 - 23 * ease((t - 2.60) / 1.25)); c, q = np.cos(yaw), np.sin(yaw); see = np.array([[c, q, 0], [-q, c, 0], [0, 0, 1.]]) @ see; return reach(P, at, T.lerp(np.array([.10, -1., -.15]), see / np.linalg.norm(see), u), bend=tuple(T.lerp((1.0, .75, -.2), (.85, .0, -1.0), u)), roll=.12 * np.sin(.9 * t) * u)      # it rears up in three-quarter view, then turns its glare on the camera
+        u = ease((t - 1.0) / 1.7); at = T.lerp((.6, p[1] - 10.5, p[2] + 8.2), (1.35, 148.6, g + 10.4), u) + np.array([.22 * np.sin(1.1 * t), .16 * np.sin(1.5 * t + 1), .16 * np.sin(1.9 * t)]); see = T.camera("S09", t)[0] + np.array([0, .5, .3]) - at; yaw = np.radians(40 - 23 * ease((t - 2.60) / 1.25)); c, q = np.cos(yaw), np.sin(yaw); see = np.array([[c, q, 0], [-q, c, 0], [0, 0, 1.]]) @ see; see = see / np.linalg.norm(see) + np.array([0, 0, .34 * s["roar"]]); at = at + s["roar"] * np.array([.035 * np.sin(41 * t), .05 * np.sin(33 * t + 1), .30 + .04 * np.sin(47 * t + 2)]); return reach(P, at, T.lerp(np.array([.10, -1., -.15]), see / np.linalg.norm(see), u), bend=tuple(T.lerp((1.0, .75, -.2), (.85, .0, -1.0), u)), roll=.12 * np.sin(.9 * t) * u)      # it rears up in three-quarter view, then turns its glare on the camera
     q = t - .30; sink = .55 * np.exp(-5.5 * q) * np.sin(11 * q) if q > 0 else 0.      # it drops onto its wing claws at t = .30, the chest dips and swings back
     P = tail(dict(base, pos=p + np.array([0, .9 * r, 2.7 * r - sink - .35 * ease((t - .5) / 1.8)]), R=tilt(body(h), -slope + .10 + .40 * r - .10 * ease((t - .4) / 1.8))), tt); P["legs"] = dict(HL=foot(3.7, 165.4), HR=foot(-1.7, 167.2)); P["wingR"], P["wingL"] = [forearm(P, sd, dict(foot(x, y), curl=.32 * T.w.S(.30, .40, t)), tt, .62 * (1 - T.w.S(-.14, .30, t)) ** .8) for sd, x, y in ((-1, -1.95, 151.6), (1, 3.75, 150.6))]
     u = ease(t / 2.5); back = .8 * T.w.S(1.9, 2.95, t) - 1.3 * T.w.S(3.0, 3.2, t); at = T.lerp((1.45, 147.9, g + 10.2), (1.15, 147.3, g + 3.0), u) + np.array([.10 * np.sin(1.3 * t), back, .10 * np.sin(1.9 * t) + .28 * T.w.S(1.9, 2.95, t) - .6 * sink]); cam, _, _ = T.camera("S10", t); look = cam + np.array([0, 0, .35]) - at; yaw = np.radians(17 * (1 - ease((t - .2) / 2.0))); c, k = np.cos(yaw), np.sin(yaw); look = np.array([[c, k, 0], [-k, c, 0], [0, 0, 1.]]) @ look; look = look / np.linalg.norm(look); up = np.array([0, 0, 1.]) - look * look[2]; g2 = .44 * T.w.S(1.9, 2.9, t); look = look * np.cos(g2) + up / np.linalg.norm(up) * np.sin(g2); return reach(P, at, look, bend=tuple(T.lerp((.80, .05, -.95), (-.35, -1.15, -.30), u)), roll=.12 * np.sin(1.1 * t) * (1 - u) + .05)

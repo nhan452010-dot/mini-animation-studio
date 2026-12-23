@@ -6,7 +6,8 @@ from assets import world as w
 
 FPS, W, H = 30, 1440, 2560
 #            start  end    what
-SHOTS = dict(S01=(0.0, 5.0), S02=(5.0, 9.5), S03=(9.5, 14.0), S04=(14.0, 17.0), S05=(17.0, 21.5), S06=(21.5, 24.5), S07=(24.5, 30.0), S08=(30.0, 35.5), S09=(35.5, 39.5), S10=(39.5, 44.0))
+SHOTS = dict(S01=(0.0, 5.0), S02=(5.0, 9.5), S03=(9.5, 14.0), S04=(14.0, 17.0), S05=(17.0, 21.5), S06=(21.5, 24.5), S07=(24.5, 30.0), S08=(30.0, 35.5), S09=(35.5, 39.5), S10=(39.5, 45.5))
+BLACK = 45.1      # the last embers are gone: black until the end
 # direction to the sun per shot (azimuth from +y towards +x, elevation), sun and sky gains relative to the clear golden morning
 LIGHT = dict(S01=dict(sun=(-104, 20), ksun=1.0, ksky=1.0), S02=dict(sun=(-104, 20), ksun=1.0, ksky=1.0), S03=dict(sun=(-157, 27), ksun=1.0, ksky=1.0), S04=dict(sun=(-104, 20), ksun=.55, ksky=.8), S05=dict(sun=(-104, 20), ksun=.28, ksky=.55),
              S06=dict(sun=(-104, 20), ksun=.30, ksky=.60), S07=dict(sun=(-104, 20), ksun=.24, ksky=.5), S08=dict(sun=(-157, 27), ksun=.18, ksky=.42), S09=dict(sun=(-157, 27), ksun=.12, ksky=.38), S10=dict(sun=(-157, 27), ksun=.12, ksky=.38))
@@ -36,7 +37,7 @@ def dragon_path(shot, t):
 
 def camera(shot, t):
     """(position, look-at target, vertical field of view in degrees) without the hand-held shake that the compositor adds."""
-    d = SHOTS[shot][1] - SHOTS[shot][0]; u = t / d; e = ease(u)
+    d = 4.5 if shot == "S10" else SHOTS[shot][1] - SHOTS[shot][0]; u = min(t / d, 1.0); e = ease(u)      # S10: the camera stands still once it is inside the fire
     if shot == "S01": p = lerp((-1.3, -2.0, gz(-1, -2) + .60), (-.5, 1.6, gz(-.5, 1.6) + 1.62), ease(u * .96 + .02)); return p, lerp((-.5, 150, 21.0), (0, 150, 24.0), e), 40 - 1.5 * e
     if shot == "S02": p = lerp((.7, 42.2, gz(.7, 42.2) + 1.28), (.35, 42.5, gz(.35, 42.5) + 1.34), e); return p, lerp((.4, 62, 6.0), (.15, 62, 6.15), e), 44
     if shot == "S03": p = lerp((-.42, 128.6, gz(-.4, 128.6) + 1.53), (-.33, 129.75, gz(-.33, 129.75) + 1.55), e); return p, lerp((.6, 165, 19.3), (.6, 165, 19.6), e), 58      # short moves: the plate was seen from the middle of the path
@@ -63,7 +64,7 @@ def fpx(vfov, h=H): return h / 2 / np.tan(np.radians(vfov) / 2)
 # sound and picture must agree on these moments: (global time s, name, details)
 CUES = [(0.0, "ambience_field", "light wind in barley, skylarks, distant windmill creak, faint village"), (3.2, "church_bell", "one far bell stroke"), (5.0, "scythe", "strokes at 5.2 6.5 (then the farmer stops to wave)"), (6.9, "greeting", "warm murmured hello, two voices, no words"), (9.5, "ambience_village", "hens, footsteps on dirt, broom, chatter, cart wheel, children laughing"),
         (14.0, "wind_turns", "birds stop, wind swells, barley hisses, low sub rumble grows"), (15.3, "shadow_pass", "deep whoomph of air as the shadow crosses"), (17.6, "distant_roar", "first roar inside the clouds"), (19.4, "wing_beats", "heavy wing whooshes getting closer: 19.4 20.3 21.1"), (21.6, "dive", "rising air scream"), (22.75, "flyover", "huge doppler pass over the camera, leather snap, sub drop"), (23.0, "downwash", "wind blast, straw and grit flying, cloth flapping"),
-        (24.9, "roar", "full roar"), (25.4, "breath", "fire jet until 30.0, roaring gas flame"), (25.9, "ignitions", "field catches fire: thumps at the times of IGNITE + LAG"), (26.0, "crowd_panic", "people shouting and running, no words"), (30.0, "village_burning", "big fire bed, crackle, timber pops, screams, bell ringing wildly"), (33.0, "roof_collapse", "beams crack, crash, ember burst"), (35.8, "claw_1", "impact: earth slam, stones, sub"), (36.5, "claw_2", "second impact, closer"), (37.4, "growl", "very low growl, breath through nostrils"),
-        (39.8, "claw_3", "it drops from its hind legs onto both wing claws: the heaviest impact"), (40.1, "growl_2", "rumble rising"), (41.6, "inhale", "air sucked in, embers rattling"), (42.45, "final_fire", "flame bursts at the camera and swallows everything"), (43.75, "cut_to_black", "hard cut, 0.25 s ringing tail")]
+        (24.9, "roar", "full roar"), (25.4, "breath", "fire jet until 30.0, roaring gas flame"), (25.9, "ignitions", "field catches fire: thumps at the times of IGNITE + LAG"), (26.0, "crowd_panic", "people shouting and running, no words"), (30.0, "village_burning", "big fire bed, crackle, timber pops, screams, bell ringing wildly"), (33.0, "roof_collapse", "beams crack, crash, ember burst"), (35.8, "claw_1", "impact: earth slam, stones, sub"), (36.5, "claw_2", "second impact, closer"), (37.35, "growl", "it rears up and roars, fire bursts out of its wounds"),
+        (39.8, "claw_3", "it drops from its hind legs onto both wing claws: the heaviest impact"), (40.1, "growl_2", "rumble rising"), (41.6, "inhale", "air sucked in, embers rattling"), (42.45, "final_fire", "flame bursts at the camera and swallows everything"), (44.05, "fire_dies", "the breath ends, the fire on the lens burns out"), (BLACK, "cut_to_black", "last embers go out, ringing tail")]
 IGNITE = [(25.9, 4.0, 128), (26.5, 3.0, 112), (27.1, 2.4, 97), (27.7, 1.6, 83), (28.3, 1.0, 70), (28.9, .6, 59), (29.4, .2, 49)]     # global time, x, y where the breath touches the field in S07
 LAG = .42      # s from there to the first flames of the field

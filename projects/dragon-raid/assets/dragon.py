@@ -229,24 +229,24 @@ NF = 36
 
 
 def finger(W, d, s, n, L, beta, curl):
-    """Centre line of a wing finger: d its chord, s the side of the trailing edge, n the normal; two joints that turn by beta, bent up by the air load."""
+    """Centre line of a wing finger: d its chord, s the side of the trailing edge, n the normal; two joints that turn by beta, bent up by the air load (curl: a number or one per point)."""
     r = np.linspace(0, 1, NF); a = beta[0] * smooth(.29, .45, r) + beta[1] * smooth(.62, .80, r); dr = r[1]; ca, sa = np.cos(a), np.sin(a); x = np.concatenate([[0], np.cumsum(.5 * (ca[1:] + ca[:-1]) * dr)]); y = np.concatenate([[0], np.cumsum(.5 * (sa[1:] + sa[:-1]) * dr)]); th = np.arctan2(y[-1], x[-1]); c, q = np.cos(th), np.sin(th); x, y = x * c + y * q, y * c - x * q
     return W + (L * (1 - .25 * abs(curl) * r ** 2))[:, None] * (np.outer(x, d) + np.outer(y, s) + np.outer(curl * r ** 2, n))
 
 
 def wing(pose, side, S, B):
     """Joint positions and finger rays of one wing. S shoulder point, B 3x3 body axes (columns fwd, left, up).
-    Flight: phi (stroke, rad), phi_f, phi_h (forearm / hand lag), sweep, elbow, wrist, spread 0..1, twist, curl (finger bend by air load).
+    Flight: phi (stroke, rad), phi_f, phi_h (forearm / hand lag), sweep, elbow, wrist, spread 0..1, twist (rear edge down), trail (the same per finger), curl (finger bend by air load: one number, or per finger and point).
     Planted: plant = wrist position (world), pole = where the elbow points, up = direction of the leading finger, fan = direction and angle towards the trailing finger."""
     f, l, u = B[:, 0], B[:, 1] * side, B[:, 2]
     if "plant" in pose:
         E, Wp = ik2(S, np.asarray(pose["plant"], float), LH, LF, np.asarray(pose["pole"], float)); d0 = norm(np.asarray(pose["up"], float)); q = np.asarray(pose["fan"][0], float); q = norm(q - d0 * (q @ d0)); n3 = np.cross(q, d0) * side; rays = []
         for i, L in enumerate(LFIN): g = pose["fan"][1] * FAN[i] / FAN[3]; d = d0 * np.cos(g) + q * np.sin(g); s = q * np.cos(g) - d0 * np.sin(g); rays.append(finger(Wp, d, s, n3, L, BEND[i] * pose.get("bend", .8), pose.get("curl", .05)))
         ax = lambda a, b: norm(-f - norm(b - a) * (-f @ norm(b - a))); b1, b2 = ax(S, E), ax(E, Wp); n1, n2 = np.cross(b1, norm(E - S)) * side, np.cross(b2, norm(Wp - E)) * side; return dict(S=S, E=E, W=Wp, rays=rays, n=(n1, n2, n3), back=(b1, b2, q), planted=True)
-    tw = pose.get("twist", 0.)
-    def axes(ph): o = l * np.cos(ph) + u * np.sin(ph); n = -l * np.sin(ph) + u * np.cos(ph); bk = -f * np.cos(tw) - n * np.sin(tw); n2 = n * np.cos(tw) - f * np.sin(tw); return o, bk, n2
-    o, b, n = axes(pose["phi"]); a = pose["sweep"]; E = S + (o * np.cos(a) + b * np.sin(a)) * LH; o2, b2, n2 = axes(pose["phi_f"]); a2 = pose["sweep"] - pose["elbow"]; Wp = E + (o2 * np.cos(a2) + b2 * np.sin(a2)) * LF; o3, b3, n3 = axes(pose["phi_h"]); sp = pose["spread"]; base = a2 + pose["wrist"]; rays = []
-    for i, L in enumerate(LFIN): g = base + FAN[i] * (.22 + .78 * sp); rays.append(finger(Wp, o3 * np.cos(g) + b3 * np.sin(g), b3 * np.cos(g) - o3 * np.sin(g), n3, L, BEND[i] * (.55 + .45 * sp), pose["curl"] * (1 - .12 * i)))
+    tw0 = pose.get("twist", 0.); tr = np.asarray(pose.get("trail", np.zeros(4)), float) * 1.; curl = pose["curl"] if np.ndim(pose["curl"]) else [pose["curl"] * (1 - .12 * i) for i in range(4)]
+    def axes(ph, tw): o = l * np.cos(ph) + u * np.sin(ph); n = -l * np.sin(ph) + u * np.cos(ph); bk = -f * np.cos(tw) - n * np.sin(tw); n2 = n * np.cos(tw) - f * np.sin(tw); return o, bk, n2
+    o, b, n = axes(pose["phi"], tw0 + .12 * tr[3]); a = pose["sweep"]; E = S + (o * np.cos(a) + b * np.sin(a)) * LH; o2, b2, n2 = axes(pose["phi_f"], tw0 + .30 * tr[3]); a2 = pose["sweep"] - pose["elbow"]; Wp = E + (o2 * np.cos(a2) + b2 * np.sin(a2)) * LF; o3, b3, n3 = axes(pose["phi_h"], tw0 + tr.mean()); sp = pose["spread"]; base = a2 + pose["wrist"]; rays = []
+    for i, L in enumerate(LFIN): _, bi, ni = axes(pose["phi_h"], tw0 + tr[i]); g = base + FAN[i] * (.22 + .78 * sp); rays.append(finger(Wp, o3 * np.cos(g) + bi * np.sin(g), bi * np.cos(g) - o3 * np.sin(g), ni, L, BEND[i] * (.55 + .45 * sp), curl[i]))
     return dict(S=S, E=E, W=Wp, rays=rays, n=(n, n2, n3), back=(b * np.cos(a) - o * np.sin(a), b2 * np.cos(a2) - o2 * np.sin(a2), b3), planted=False)
 
 
@@ -357,9 +357,15 @@ def topology(D):
     return T
 
 
-def flap(phase, amp=1.0, glide=0.0):
-    """One wing beat. phase 0..1: down-stroke first (56 %), quick folded recovery. Returns the pose dict for both wings."""
-    p = phase % 1.0; w = p / .56 if p < .56 else 1 + (p - .56) / .44      # 0..1 down, 1..2 up
-    def stroke(q): return np.cos(np.pi * (q % 2))
-    up = max(0., np.sin(np.pi * (w - 1))) if w > 1 else 0.; dn = max(0., np.sin(np.pi * w)) if w < 1 else 0.; a = amp * (1 - glide); A = .72 * a
-    return dict(phi=.16 + A * stroke(w), phi_f=.13 + A * .92 * stroke(w - .10) - .10 * up * a, phi_h=.08 + A * .95 * stroke(w - .20) - .30 * up * a, sweep=.10 + .42 * up * a - .10 * dn * a, elbow=.62 + .66 * up * a, wrist=.44 + .50 * up * a, spread=1 - .40 * up * a, twist=.10 * dn * a - .22 * up * a, curl=.15 * dn * a - .18 * up * a + .05, sag=.95 * dn * a - .70 * up * a + .35 * glide + .1, flutter=.10 + .10 * up)
+DOWN = .52      # share of a wing beat that the down-stroke takes
+
+
+def beat(p):
+    """Stroke of one part of the wing at phase p: height (1 top .. -1 bottom) and speed (1 fastest down .. -1 fastest up)."""
+    p = np.asarray(p, float) % 1.0; w = np.where(p < DOWN, p / DOWN, 1 + (p - DOWN) / (1 - DOWN)); return np.cos(np.pi * w), np.sin(np.pi * w)
+
+
+def flap(phase, amp=1.0, glide=0.0, fold=1.0, soft=1.0, **base):
+    """One wing beat, phase 0..1 from the top of the down-stroke. A wave runs through the wing as in large birds and fruit bats: the shoulder leads, forearm, hand and finger tips follow up to a fifth of a beat later, and the front edge leads the rear edge, so that the web always trails the motion. Elbow, wrist and fingers fold one after the other on the way up and open late, with a flick of the hand. base: other resting angles."""
+    a = amp * (1 - glide); h = lambda lag: beat(phase - soft * lag)[0]; v = lambda lag: a * soft * beat(phase - soft * lag)[1]; f = lambda lag: a * fold * np.exp(2.3 * (np.cos(2 * np.pi * (phase - lag - .74)) - 1)); A = .80 * a; i = np.arange(4); r = np.linspace(0, 1, NF); q = dict(dict(lift=.15, sweep=.08, elbow=.60, wrist=.42, twist=0.), **base)
+    return dict(phi=q["lift"] + A * h(0), phi_f=q["lift"] - .03 + .97 * A * h(.055) - .10 * f(.02), phi_h=q["lift"] - .07 + .95 * A * h(.12) - .22 * f(.05), sweep=q["sweep"] + .40 * f(0) - .13 * v(.06), elbow=q["elbow"] + .80 * f(0), wrist=q["wrist"] + .95 * f(.045), spread=1 - .46 * f(.08), twist=q["twist"], trail=-.36 * np.array([.10, .42, .78, 1.0]) * v(.09 + .035 * i), curl=np.array([.04 + .31 * v(.14 + .03 * k + .09 * r) for k in i]), sag=.12 + .30 * glide + .90 * v(.08), flutter=.30 + .14 * abs(v(.05)))
