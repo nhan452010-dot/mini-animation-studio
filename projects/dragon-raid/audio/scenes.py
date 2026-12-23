@@ -403,24 +403,20 @@ def attack_creature(bus):
     bus.add("creature", lp(roar("circle_roar", 1.9, [(0, 74), (.4, 108), (1.9, 52)], .8), 1700), s0 + 1.7, -13, -.25, {"sky": .8})
     for k, dt in enumerate((-.38, -.02)):
         bus.add("creature", wing_beat(g, 1.0), T["claw_1"] + dt - .1, -9 + 2 * k, (-.3, .3)[k], {"lane": .3})
-    for k, name in enumerate(("claw_1", "claw_2")):
+    for k, name in enumerate(("claw_1", "claw_2", "claw_3")):
         t = T[name]; g = rng(name); n = ns(2.0)
         sub = np.tanh(2.2 * np.sin(2 * np.pi * np.cumsum(env(n, [(0, 110), (.12, 48), (.6, 36), (2, 33)])) / SR) * perc(n, .004, 1.1))
         slam = lp(white(g, n), 320, 3) * perc(n, .002, .28) + .5 * bp(white(g, n), 500, 3500) * perc(n, .001, .09) + .4 * modes(g, 2.0, (61, 97, 143, 212), (.7, .45, .3, .2), (1, .8, .6, .4), .002)
-        p = (-.3, .25)[k]
-        bus.add("creature", np.tanh(2.0 * norm(slam)) + .8 * sub, t, (-1.5, .5)[k], p * .6, {"lane": .3}, fin=.001, tag=name)
+        p = (-.3, .25, 0)[k]
+        bus.add("creature", np.tanh(2.0 * norm(slam)) + .8 * sub, t, (-1.5, .5, 1.5)[k], p * .6, {"lane": .3}, fin=.001, tag=name)
         e = env(n, [(0, 900), (.15, 500), (.4, 150), (.9, 50), (2, 0)])
         st = np.stack([debris(g, n, e * (1 + .4 * k), 1.5) for _ in range(2)]) * env(n, [(0, 1), (.5, .7), (2, .15)])
-        bus.add("foley", st, t + .03, (-8, -6)[k], send={"lane": .25})
+        bus.add("foley", st, t + .03, (-8, -6, -5)[k], send={"lane": .25})
         spray = bp(white(g, n), 1800, 7000) * env(n, [(0, 0), (.04, 1), (.3, .3), (1.0, 0), (2, 0)])
         bus.add("foley", spray, t + .02, -22 + 2 * k, p, {"lane": .2})
-    t = T["growl"]; g = rng("growl")
-    y = roar("low_growl", 2.3, [(0, 41), (.8, 52), (1.6, 46), (2.3, 38)], .25, .1)
-    y = lp(y, 1300, 2) * (1 + .35 * wander(g, y.shape[1], 19))
-    bus.add("creature", y, t, -6, send={"lane": .3}, fin=.04, fout=.3, tag="growl")
-    for dt, d, p in ((.25, .55, -.2), (1.25, .8, .15), (2.15, .45, -.1)):
-        n = ns(d); x = white(g, n); x = svf(x, 520, 2.0, "bp") + .7 * svf(x, 1450, 2.5, "bp") + .25 * bp(x, 2500, 6000)
-        bus.add("creature", x * env(n, [(0, 0), (.09, 1), (d * .55, .6), (d, 0)]) * (1 + .4 * wander(g, n, 30)), t + dt, -13, p, {"lane": .25})
+    t = T["growl"]; g = rng("growl"); n = ns(.45); x = white(g, n)
+    bus.add("creature", (svf(x, env(n, [(0, 380), (.45, 900)]), 1.8, "bp") + .5 * svf(x, 1700, 2.5, "bp")) * env(n, [(0, 0), (.36, 1), (.45, 0)]), t - .42, -12, .1, {"lane": .2})
+    bus.add("creature", roar("rearing_roar", 2.15, [(0, 60), (.22, 116), (.9, 104), (1.55, 84), (2.15, 42)], 1.0, 1.15), t, -1.0, send={"lane": .3, "sky": .3}, tag="growl")
     t = T["growl_2"]; d = T["inhale"] - t + .1
     y = roar("growl_2", d, [(0, 40), (d * .7, 58), (d, 76)], .45, .25); n = y.shape[1]
     bus.add("creature", lp(y, 1800) * env(n, [(0, .3), (d * .6, .8), (d * .85, 1), (d, .15)]), t, -9, send={"lane": .25}, fin=.08, fout=.2, tag="growl_2")
@@ -473,7 +469,7 @@ def fire_bed(bus):
     """Burning field and village: 1/f roar with flutter, hiss of sap, Poisson crackle that grows with every ignition."""
     g = rng("bed"); t0 = IGNITE[0][0]; n = ns(DUR - t0); t = tt(n) + t0
     grow = sum(np.clip((t - ti) / 1.2, 0, 1) for ti, _, _ in IGNITE) / len(IGNITE)
-    level = db(np.interp(t, [t0, T["village_burning"] - .1, T["village_burning"] + .4, T["claw_1"] - .1, T["claw_1"] + .3, T["inhale"], T["final_fire"] - .1, T["final_fire"] + .2, DUR], [-3, -1, 1, 0, -8, -8, -11, 2, 2]))
+    level = db(np.interp(t, [t0, T["village_burning"] - .1, T["village_burning"] + .4, T["claw_1"] - .1, T["claw_1"] + .3, T["inhale"], T["final_fire"] - .1, T["final_fire"] + .2, T["fire_dies"], T["stare"] + .4, DUR], [-3, -1, 1, 0, -8, -8, -11, 2, 0, -24, -40]))
 
     def bed(gg):
         fl = np.clip(1 + .38 * wander(gg, n, 9) + .22 * wander(gg, n, 22) + .2 * wander(gg, n, .9), .1, None)
@@ -512,17 +508,38 @@ def roof_collapse(bus):
     bus.add("fire", embers, t + .35, -13, send={"lane": .3})
 
 
+def violet_jets(bus):
+    """The wounds under pressure: every burst of violet fire tears open like a gas jet and dies down; the last one of S09 lasts as long as the roar."""
+    from shots.dragon import BURSTS
+    for shot, times in BURSTS.items():
+        for k, dt in enumerate(times):
+            g = rng(f"jet_{shot}_{k}"); long = shot == "S09" and k == len(times) - 1; d = 2.3 if long else 1.3; n = ns(d); hold = .75 if long else .35
+            hiss = np.stack([svf(white(g, n), env(n, [(0, 500), (.05, 4200), (.4, 1900), (d, 600)]), 1.1, "bp") for _ in range(2)]) * env(n, [(0, 0), (.018, 1), (.25, .5), (d, 0)])
+            fire = flame(g, n, 1.7) * env(n, [(0, 0), (.03, 1), (.5 * d, hold), (d, 0)]); thump = np.sin(2 * np.pi * np.cumsum(env(n, [(0, 130), (.12, 55), (d, 40)])) / SR) * perc(n, .004, .45)
+            whine = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + .012 * wander(g, n, 6))) / SR) for f in (415, 622, 933)) * env(n, [(0, 0), (.06, 1), (.6 * d, .4), (d, 0)])
+            bus.add("fire", norm(fire) + .55 * norm(hiss) + .5 * thump + .06 * whine, tl.SHOTS[shot][0] + dt, -8.5, send={"lane": .25, "sky": .12}, fin=.002, fout=.1)
+
+
 def final_fire(bus):
-    """The last burst: a detonation of flame that swallows the camera until the cut."""
-    g = rng("final"); t = T["final_fire"]; d = T["cut_to_black"] - t + .02; n = ns(d)
-    e = env(n, [(0, 0), (.012, .75), (.25, .9), (d * .6, 1.1), (d, 1.35)])
-    y = flame(g, n, 1.5) * e
-    bus.add("fire", np.tanh(2.2 * y), t, -6.5, rms=True, fin=.002, fout=.004, tag="final_fire")
-    boom = np.sin(2 * np.pi * np.cumsum(env(n, [(0, 120), (.15, 48), (d, 34)])) / SR) * env(n, [(0, 0), (.006, 1), (.5, .55), (d, .5)])
-    hit = lp(white(g, n), 700, 2) * perc(n, .002, .5)
-    bus.add("fire", np.tanh(1.8 * boom) + .8 * norm(hit), t, -8, fin=.001, fout=.004)
-    r = roar("last_roar", d, [(0, 90), (d * .5, 130), (d, 112)], 1.0, 1.4)
-    bus.add("creature", r, t + .04, -2, fout=.004)
+    """The breath that ends the film: it tears out of the throat, hits the lens a third of a second later, beats around it and sputters out while the ears close."""
+    g = rng("final"); t = T["final_fire"]; die = T["fire_dies"] - t; d = die + 1.3; n = ns(d); hit_ = .33
+    e = env(n, [(0, 0), (.012, .8), (.24, .6), (hit_, .75), (hit_ + .03, 1.3), (.75, 1.05), (die, 1.0), (die + .3, .5), (die + .7, .14), (die + 1.1, .03), (d, 0)]) * (1 + .16 * wander(g, n, 9)) * (1 + .22 * np.sin(2 * np.pi * 8.7 * tt(n)) * env(n, [(0, 1), (die, 1), (die + .5, 0), (d, 0)]))
+    close = env(n, [(0, 15000), (hit_, 15000), (.6, 9500), (die, 7000), (die + .6, 1700), (d, 700)]); y = np.stack([svf(c, close, .7) for c in np.tanh(2.2 * flame(g, n, 1.5) * e)])
+    bus.add("fire", y, t, -6.5, rms=True, fin=.002, fout=.05, tag="final_fire")
+    m = ns(1.6)
+    for dt, f, lv in ((0, 120, -9), (hit_, 150, -5)):
+        boom = np.sin(2 * np.pi * np.cumsum(env(m, [(0, f), (.15, 48), (1.6, 34)])) / SR) * env(m, [(0, 0), (.006, 1), (.5, .5), (1.6, 0)]); hit = lp(white(g, m), 900, 2) * perc(m, .002, .45)
+        bus.add("fire", np.tanh(1.8 * boom) + .8 * norm(hit), t + dt, lv, fin=.001, fout=.05)
+    bus.add("creature", roar("last_roar", die + .25, [(0, 90), (.8, 130), (die, 108), (die + .25, 80)], 1.0, 1.4), t + .04, -2.5, fout=.2)
+
+
+def stare(bus):
+    """The dragon in the dark: ears that ring from the blast, two slow heart beats, a breath through its throat, embers that tick and go out."""
+    g = rng("stare"); a, t, b = T["fire_dies"] + .2, T["stare"], T["cut_to_black"]; n = ns(b - a); k = tt(n)
+    ring = (np.sin(2 * np.pi * 3170 * k) + .5 * np.sin(2 * np.pi * 3177 * k) + .25 * np.sin(2 * np.pi * 4730 * k)) * env(n, [(0, 0), (.35, 1), (b - a, .3)]); bus.add("ambience", ring, a, -35, fin=.05, fout=.05)
+    for dt, lv in ((.36, -7), (.58, -11), (.92, -6), (1.12, -10)): bus.add("creature", lp(drum(g, 43, .35), 260), t + dt, lv, send={"sky": .15}, fin=.001)
+    y = roar("dark_breath", 1.3, [(0, 34), (.45, 45), (1.3, 32)], .22, .05); bus.add("creature", lp(y, 950, 2) * (1 + .4 * wander(g, y.shape[1], 17)), t - .02, -10, send={"sky": .2}, fin=.12, fout=.25)
+    bus.add("fire", np.stack([crackle(g, n, env(n, [(0, 90), (.6, 34), (b - a, 14)]), 1800, 9000, .004, 1.3) for _ in range(2)]), a, -20, send={"lane": .2}, fin=.05, fout=.08)
 
 
 # ---------------------------------------------------------------- panic
@@ -589,25 +606,23 @@ def dark_score(bus):
 
 
 def tail(out):
-    """Hard cut: everything stops, only a short ringing remains and dies before the end."""
-    cut = T["cut_to_black"]; i = ns(cut); k = ns(.005)
-    for x in out.values():
-        x[:, i - k:i] *= .5 + .5 * np.cos(np.pi * np.arange(k) / k); x[:, i:] = 0
-    g = rng("tail"); d = min(nums("cut_to_black")[-1] if nums("cut_to_black") else .25, DUR - cut); n = ns(d)
-    y = modes(g, d, (58, 87, 2350, 3140), (d * 1.2, d, d * .9, d * .7), (1, .6, .09, .05), .004)[:n] + .25 * lp(white(g, n), 500) * perc(n, .001, d * .8)
-    y = fade(y * np.linspace(1, 0, n) ** 1.3, .004, .02)
-    out["creature"][:, i:i + n] += pan(y, 0)[:, :N - i] * (db(-12) / np.max(np.abs(y)))
+    """The light goes out: everything fades within a fifth of a second under one deep stroke that rings until the end."""
+    i = ns(T["light_out"]); k = np.clip((np.arange(N) - i) / (ns(T["cut_to_black"]) - i), 0, 1); g = rng("tail"); n = N - i; d = n / SR
+    for x in out.values(): x *= .5 + .5 * np.cos(np.pi * k)
+    y = modes(g, d, (46, 62, 93, 139), (d * 2.4, d * 1.8, d, d * .6), (1, .9, .4, .18), .003)[:n]; y = np.tanh(1.6 * norm(y)) + .9 * norm(np.sin(2 * np.pi * np.cumsum(env(n, [(0, 120), (.12, 52), (d, 44)])) / SR) * perc(n, .003, .7)) + .30 * norm(lp(white(g, n), 700) * perc(n, .002, .22))
+    y = fade(y * (1 - np.linspace(0, 1, n) ** 2.5), .002, .15); out["creature"][:, i:] += pan(y, 0) * (db(1.0) / np.max(np.abs(y)))
 
 
 def build():
     """All stems of the film as {name: (2, N) array}, plus the onsets of the tagged events."""
     bus = Bus()
     for scene in (wind, gale, birds, windmill, far_bell, scythe, greeting, village, morning_music, shadow_pass, approach, flyover, downwash,
-                  attack_creature, fire_jet, ignitions, fire_bed, crowd, alarm_bell, timber, roof_collapse, final_fire, dark_score):
+                  attack_creature, fire_jet, ignitions, fire_bed, crowd, alarm_bell, timber, roof_collapse, violet_jets, final_fire, stare, dark_score):
         scene(bus)
     out = bus.render()
     suck = ride([(0, 0), (T["inhale"] - .1, 0), (T["inhale"] + .25, -7), (T["final_fire"] - .12, -11), (T["final_fire"] - .01, -14), (T["final_fire"], 0), (DUR, 0)])
     out["fire"] *= suck; out["ambience"] *= suck; out["music"] *= suck
+    hush = [(0, 0), (T["fire_dies"], 0), (T["stare"] + .3, 1), (DUR, 1)]; out["ambience"] *= ride([(t, -20 * v) for t, v in hush]); out["foley"] *= ride([(t, -30 * v) for t, v in hush]); out["music"] *= ride([(t, -9 * v) for t, v in hush])
     room = ride([(0, 0), (T["roof_collapse"] - .75, 0), (T["roof_collapse"] - .4, -5), (T["roof_collapse"] + .8, -5), (T["roof_collapse"] + 1.8, 0), (DUR, 0)])
     out["fire"] *= room; out["ambience"] *= room; out["creature"] *= room; out["music"] *= room
     tail(out)

@@ -221,10 +221,10 @@ class Frame:
         A, n = row_set(y0, growth=growth, nt=3 if fire or burnt else 6); ks, kk = self.ksun if ksun is None else ksun, self.ksky if ksky is None else ksky; sk = SKYI[SKYKIND[self.shot]]; P = RowP(f3(*(SUNI * ks * BARLEY)), f3(*(sk * kk * BARLEY)), f3(*(fire or (0, 0, 0))), f3(*(fire or (0, 0, 0))), f3(.55, .1, 1.), focus or self.look["focus"], self.look["coc"], self.t, f3(9., 2.6, .35), .95, 6, cut); g = as_grid(G)
         L.rows(ptr(self.fb), ptr(self.zb), self.W, self.H, C.byref(self.cam), A, n, first, n if last is None else last, C.byref(g), C.byref(self.haze), C.byref(P), strips("day", 6), strips("fire", 3) if fire else None, strips("burnt", 3) if burnt else None, ptr(layer), ptr(layer_y)); return n
 
-    def dragon(self, path, fire=None, maw=.25, violet=1.0, air=None, draw=True):
+    def dragon(self, path, fire=None, maw=.25, violet=1.0, air=None, draw=True, base=1.0):
         """Dragon layer from render_dragon.py with its flickering light groups; returns the full-frame (rgba, depth)."""
         if fire is None: fire = .02 + .06 * float(T.ease((self.t - 1.2) / 3.6)) if self.shot == "S07" else .22      # S07: the light from below grows with the burning field, the skin stays brown-red
-        from shots import dragon as sd; q = np.load(path); x0, y0, x1, y1 = q["box"]; s = sd.state(self.shot, self.t); g = self.t + T.SHOTS[self.shot][0]; flick = 1 + .16 * np.sin(17.1 * g) * np.sin(6.3 * g + 2) + .10 * np.sin(33.7 * g + 1); gain = dict(base=1.0, violet=violet * s["glow"], fire=fire * flick, maw=maw * s["maw"] * flick)
+        from shots import dragon as sd; q = np.load(path); x0, y0, x1, y1 = q["box"]; s = sd.state(self.shot, self.t); g = self.t + T.SHOTS[self.shot][0]; flick = 1 + .16 * np.sin(17.1 * g) * np.sin(6.3 * g + 2) + .10 * np.sin(33.7 * g + 1); gain = dict(base=base, violet=violet * s["glow"], fire=fire * flick, maw=maw * s["maw"] * flick)
         l = np.zeros((self.H, self.W, 4), np.float32); z = np.full((self.H, self.W), 1e6, np.float32); l[y0:y1, x0:x1, 3] = q["a"]; z[y0:y1, x0:x1] = np.where(q["a"] > .02, q["z"], 1e6)
         for k, v in gain.items():
             if k in q.files and v > 0: l[y0:y1, x0:x1, :3] += q[k].astype(np.float32) * v

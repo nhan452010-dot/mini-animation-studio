@@ -243,17 +243,17 @@ def airway(shot, t):
     return float(np.interp(t, *_airway(shot)))
 
 
-def stream(st, shot, t, i, wind, size, emis, fade=1.0):
-    """Weak fire of wound i, blown along the skin towards the tail."""
-    p, n = side(shot, t, i); h1, h2 = np.sin(12.99 * i + 1.3), np.sin(78.23 * i + 4.1); k = SIZES[i] ** .75 * size * (1.0 + .20 * h1 + .10 * np.sin((2.3 + .7 * h2) * t + 1.7 * i)); e, c, V = swept(shot, t, i, wind, 7.5 * k); round_ = i >= len(OPEN) or not -6 < OPEN[i][0][0] < 8.5; long = float(np.clip(.75 + V / 22, 1.1, 2.1)) * (1 + .16 * h2)
+def stream(st, shot, t, i, wind, size, emis, fade=1.0, pose=None):
+    """Weak fire of wound i, blown along the skin towards the tail; pose: time of the body, where it differs from the clock t of the flames."""
+    at = t if pose is None else pose; p, n = side(shot, at, i); h1, h2 = np.sin(12.99 * i + 1.3), np.sin(78.23 * i + 4.1); k = SIZES[i] ** .75 * size * (1.0 + .20 * h1 + .10 * np.sin((2.3 + .7 * h2) * t + 1.7 * i)); e, c, V = swept(shot, at, i, wind, 7.5 * k); round_ = i >= len(OPEN) or not -6 < OPEN[i][0][0] < 8.5; long = float(np.clip(.75 + V / 22, 1.1, 2.1)) * (1 + .16 * h2)
     z = n - e * (n @ e); z = z / np.linalg.norm(z); y = np.cross(z, e); m = 1 if i % 2 else -1; M = np.eye(4); M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = e * k * long, y * k * m, z * k, p + n * (.10 if round_ else .20) * k; q = (k * long) ** 2 / k; f0 = 30 * airway(shot, t) / (17 * 1.9 * SIZES[i] ** .75 * (1 + .2 * h1) * (1 + .16 * h2)) + 53 * i                    # a stronger wind draws the flames out
     for f, w_ in loop(f0, 0, 170): st.add(el("vtail" if round_ else "vstream"), f, M, dens=.8, emis=emis, ramp="violet", smoke=(.16, .13, .19), fade=fade * w_, bend=(m * q * (c @ y), 0, q * (c @ z), 0))
     return p + e * 1.3 * k * long + n * .4 * k, k
 
 
-def jet(st, shot, t, i, wind, size, emis, press):
+def jet(st, shot, t, i, wind, size, emis, press, pose=None):
     """Fire of wound i under pressure: a burst that shoots straight out of the skin and fans out, in two tongues where the wound is large. Every burst starts its own simulation, a few hundredths of a second apart from wound to wound."""
-    P, N, X = wounds(shot, t); B = [b for b in sd.BURSTS.get(shot, ()) if b <= t]; q = np.array([*wind, 1.5]) * .030; out = None
+    P, N, X = wounds(shot, t if pose is None else pose); B = [b for b in sd.BURSTS.get(shot, ()) if b <= t]; q = np.array([*wind, 1.5]) * .030; out = None
     for g in range(2 if SIZES[i] >= .8 else 1):
         h = np.sin(np.array([12.99, 78.23, 37.7]) * (i + 31 * g) + [1.3, 4.1, 2.2]); f = (t - B[-1] - .035 * (1 + h[0]) - .05 * g) * 30 if B else -1.0
         if not B: f = 95 + 7 * h[0] + t * 34
@@ -263,16 +263,16 @@ def jet(st, shot, t, i, wind, size, emis, press):
     return out
 
 
-def dragon_fire(st, shot, t, wind, size=1.0, dens=1.0, smoke=1.0, drop=(), emis=.22, lamp=900.0, blow=1.0):
-    """Violet fire out of the wounds and the smoke that pours off the back. In flight the fire is weak and the air blows it along the skin towards the tail; when the dragon lands and roars it is under pressure (state press) and shoots straight out of the body. Each wound has its own strength and slow flaring."""
-    v = wounds(shot, t); wind = np.array(wind[:2], float); press = sd.state(shot, t)["press"]
+def dragon_fire(st, shot, t, wind, size=1.0, dens=1.0, smoke=1.0, drop=(), emis=.22, lamp=900.0, blow=1.0, pose=None, press=None):
+    """Violet fire out of the wounds and the smoke that pours off the back. In flight the fire is weak and the air blows it along the skin towards the tail; when the dragon lands and roars it is under pressure (state press) and shoots straight out of the body. Each wound has its own strength and slow flaring. pose, press: time of the body and pressure of the fire, where the picture sets them apart from the shot."""
+    at = t if pose is None else pose; v = wounds(shot, at); wind = np.array(wind[:2], float); press = sd.state(shot, t)["press"] if press is None else press
     if v is None: return
     for i in range(len(SIZES)):
         if i in drop: continue
-        a = stream(st, shot, t, i, wind, size * (1 - .45 * press), emis, 1 - .5 * press); b = jet(st, shot, t, i, wind, blow, emis * 1.45, press) if press > .02 else None
+        a = stream(st, shot, t, i, wind, size * (1 - .45 * press), emis, 1 - .5 * press, pose); b = jet(st, shot, t, i, wind, blow, emis * 1.45, press, pose) if press > .02 else None
         for q, k, e in ((a, 1.0, 1 - .5 * press), (b, .55, press)):
             if q is not None: st.lamps.append([*q[0], *(VIOLET * lamp * e * k * q[1] ** 2 * (1 + .25 * np.sin(17 * t + 2.3 * i) * np.sin(7.1 * t + i))), .8 * q[1]])
-    b, D = skel(shot, t), _drift(shot, int(round(t * 3000)))
+    b, D = skel(shot, at), _drift(shot, int(round(at * 3000)))
     for i, (q, k) in enumerate(SMOKE):
         if smoke <= 0: break
         p = b["sp"].map(np.array([q]))[0]; d = np.array([*wind, 0.]) - (D[0][:len(OPEN)].mean(0) if D is not None else 0); sp = float(np.linalg.norm(d)); h = np.sin(12.99 * i + 1.3)
@@ -384,7 +384,8 @@ def loose(shot):
 
 def clouds(shot):
     """Integrate the particle clouds of a shot."""
-    a, b = T.SHOTS[shot]; D = b - a; n30 = int(round(D * 30)); r = rand(int(shot[1:]) * 7 + 1); c = {}; g = Q.ground_fn()
+    a, b = T.SHOTS[shot]; D = min(b - a, 4.5) if shot == "S10" else b - a; n30 = int(round(D * 30));          # S10: the scene is gone when the fire has reached the lens
+    r = rand(int(shot[1:]) * 7 + 1); c = {}; g = Q.ground_fn()
     def motes(n, x, y, z, seed): q = rand(seed); X, Y = q.uniform(*x, n), q.uniform(*y, n); P = np.stack([X, Y, w.height(X, Y) + q.uniform(*z, n)], 1); return Q.run(n30, np.full(n, -9.), P, np.zeros((n, 3)), np.full(n, 99.), breeze(shot, seed, .30, 3.0) if shot != "S03" else (lambda f: lambda x, t: .16 * f(x, t))(breeze(shot, seed, .8, 2.0)), drag=6.0, grav=.004, r=q.uniform(.0007, .0020, n), alb=np.array([1., .86, .55]) * q.uniform(.5, 1.3, (n, 1)))
     if shot == "S01": c["motes"] = motes(420, (-9, 7), (0, 22), (.5, 3.2), 5)
     if shot == "S02":
@@ -563,32 +564,95 @@ def snort(st, shot, t, k=1.0):
 
 
 def s09(F):
-    t, g = F.t, F.t + 35.5; ember_sky(F, "sky_S09", t); s = sd.state("S09", t); gn = blaze(F, 1.0, .46); gn.update(violet=.26 * s["glow"] * (1 + 1.5 * s["press"]), maw=.02 + .10 * S(1.7, 2.6, t)); l, z, q = people(F, fire=.55); plate(F, "P9", gn, q); dragon(F, air=.5, fire=.075, maw=.32, violet=.95 + .55 * s["press"])
+    t, g = F.t, F.t + 35.5; ember_sky(F, "sky_S09", t); s = sd.state("S09", t); gn = blaze(F, 1.0, .46); gn.update(violet=.26 * s["glow"] * (1 + .8 * s["press"]), maw=.02 + .10 * S(1.7, 2.6, t)); l, z, q = people(F, fire=.55); plate(F, "P9", gn, q); dragon(F, air=.5, fire=.075, maw=.32, violet=.95 + .55 * s["press"])
     if l is not None: F.layer(l, z, 0.0)
     st = Stage(); village_fire(st, "S09", t, houses=(2, 3, 4, 5, 6, 7), dens=.5, emis=.6); columns(st, g, ((-24, 205, .42, 40), (30, 200, .42, 110)), .55); dust_at(st, t, .28, -2.4, 154.4, .95, .42, col=SOOTY); dust_at(st, t, .98, 3.7, 151.4, .95, .42, 1.1, SOOTY); dragon_fire(st, "S09", t, T.WIND["S09"], size=.72, emis=.18, lamp=240, drop=(0,), blow=1.5); snort(st, "S09", t, S(1.5, 2.3, t)) if t > 1.5 else None; V = volumes(F, st); shimmer(F, V); c = loose("S09"); F.late = []; li = skylight(F) + FIRE * .7; Q.clods(F, c["clod1"], F.f, li); Q.clods(F, c["clod2"], F.f, li); Q.embers(F, c["ember"], F.f, gain=30); Q.embers(F, c["spark"], F.f, gain=16, violet=True); Q.embers(F, c["jet"], F.f, gain=24, violet=True) if "jet" in c else None; Q.flakes(F, c["ash"], F.f, li * .6)
 
 
-def engulf(F, P, t, q=3):
-    """The lens inside the fire: sheets of flame that rush outwards from the jaws at world point P and past the camera, from t = 0. Turbulence in polar coordinates, the radius on a log scale, so that the flow keeps its speed on the screen."""
+IGNITE, HIT = 2.95, .33          # S10: the fire leaves the jaws; so many seconds later it reaches the lens
+STARE = (50, 4.70, 6.15)         # S10: frame whose pose stands in the dark when the fire has burnt out, from when until when
+
+
+def sheet(F, k, s, at, roll=0.0, flip=1, dens=.9, emis=.12, violet=False, seed=0, scale=.5):
+    """Frame k of the breath that spreads over the lens, seen from the front around the point `at` (parts of the picture), premultiplied (H, W, 4). At s = 1 it just fills the picture."""
+    D = 8.0; c, q = np.cos(roll), np.sin(roll); M = np.eye(4); M[1:3, 1:3] = np.array([[c, -q], [q, c]]) @ np.diag([flip, 1.0]); st = Stage(); st.add(el("glass"), k, M, dens=dens, emis=emis, ramp="violet" if violet else "fire", smoke=(.10, .07, .05))
+    V = st.render((np.array([.96 + D, 0, 0]), np.array([[0, 1, 0], [0, 0, 1], [-1, 0, 0]], float), D * F.H / 5.86 * 1.08 * s, F.W * at[0], F.H * at[1]), F.W, F.H, scale, sky_rgb=(.02, .015, .012), seed=F.f * 16 + seed, cross=False)
+    if not violet: r = V[..., 0]; V[..., 1] = r * (.10 + .66 * r / (r + 1.5)); V[..., 2] = r * (.010 + .42 * (r / (r + 5)) ** 1.5)          # black body: what glows weakly is deep red, the hottest parts are yellow to white
+    return V
+
+
+def polar(F, at, q=4):
+    """Coarse polar coordinates around a point of the picture: distance (parts of the height) and direction."""
+    h, w_ = F.H // q, F.W // q; x, y = np.meshgrid((np.arange(w_) + .5) / h - at[0] * F.W / F.H, (np.arange(h) + .5) / h - at[1]); d = np.hypot(x, y) + 1e-3; return d, x / d, y / d
+
+
+def ragged(F, at, rad, k, rough=.35):
+    """Round mask with a torn edge: 1 around `at`, 0 beyond rad (parts of the picture height)."""
+    d, c, q = polar(F, at); n = fbm(np.stack([c * 1.3 + k * 3.1, q * 1.3 - k, np.log(d) * 1.4 - k * .7], -1), 4); return cv2.resize(S(1.0, .55, d / rad + rough * n).astype(np.float32), (F.W, F.H))[..., None]
+
+
+def heart(F, at, t, size=1.0):
+    """The hottest part of the fire deep in the throat: white violet, red at its rim, with flames that run outwards."""
+    d, c, q = polar(F, at); n = fbm(np.stack([c * 1.7 + 3, q * 1.7, np.log(d) * 1.6 - t * 5], -1), 5); d = d * (1 + 1.0 * n) / size; g = lambda s: np.exp(-(d / s) ** 1.7)[..., None]
+    return cv2.resize((g(.040) * np.array([1.5, .75, 3.2]) + g(.075) * np.array([1.1, .22, .75]) + g(.15) * np.array([.42, .06, .02])).astype(np.float32), (F.W, F.H))
+
+
+def finale(F, t):
+    """The breath that ends the film, t seconds after it leaves the jaws, from back to front: the heart of the fire in the throat, puffs that rush out of it and past the lens (every third one violet), the fire that has hit the lens and spreads over it, soft tongues close to the glass and sparks. The supply stops after 1.6 s; what is left burns out in scraps."""
     if t <= 0: return
-    d = (np.asarray(P) - F.pos) @ F.R.T; cx, cy = F.cam.cx + F.fpx * d[0] / d[2], F.cam.cy - F.fpx * d[1] / d[2]; h, w_ = F.H // q, F.W // q; x, y = np.meshgrid((np.arange(w_) + .5) * q - cx, (np.arange(h) + .5) * q - cy); r = np.hypot(x, y) / F.H + 1e-3; c, s = x / F.H / r, y / F.H / r; l = np.log(r)
-    f = lambda k, m, v, o, n: fbm(np.stack([c * k + o, s * k - o, l * m - t * v + 0 * c], -1), n); a = f(1.1, .9, 3.2, 3., 4); c, s = c * np.cos(.9 * a) - s * np.sin(.9 * a), s * np.cos(.9 * a) + c * np.sin(.9 * a); n1 = f(1.9, 1.25, 5.2, 11., 5); n2 = f(5.0, 2.6, 7.5, 23., 4)
-    I = np.clip(.52 + 1.60 * n1 + .70 * n2 - .10 * S(.35, .7, t), 0, 1.45); C_ = np.stack([.22 + 11 * I ** 1.7, .035 + 4.0 * I ** 2.6, .006 + .8 * I ** 4.2], -1) * (.70 - .15 * S(.35, .7, t)); R = .015 + 1.9 * (t / .38) ** 1.7; A = S(1.12, .72, r / R * (1 - .55 * n1 - .25 * n2)) if t < .5 else np.ones_like(r); A = A * S(0, .06, t); big = lambda v: cv2.resize(np.ascontiguousarray(v.astype(np.float32)), (F.W, F.H), interpolation=cv2.INTER_CUBIC); A = np.clip(big(A), 0, 1)[..., None]
-    F.veil = 1 - A[..., 0]
+    P = np.asarray(skel("S10", F.t)["mouth"]); d = (P - F.pos) @ F.R.T; m = np.array([(F.cam.cx + F.fpx * d[0] / d[2]) / F.W, (F.cam.cy - F.fpx * d[1] / d[2]) / F.H]); on = float(S(0, .05, t) * S(1.80, 1.40, t)); at = m + (np.array([.5, .43]) - m) * float(S(.05, .45, t)) + .006 * on * np.array([np.sin(61 * t) + np.sin(37 * t + 1), np.sin(53 * t + 2) + np.sin(41 * t)]); T_ = np.ones((F.H, F.W, 1), np.float32); fine = min(1.0, 1080 / F.W); fl = flick(t, 3.0) * (1 + .7 * np.exp(-((t - HIT - .05) / .10) ** 2))
+
+    def over(V, w=1.0): nonlocal T_; V = V * np.float32(w); F.fb[..., :3] = V[..., :3] + F.fb[..., :3] * (1 - V[..., 3:]); T_ = T_ * (1 - V[..., 3:])
+    F.fb[..., :3] += heart(F, at, t, .6 + .4 * float(S(0, .4, t))) * np.float32(on * fl); puffs = []
+    for j in range(13):
+        a = t - .115 * j; s = .20 * np.exp((5.6 if j == 0 else 4.2) * a)
+        if 0 < a and s < 2.8: puffs.append((s, j, a))
+    for s, j, a in sorted(puffs):
+        far = 1 - float(S(.15, .9, s)); vio = j % 3 == 1; c = at + s * .16 * np.array([np.sin(j * 2.4), .6 * np.cos(j * 1.7)]); over(sheet(F, 1.5 + 2.3 * (1 - np.exp(-4 * a)), s, c, roll=1.9 * j, flip=1 if j % 2 else -1, dens=.5, emis=(.09 + .30 * far ** 1.5) * (1.3 if vio else 1) * fl, violet=vio, seed=j) * ragged(F, c, .36 * s, j), float(S(0, .04, a) * S(2.8, 1.7, s)))
+    k = 30 * (t - HIT)
+    if k > 0:
+        over(sheet(F, k, 1.0, at, emis=(.17 - .08 * float(S(1.3, 1.9, t))) * fl, seed=14, scale=fine)); near = S(.20, .48, polar(F, at)[0]).astype(np.float32)
+        if k > 6: V = sheet(F, k - 5, 1.9, at, roll=.4, flip=-1, dens=.6, emis=.10 * fl, seed=15, scale=.2); over(cv2.GaussianBlur(V, (0, 0), .014 * F.H) * cv2.resize(near, (F.W, F.H))[..., None], .55 * float(S(1.75, 1.35, t)))
+    F.veil = T_[..., 0]
     for s in F.late or ():
         if callable(s): continue
-        k = 1 - A[np.clip(s["y0"].astype(int), 0, F.H - 1), np.clip(s["x0"].astype(int), 0, F.W - 1), 0]; s["col"] *= k[:, None]; s["a"] *= k
-    F.fb[..., :3] = F.fb[..., :3] * (1 - A) + np.maximum(big(C_), 0) * A
+        k = T_[np.clip(s["y0"].astype(int), 0, F.H - 1), np.clip(s["x0"].astype(int), 0, F.W - 1), 0]; s["col"] *= k[:, None]; s["a"] *= k
+    F.zb[:] = 1e6; sparks(F, F.pos + d[2] * np.array([(at[0] * F.W - F.cam.cx) / F.fpx, (F.cam.cy - at[1] * F.H) / F.fpx, 1.0]) @ F.R, t)
+
+
+def sparks(F, P, t, n=1100):
+    """Glowing grains that the last breath throws at the lens: they start in the heart of the fire at P and streak past the camera."""
+    r = np.random.default_rng(4245); t0 = r.uniform(0, 1.6, n); a = t - t0; v = 9 * np.exp(r.uniform(0, 1.1, n)); e = np.stack([r.normal(0, .34, n), r.normal(0, .42, n), np.ones(n)], 1); hot = r.uniform(.35, 1.1, n); size = .0016 * np.exp(r.normal(0, .55, n)); vio = r.random(n) < .12; u = (F.pos - P) / np.linalg.norm(F.pos - P); R = np.stack([np.cross(u, [0, 0, 1.0]), [0, 0, 1.0], u]); m = (a > .03) & (a < .7)
+    if not m.any(): return
+    F.late = F.late or []; V = (e @ R) * (v * np.exp(-1.2 * np.maximum(a, 0)))[:, None]; X = P + V * a[:, None]; h = hot * (1 - np.clip(a / .75, 0, 1)) ** .6; c = np.where(vio[:, None], np.stack([.62 * h, .16 * h ** 2, h], 1), Q.heat(h)) * 60; Q.draw(F, X[m], V[m], size[m], c[m], soft=.9, fade=.5, haze=False)
+
+
+def cinders(F, t, t0=4.45, t1=6.3, n=520):
+    """Embers that drift in front of the lens when the fire has burnt out, most of them specks, a few close ones soft discs; they cool and go out one after the other."""
+    r = np.random.default_rng(4505); b = r.uniform(t0, t1 - .55, n); a = t - b; life = r.uniform(.6, 1.9, n); z = .55 * np.exp(r.uniform(0, 1, n) ** .6 * 2.6); x, y = r.uniform(-.34, .34, n) * z, r.uniform(-.62, .50, n) * z; p1, p2, w1 = r.uniform(0, 6.3, n), r.uniform(0, 6.3, n), r.uniform(1.0, 3.5, n); hot = .25 + .85 * r.random(n) ** 1.8; vio = r.random(n) < .22; up = r.uniform(.03, .30, n) * z ** .6; size = .0008 * np.exp(np.minimum(r.exponential(.55, n), 1.9)) * z ** .5; m = (a > 0) & (a < life)
+    if not m.any(): return
+    F.late = F.late or []; pos = lambda q: np.stack([x + .05 * z ** .5 * np.sin(w1 * q + p1) + .05 * q, y + up * q + .03 * z ** .5 * np.sin(1.3 * w1 * q + p2), z + .05 * np.sin(w1 * q)], 1) @ F.R + F.pos; X = pos(a); V = (pos(a + .01) - X) / .01; u = np.clip(a / life, 0, 1); h = hot * (1 - u) ** .8 * (.75 + .25 * np.sin(8 * a * w1 + p1)) * np.minimum(1, np.maximum(a, 0) / .15) * float(S(T.BLACK - 39.5, T.BLACK - 39.5 - .25, t)); c = np.where(vio[:, None], np.stack([.55 * h ** 1.2, .10 * h ** 1.6, h], 1), Q.heat(h)) * 60; Q.draw(F, X[m], V[m], size[m], c[m], soft=.9, near=.2, fade=.4, haze=False)
+
+
+def stare(F):
+    """What the dying fire leaves: the dragon in the dark, lit by nothing but its own violet fire. It comes a little closer until the light goes out."""
+    i, t0, t1 = STARE; t = F.t; k = float(S(t0, t0 + .5, t) * S(t1, t1 - .16, t)) * (1 + .10 * np.sin(19 * t) * np.sin(7 * t + 1) + .35 * float(S(t1 - .45, t1 - .25, t)))
+    if k <= 0: return
+    G = C.Frame("S10", i, F.S); G.fb[:] = 0; G.zb[:] = 1e6; dragon(G, air=0, base=0, fire=.03 + .16 * np.exp(-(t - t0) / .35), violet=2.2, maw=.05); st = Stage(); dragon_fire(st, "S10", t, T.WIND["S10"], size=.72, emis=.13, lamp=240, drop=(0,), smoke=0, dens=.3, blow=1.2, pose=i / 30, press=.55); sk = G.ksun, G.ksky; G.ksun = G.ksky = .004; volumes(G, st, haze=False); q = 1 + .06 * (t - t0) / (t1 - t0); M = np.array([[q, 0, (1 - q) * F.W * .5], [0, q, (1 - q) * F.H * .42]], np.float32); F.fb[..., :3] += cv2.warpAffine(G.fb[..., :3], M, (F.W, F.H), flags=cv2.INTER_LINEAR) * k
 
 
 def s10(F):
-    t, g = F.t, F.t + 39.5
-    if t >= 4.25 - 1e-6: F.black = True; return
-    s = sd.state("S10", t); b = skel("S10", t); boom = float(S(2.85, 3.15, t))
-    if t > 3.42: engulf(F, b["mouth"], t - 2.95); return      # nothing but fire is left to see
-    ember_sky(F, "sky_S09", t + 4); gn = blaze(F, 2.0, .46); gn.update(violet=.26 * s["glow"] * (1 + 1.5 * s["press"]), maw=.10 * s["maw"] * flick(t, 5) + 1.3 * boom * flick(t, 7)); bg, zb = F.fb.copy(), F.zb.copy(); plate(F, "P10", gn); fade_top(F, "P10", bg, zb); dragon(F, air=.5, fire=.075, violet=.95 + .55 * s["press"], maw=.30 + .25 * boom); st = Stage(); village_fire(st, "S10", t, houses=(0, 1, 2, 3, 4, 5, 6, 7), dens=.5, emis=.6); columns(st, g, ((-24, 205, .42, 70), (30, 200, .42, 140)), .55); dust_at(st, t, .28, -1.95, 151.3, 1.0, .42, .5, SOOTY); dust_at(st, t, .29, 3.75, 150.3, 1.0, .42, 2.2, SOOTY); dragon_fire(st, "S10", t, T.WIND["S10"], size=.72, emis=.18, lamp=240, drop=(0,), blow=1.35); snort(st, "S10", t, S(2.2, 1.7, t)) if t < 2.2 else None
-    V = volumes(F, st); shimmer(F, V); c = loose("S10"); F.late = []; li = skylight(F) + FIRE * (.7 + 6 * boom); Q.clods(F, c["clod1"], F.f, li); Q.clods(F, c["clod2"], F.f, li); Q.embers(F, c["ember"], F.f, gain=30); Q.embers(F, c["spark"], F.f, gain=16, violet=True); Q.embers(F, c["jet"], F.f, gain=24, violet=True) if "jet" in c else None; Q.flakes(F, c["ash"], F.f, li * .6)
-    engulf(F, b["mouth"], t - 2.95)
+    t, g = F.t, F.t + 39.5; q = t - IGNITE; F.late = []
+    if g >= T.BLACK - 1e-6: F.black = True; return
+    if q < .60: s10_scene(F, t, g)
+    elif t > STARE[1]: stare(F)
+    finale(F, q); cinders(F, t)
+
+
+def s10_scene(F, t, g):
+    s = sd.state("S10", t); boom = float(S(2.85, 3.15, t))
+    ember_sky(F, "sky_S09", t + 4); gn = blaze(F, 2.0, .46); gn.update(violet=.26 * s["glow"] * (1 + .7 * s["press"]), maw=.10 * s["maw"] * flick(t, 5) + .50 * boom * flick(t, 7)); bg, zb = F.fb.copy(), F.zb.copy(); plate(F, "P10", gn); fade_top(F, "P10", bg, zb); dragon(F, air=.5, fire=.075, violet=.95 + .55 * s["press"], maw=.30 + .25 * boom); st = Stage(); village_fire(st, "S10", t, houses=(0, 1, 2, 3, 4, 5, 6, 7), dens=.5, emis=.6); columns(st, g, ((-24, 205, .42, 70), (30, 200, .42, 140)), .55); dust_at(st, t, .28, -1.95, 151.3, 1.0, .42, .5, SOOTY); dust_at(st, t, .29, 3.75, 150.3, 1.0, .42, 2.2, SOOTY); dragon_fire(st, "S10", t, T.WIND["S10"], size=.72, emis=.18, lamp=240, drop=(0,), blow=1.35); snort(st, "S10", t, S(2.2, 1.7, t)) if t < 2.2 else None
+    V = volumes(F, st); shimmer(F, V); c = loose("S10"); li = skylight(F) + FIRE * (.7 + 6 * boom); Q.clods(F, c["clod1"], F.f, li); Q.clods(F, c["clod2"], F.f, li); Q.embers(F, c["ember"], F.f, gain=30); Q.embers(F, c["spark"], F.f, gain=16, violet=True); Q.embers(F, c["jet"], F.f, gain=24, violet=True) if "jet" in c else None; Q.flakes(F, c["ash"], F.f, li * .6)
 
 
 SCENE = dict(S01=s01, S02=s02, S03=s03, S04=s04, S05=s05, S06=s06, S07=s07, S08=s08, S09=s09, S10=s10)
