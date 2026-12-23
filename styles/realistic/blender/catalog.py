@@ -1,0 +1,156 @@
+"""Contact sheets of the library: one small picture per item, to check a change and to choose from.
+
+    python catalog.py buildings trees props waters skies effects --out sheets/
+
+Tiles are kept in $REALISTIC_WORK/catalog; delete one, or pass --fresh, to make it again."""
+
+import argparse, os, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import numpy as np
+from realkit import effects, sky, trees, water
+from realkit.geo import smooth
+from realkit.native import WORK
+from realkit.scene import BUILDINGS, PROPS, Scene
+
+TILE = (720, 900)
+
+
+def building(name):
+    hx, hy = BUILDINGS[name]
+    tall = {"church": 25, "windmill": 20}.get(name, 9)
+    s = Scene(sky="morning", size=TILE, clear=4000)
+    s.ground("meadow", grass=9000, reach=40)
+    d = max(hx * 3.1, tall * 1.45)
+    s.house(name, at=(0 if name != "church" else -5, 20), yaw=-24, chimney=name in ("cottage", "farmhouse"))
+    return s.camera(at=(0, 20 - d - hy, 1.7), to=(0, 20, tall * 0.43), vfov=42)
+
+
+def tree(name):
+    h = trees.CATALOG[name][2]
+    s = Scene(sky="morning", size=TILE)
+    s.ground("meadow", grass=9000, reach=30)
+    s.tree(name, at=(0, 14))
+    return s.camera(at=(0, 14 - max(3.2, h * 1.75), min(1.7, h * 0.8)), to=(0, 14, h * 0.5), vfov=42)
+
+
+def prop(name):
+    s = Scene(sky="morning", size=TILE)
+    s.ground("earth", grass=20000, reach=14)
+    s.prop(name, at=(0, 6), yaw=25)
+    k = {"bucket": 1.0, "barrel": 1.8, "logs": 1.9, "haystack": 6.0, "well": 4.6}.get(name, 5.4)
+    return s.camera(at=(0, 6 - k, 0.55 + k * 0.22), to=(0, 6, k * 0.19), vfov=42)
+
+
+def shore(x, y):
+    bank = -2.6 + 3.4 * smooth(26, 46, y + 3 * np.sin(x * 0.09)) + 2 * smooth(44, 110, y)
+    return bank + 75 * smooth(130, 620, y + 60 * np.sin(x * 0.011 + 1))
+
+
+def waters(name):
+    s = Scene(sky="golden", size=TILE, wind=(1.6, -1.2))
+    if name == "sea":
+        s.ground("sand", height=lambda x, y: -12.0 + 0.0 * x, grass=0).water(name, 0.0)
+        return s.camera(at=(0, 0, 3.4), to=(0, 40, 4.4), vfov=40)
+    s.ground("meadow", height=shore, grass=6000, reach=75).water(name, 0.0)
+    s.house("cottage", at=(4, 50), yaw=-15)
+    s.tree("oak", at=(-8, 51))
+    s.tree("poplar", at=(14, 56))
+    s.woods(lambda x, y: y > 150 + 40 * np.sin(x * 0.03), n=900, area=(-160, 160, 110, 420))
+    return s.camera(at=(0, 0, 2.2), to=(0, 40, 2.4), vfov=36)
+
+
+def skies(name):
+    s = Scene(sky=name, size=TILE)
+    s.ground("meadow", grass=9000, reach=50)
+    s.house("cottage", at=(4.5, 24), yaw=-18, lit=name in ("dusk", "moonlight"))
+    s.tree("oak", at=(-6, 26))
+    return s.camera(at=(0, 0, 1.7), to=(0, 24, 7.2), vfov=58)
+
+
+def effect(name):
+    s = Scene(
+        sky="storm" if name in ("roof-fire", "wildfire", "window-fire") else "dusk" if name == "campfire" else "morning",
+        size=TILE,
+        wind=(1.4, 0.3),
+    )
+    s.ground("dry-grass" if name == "wildfire" else "earth" if name in ("dust-burst", "campfire") else "meadow", grass=9000, reach=60)
+    if name == "campfire":
+        s.prop("logs", at=(0, 6))
+        s.effect(name, at=(0, 6))
+        return s.camera(at=(0, 1.6, 1.3), to=(0, 6, 0.62), vfov=34)
+    if name == "roof-fire":
+        s.house("cottage", at=(0, 24), yaw=-15, burnt=0.9, fire=True)
+        return s.camera(at=(0, 3, 1.7), to=(0, 24, 7), vfov=52)
+    if name == "window-fire":
+        s.house("cottage", at=(0, 15), yaw=0)
+        [s.effect(name, at=(x, 12.25, s.z(0, 15) + 1.15), offset=x + 2) for x in (-1.7, 1.7)]
+        return s.camera(at=(0, 3, 1.7), to=(0, 15, 2.6), vfov=42)
+    if name == "chimney-smoke":
+        s.house("cottage", at=(0, 20), yaw=-15, chimney=True)
+        return s.camera(at=(0, 3, 1.7), to=(1.5, 20, 8), vfov=44)
+    if name == "smoke-column":
+        s.effect(name, at=(-8, 260, -9))
+        s.tree("oak", at=(8, 26))
+        return s.camera(at=(0, 0, 1.7), to=(0, 260, 62), vfov=48)
+    if name == "wildfire":
+        [s.effect(name, at=(x, 24 + abs(x) * 0.1), offset=x * 0.3 + 3, mirror=i % 2 == 1) for i, x in enumerate((-9, 0, 9))]
+        return s.camera(at=(0, 4, 1.7), to=(0, 24, 4), vfov=46)
+    s.effect(name, at=(0, 18))
+    return s.camera(at=(0, 3, 1.7), to=(0, 18, 1.6), vfov=42)
+
+
+SHEETS = {
+    "buildings": (BUILDINGS, building, 1.0),
+    "trees": (trees.CATALOG, tree, 1.0),
+    "props": (PROPS, prop, 1.0),
+    "waters": (water.WATERS, waters, 1.0),
+    "skies": (sky.SKIES, skies, 1.0),
+    "effects": (effects.EFFECTS, effect, 3.0),
+}
+
+
+def main():
+    from PIL import Image, ImageDraw, ImageFont
+
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("sheets", nargs="+", choices=SHEETS)
+    a.add_argument("--out", default=".")
+    a.add_argument("--only")
+    a.add_argument("--fresh", action="store_true")
+    a.add_argument("--scale", type=float, default=0.6)
+    a.add_argument("--spp", type=int, default=20)
+    a = a.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    os.makedirs(f"{WORK}/catalog", exist_ok=True)
+    try:
+        font = ImageFont.truetype("DejaVuSans.ttf", 20)
+    except OSError:
+        font = ImageFont.load_default(20)
+    for sheet in a.sheets:
+        items, make, t = SHEETS[sheet]
+        names = [k for k in items if not a.only or k in a.only.split(",")]
+        tiles = []
+        for k in names:
+            f = f"{WORK}/catalog/{sheet}_{k}.png"
+            if a.fresh or not os.path.exists(f):
+                t0 = time.time()
+                Image.fromarray(make(k).picture(0.5 if k == "dust-burst" else t, a.scale, a.spp)).save(f)
+                print(f"{sheet}/{k}: {time.time() - t0:.0f} s", flush=True)
+            tiles.append(Image.open(f))
+        w, h = tiles[0].size
+        n = 4 if len(tiles) > 3 else len(tiles)
+        rows = -(-len(tiles) // n)
+        o = Image.new("RGB", (n * (w + 8) + 8, rows * (h + 38) + 8), (18, 18, 20))
+        d = ImageDraw.Draw(o)
+        for i, (k, im) in enumerate(zip(names, tiles)):
+            x, y = 8 + i % n * (w + 8), 8 + i // n * (h + 38)
+            o.paste(im, (x, y))
+            d.text((x + 4, y + h + 5), k, font=font, fill=(225, 225, 225))
+        o.save(f"{a.out}/{sheet}.jpg", quality=90)
+        print(f"{a.out}/{sheet}.jpg", flush=True)
+
+
+if __name__ == "__main__":
+    main()

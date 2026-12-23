@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "tracks": [
+    { "id": "campfire", "kind": "ambience", "file": "fire.wav", "level": -22, "fadeIn": { "seconds": 0.6 }, "fadeOut": { "seconds": 0.9 } },
+    { "id": "water", "kind": "ambience", "file": "water.wav", "level": -27, "fadeIn": { "seconds": 0.6 }, "fadeOut": { "seconds": 0.9 } },
+    { "id": "crickets", "kind": "ambience", "file": "crickets.wav", "level": -33, "fadeIn": { "seconds": 1 }, "fadeOut": { "seconds": 0.9 } },
+    { "id": "wind", "kind": "ambience", "file": "wind.wav", "level": -34, "fadeIn": { "seconds": 1 }, "fadeOut": { "seconds": 0.9 } }
+  ],
+  "master": { "targetLufs": -18 }
+}

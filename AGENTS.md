@@ -58,6 +58,9 @@ The engine keeps formats configurable; do not hardcode platform (TikTok etc.) ru
 - Stop for explicit owner review after each stage. A merge does not approve the storyboard or the next
   stage. Do not build production LUMI or science scenes, assemble a video preview, finalize sound,
   render the full film, build other worlds or promote resources during Stage 1.
+- **REALISTIC** (`styles/realistic/`, Blender) is the second Style Pack, agreed with the owner on 2026-12-22 for
+  entertainment clips. Library first; people, faces and lip sync need a new agreement. Renders never go into this
+  public repository, and `blender/dragon-raid` is a finished film: do not change it.
 - Do not start other official Style Packs (FLOW, MICROCOSM, …) yet.
 
 ## Visual QA (Phase 01 acceptance)
@@ -104,7 +107,7 @@ Automated technical QA (`core/qa`, `docs/QA.md`) checks defects; it never replac
   `@remotion/renderer`, `@remotion/bundler`) lives in `node/` folders or `scripts/`, never imported by a
   composition.
 - Each module exports `compositions: CompositionDef[]` (`core/render/compositions.ts`); `src/Root.tsx`
-  registers them. IDs: `Core-*`, `Style-Celestial-*`, `Project-<id>-*`.
+  registers them. IDs: `Core-*`, `Style-<Id>-*`, `Project-<id>-*`.
 - Three.js scenes use `StudioCanvas` (`core/render/components/StudioCanvas.tsx`).
 - Large outputs go to `out/` (gitignored). Small curated evidence goes to `docs/evidence/<area>/`.
 - Do not bump `three` past 0.187.x while `postprocessing` 6.x is used (it requires three < 0.188).

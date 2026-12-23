@@ -7,3 +7,5 @@ out/
 /public/assets/shared/
 /public/styles/
 /public/projects/
+/public/footage/
+__pycache__/

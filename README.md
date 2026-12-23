@@ -2,7 +2,8 @@
 
 A reusable motion graphics production studio built on **Remotion + Three.js (React Three Fiber)**.
 The first Style Pack is **CELESTIAL** (`styles/celestial/`), an original celestial fantasy identity for
-Vietnamese educational, scientific and narrative videos.
+Vietnamese educational, scientific and narrative videos. The second is **REALISTIC** (`styles/realistic/`):
+photoreal pictures from a Blender library, for entertainment clips ([how to make one](styles/realistic/docs/HOW_TO.md)).
 
 Default output: 9:16 · 1440×2560 · 30 fps (configurable per job).
 
@@ -31,7 +32,7 @@ default). See `docs/RENDERING.md` for presets, benchmarks and environment variab
 | `styles/<style-id>/` | B · Style Packs | Art direction, tokens, materials, shaders, presets, demos |
 | `projects/<project-id>/` | C · Video projects | Brief, script, storyboard, scenes, render config, QA, outputs |
 | `assets/shared/<id>/` | — | Assets any style may use, with source, rights and metadata |
-| `blender/<clip>/` | — | Photoreal clips made with Blender and own C++ code, without Remotion; first one: [dragon-raid](blender/dragon-raid/README.md) |
+| `blender/<clip>/` | — | Photoreal clips made with Blender and own C++ code, without Remotion; first one: [dragon-raid](blender/dragon-raid/README.md). Finished films stay as they are; new ones use `styles/realistic/` |
 | `src/` | — | Remotion entry and `Root.tsx` (registers compositions of all layers) |
 | `scripts/` | — | Node CLIs: render, diagnose, probe, benchmark, verify, styles |
 | `docs/` | — | Status, decisions, capability registry, specs, benchmarks, evidence |
