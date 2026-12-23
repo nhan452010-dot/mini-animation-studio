@@ -48,7 +48,7 @@ static void mips(Grid& g) {                                                     
 }
 
 // flame strength x -> opacity weight (returned) and source radiance: edge, body, core
-static const F RAMP[2][3][3] = {{{.8f * 4, .08f * 4, .01f * 4}, {15, .30f * 15, .05f * 15}, {40, .62f * 40, .22f * 40}}, {{.17f * 4, .005f * 4, .60f * 4}, {.42f * 14, .05f * 14, 14}, {.78f * 26, .34f * 26, 26}}};
+static const F RAMP[2][3][3] = {{{.8f * 4, .08f * 4, .01f * 4}, {15, .30f * 15, .05f * 15}, {40, .62f * 40, .22f * 40}}, {{.13f * 3, .004f * 3, .58f * 3}, {.40f * 11, .045f * 11, 11}, {.80f * 40, .42f * 40, 40}}};
 static inline F flame(int r, F x, F c[3]) { F a = sst(.10f, .42f, x), b = sst(.58f, 1.1f, x); for (int i = 0; i < 3; i++) c[i] = mixf(mixf(RAMP[r][0][i], RAMP[r][1][i], a), RAMP[r][2][i], b); return sst(.08f, .5f, x) * (.35f + .65f * x); }
 
 static void blur(Vec& a, const int n[3], F s) {                                   // separable Gaussian, zero outside

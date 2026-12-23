@@ -1,12 +1,13 @@
 #!/bin/bash
-# The full-size film, piece by piece. Usage: bash final.sh S10:0:128 S02:0:135 ...      (SHOT:FIRST:LAST, worked off in this order)
+# The full-size film, piece by piece. Usage: bash final.sh S10:0:88 S02:0:135 ...      (SHOT:FIRST:LAST, worked off in this order); queue.sh shares the film between machines
+# S10 from picture 88 on needs the element glass, which stays on the machine that simulated it.
 # Trial at small size into another folder: SCALE=.25 FINAL=/tmp/trial bash final.sh S05:0:6
 # Per piece: villagers, dragon, pictures, encoding, check. Only the encoded piece goes to the project folder; the layers stay on this machine and are deleted once the piece has passed its check.
 # Can be stopped at any time and started again with the same arguments: finished pieces are skipped and finished layers of a started piece are used.
 W=${W:-/home/user/work}; F=/mnt/project-files/dragon-raid/farm; X=${FINAL:-$F/final}; Z=${SCALE:-1}; export DRAGON_WORK=$W/dragon DRAGON_CACHE=$W/dragon/cache
 R=${SRC:-$W/film/dragon-raid}; Y=$W/bpyenv/bin/python; L=$W/dragon/full_$Z; mkdir -p $X $L; cd $R || exit 1
 cmp -s $F/dragon_hi.pkl $W/dragon/dragon.pkl || cp $F/dragon_hi.pkl $W/dragon/dragon.pkl
-for f in $F/cache_new/*.pkl; do [ -e $W/dragon/cache/$(basename $f) ] || cp $f $W/dragon/cache/; done
+for f in $F/cache2/*.pkl; do [ -e $W/dragon/cache/$(basename $f) ] || cp $f $W/dragon/cache/; done
 
 die() { echo "STOPPED: $1"; tail -n 4 $2; exit 1; }
 count() { ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 $1 2>/dev/null; }
@@ -21,7 +22,8 @@ piece() {
     OMP_NUM_THREADS=2 $Y people/render.py $s $((a+1)) $b --step 2 --scale $Z --spp 16 --threads 2 --shake $F/shake/shake_$s.npy --out $L/pp/$s --skip > $L/log_pp_${s}b.txt 2>&1 & q=$!
     wait $p || die "villagers $s" $L/log_pp_$s.txt; wait $q || die "villagers $s" $L/log_pp_${s}b.txt;; esac
   t1=$SECONDS
-  [ $s = S10 ] && [ $d -gt 103 ] && d=103      # after that only fire is in front of the lens
+  [ $s = S10 ] && [ $d -gt 107 ] && d=107      # after that only fire is in front of the lens
+  if [ $s = S10 ] && [ $b -gt 140 ]; then OMP_NUM_THREADS=4 $Y shots/render_dragon.py $s 50 51 --scale $Z --spp 16 --threads 4 --lod hi --out $L/pv/$s > $L/log_pv_$s.txt 2>&1 || die "dragon $s" $L/log_pv_$s.txt; fi      # the pose in the dark at the end (STARE)
   case $s in S05|S06|S07|S08|S09|S10) if [ $a -lt $d ]; then OMP_NUM_THREADS=4 $Y shots/render_dragon.py $s $a $d --scale $Z --spp 16 --threads 4 --lod hi --out $L/pv/$s > $L/log_pv_$s.txt 2>&1 || die "dragon $s" $L/log_pv_$s.txt; fi;; esac
   t2=$SECONDS
   pictures $s $a $m & p=$!; q=; if [ $m -lt $b ]; then pictures $s $m $b & q=$!; fi
