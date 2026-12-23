@@ -621,7 +621,7 @@ def snort(st, shot, t, k=1.0):
 
 
 def s09(F):
-    t, g = F.t, F.t + 35.5; ember_sky(F, "sky_S09", t); s = sd.state("S09", t); gn = blaze(F, 1.0, .46); gn.update(violet=.26 * s["glow"] * (1 + .8 * s["press"]), maw=.02 + .10 * S(1.7, 2.6, t)); l, z, q = people(F, fire=.55); plate(F, "P9", gn, q); dragon(F, air=.5, fire=.075, maw=.32, violet=.95 + .55 * s["press"])
+    t, g = F.t, F.t + 35.5; ember_sky(F, "sky_S09", t); s = sd.state("S09", t); gn = blaze(F, 1.0, .46); gn.update(violet=.26 * s["glow"] * (1 + .8 * s["press"]), maw=.02 + .10 * S(1.7, 2.6, t)); l, z, q = people(F, fire=.55); plate(F, "P9", gn, q); dragon(F, air=.5, fire=.075, maw=.32, violet=.95 + .55 * s["press"], melt=min(.0019, .25 * float(np.hypot(*F.sweep()[:2])) / F.H))
     if l is not None: F.layer(l, z, 0.0)
     st = Stage(); village_fire(st, "S09", t, houses=(2, 3, 4, 5, 6, 7), dens=.5, emis=.6); columns(st, g, ((-24, 205, .42, 40), (30, 200, .42, 110)), .55); dust_at(st, t, .28, -2.4, 154.4, .95, .42, col=SOOTY); dust_at(st, t, .98, 3.7, 151.4, .95, .42, 1.1, SOOTY); dragon_fire(st, "S09", t, T.WIND["S09"], size=.72, emis=.18, lamp=240, drop=(0,), blow=1.5); snort(st, "S09", t, S(1.5, 2.3, t)) if t > 1.5 else None; V = volumes(F, st); shimmer(F, V); c = loose("S09"); F.late = []; li = skylight(F) + FIRE * .7; Q.clods(F, c["clod1"], F.f, li); Q.clods(F, c["clod2"], F.f, li); Q.embers(F, c["ember"], F.f, gain=30); Q.embers(F, c["spark"], F.f, gain=16, violet=True); Q.embers(F, c["jet"], F.f, gain=24, violet=True) if "jet" in c else None; Q.flakes(F, c["ash"], F.f, li * .6)
 
