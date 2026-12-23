@@ -2,10 +2,10 @@
 
     from realkit import Scene
     s = Scene(sky="golden", seconds=5)
-    s.ground("meadow", paths=[[(-1, -5), (0, 12)]])
-    s.house("cottage", at=(2, 14), yaw=-15, chimney=True)
-    s.tree("oak", at=(-6, 16))
-    s.camera(at=(0, 0, 1.7), to=(0, 14, 2.6), vfov=42)
+    s.ground("meadow", paths=[[(-1, -5), (2, 21)]])
+    s.house("cottage", at=(2, 26), yaw=-15, chimney=True)
+    s.tree("oak", at=(-6, 28))
+    s.camera(at=(0, 0, 1.7), to=(0, 26, 4.5), vfov=50)
 
 World: metres, z up, cameras usually look along +y. Angles in degrees. Everything is seeded: same scene, same second, same picture.
 

@@ -24,11 +24,12 @@ from realkit import Scene
 
 def scene():
     s = Scene(sky="golden", seconds=5, wind=(1.6, .5))
-    s.ground("meadow", paths=[[(-1, -5), (0, 12)]])
-    s.house("cottage", at=(2, 14), yaw=-15, chimney=True)
-    s.tree("oak", at=(-6, 16))
-    s.effect("campfire", at=(-1.5, 7))
-    return s.camera(at=(0, 0, 1.7), to=(0, 14, 2.6), vfov=42)
+    s.ground("meadow", paths=[[(-1, -5), (2, 21)]])
+    s.house("cottage", at=(2, 26), yaw=-15, chimney=True)
+    s.tree("oak", at=(-6, 28))
+    s.prop("logs", at=(-2.5, 14))
+    s.effect("campfire", at=(-2.5, 14))
+    return s.camera(at=(0, 0, 1.7), to=(0, 26, 4.5), vfov=50)
 ```
 
 `+y` is away from the camera, `z` is up, `at=(x, y)` stands on the ground by itself. A moving camera is a function of the
@@ -68,7 +69,18 @@ to `defineVideoProject`. Keep the footage outside git and note where it is store
 
 ## What it costs
 
-@@COST@@
+Measured on 4 CPU cores without a GPU (Blender 5.3.1, 2026-12-23):
+
+| What | Time |
+|---|---|
+| Still at 540x960, 16 samples | 15 to 20 s |
+| Sample clip `lakeside`, fixed camera, water in a third of the picture, 1080x1920, 12 samples | about 90 s for the first frame, then about 20 s each |
+| The same at 360x640, 6 samples (motion draft) | 2.3 s a frame |
+| A simulation, once per machine | campfire 31 s, dust 35 s, window fire 84 s, smoke column 91 s, wildfire 157 s, roof fire 215 s |
+| Text and sound in Remotion, 150 frames at 720x1280 | 12 s |
+
+Without water a fixed camera costs only the fire, smoke and wind per frame. With a moving camera every frame costs as much
+as the first one.
 
 ## Adding to the library
 
