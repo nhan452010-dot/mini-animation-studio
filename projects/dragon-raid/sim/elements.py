@@ -4,7 +4,7 @@ Cache of one element: meta.json (size, origin, voxel, scales, offsets) + frames.
 import json, os, subprocess, sys, time
 import numpy as np, lz4.block
 
-HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.environ.get("DRAGON_WORK", "/home/user/work/dragon"); VOL = OUT + "/vol"; THREADS = "2"
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.environ.get("DRAGON_WORK", "/home/user/work/dragon"); VOL = OUT + "/vol"; THREADS = os.environ.get("SIM_THREADS", "2")
 LAYER, BALL, SPRAY = 0, 1, 2
 
 
@@ -35,6 +35,12 @@ RECIPES = dict(
     blast=(dict(vox=.075, n=(192, 128, 128), org=(-1.0, -4.8, -4.4), open=(1,) * 6, gust=0, core=.92, frames=75, maxsub=7, cfl=3.5, ftop=1, fside=1, **{**FIRE, "burn": 2.6, "force": 110, "fscale": .5, "conf": .6, "ysoot": 1.6, "expn": 1.4, "flup": 6, "fldn": 4.4}),
            [src(BALL, (0, 0, 0), (.45, .5, .5), (1.5, 0, 1), fuel=1, heat=.7, vmix=12, nf=1.6, ns=2, thr=.45, rate=30, env=(0, 1, .5, 1, .56, 0)),
             src(SPRAY, (0, 0, 0), (15, .6, .5), (42, 0, 0), fuel=.95, heat=.6, vmix=20, nf=2.6, thr=.74, spread=.27, rate=7, env=(.48, 0, .62, 1))]),
+    glass=(dict(vox=.01, n=(96, 384, 672), org=(0, -1.92, -3.56), open=(1, 0, 1, 1, 1, 1), gust=0, frames=84, maxsub=14, minsub=3, cfl=5.5, ftop=.25, fside=.2, sponge=6, core=.88, tol=.03, drag=0, fmix=.16, **{**FIRE, "buoy": 14, "burn": 2.6, "rich": .16, "force": 120, "fscale": .34, "conf": .55, "ysoot": 2.2, "expn": 1.2, "flup": 8, "fldn": 6.0, "rad": 1.5}),
+           [src(BALL, (.10, 0, 0), (.22, .72, .72), (26, 0, 0), fuel=1, heat=.60, vmix=220, nf=4.6, ns=13, thr=.56, spread=.35, rate=170, env=(0, 1, 1.05, 1, 1.75, 0)),
+            src(BALL, (.10, -.85, 1.15), (.20, .36, .36), (20, 0, 0), fuel=1, heat=.60, vmix=200, nf=5.0, ns=12, thr=.55, spread=.4, rate=150, env=(.10, 0, .20, 1, .62, 1, .90, 0)),
+            src(BALL, (.10, .90, -1.25), (.20, .38, .38), (21, 0, 0), fuel=1, heat=.60, vmix=200, nf=5.0, ns=12, thr=.55, spread=.4, rate=150, env=(.34, 0, .44, 1, 1.10, 1, 1.60, 0)),
+            src(BALL, (.10, .75, 1.75), (.20, .30, .30), (18, 0, 0), fuel=1, heat=.60, vmix=200, nf=5.0, ns=12, thr=.55, spread=.4, rate=150, env=(.62, 0, .72, 1, 1.15, 1, 1.50, 0)),
+            src(BALL, (.10, -.65, -2.1), (.20, .32, .32), (19, 0, 0), fuel=1, heat=.60, vmix=200, nf=5.0, ns=12, thr=.55, spread=.4, rate=150, env=(.16, 0, .26, 1, .90, 1, 1.30, 0))]),      # the breath hits the lens (wall at the x+ side) and spreads over it
     dust=(dict(vox=.125, n=(160, 160, 56), org=(-10, -10, 0), wind=(1.5, -.8, 0), prof=.2, zref=4, gust=.3, frames=110, ftop=1.5, fside=1.5, buoy=9, conf=.6, force=26, fscale=.9, ero=7, eth=4, erad=8, etime=.55, wdust=.55, ddec=.55, cool=.8, sdens=2),
           [src(LAYER, (0, 0, 0), (2.0, 2.0, .5), (0, 0, 2), dust=1.8, heat=.2, vmix=60, div=6, nf=1.3, ns=0, thr=.40, rate=30, spread=4.5, env=(0, 1, .16, 1, .26, 0)),
            src(BALL, (0, 0, .8), (1.5, 1.5, .9), (0, 0, 8), dust=1.4, heat=.4, vmix=20, nf=1.5, ns=0, thr=.50, spread=.35, env=(0, 0, .1, .6, .2, 1, .4, 0))]),

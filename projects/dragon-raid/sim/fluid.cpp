@@ -134,7 +134,7 @@ float env_at(const std::vector<float>& e, float t) { if (e.empty()) return 1; if
 int main(int ac, char** av) {
   Args a(ac, av); vox = a.f("vox", .1f); auto n = a.l("n"); nx = n[0]; ny = n[1]; nz = n[2]; org = a.v("org", V3(0)); up = norm(a.v("up", V3(0, 0, 1))); wind = a.v("wind", V3(0)); auto os = a.l("open"); for (int s = 0; s < 6; s++) openS[s] = os.empty() ? s != 4 : os[s] > 0;
   int frames = a.i("frames", 100), minsub = a.i("minsub", 2), maxsub = a.i("maxsub", 5); prof = a.f("prof", 0); zref = a.f("zref", 6); gust = a.f("gust", 0);
-  float cflm = a.f("cfl", 3), buoy = a.f("buoy", 22), burn = a.f("burn", 2.2f), rich = a.f("rich", .25f), heat = a.f("heat", 1.6f), ysoot = a.f("ysoot", .5f), expn = a.f("expn", 1.5f), rad = a.f("rad", 1.2f), cool = a.f("cool", .35f), flup = a.f("flup", 5), fldn = a.f("fldn", 2.6f), conf = a.f("conf", .3f), force = a.f("force", 6), fscale = a.f("fscale", .35f), wsoot = a.f("wsoot", .3f), wdust = a.f("wdust", 1.2f), sdec = a.f("sdec", .15f), ddec = a.f("ddec", .1f), drag = a.f("drag", 1), ero = a.f("ero", 0), eth = a.f("eth", 4), erad = a.f("erad", 1e9f), sdens = a.f("sdens", 1.5f), sflame = a.f("sflame", 1.2f), ftop = a.f("ftop", 6), fside = a.f("fside", 1.2f), tol = a.f("tol", .02f), warm = a.f("warm", 0), core = a.f("core", .8f), dforce = a.f("dforce", 0), etime = a.f("etime", 1e9f); int sponge = a.i("sponge", 8);
+  float cflm = a.f("cfl", 3), buoy = a.f("buoy", 22), burn = a.f("burn", 2.2f), rich = a.f("rich", .25f), heat = a.f("heat", 1.6f), ysoot = a.f("ysoot", .5f), expn = a.f("expn", 1.5f), rad = a.f("rad", 1.2f), cool = a.f("cool", .35f), flup = a.f("flup", 5), fldn = a.f("fldn", 2.6f), conf = a.f("conf", .3f), force = a.f("force", 6), fscale = a.f("fscale", .35f), wsoot = a.f("wsoot", .3f), wdust = a.f("wdust", 1.2f), sdec = a.f("sdec", .15f), ddec = a.f("ddec", .1f), drag = a.f("drag", 1), ero = a.f("ero", 0), eth = a.f("eth", 4), erad = a.f("erad", 1e9f), sdens = a.f("sdens", 1.5f), sflame = a.f("sflame", 1.2f), ftop = a.f("ftop", 6), fside = a.f("fside", 1.2f), tol = a.f("tol", .02f), warm = a.f("warm", 0), core = a.f("core", .8f), dforce = a.f("dforce", 0), fmix = a.f("fmix", .05f), etime = a.f("etime", 1e9f); int sponge = a.i("sponge", 8);
   for (int s = 0; s < 12; s++) { std::string k = "s" + std::to_string(s); auto q = a.l(k.c_str()); if (q.empty()) continue; Source z; z.type = q[0]; z.c = {q[1], q[2], q[3]}; z.r = {q[4], q[5], q[6]}; z.v = {q[7], q[8], q[9]}; z.fuel = q[10]; z.heat = q[11]; z.soot = q[12]; z.dust = q[13]; z.vmix = q[14]; z.nf = q[15]; z.ns = q[16]; z.thr = q[17]; z.div = q[18]; z.spread = q[19]; z.rate = q[20]; z.env = a.l(("e" + std::to_string(s)).c_str()); src.push_back(z); }
   size_t N = (size_t)nx * ny * nz; A0.assign(N, C8{}); A1 = A0; A2 = A0; hgt.assign(nx * ny, 0); make_curl(); std::vector<float> heatrel(N, 0.f), lat(N);
   auto pos = [&](int i, int j, int k) { return org + V3(i + .5f, j + .5f, k + .5f) * vox; };
@@ -208,7 +208,7 @@ int main(int ac, char** av) {
           }
         }
       }
-      // projection: face velocity = mean of the two cells, 0 on walls; cells receive the mean of the face corrections
+      // projection: face velocity = mean of the two cells, 0 on walls; cells receive the mean of the face corrections, plus a share fmix of the mean of the faces themselves, which damps the checkerboard of a collocated grid
       const Level& l = L[0];
       auto faces = [&](int i, int j, int k, float f[6], bool op[6]) {
         const float* c = A0[id(i, j, k)].c; auto H = [&](int a, int b) { return k >= hgt[a * ny + b]; };
@@ -225,7 +225,7 @@ int main(int ac, char** av) {
         float f[6]; bool op[6]; faces(i, j, k, f, op); size_t q = l.at(i, j, k); const float* p = &X[q]; const float P = *p; const ptrdiff_t st[3] = {(ptrdiff_t)l.sx, (ptrdiff_t)l.sy, 1}; const bool bd[6] = {i == 0, i == nx - 1, j == 0, j == ny - 1, k == 0, k == nz - 1};
         for (int d = 0; d < 3; d++) {
           float gl = !op[2 * d] ? c[d] : bd[2 * d] ? 2 * P : P - p[-st[d]], gr = !op[2 * d + 1] ? c[d] : bd[2 * d + 1] ? -2 * P : p[st[d]] - P;
-          float fl = op[2 * d] ? f[2 * d] - gl : 0, fr2 = op[2 * d + 1] ? f[2 * d + 1] - gr : 0; c[d] = .95f * (c[d] - .5f * (gl + gr)) + .05f * .5f * (fl + fr2);
+          float fl = op[2 * d] ? f[2 * d] - gl : 0, fr2 = op[2 * d + 1] ? f[2 * d + 1] - gr : 0; c[d] = (1 - fmix) * (c[d] - .5f * (gl + gr)) + fmix * .5f * (fl + fr2);
         }
       }
       A0.swap(A2);

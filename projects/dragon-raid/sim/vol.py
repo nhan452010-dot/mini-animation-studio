@@ -5,7 +5,7 @@ import numpy as np, lz4.block
 VOL = os.environ.get("DRAGON_WORK", "/home/user/work/dragon") + "/vol"; _fp = ctypes.POINTER(ctypes.c_float); _lib = None
 RAMPS = dict(fire=0, violet=1)
 WILD = dict(edge=(0, 6, 1.5, 1.5, 0, 0), foot=1.1)
-LOOK = dict(wildfire_a=WILD, wildfire_b=WILD, roof=dict(ext=1.5, edge=(0, 9, 5, 2, 2.8, 6)), roofx=dict(ext=1.5, edge=(2.5, 5, 0, 8, 2.8, 6)), roofy=dict(ext=1.5, edge=(2.5, 5, 0, 8, 2.8, 6)), collapse=dict(edge=(0, 3, 1.5, 1, 0, 3)), breath=dict(edge=(0, 6, 2.5, 2.5, 2, 8)), dust=dict(ext=1.6), wash=dict(ext=.9), column=dict(ext=.35, edge=(0, 32, 10, 10, 0, 40)), trail=dict(ext=3.0, edge=(1.8, 1.8, 1.8, 1.8, 0, 8)), wake=dict(ext=3.0, edge=(0, 9, 2.4, 2.4, 1.8, 2.4), mip=1, soft=.5), violet=dict(fext=1.5, ext=3.0, foot=.30), vstream=dict(fext=2.4, ext=2.4, mip=1, soft=.28, hot=.6), vtail=dict(fext=2.0, ext=2.4, mip=1, soft=.22, hot=.6), vjet=dict(fext=1.5, ext=2.4, mip=1, soft=.10, hot=2.2), blast=dict(fext=1.6))          # extinction 1/m per unit of density (default 2.6) and of flame (default 0.8); edge: widths in metres over which the density fades towards the six sides of the box; foot: height in metres above the source below which the flames thin out in uneven tongues instead of standing on a flat floor; mip: read reduced grids where a pixel covers several voxels (thin flames far away would flicker as dots); soft: metres over which the element thins out in front of the surface that cuts it off; hot: extra brightness at the root (x = 0), gone after a metre or two
+LOOK = dict(wildfire_a=WILD, wildfire_b=WILD, roof=dict(ext=1.5, edge=(0, 9, 5, 2, 2.8, 6)), roofx=dict(ext=1.5, edge=(2.5, 5, 0, 8, 2.8, 6)), roofy=dict(ext=1.5, edge=(2.5, 5, 0, 8, 2.8, 6)), collapse=dict(edge=(0, 3, 1.5, 1, 0, 3)), breath=dict(edge=(0, 6, 2.5, 2.5, 2, 8)), dust=dict(ext=1.6), wash=dict(ext=.9), column=dict(ext=.35, edge=(0, 32, 10, 10, 0, 40)), trail=dict(ext=3.0, edge=(1.8, 1.8, 1.8, 1.8, 0, 8)), wake=dict(ext=3.0, edge=(0, 9, 2.4, 2.4, 1.8, 2.4), mip=1, soft=.5), violet=dict(fext=1.5, ext=3.0, foot=.30), vstream=dict(fext=2.4, ext=2.4, mip=1, soft=.28, hot=.6), vtail=dict(fext=2.0, ext=2.4, mip=1, soft=.22, hot=.6), vjet=dict(fext=1.5, ext=2.4, mip=1, soft=.10, hot=2.2), blast=dict(fext=1.6), glass=dict(fext=6.0, ext=12.0, peel=.03))          # extinction 1/m per unit of density (default 2.6) and of flame (default 0.8); edge: widths in metres over which the density fades towards the six sides of the box; foot: height in metres above the source below which the flames thin out in uneven tongues instead of standing on a flat floor; mip: read reduced grids where a pixel covers several voxels (thin flames far away would flicker as dots); soft: metres over which the element thins out in front of the surface that cuts it off; peel: metres cut away at the x+ wall, where a film of still gas sticks to it; hot: extra brightness at the root (x = 0), gone after a metre or two
 
 
 class InstC(ctypes.Structure):
@@ -31,16 +31,17 @@ class Element:
     cache = collections.OrderedDict(); limit = 1.2e9                                   # decoded grids shared by all elements, bytes
 
     def __init__(self, name):
-        self.name = name; m = json.load(open(f"{VOL}/{name}/meta.json")); self.meta = m; self.frames = m["frames"]; self.voxel = m["voxel"]; self.n = m["n"]; self.origin = np.array(m["origin"], float); self.size = np.array(m["n"]) * self.voxel; self.up = np.array(m["up"], float); self.path = f"{VOL}/{name}/frames.bin"; self._span = None
+        self.name = name; self.look = name if name in LOOK else name.split("_t")[0]; m = json.load(open(f"{VOL}/{name}/meta.json")); self.meta = m; self.frames = m["frames"]; self.voxel = m["voxel"]; self.n = m["n"]; self.origin = np.array(m["origin"], float); self.size = np.array(m["n"]) * self.voxel; self.up = np.array(m["up"], float); self.path = f"{VOL}/{name}/frames.bin"; self._span = None
 
     def raw(self, i):
         """Codes of frame i: (2, nx, ny, nz) uint8 (density, flame)."""
         a, la, b, lb = self.meta["offsets"][i]; N = int(np.prod(self.n)); o = np.empty(2 * N, np.uint8)
         with open(self.path, "rb") as f: f.seek(a); d = f.read(la + lb)
         o[:N] = np.frombuffer(lz4.block.decompress(d[:la], uncompressed_size=N), np.uint8); o[N:] = np.frombuffer(lz4.block.decompress(d[la:], uncompressed_size=N), np.uint8); o = o.reshape(2, *self.n)
-        for s, w in enumerate(LOOK.get(self.name, {}).get("edge", ())):
+        for s, w in enumerate(LOOK.get(self.look, {}).get("edge", ())):
             if w: k = int(w / self.voxel); t = (np.arange(k) + .5) / k; f = np.sqrt(t * t * (3 - 2 * t)).astype(np.float32); v = np.moveaxis(o[0], s // 2, 0); v = v[::-1] if s % 2 else v; v[:k] = v[:k] * f[:, None, None] + .5
-        if h := LOOK.get(self.name, {}).get("foot"):
+        if q := LOOK.get(self.look, {}).get("peel"): q = int(np.ceil(q / self.voxel)); o[:, -q:] = 0
+        if h := LOOK.get(self.look, {}).get("foot"):
             from lib.geo import fbm
             k = int((1.6 * h - self.origin[2]) / self.voxel); x, y = np.meshgrid(*((np.arange(n) + .5) * self.voxel / h for n in self.n[:2]), indexing="ij"); t = np.clip((((np.arange(k) + .5) * self.voxel + self.origin[2]) / h - (.55 + 1.1 * fbm(np.stack([x / 1.2 - i * .03, y / .8, x * 0 + i * .05], -1), 3).clip(-.5, .5))[..., None]) / .55 + .5, 0, 1); o[:, :, :, :k] = o[:, :, :, :k] * np.sqrt(t * t * (3 - 2 * t))[None].astype(np.float32) + .5
         return o
@@ -74,7 +75,7 @@ class Stage:
     def add(self, el, frame, M, dens=1.0, emis=1.0, ramp="fire", smoke=(.05, .045, .04), fade=1.0, bend=(0, 0, 0, 0)):
         """Place element `el` at `frame` with M (4x4, local metres -> world). dens scales smoke, emis flame radiance, fade everything; smoke is its scattering colour (albedo). Before frame 0 it is empty, after the last frame it is held. bend (b0, b1, b2, b3): the element follows a curve along its x axis, y += b0 x^2 + b1 x^3 and z += b2 x^2 + b3 x^3 for x > 0."""
         if frame < 0 or fade <= 0: return
-        M = np.asarray(M, float); g = el.grid(frame); lk = LOOK.get(el.name if el.name in LOOK else el.name.split("_t")[0], {}); inv = np.linalg.inv(M); c = InstC(g.h, el.voxel, tuple(el.origin), tuple(inv[:3].ravel()), tuple(M[:3].ravel()), el.meta["sdens"], el.meta["sflame"], lk.get("ext", 2.6), lk.get("fext", .8), dens, emis, fade, tuple(smoke), RAMPS[ramp], tuple(float(b) for b in bend), int(lk.get("mip", 0)), lk.get("soft", 0) * float(np.cbrt(abs(np.linalg.det(M[:3, :3])))), lk.get("hot", 0)); self.items.append((c, g, el, M)); self._free()
+        M = np.asarray(M, float); g = el.grid(frame); lk = LOOK.get(el.look, {}); inv = np.linalg.inv(M); c = InstC(g.h, el.voxel, tuple(el.origin), tuple(inv[:3].ravel()), tuple(M[:3].ravel()), el.meta["sdens"], el.meta["sflame"], lk.get("ext", 2.6), lk.get("fext", .8), dens, emis, fade, tuple(smoke), RAMPS[ramp], tuple(float(b) for b in bend), int(lk.get("mip", 0)), lk.get("soft", 0) * float(np.cbrt(abs(np.linalg.det(M[:3, :3])))), lk.get("hot", 0)); self.items.append((c, g, el, M)); self._free()
 
     def _free(self):
         if self._st: lib().stage_free(ctypes.c_void_p(self._st))
