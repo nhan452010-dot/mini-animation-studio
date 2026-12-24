@@ -70,6 +70,19 @@ class Waves:
             )
         return (z, dx, dy) if chop else z
 
+    def ride(self, x, y, yaw, length, width, t, seed=0, own=1.0):
+        """How something afloat moves: lift (m), pitch and roll (rad, bow up and port side up). The average of the waves under it plus a
+        slow roll of its own. yaw: heading in radians from +x."""
+        c, s = np.cos(yaw), np.sin(yaw)
+        U, V = np.meshgrid(np.linspace(-0.42, 0.42, 7) * length, np.linspace(-0.42, 0.42, 3) * width, indexing="ij")
+        z = self.height(x + c * U - s * V, y + s * U + c * V, t, lmin=width * 0.6)
+        w = 2 * np.pi / 3.1
+        return (
+            0.8 * z.mean() + own * 0.010 * np.sin(w * 0.83 * t + seed),
+            0.8 * float((z * U).sum() / (U**2).sum()) + own * 0.006 * np.sin(w * 0.7 * t + 2.1 * seed),
+            0.8 * float((z * V).sum() / (V**2).sum()) + own * 0.014 * np.sin(w * t + 1.3 * seed),
+        )
+
 
 def surface(waves, cam, fwd, vfov, aspect, t, level=0.0, far=900.0, nx=560, ny=800):
     """Displaced mesh laid out along the view: rows at even steps in the picture. Returns vertices and quads."""

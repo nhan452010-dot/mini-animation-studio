@@ -1,6 +1,6 @@
 # REALISTIC: people who act
 
-Six invented people with body, skeleton, clothes, hair, expressions and lip sync to Vietnamese speech
+Fourteen invented people with body, skeleton, clothes, hair, expressions and lip sync to Vietnamese speech
 (`blender/realkit/people/`). The owner chose faces like real people, not exaggerated ones, on 2026-12-24.
 Setup and rendering are as in [HOW_TO.md](HOW_TO.md). The full example is `blender/scenes/greeting.py`.
 
@@ -32,10 +32,11 @@ Everything is seeded: the same scene gives the same film.
 
 | What | Where | Choices |
 |---|---|---|
-| People | `cast.CAST` | `lan`, `nam`, `mai`, `tam`, `ba-sau`, `ong-tu` |
-| Poses and gaits | `Person.stand`, `.sit(seat=...)`, `.walk(motion.line(a, b))` | speed, path, height of the seat |
+| People | `cast.CAST` | `lan`, `nam`, `mai`, `tam`, `ba-sau`, `ong-tu`; dressed for the market: `ut`, `chi-hai`, `di-tu`, `di-bay`, `ba-ngoai`, `chu-ba`, `anh-bay`, `anh-tam` |
+| Poses and gaits | `Person.stand`, `.sit(seat=...)`, `.squat()`, `.walk(motion.line(a, b))` | speed, path, height of the seat |
 | Recorded performances | `Person.play(name)`, `motion.CLIPS` | talk, listen, shrug, quarrel, laugh, drink, wave, sit ... or any CMU clip such as `"18_08"` |
 | Layers on a motion | `motion.Motion` | `sway breathe nod lean look reach hand fingers plant` |
+| Things in the hand | `Person.hold(mesh, "r")`, `"l"` or `"both"` | any mesh, such as `s.piece("ladle")` or `s.goods("pumpkin")[0]`; bring the hand there with `reach` |
 | Hands | `rig.HANDS` | rest, open, flat, fist, point, grip, pinch, explain, claw, thumb-up, count-two |
 | Moods | `acting.MOODS` | neutral, friendly, happy, laughing, surprised, worried, sad, angry, shouting, disgusted, doubtful, thinking, sly, embarrassed |
 
@@ -53,6 +54,9 @@ delivery; estimated ones are only good for drafts. Start the same recording at t
 
 - The sun leaves one side of a face dark. `s.lamp(at, to, strength)` is a soft film light that the camera does not see;
   strength 1 is as much light as the whole sky gives.
+- People far away: `s.person(name, detail=0)` has lighter clothes, skin pictures and hair and needs about 0.25 GB instead of 0.5 GB.
+  Heads below 4.5 % of the picture height get no extra samples, because each extra pass costs about 13 s in a full scene, and plain
+  skin: light that scatters below the surface needs many samples, with few it leaves coloured dots that change with every frame.
 - Faces need pixels: from about 150 pixels between chin and hairline the lips can be read.
 - Heads get up to 64 samples whatever `--spp` says, because hair is finer than a pixel. So 6 to 10 are enough for the rest.
 - In front of a fixed camera only the part of the picture around the people and their shadows is rendered for each frame.
@@ -63,7 +67,9 @@ delivery; estimated ones are only good for drafts. Start the same recording at t
 ## A new person
 
 One entry in `cast.CAST`: measurements of the face (`face.identity` lists them; a seed adds the rest), skin tone and age,
-build, hair, clothes from `Tailor` (`shirt`, `trousers`, `sandals`). Look at them with
+build, hair, clothes from `Tailor` (`shirt`, `trousers`, `scarf`, `sandals`) in plain or printed cotton, silk or denim
+(`fabrics.PATTERNS`: floral, dots, stripes, plaid, check), hats in `head=dict(wear=[("non-la", {})])` (`headwear.WEAR`: palm-leaf
+hat, cap, checked scarf). Look at them with
 `realistic catalog.py people --only <name> --fresh`, then run `realistic manifest.py`. Always look at people dressed.
 
 ## What it costs
@@ -100,5 +106,5 @@ Voices have their own terms: see `voice.usage` in the narration file.
 - The recorded gestures are those of American actors. They fit Vietnamese talk when used at 0.3 to 0.6 of their size.
 - Nobody touches anybody: people and clothes do not collide with each other or with props. Check hands near other people.
 - Hair is stiff. Long loose hair does not lie on the shoulders; use the pony tail, the bun or short hair.
-- Clothes: straight tops, trousers, shorts, flip-flops. Hats, scarves, jackets and shoes are missing.
+- Clothes: straight tops, trousers, shorts, scarves, flip-flops, three kinds of headwear. Jackets, dresses and shoes are missing.
 - Adults only.

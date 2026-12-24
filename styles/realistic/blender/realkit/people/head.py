@@ -5,7 +5,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 from .. import bl
 from ..geo import norm, rot, smooth
-from . import data, face, hair as hairs, materials, register, skin
+from . import data, face, hair as hairs, headwear, materials, register, skin
 
 EYES = {"L": (21451, 22221, 23021), "R": (23021, 23791, 24591)}  # sclera from, iris from, end
 TONGUE = 16372  # the first vertex of the tongue; the ones before are gums
@@ -100,7 +100,9 @@ class Head:
         detail=1,
         seed=0,
         shape=None,
+        wear=(),
     ):
+        """wear: hats and scarves, names of headwear.WEAR with their options."""
         H = data.head()
         self.mesh = HeadMesh(weights, exaggerate)
         if shape is not None:
@@ -110,7 +112,7 @@ class Head:
         self.root = bpy.data.objects.new(name, None)
         bpy.context.scene.collection.objects.link(self.root)
         self.parts, self.strands = [], []
-        paint = skin.textures(hair=haircolour, seed=seed, **look)
+        paint = skin.textures(small=not detail, hair=haircolour, seed=seed, **look)
         ms = [materials.skin(f"{name}_{p}", *paint[p], fade=True) for p in ("Face", "BackHead")]
         pocket = materials.flesh(name + "_mouth", (0.28, 0.055, 0.045), 0.3)
         gums = materials.flesh(name + "_gums", (0.46, 0.12, 0.10), 0.3, grain=1)
@@ -138,6 +140,19 @@ class Head:
         fine = materials.hair(name + "_fine", tuple(1.3 * c for c in haircolour), 0.4, grey=grey * 0.5)
         kind, options = style
         locks = hairs.STYLES[kind](V, seed=seed, **options)
+        self.worn = []
+        for hat, how in wear:
+            w = headwear.WEAR[hat](V, seed=seed, **how)
+            locks = [(w.tuck(np.asarray(X).reshape(-1, 3)).reshape(np.shape(X)), r) for X, r in locks]
+            for part, X, Q, attrs, cloth, thick in w.parts:
+                me = bl.mesh_from_arrays(f"{name}_{part}", X, np.zeros((0, 3), int), Q, attrs={"rest": X, **attrs}, mats=[cloth])
+                o = self._add(bl.obj(me.name, me))
+                if thick:
+                    md = o.modifiers.new("thick", "SOLIDIFY")
+                    md.thickness, md.offset = thick, 0.0
+                self.worn.append((o, np.asarray(X, float)))
+        if not detail:  # far away: fewer and thicker strands
+            locks = [(X[::5], 2.2 * r) for X, r in locks]
         self.hair = [self._add(_curves(f"{name}_hair{i}", X, r, dark, rng)) for i, (X, r) in enumerate(locks)]
         self.hair_points = [np.asarray(X, float).reshape(-1, 3) for X, _ in locks]
         bound = [hairs.brows(V, thick=brow, seed=seed)] if brow else []
@@ -198,10 +213,12 @@ class Head:
             )
         for o, X in zip(self.hair, self.hair_points):
             bl.move_curves(o.data, None, speed(X, X) if blur else None)
+        for o, X in self.worn:
+            bl.move(o.data, X, speed(X, X) if blur else None)
         if matrix is not None:
             from mathutils import Matrix
 
-            self.root.matrix_world = Matrix(np.asarray(matrix, float).tolist())
+            self.root.matrix_basis = Matrix(np.asarray(matrix, float).tolist())
         return V
 
 

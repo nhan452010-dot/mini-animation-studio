@@ -4,7 +4,7 @@
   "id": "realistic",
   "displayName": "REALISTIC",
   "description": "Photoreal film look for entertainment clips: pictures rendered with Blender Cycles, people who act and speak, simulated fire, smoke and water, finished with the studio's Vietnamese text, sound and QA.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "experimental",
   "engine": ">=0.1.0 <1.0.0",
   "requires": {
@@ -18,6 +18,7 @@
   "docs": {
     "howTo": "docs/HOW_TO.md",
     "people": "docs/PEOPLE.md",
+    "floatingMarket": "docs/FLOATING_MARKET.md",
     "artGuide": "docs/ART_GUIDE.md"
   },
   "sound": {
@@ -108,6 +109,21 @@
         "tags": [
           "blender",
           "person"
+        ]
+      },
+      {
+        "id": "market",
+        "status": "experimental",
+        "description": "Floating market of Cai Rang on a hazy morning: trading boats with sales poles, a noodle boat, rowers, 20 people; five cameras",
+        "file": "blender/scenes/market.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "boat",
+          "person",
+          "vietnam",
+          "market",
+          "river"
         ]
       }
     ],
@@ -207,6 +223,58 @@
         ]
       },
       {
+        "id": "house-river-shed",
+        "status": "experimental",
+        "description": "Patched tin shed on crooked stilts, as they stand in rows on the Can Tho river",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "building",
+          "vietnam",
+          "river"
+        ]
+      },
+      {
+        "id": "house-stilt-house",
+        "status": "experimental",
+        "description": "Boarded house on stilts with a veranda and steps down to the water",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "building",
+          "vietnam",
+          "river"
+        ]
+      },
+      {
+        "id": "house-town-house",
+        "status": "experimental",
+        "description": "Narrow concrete house with barred windows, balcony and a steel water tank on the roof",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "building",
+          "vietnam",
+          "river"
+        ]
+      },
+      {
+        "id": "house-road-bridge",
+        "status": "experimental",
+        "description": "Long concrete road bridge; the middle bays rise so that boats can pass",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "building",
+          "vietnam",
+          "river"
+        ]
+      },
+      {
         "id": "tree-oak",
         "status": "experimental",
         "description": "Broad full crown, 9 m",
@@ -291,6 +359,45 @@
         ]
       },
       {
+        "id": "tree-coconut",
+        "status": "experimental",
+        "description": "Coconut palm, leaning, with nuts",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "tree",
+          "plant",
+          "vietnam"
+        ]
+      },
+      {
+        "id": "tree-nipa",
+        "status": "experimental",
+        "description": "Nipa palm (dua nuoc): fronds that rise straight out of the mud",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "tree",
+          "plant",
+          "vietnam"
+        ]
+      },
+      {
+        "id": "tree-bank-tree",
+        "status": "experimental",
+        "description": "Dark green broad-leaved tree, as they fill the gaps between the houses",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "tree",
+          "plant",
+          "vietnam"
+        ]
+      },
+      {
         "id": "ground-meadow",
         "status": "experimental",
         "description": "Green meadow with some dry blades",
@@ -320,6 +427,18 @@
         "description": "Trodden yard or field road",
         "file": "blender/realkit/ground.py",
         "since": "0.1.0",
+        "tags": [
+          "blender",
+          "ground",
+          "grass"
+        ]
+      },
+      {
+        "id": "ground-mud",
+        "status": "experimental",
+        "description": "Silty river bank with patches of green",
+        "file": "blender/realkit/ground.py",
+        "since": "0.3.0",
         "tags": [
           "blender",
           "ground",
@@ -388,6 +507,18 @@
         "description": "Clear morning, sun from the left behind the camera",
         "file": "blender/realkit/sky.py",
         "since": "0.1.0",
+        "tags": [
+          "blender",
+          "sky",
+          "light"
+        ]
+      },
+      {
+        "id": "sky-hazy",
+        "status": "experimental",
+        "description": "Humid tropical morning: sun behind the camera, the distance fades after a few hundred metres",
+        "file": "blender/realkit/sky.py",
+        "since": "0.3.0",
         "tags": [
           "blender",
           "sky",
@@ -635,6 +766,479 @@
         ]
       },
       {
+        "id": "prop-stool",
+        "status": "experimental",
+        "description": "Low plastic stool",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-crate",
+        "status": "experimental",
+        "description": "Plastic crate",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-plastic-bucket",
+        "status": "experimental",
+        "description": "Plastic bucket with a wire handle",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-stove",
+        "status": "experimental",
+        "description": "Clay charcoal stove",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-noodle-pot",
+        "status": "experimental",
+        "description": "Aluminium pot full of broth",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-lidded-pot",
+        "status": "experimental",
+        "description": "Aluminium pot with a lid",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-kettle",
+        "status": "experimental",
+        "description": "Tin kettle",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-bowls",
+        "status": "experimental",
+        "description": "Stack of eight noodle bowls",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-bowl",
+        "status": "experimental",
+        "description": "One noodle bowl",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-ladle",
+        "status": "experimental",
+        "description": "Soup ladle; its middle is where the hand holds it",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-glass-case",
+        "status": "experimental",
+        "description": "Glass case of a noodle seller, filled",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-serving-board",
+        "status": "experimental",
+        "description": "Board across the gunwales that serves as a table",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-parasol",
+        "status": "experimental",
+        "description": "Market umbrella in two colours",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-flowerpot",
+        "status": "experimental",
+        "description": "Bougainvillea in a clay pot",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "prop-bamboo-basket",
+        "status": "experimental",
+        "description": "Woven bamboo basket for carrying goods",
+        "file": "blender/realkit/delta/pieces.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "prop",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "boat-ghe-awning",
+        "status": "experimental",
+        "description": "Trading boat with an arched tin house and an awning over the hold",
+        "file": "blender/realkit/delta/craft.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "boat",
+          "vietnam",
+          "river",
+          "market"
+        ]
+      },
+      {
+        "id": "boat-ghe-house",
+        "status": "experimental",
+        "description": "Trading boat with a long timber house, ladder and wheelhouse",
+        "file": "blender/realkit/delta/craft.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "boat",
+          "vietnam",
+          "river",
+          "market"
+        ]
+      },
+      {
+        "id": "boat-ghe-open",
+        "status": "experimental",
+        "description": "Trading boat with a big open hold, matting fence and a small shelter aft",
+        "file": "blender/realkit/delta/craft.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "boat",
+          "vietnam",
+          "river",
+          "market"
+        ]
+      },
+      {
+        "id": "boat-sampan",
+        "status": "experimental",
+        "description": "Small rowing boat of buyers and hawkers",
+        "file": "blender/realkit/delta/craft.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "boat",
+          "vietnam",
+          "river",
+          "market"
+        ]
+      },
+      {
+        "id": "boat-canoe",
+        "status": "experimental",
+        "description": "Long narrow motor canoe (vo lai) with a long-tail engine",
+        "file": "blender/realkit/delta/craft.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "boat",
+          "vietnam",
+          "river",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-pineapple",
+        "status": "experimental",
+        "description": "Pineapples (khom)",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-pumpkin",
+        "status": "experimental",
+        "description": "Pumpkins",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-watermelon",
+        "status": "experimental",
+        "description": "Watermelons",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-cabbage",
+        "status": "experimental",
+        "description": "White cabbages",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-potato",
+        "status": "experimental",
+        "description": "Sweet potatoes",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-cassava",
+        "status": "experimental",
+        "description": "Cassava roots",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-tomato",
+        "status": "experimental",
+        "description": "Tomatoes",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-onion",
+        "status": "experimental",
+        "description": "Onions",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-coconut",
+        "status": "experimental",
+        "description": "Green coconuts",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-orange",
+        "status": "experimental",
+        "description": "Oranges",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-jicama",
+        "status": "experimental",
+        "description": "Jicama (cu san)",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-mango",
+        "status": "experimental",
+        "description": "Mangoes",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-carrot",
+        "status": "experimental",
+        "description": "Carrots",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-pomelo",
+        "status": "experimental",
+        "description": "Pomelos",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-greens",
+        "status": "experimental",
+        "description": "Bundles of mustard greens",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
+        "id": "goods-dragonfruit",
+        "status": "experimental",
+        "description": "Dragon fruit",
+        "file": "blender/realkit/delta/goods.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "food",
+          "vietnam",
+          "market"
+        ]
+      },
+      {
         "id": "person-lan",
         "status": "experimental",
         "description": "Woman of about 30, bun, plum ao ba ba",
@@ -704,6 +1308,141 @@
           "blender",
           "person",
           "character"
+        ]
+      },
+      {
+        "id": "person-ut",
+        "status": "experimental",
+        "description": "Woman of about 25 who rows: palm-leaf hat, teal ao ba ba, checked scarf",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "person-chi-hai",
+        "status": "experimental",
+        "description": "Woman of about 40 who cooks noodles: rose do bo with flowers, palm-leaf hat, red checked scarf",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "person-di-tu",
+        "status": "experimental",
+        "description": "Woman of about 50 who sells fruit: violet ao ba ba, palm-leaf hat with a pink ribbon",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "person-ba-ngoai",
+        "status": "experimental",
+        "description": "Woman of about 70: checked scarf round the head, brown ao ba ba",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "person-chu-ba",
+        "status": "experimental",
+        "description": "Man of about 55, boat owner: brown ao ba ba, checked scarf round the neck",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "person-anh-bay",
+        "status": "experimental",
+        "description": "Man of about 35 who loads fruit: plaid shirt, cap, shorts",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "person-anh-tam",
+        "status": "experimental",
+        "description": "Man of about 45 who buys fruit: white shirt, palm-leaf hat with a checked ribbon, rolled-up jeans",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "person-di-bay",
+        "status": "experimental",
+        "description": "Woman of about 45 who buys for her stall: blue do bo with flowers, palm-leaf hat",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "headwear-non-la",
+        "status": "experimental",
+        "description": "Palm-leaf hat (non la) with a cloth ribbon under the chin",
+        "file": "blender/realkit/people/headwear.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "person",
+          "clothes",
+          "vietnam"
+        ]
+      },
+      {
+        "id": "headwear-cap",
+        "status": "experimental",
+        "description": "Baseball cap",
+        "file": "blender/realkit/people/headwear.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "person",
+          "clothes",
+          "vietnam"
+        ]
+      },
+      {
+        "id": "headwear-khan-ran",
+        "status": "experimental",
+        "description": "Checked scarf (khan ran) wound round the head",
+        "file": "blender/realkit/people/headwear.py",
+        "since": "0.3.0",
+        "tags": [
+          "blender",
+          "person",
+          "clothes",
+          "vietnam"
         ]
       }
     ],

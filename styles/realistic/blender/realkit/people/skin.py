@@ -268,8 +268,9 @@ def paint_body(tone, age=0.3, sex=0.0, **_):
     return c[::-1], np.clip(dip * 2.0, -0.10, 0.05)[::-1], np.zeros(c.shape[:2])
 
 
-def textures(**look):
-    """Files with the painted textures: {"Face": (colour.png, relief.png), "BackHead": ..., "Body": ...}. Relief in red (0.5 = level, 1 = +0.5 mm), shine in green."""
+def textures(small=False, **look):
+    """Files with the painted textures: {"Face": (colour.png, relief.png), "BackHead": ..., "Body": ...}. Relief in red (0.5 = level,
+    1 = +0.5 mm), shine in green. small: copies of a quarter of the size for people far away."""
     key = hashlib.sha1((json.dumps(look, sort_keys=True, default=float) + str(os.path.getmtime(__file__))).encode()).hexdigest()[:12]
     folder = f"{data.ROOT}/painted/{key}"
     os.makedirs(folder, exist_ok=True)
@@ -283,4 +284,10 @@ def textures(**look):
             rel = np.stack([0 * r, s, (r + 0.5).clip(0, 1)], -1)[::-1]
             cv2.imwrite(relief, (rel * 65535 + 0.5).astype(np.uint16))
         out[part] = (colour, relief)
+        if small:
+            out[part] = tuple(f"{q[:-4]}-small.png" for q in out[part])
+            for q, whole in zip(out[part], (colour, relief)):
+                if not os.path.exists(q):
+                    im = cv2.imread(whole)
+                    cv2.imwrite(q, cv2.resize(im, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA))
     return out

@@ -118,7 +118,7 @@ class Figure:
         gone = self.covered if hidden is None else self.covered | hidden
         keep = ~gone[F].all(1)
         ids, f = body.compact(F[keep])
-        paint = skin.textures(hair=self.haircolour, seed=self.seed, **self.look)["Body"]
+        paint = skin.textures(small=not self.detail, hair=self.haircolour, seed=self.seed, **self.look)["Body"]
         me = bl.mesh_from_arrays(
             self.name + "_body",
             self.flesh[ids],

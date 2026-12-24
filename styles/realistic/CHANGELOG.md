@@ -1,5 +1,15 @@
 # REALISTIC changelog
 
+## 0.3.0
+
+- The floating market of Cai Rang (`docs/FLOATING_MARKET.md`): five boats that ride the waves, 16 kinds of goods, sales poles, gear,
+  river houses, palms and water hyacinth (`realkit/delta/`), `Scene.boat`, `Scene.hyacinth`, `Scene.person(on=boat)`, and the whole
+  market in two calls. Rebuilt from the setting whose look the owner found close to the real place on 2026-12-22.
+- Eight more people, palm-leaf hat, cap and checked scarf (khan ran), printed fabrics; people squat, row and hold things.
+- Sample scene `market` with five cameras; sheets `river-houses`, `boats`, `goods`, `headwear`; self-test `blender/test_delta.py`.
+- Scenes with many people: lighter clothes and skin for `detail=0`, no extra pass for heads that are small in the picture and plain
+  skin without coloured dots on them. Haze no longer leaves specks on glass and thin edges.
+
 ## 0.2.0
 
 - People who act (`docs/PEOPLE.md`): six invented characters with skeleton, simulated clothes, hair, 14 moods, 11 hand shapes,

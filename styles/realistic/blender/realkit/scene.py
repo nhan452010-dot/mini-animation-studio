@@ -18,7 +18,8 @@ How a picture is made (layers, because path tracing a whole picture on a CPU tak
 
 import ctypes, hashlib, math, os, pickle
 import numpy as np
-from . import bl, effects, ground as gd, houses, props, sky as sk, trees, volumes, water as wt
+from . import bl, effects, geo, ground as gd, houses, props, sky as sk, store, trees, volumes, water as wt
+from .delta import bank, craft, gear, goods, materials, pieces, timber
 from .geo import Geo, rot, smooth, xform
 from .native import WORK, native
 
@@ -43,7 +44,12 @@ class _Post(ctypes.Structure):
     ]
 
 
-BUILDINGS = {**{k: v[1] for k, v in houses.CATALOG.items()}, "church": (6.0, 9.0), "windmill": (4.0, 4.0)}  # name -> half footprint
+BUILDINGS = {  # name -> half footprint
+    **{k: v[1] for k, v in houses.CATALOG.items()},
+    "church": (6.0, 9.0),
+    "windmill": (4.0, 4.0),
+    **{k: p.foot for k, p in pieces.HOUSES.items()},
+}
 PROPS = {
     "well": props.well,
     "cart": lambda: props.cart(5, 14),
@@ -52,11 +58,14 @@ PROPS = {
     "bucket": props.bucket,
     "haystack": lambda: props.haystack(3),
     "logs": lambda: logs(),
+    **{k: p.make for k, p in pieces.PROPS.items()},
 }
-SHAPES = max(os.path.getmtime(m.__file__) for m in (houses, trees, props))  # read once: this process keeps the code it started with
+TREES = {**{k: v[2] for k, v in trees.CATALOG.items()}, **{k: p.height for k, p in pieces.TREES.items()}}  # name -> height
+DELTA = bank, gear, geo, goods, pieces, timber  # the code that shapes what comes from the delta
 MIST = 4000.0  # metres covered by the haze pass
 GLOW = 0.30  # brightness of lit windows and film lights in the finished picture
 HEAD_SPP = 64  # samples for heads of people that are small in the picture
+HEAD_SIZE = 0.045  # of the height of the picture; smaller heads get no run of their own, which costs 10 s in a full scene, and plain skin
 
 
 def logs(seed=3, n=7, r=0.42):
@@ -83,18 +92,8 @@ def logs(seed=3, n=7, r=0.42):
 
 
 def geometry(key, make):
-    """Arrays of a mesh, kept on disk: building a house takes seconds. The key must say everything the shape depends on."""
-    p = f"{WORK}/geometry/{hashlib.md5(f'{key}|{SHAPES}'.encode()).hexdigest()[:16]}.pkl"
-    if os.path.exists(p):
-        with open(p, "rb") as f:
-            return pickle.load(f)
-    a = make().arrays()
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    t = f"{p}.{os.getpid()}"
-    with open(t, "wb") as f:
-        pickle.dump(a, f, 4)
-    os.replace(t, p)
-    return a
+    """Arrays of a mesh of the village, kept on disk. The key must say everything the shape depends on."""
+    return store.geometry(key, make, (houses, trees, props))
 
 
 class Scene:
@@ -128,6 +127,8 @@ class Scene:
         self.places = []
         self.paths = []
         self.people = []
+        self.boats = []
+        self.rafts = []
         self.lamps = []
         self.level = None
         self.height = lambda x, y: 0.0 * np.asarray(x, float)
@@ -140,6 +141,12 @@ class Scene:
         self.stamp = None
         self.M = houses.materials(bl, night=1.0 if sky in ("dusk", "moonlight") else 0.0)
         self.T = trees.materials(bl)
+        self.kit = materials.Kit()
+
+    @property
+    def movers(self):
+        """What can be somewhere else in the next picture. Boats come first: water and people on board follow them."""
+        return [*self.boats, *self.rafts, *self.people]
 
     # ---------------------------------------------------------------- what stands in it
     def ground(self, kind="meadow", height=None, paths=(), width=2.4, grass=16000, reach=45.0, hills=1.0):
@@ -170,10 +177,56 @@ class Scene:
         self.places.append((at[0], at[1], foot))
         return bl.obj(name, self.meshes[name], xform(rot((0, 0, 1), math.radians(yaw)), (at[0], at[1], z), scale), lightgroup="glow")
 
-    def house(self, name, at, yaw=0.0, lit=False, burnt=0.0, chimney=False, fire=False, detail=62):
-        """A building. lit: light in the windows. burnt: roof damage 0..1.3. chimney: smoke, True or a density such as 2.5. fire: burning roof. detail: straws per square metre of thatch."""
+    def mesh(self, name, make, mats, modules):
+        """A mesh from the delta, made once for a scene. make() returns a Geo, mats: names of materials."""
+        if name not in self.meshes:
+            flat = name.split(".")[0] in pieces.HOUSES
+            self.meshes[name] = bl.mesh_from_arrays(name, *store.geometry(name, make, modules), self.kit.list(mats), not flat)
+        return self.meshes[name]
+
+    def piece(self, name, variant=0):
+        """Mesh of something from delta/pieces.py."""
+        p = pieces.PIECES[name]
+        i = variant % p.variants
+        return self.mesh(f"{name}.{i}", lambda: p.make(i), p.slots(i), DELTA)
+
+    def _place(self, name, at, yaw, variant, scale=1.0):
+        p = pieces.PIECES[name]
+        z = at[2] if len(at) == 3 else (self.level or 0.0) if p.level else self.z(*at)
+        if not p.level:  # grass goes on below what stands on stilts
+            self.places.append((at[0], at[1], max(p.foot)))
+        return bl.obj(
+            name, self.piece(name, variant), xform(rot((0, 0, 1), math.radians(yaw)), (at[0], at[1], z), scale), lightgroup="glow"
+        )
+
+    def goods(self, kind):
+        """Four meshes of one kind of produce."""
+        if kind not in goods.KINDS:
+            raise KeyError(f'no goods "{kind}"; there are: {", ".join(goods.KINDS)}')
+        if kind not in self.meshes:
+            make = goods.KINDS[kind]["make"]
+            self.meshes[kind] = [
+                bl.mesh_from_arrays(f"{kind}{i}", *store.geometry(f"{kind} {i}", lambda i=i: make(i), DELTA), self.kit.produce(kind))
+                for i in range(4)
+            ]
+        return self.meshes[kind]
+
+    def sample(self, kind, i=0):
+        """Mesh of what hangs from a sales pole for one kind of goods: a single fruit or a bunch."""
+        key = f"hanging {kind} {i}"
+        if key not in self.meshes:
+            self.meshes[key] = bl.mesh_from_arrays(key, *store.geometry(key, lambda: goods.hanging(kind, i), DELTA), self.kit.produce(kind))
+        return self.meshes[key]
+
+    def house(self, name, at, yaw=0.0, lit=False, burnt=0.0, chimney=False, fire=False, detail=62, variant=0):
+        """A building. lit: light in the windows. burnt: roof damage 0..1.3. chimney: smoke, True or a density such as 2.5. fire: burning
+        roof. detail: straws per square metre of thatch. variant: of the houses at the river, see delta/pieces.py."""
         if name not in BUILDINGS:
             raise KeyError(f'no building "{name}"; there are: {", ".join(BUILDINGS)}')
+        if name in pieces.HOUSES:
+            if lit or burnt or chimney or fire:
+                raise ValueError(f"{name} has no lights, chimney or thatched roof")
+            return self._place(name, at, yaw, variant)
         cottage = name in houses.CATALOG
         key = f"{name}_{int(lit)}_{burnt}_{detail}"
         if not cottage and (burnt or fire or chimney):
@@ -212,7 +265,10 @@ class Scene:
     def hub():
         return np.array([0.0, -3.95, 10.6])
 
-    def tree(self, name, at, yaw=None, scale=1.0):
+    def tree(self, name, at, yaw=None, scale=1.0, variant=0):
+        """variant: of the palms."""
+        if name in pieces.TREES:
+            return self._place(name, at, self.rng.uniform(0, 360) if yaw is None else yaw, variant, scale)
         make, k, _ = trees.CATALOG[name]
         self.T_slots = trees.slots(self.T)
         return self.add(
@@ -226,17 +282,59 @@ class Scene:
             foot=0.5,
         )
 
-    def prop(self, name, at, yaw=0.0, scale=1.0):
+    def prop(self, name, at, yaw=0.0, scale=1.0, variant=0):
+        """variant: colour or shape of things from the delta."""
+        if name in pieces.PROPS:
+            return self._place(name, at, yaw, variant, scale)
         return self.add(name, geometry("prop " + name, PROPS[name]), self.M, at, yaw, scale, foot=1.5 if name == "logs" else 0.8)
 
-    def person(self, name, **changes):
-        """Someone from people.cast. Give them a performance: p.act(motion, face); see people/person.py. In front of a fixed camera only
-        the part of the picture around people is rendered for every frame."""
+    def boat(self, kind, at, yaw=0.0, cargo=None, fill=0.75, pole=None, number="CT - 07392", finish="grey", length=None, load=0.5,
+             red=True, speed=0.0, seed=None, dressed=True):  # fmt: skip
+        """A boat from delta/craft.py. yaw 0: the bow points at -y. cargo: goods, one name or several from the stern to the bow, heaped to
+        `fill` metres over the gunwale. pole: goods that hang from the sales pole, top down. finish: colours, see delta/materials.py.
+        red: red headboard with painted eyes. load: 0 empty .. 1 deep in the water. speed: metres a second over the bow. dressed: with
+        what a family keeps on board. Call water() first."""
+        if kind not in craft.BOATS:
+            raise KeyError(f'no boat "{kind}"; there are: {", ".join(craft.BOATS)}')
+        seed = len(self.boats) if seed is None else seed
+        h = craft.hull(kind, length, seed, load, red)
+        trading = kind.startswith("ghe")
+        if finish not in (finishes := materials.FINISHES if trading else materials.SMALL):
+            raise KeyError(f'no finish "{finish}" for {kind}; there are: {", ".join(finishes)}')
+        mats = self.kit.boat(finish, number, seed) if trading else self.kit.small(finish)
+        name = f"{kind} {len(self.boats)}"
+        b = craft.Boat(self, name, h, mats, at, yaw, speed, seed, 1.0 if trading else 1.6)
+        if cargo:
+            b.cargo(cargo, fill)
+        if pole:
+            b.pole(pole)
+        if trading and dressed:
+            b.dress()
+        if speed > 0.2 and self.waves is not None:
+            self.waves.wake(b.at + b.course * b.L * 0.45, b.course, speed, min(0.07, 0.030 * speed**0.6), 0.5 * b.width)
+        self.boats.append(b)
+        return b
+
+    def hyacinth(self, at, n=8, spread=0.5, current=(0.06, -0.10)):
+        """A raft of water hyacinth that drifts with the current (metres a second). spread: metres."""
+        slots = ["hyacinth-leaf", "hyacinth-stalk", "hyacinth-flower"]
+        plants = [self.mesh(f"hyacinth.{i}", lambda i=i: bank.hyacinth(i, 0.28 + 0.06 * i, 60 + 18 * i), slots, DELTA) for i in range(5)]
+        r = craft.Raft(self, plants, at, n, spread, current, self.seed * 101 + len(self.rafts))
+        self.rafts.append(r)
+        return r
+
+    def person(self, name, on=None, **changes):
+        """Someone from people.cast. Give them a performance: p.act(motion, face); see people/person.py. on: the boat they are on; then
+        places and directions are those of the boat. In front of a fixed camera only the part of the picture around people is rendered
+        for every frame."""
         from .people.person import Person
 
         self.sc.cycles_curves.shape = "RIBBONS"
         air = np.array([*self.wind, 0.0]) * 0.35  # near the ground, between things
-        p = Person(name, seconds=self.seconds, fps=self.fps, floor=self.height, wind=tuple(air), **changes)
+        if on is not None:
+            air = (air - [*(on.course * on.speed), 0.0]) @ rot((0, 0, 1), on.yaw)
+        floor = self.height if on is None else on.floor
+        p = Person(name, seconds=self.seconds, fps=self.fps, floor=floor, wind=tuple(air), boat=on, **changes)
         self.people.append(p)
         return p
 
@@ -440,7 +538,8 @@ class Scene:
         import cv2
 
         r = self.sc.render
-        if self.people:
+        movers = self.movers
+        if movers:
             r.fps, r.use_motion_blur, r.motion_blur_shutter = self.fps, self.blur, 0.5
             self.sc.cycles.max_bounces, self.sc.cycles.transparent_max_bounces = 6, 16
         names = [a.name for a in self.sc.view_layers[0].aovs]
@@ -448,7 +547,7 @@ class Scene:
             W,
             H,
             spp,
-            passes=("z", "mist", "albedo", "normal") + (("index",) if self.people else ()),
+            passes=("z", "mist", "albedo", "normal") + (("index",) if movers else ()),
             groups=self.groups,
             aovs=[a for a in ("sway", "water", "wave_x", "wave_y") if a not in names],
             threshold=0.03,
@@ -459,7 +558,7 @@ class Scene:
             q = (max(q[0], x0), max(q[1], y0), min(q[2], x1), min(q[3], y1))
             w, h = q[2] - q[0], q[3] - q[1]
             fine = int(min(6000 / max(h, 1), HEAD_SPP))
-            if min(w, h) < 24 or fine < 1.5 * spp:
+            if min(w, h) < max(24, HEAD_SIZE * H) or fine < 1.5 * spp:
                 continue
             self.sc.cycles.samples = fine
             N = self._cycles(W, H, q, [q])
@@ -476,6 +575,8 @@ class Scene:
     def _cycles(self, W, H, box, calm=()):
         """One run of Cycles over the box (or everything), denoised. calm: boxes where coverage and haze are smoothed too, for thin hair
         in front of the distance."""
+        import cv2
+
         r = self.sc.render
         r.use_border = box is not None
         r.use_crop_to_border = False
@@ -492,8 +593,6 @@ class Scene:
         A, mist = np.clip(A, 0, 1), one("Mist")
         x0, y0 = box[:2] if box else (0, 0)
         for q in calm:
-            import cv2
-
             part = np.s_[max(q[1] - y0, 0) : max(q[3] - y0, 0), max(q[0] - x0, 0) : max(q[2] - x0, 0)]
             a = A[part].copy()
             if a.size:
@@ -502,15 +601,19 @@ class Scene:
                 A[part] = np.where(solid, 1, np.where(empty, 0, cv2.GaussianBlur(a, (0, 0), 0.8)))
                 mist[part] = cv2.GaussianBlur(mist[part].copy(), (0, 0), 0.8)
         far = MIST * np.clip((mist - (1 - A)) / np.maximum(A, 0.02), 0, 1)
+        z = np.where(one("Depth") > 1e6, 1e9, one("Depth")).astype(np.float32)
+        # behind glass and at painted signs the haze pass is only a noisy guess; keep it within the depths found around the pixel
+        box5 = np.ones((5, 5), np.uint8)
+        far = np.clip(far, np.minimum(0.95 * cv2.erode(z, box5), MIST), 1.05 * cv2.dilate(z, box5))
         return dict(
             C=C,
             a=A,
-            z=np.where(one("Depth") > 1e6, 1e9, one("Depth")),
+            z=z,
             far=far,
             sway=one("sway"),
             water=one("water"),
             wave=np.stack([one("wave_x"), one("wave_y")], -1),
-            who=(one("Object Index") > 0.5).astype(np.float32) if self.people else np.zeros_like(A),  # people, see Person
+            who=(one("Object Index") > 0.5).astype(np.float32) if self.movers else np.zeros_like(A),  # what has pass_index 1
         )
 
     def _layers(self, t, W, H, spp, view):
@@ -522,26 +625,30 @@ class Scene:
         self.cam.data.lens = 18.0 / math.tan(math.radians(vf) / 2)
         key = (W, H, spp, np.round(M, 6).tobytes(), round(vf, 5))
         wet = self.waves is not None
+        movers = self.movers
+        for q in [*self.boats, *self.rafts]:
+            q.drift(t)
         if wet:
             self._pour(t, p, a, vf, W, H)
-        alone = self.fixed or not self.people  # else the camera moves and there is nothing to reuse
+        alone = self.fixed or not movers  # else the camera moves and there is nothing to reuse
         if not alone:
-            key += (round(t, 6),)  # people are part of this picture, even while a moving camera rests
+            key += (round(t, 6),)  # what moves is part of this picture, even while a moving camera rests
         if key not in self._plate:
-            for q in self.people:
+            for q in movers:
                 q.visible(not alone)
-                if not alone:
-                    q.show(t, self.blur)
+            if not alone:
+                self._show(t, view, H)
             heads = [] if alone else self._heads(view, W, H)
             self._plate = {key: self._kept(key, t, lambda: self._solid(W, H, spp, heads=heads))}
         L = self._plate[key]
         if not alone:
             return L
         box = self._wet_box(L, W, H) if wet and t != L["t"] else None
-        if self.people:
-            for q in self.people:
-                q.show(t, self.blur).visible(True)
-            box = self._people_box(view, W, H, box)
+        if movers:
+            self._show(t, view, H)
+            for q in movers:
+                q.visible(True)
+            box = self._movers_box(view, W, H, box)
         if box is None:
             return L
         N = self._solid(W, H, spp, box, self._heads(view, W, H))
@@ -549,7 +656,7 @@ class Scene:
         k = np.zeros(N["z"].shape, np.float32)
         if wet:
             k = cv2.GaussianBlur((np.maximum(L["water"][cut], N["water"]) > 0.02).astype(np.float32), (0, 0), 1.2)
-        if self.people:
+        if movers:
             k = np.maximum(k, self._changed({q: v[cut] for q, v in L["C"].items()}, L["z"][cut], N, H))
         h, w = k.shape  # the outermost pixels of a partial picture are not complete
         inside = np.zeros_like(k)
@@ -565,6 +672,13 @@ class Scene:
         for q in ("z", "far", "sway", "water", "wave", "who"):
             O[q][cut] = np.where(hard[..., None] if O[q].ndim == 3 else hard, N[q], O[q][cut])
         return O
+
+    def _show(self, t, view, H):
+        """People as at second t, their skin as simple as their size in the picture allows."""
+        p, _, _, _, R, f = view
+        for q in self.people:
+            away = ((q.show(t, self.blur).crown().mean(0) - p) @ R.T)[2]
+            q.scatter(float(smooth(HEAD_SIZE, 1.4 * HEAD_SIZE, 0.26 * f / max(away, 0.05) / H)))  # a head is 26 cm high
 
     def _wet_box(self, L, W, H):
         """The part of the picture with water (x0, y0, x1, y1)."""
@@ -587,10 +701,10 @@ class Scene:
                     boxes.append(tuple(int(v) for v in b))
         return boxes
 
-    def _people_box(self, view, W, H, box):
-        """The part of the picture that people and their shadows can reach, together with box."""
+    def _movers_box(self, view, W, H, box):
+        """The part of the picture that people, boats and their shadows can reach, together with box."""
         p, _, _, _, R, f = view
-        X = [q.outline() for q in self.people]
+        X = [q.outline() for q in self.movers]
         if self.sun.max() > 0 and self.sun_dir[2] > 0.05:
             for q in list(X):
                 g = q - self.sun_dir * ((q[:, 2] - self.height(q[:, 0], q[:, 1])) / self.sun_dir[2])[:, None]
@@ -600,7 +714,7 @@ class Scene:
         c = (X - p) @ R.T
         if (c[:, 2] < 0.05).all():
             return box
-        if (c[:, 2] < 0.05).any():  # somebody walks past the camera
+        if (c[:, 2] < 0.05).any():  # something passes the camera
             return 0, 0, W, H
         x, y = W / 2 + f * c[:, 0] / c[:, 2], H / 2 - f * c[:, 1] / c[:, 2]
         m = 0.03 * H
@@ -611,7 +725,7 @@ class Scene:
         return b if b[2] - b[0] > 8 and b[3] - b[1] > 8 else box
 
     def _changed(self, C, z, N, H):
-        """Where people or their shadows change the picture, 0 to 1. Elsewhere the still picture stays, so that nothing flickers."""
+        """Where people, boats or their shadows change the picture, 0 to 1. Elsewhere the still picture stays, so that nothing flickers."""
         import cv2
 
         grey = lambda q: sum(v.mean(-1) for v in q.values())
@@ -641,6 +755,8 @@ class Scene:
 
     def _pour(self, t, p, a, vf, W, H):
         V, Q = wt.surface(self.waves, p, a - p, vf, W / H, t, self.level, nx=min(560, int(W * 0.6)), ny=min(800, int(H * 0.42)))
+        for b in self.boats:
+            b.hollow(V)
         if not hasattr(self, "wm") or len(self.wm.vertices) != len(V):
             self.wm = bl.mesh_from_arrays("water", V, np.zeros((0, 3), int), Q, mats=[wt.material(self.water_kind)])
             bl.obj("water", self.wm)
@@ -765,7 +881,7 @@ class Scene:
             warp = lambda v, how=cv2.INTER_LINEAR: cv2.remap(v, x - D[0], y - D[1], how, borderMode=cv2.BORDER_REFLECT)
             stay = (L["water"] > 0.02).astype(np.float32)
             back = Q
-            if L["who"].any():  # people stand still in front of leaves and grass that move
+            if L["who"].any():  # people and boats keep their shape in front of leaves and grass that move
                 who = cv2.GaussianBlur(cv2.dilate(L["who"], np.ones((5, 5), np.uint8)), (0, 0), 1.0)
                 stay = np.maximum(stay, who)
                 if still is L:

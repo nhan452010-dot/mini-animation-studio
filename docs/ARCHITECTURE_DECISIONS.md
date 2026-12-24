@@ -215,3 +215,12 @@ capture (free use) and by our own code: skinning, planted feet, reaching, cloth,
 without a Blender window, a performance is a function of time like everything else in the studio, and MakeHuman's GPL add-on is
 not needed, only its CC0 data. Lip sync works from Vietnamese spelling and the word times of `core/audio`, so it needs no
 speech model. Cost: no interactive rig to pose by hand, and about 200 MB of data on each machine (downloaded on first use, not stored in git).
+
+### ADR-029 — A real place enters the realistic library as parts plus one ready-made setting · Accepted · 2026-12-24
+
+Cai Rang is `styles/realistic/blender/realkit/delta/`: boats, goods, gear, houses and plants that any scene can place one by one, and
+`market.py`, which arranges them into the market. A story then changes the arrangement and not the parts. A boat is a frame of its
+own: cargo, sales pole and people are placed on it and ride the waves with it, so nothing needs to be animated twice. Each part is
+listed in `style.json`. What was checked against photographs and what is a guess is written in `docs/FLOATING_MARKET.md`; the
+photographs themselves are neither stored nor used as textures. The first version of the setting stays outside git as it was shown
+to the owner.

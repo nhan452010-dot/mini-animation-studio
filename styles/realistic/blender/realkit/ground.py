@@ -27,6 +27,13 @@ GROUNDS = {
         cover=((0.052, 0.072, 0.022), (0.125, 0.135, 0.042)),
         dry=0.5,
     ),
+    "mud": dict(
+        about="Silty river bank with patches of green",
+        bare=0.45,
+        dirt=((0.060, 0.042, 0.026), (0.135, 0.098, 0.060)),
+        cover=((0.045, 0.080, 0.018), (0.10, 0.15, 0.035)),
+        dry=0.15,
+    ),
     "sand": dict(
         about="Beach or river sand",
         bare=1.0,
