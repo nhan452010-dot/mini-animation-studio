@@ -136,7 +136,7 @@ export function checkProject(data: ProjectData, library: { cards: readonly Resou
   if (project && timeline) {
     sound = projectSound(timeline, data.narration, data.audio, selection && selectedSound(library.registry, selection));
     for (const p of sound.problems) add("error", "audio", "audio.json", p);
-    if (sound.audible && !sound.identityFrom && project.purpose === "production") add("warning", "audio", "project.json", `Style "${project.primaryStyle}" has no sound identity yet, so the neutral levels are used (docs/STYLE_PACK_SPEC.md, Sound).`);
+    if (sound.audible && !sound.identityFrom && project.purpose === "production") add("warning", "audio", "project.json", `Style "${project.primaryStyle}" has no sound identity yet, so the neutral levels are used (docs/STYLE_PACK_SPEC.md, Sound identity).`);
     for (const f of ["narration", "audio"] as const) {
       if (data[f] && data.disk.hasIndex && !data.disk.index.includes(`./${f}.json`)) add("error", "audio", "index.ts", `does not pass ${f}.json to defineVideoProject().`);
     }

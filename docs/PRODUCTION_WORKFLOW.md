@@ -128,7 +128,14 @@ passed to `defineVideoProject()`:
   folder, for example `assets/narration/line-01.mp3` with its `metadata.json`, and write the path as
   `narration/line-01.mp3`. Leave `start` out: the timeline places the lines. Set it only for one continuous
   recording.
-- **`audio.json`**: music, ambience, effects, ducking and loudness.
+- **`audio.json`**: music, ambience, effects, ducking and loudness. A track's `file` can name:
+
+  | Path | Where the file is |
+  |---|---|
+  | `music/theme.mp3` | the project's own `assets/` |
+  | `@shared/<asset>/<file>` | `assets/shared/<asset>/` |
+  | `@style/<pack>/<asset>/<file>` | the assets of a Style Pack |
+  | `@cue/<name>` | the sound that the video's style gives this name ([sound identity](STYLE_PACK_SPEC.md#sound-identity)) |
 
 From then on the recording decides the length of each scene, the subtitles follow the spoken words, and
 `project:render` mixes and masters the sound before it renders. The Studio plays the same files unmastered.
@@ -139,6 +146,32 @@ To move a picture with a word, ask for the word instead of a frame: `useScene().
 
 In a video with only a voice, ordinary pauses between lines (up to 2 s) are not reported as missing sound. With
 music, any silence is.
+
+## What a second render costs
+
+`project:render` renders the video in segments of at most 90 frames that also end at scene borders, and keeps them in
+`out/projects/<id>/segments-<quality>/`. A segment is used again as long as nothing that can change its picture has
+changed, so the second render of a video does only what is new:
+
+| Change | Rendered again |
+|---|---|
+| Sound, music, loudness | nothing; the sound is mixed again and joined with the same pictures |
+| Code of one scene | that scene, and the transitions it takes part in |
+| Shared code (`core/`, the Style Pack), project settings, packages | everything |
+
+`--fresh` ignores the kept segments. The render record says how many frames were reused (`reusedFrames`). Technical
+QA always checks the whole joined video.
+
+**Several machines.** Give every machine the same commit and a folder they all see:
+
+```sh
+npm run project:render -- my-video --quality production --share /mnt/shared/my-video            # one machine
+npm run project:render -- my-video --quality production --share /mnt/shared/my-video --helper   # each of the others
+```
+
+A machine claims a segment before it renders it and takes over the segment of a machine that has been silent for four
+minutes. A helper stops when nothing is left; the machine without `--helper` joins the segments, adds the sound and
+runs QA. Machines whose browser or processor type differs do not share segments, because their pictures could differ.
 
 ## Rendering a delivered video again
 
@@ -152,4 +185,4 @@ are merged by squashing, which leaves the branch's own commits outside `main`: m
 ## What is deliberately not automated
 
 Writing the script, choosing what to reuse, judging the picture, approving and publishing are decisions, not
-commands. There is no render queue, scheduler or upload step; add them when several real videos need them.
+commands. There is no scheduler or upload step; add them when several real videos need them.

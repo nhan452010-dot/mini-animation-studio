@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-23 (Vietnam time). See [CAPABILITY_REGISTRY.md](CAPABILITY_REGISTRY.md) for what
+Last updated: 2026-12-24 (Vietnam time). See [CAPABILITY_REGISTRY.md](CAPABILITY_REGISTRY.md) for what
 exists and for maturity definitions.
 
 ## Overview
@@ -8,30 +8,36 @@ exists and for maturity definitions.
 | Id | Workstream | Priority | Thread | Status | Branch / isolation | Integration readiness |
 |---|---|---|---|---|---|---|
 | P01 | CELESTIAL art direction | Critical | Phase 01 | Approved by the owner on 2026-12-22 (self-score 86/100, needs 85) | `claude/project-thread-k7kfs9` | Design direction approved |
-| P02 | CELESTIAL photosynthesis | Critical | Phase 02 | Stage 1 submitted for review | `codex/phase02-stage1` | Await owner storyboard review before Stage 2 |
+| P02 | CELESTIAL photosynthesis | Critical | Phase 02 | Stage 1 merged (PR #17) and reviewed: storyboard needs corrections. Set aside by the owner on 2026-12-22 | — | Waits for the owner's word; storyboard not approved |
 | A | Rendering infrastructure | Critical | Core | Merged | PR #3 | On main |
 | I | Style Pack architecture & registry | Critical | Core | Merged | PR #3 | On main |
 | B | Cinematic camera system | Critical | Animation | Merged | PR #2 | On main |
 | C | Animation & motion mathematics | Critical | Animation | Merged | PR #2 | On main |
 | D | Asset production pipeline | Critical | Assets | First version merged, metadata format 2 added with J + K | [PR #7](https://github.com/nhan452010-dot/mini-animation-studio/pull/7) (replaces #4) | On main; follow-ups below |
 | E | Automated QA | High | QA | Merged | [PR #5](https://github.com/nhan452010-dot/mini-animation-studio/pull/5), [PR #9](https://github.com/nhan452010-dot/mini-animation-studio/pull/9) | On main, runs in CI |
-| F | Advanced rendering & shader research | High | — | Not started | — | — |
-| G | Audio foundation | Medium | Audio | First version merged | [PR #13](https://github.com/nhan452010-dot/mini-animation-studio/pull/13) | On main; follow-ups below |
+| F | Advanced rendering & shader research | High | Studio completion | First version: 21 techniques rendered, measured and evaluated | `core/effects`, [SHADER_RESEARCH.md](SHADER_RESEARCH.md) | Neutral building blocks; no video uses them yet |
+| G | Audio foundation | Medium | Audio | First version merged; sound identity of a style now in `style.json` | [PR #13](https://github.com/nhan452010-dot/mini-animation-studio/pull/13) | On main; follow-ups below |
 | H | Typography foundation | Medium | Typography | First version merged | [PR #11](https://github.com/nhan452010-dot/mini-animation-studio/pull/11) | On main; follow-ups below |
-| J | Production workflow architecture | High | Workflow | First version complete | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | Connected to G |
+| J | Production workflow architecture | High | Workflow | First version complete; reusable segments added | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | Connected to G |
 | K | Resource reusability & library growth | High | Workflow | First version complete | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | No open dependency |
 | L | Photoreal clips with Blender | High | Dragon raid | First film finished and accepted by the owner on 2026-12-23 | PR #18, #19 | Stands alone in [`blender/dragon-raid`](../blender/dragon-raid/README.md) |
-| M | REALISTIC Style Pack | High | Realistic style | First version: Blender library and link to text, sound and QA | `claude/project-thread-qinesh` | Usable; the owner has not reviewed the library. People, more building styles and faster rendering are later work |
+| M | REALISTIC Style Pack | High | Realistic style | First version merged: Blender library and link to text, sound and QA | PR #20 | Usable; the owner has not reviewed the library. People are being built in a separate thread since 2026-12-24 |
 
 ## Order of work
 
-The owner approved the Phase 02 plan. Only **Stage 1** is authorized. F remains separate.
+On 2026-12-24 the owner decided to **finish the studio before any new clip**. Open, in this order:
 
-1. Storyboard and technical foundation for [photosynthesis](../projects/photosynthesis/): research, estimated
-   voice timing, rough frames, grass benchmark, camera study and sound options. Stop for storyboard approval.
-2. LUMI and science scenes (blocked).
-3. Assembly and 720×1280 preview (blocked).
-4. Full-size render, remaining four worlds and library (blocked).
+1. People who can act, for the realistic style (separate thread).
+2. Cai Rang boats, goods and clothes into the realistic library (after 1).
+3. The chosen narration voice (Nhật Phong) in the sample video: waits for a recording from the owner. The free
+   ElevenLabs plan has no commercial licence.
+4. CELESTIAL Phase 02 (photosynthesis): on hold. Its stages are storyboard, science scenes, preview, full-size render
+   with the remaining worlds; each needs the owner's review. Only Stage 1 was ever authorized.
+
+Left out on purpose until a scene needs them: automatic levels of detail, KTX2 textures, rigged GLB characters in the
+browser renderer.
+
+### Photosynthesis, Stage 1
 
 [Stage 1 storyboard and inspection notes](../projects/photosynthesis/README.md) ·
 [Clip QA](evidence/photosynthesis/qa-report.md) · [Grass data](evidence/photosynthesis/grass.md).
@@ -62,9 +68,11 @@ CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-te
   and commands.
 - **Validation evidence:** unit tests; `projects/sample-blue-sky/`, a neutral 23 s test video with a
   synthetic Vietnamese voice, taken through all steps, with its QA reports and artistic reviews in the same folder.
-- **Remaining:** a natural voice; music in a project (proven by tests only); a way to change only the sound of a
-  long video without rendering its pictures again.
-- **Next action:** a first production project with owner approval gates, CELESTIAL photosynthesis (25–30 s).
+- **Added 2026-12-24:** rendering in segments that are kept, reused and shared between machines. On the sample video, a
+  change of sound alone rendered 0 of 700 frames again, a change in one scene 212 of 700; all passed technical QA.
+- **Remaining:** a natural voice; music in a project (proven by tests only); sharing tried with two processes on one
+  machine, not yet with two machines.
+- **Next action:** a first production project with owner approval gates.
 
 ## K — Resource reusability
 
@@ -94,11 +102,22 @@ CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-te
   identity schema for Style Packs, `--audio` in the renderer, stereo and loudness-target checks in QA.
 - **Validation evidence:** unit tests; `npm run audio:verify` ([report](evidence/audio/verify-report.md)); the demo
   video `Core-Audio-Mix` passes `npm run qa` at the −14 LUFS target.
-- **Remaining:** a natural Vietnamese voice and real music. The owner allowed ElevenLabs credits for voice tests
-  (2026-12-22); the speech tools of the connector are still switched off in the owner's settings. The free plan has
-  no commercial licence, so a published video needs a plan or another voice.
+- **Added 2026-12-24:** the sound identity has its place in `style.json` (field `sound`), is inherited and checked, and
+  gives a video named cues. REALISTIC uses it.
+- **Remaining:** a natural Vietnamese voice in a video and real music. The owner chose the voice Nhật Phong (ElevenLabs
+  library) on 2026-12-24; it needs a recording and, for a published video, a paid plan.
 - **Not decided on purpose:** CELESTIAL's sound identity.
-- **Next action:** defer voice tests until separately authorized.
+- **Next action:** put the first recording into the sample video when the owner supplies it.
+
+## F — Advanced rendering and shader research
+
+- **Completed:** `core/effects`: full-screen effects, material additions, scene elements and cloth, all neutral and driven
+  by frame and seed; laboratory `Core-Effects-*` (21 techniques, each with an off switch); `npm run effects:benchmark`.
+- **Validation evidence:** unit tests; stills and full-size crops inspected; every technique identical in every pixel when
+  a frame is rendered alone or in a series; costs in [SHADER_RESEARCH.md](SHADER_RESEARCH.md).
+- **Findings:** cloud layer, depth of field and the painterly filter cost 3 to 8 s per full-size frame on this machine.
+  The grain of CELESTIAL followed a clock; fixed, same look.
+- **Remaining:** first use in a real scene; measurements on a graphics card, if one is ever rented.
 
 ## E — Automated QA
 
@@ -130,8 +149,8 @@ H Typography ──> CELESTIAL typography styles (after P01 approval)
 - **Validation evidence:** 47 unit tests (with registry); `docs/benchmarks/2026-12-21-4cpu-vm.md`
   (10 configurations, all frames verified); `docs/evidence/core-render/verify-report.md` (still and video
   determinism, frame completeness, levels, 16:9@24 fps) — all PASS; production render 1440×2560, 90 frames, 4.6 fps.
-- **Remaining:** GPU-machine benchmark when one exists; render queue /
-  scheduling for long videos (only if needed).
+- **Added 2026-12-24:** segments and several browsers, about twice as fast on 4 vCPU ([RENDERING.md](RENDERING.md#segments-and-several-browsers)).
+- **Remaining:** GPU-machine benchmark when one exists.
 - **Modified files:** `core/render/**`, `core/version.ts`, `core/capabilities.ts`, `scripts/*`,
   `remotion.config.ts`, `package.json`, `tsconfig.json`, `vitest.config.ts`, `src/Root.tsx`, `docs/*`.
 - **Next action:** maintain render verification as new compositions land.
@@ -146,7 +165,7 @@ H Typography ──> CELESTIAL typography styles (after P01 approval)
 - **Validation evidence:** unit tests in `core/style-registry/**.test.ts`; demo stills in
   `docs/evidence/style-registry/`; demo video with frame code verified (90/90 frames).
 - **Remaining:** typed resource helpers once real packs exist. CELESTIAL is registered (`styles/celestial/style.json`, 57 experimental resources).
-- **Next action:** share spec with Phase 01 thread; review its `style.json` when it lands.
+- **Next action:** none open.
 
 ## P01 — CELESTIAL Phase 01
 

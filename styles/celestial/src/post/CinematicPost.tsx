@@ -1,6 +1,7 @@
-import React, { useMemo } from "react";
+import React, { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
-import { EffectComposer, Bloom, ToneMapping, Vignette, Noise, DepthOfField } from "@react-three/postprocessing";
+import { useCurrentFrame, useVideoConfig } from "remotion";
+import { EffectComposer, Bloom, ToneMapping, Vignette, DepthOfField } from "@react-three/postprocessing";
 import { BlendFunction, Effect, ToneMappingMode } from "postprocessing";
 
 const gradeFrag = /* glsl */ `
@@ -57,6 +58,35 @@ class GradeEffect extends Effect {
   }
 }
 
+/**
+ * The library's `Noise` effect with the time of the frame instead of its running clock: the same grain,
+ * but a frame comes out identical every time it is rendered.
+ */
+class GrainEffect extends Effect {
+  constructor() {
+    super(
+      "CelestialGrain",
+      /* glsl */ `
+uniform float grainTime;
+void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+  vec3 noise = vec3(rand(uv * (1.0 + grainTime)));
+  outputColor = vec4(min(inputColor.rgb * noise, vec3(1.0)), inputColor.a);
+}`,
+      { blendFunction: BlendFunction.SOFT_LIGHT, uniforms: new Map([["grainTime", new THREE.Uniform(0)]]) },
+    );
+  }
+}
+
+const Grain: React.FC<{ opacity: number }> = ({ opacity }) => {
+  const time = useCurrentFrame() / useVideoConfig().fps;
+  const effect = useMemo(() => new GrainEffect(), []);
+  useLayoutEffect(() => {
+    effect.uniforms.get("grainTime")!.value = time;
+    effect.blendMode.opacity.value = opacity;
+  }, [effect, time, opacity]);
+  return <primitive object={effect} />;
+};
+
 export type CinematicPostProps = {
   exposure?: number;
   bloomIntensity?: number;
@@ -112,7 +142,7 @@ export const CinematicPost: React.FC<CinematicPostProps> = ({
   effects.push(<ToneMapping key="tm" mode={mode} />);
   effects.push(<primitive key="post" object={post} />);
   effects.push(<Vignette key="vig" offset={0.32} darkness={vignette} />);
-  effects.push(<Noise key="noise" premultiply opacity={grain} blendFunction={BlendFunction.SOFT_LIGHT} />);
+  effects.push(<Grain key="grain" opacity={grain} />);
   return (
     <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
       {effects}

@@ -64,7 +64,7 @@ and fps are configurable per job; nothing platform-specific is hardcoded in the 
 R3F's default `dpr=[1,2]` renders previews at full size. `StudioCanvas` sets `dpr` to the render scale.
 Measured 1.7× faster previews (7.33 vs 4.29 fps). Style Packs should use it.
 
-### ADR-009 — Default render concurrency 50 % of cores · Accepted
+### ADR-009 — Default render concurrency 50 % of cores · Accepted, superseded by ADR-025 for video projects
 
 Measured on 4 vCPU / swangle: 2 tabs 10.9 fps, 1 tab 7.3 fps, 4 tabs 9.6 fps. Default `"50%"` in
 presets and `remotion.config.ts`. Output is identical across concurrency levels (verified).
@@ -87,7 +87,7 @@ independent of container timestamps. Production compositions do not draw it.
 scripts both use it. Reason: the sandbox cannot reach `remotion.media`, so Remotion's automatic
 browser download fails.
 
-### ADR-013 — CELESTIAL becomes the first registered Style Pack without moving files · Proposed
+### ADR-013 — CELESTIAL becomes the first registered Style Pack without moving files · Accepted
 
 Phase 01 keeps its files in `styles/celestial/`. After Phase 01 approval (or earlier, with every
 resource marked `research`/`experimental`), the Phase 01 thread adds `style.json` + `index.ts` and one
@@ -182,3 +182,27 @@ and the text can be corrected without rendering the pictures again. Cost: two st
 The library was copied from the finished dragon film (`blender/dragon-raid`), not shared with it: the film must stay
 reproducible as delivered. `style.json` lists each library item, written by `blender/manifest.py`, so
 `library:search` finds them. Python code is not run in CI, because one check would need Blender (about 1 GB).
+
+### ADR-025 — Videos are rendered in segments that are kept · Accepted · 2026-12-24
+
+`project:render` renders segments of at most 90 frames in several browsers with one tab each and joins them without
+encoding again. Reasons: twice as fast on the CPU render box, a change of sound or of one scene does not render the
+rest again, an interrupted render continues, and several machines can share the work through a folder. This replaces the
+one-off scripts that split the dragon film. It supersedes ADR-009 for video projects; `npm run render` keeps it.
+
+A segment is reused only when the digest of everything that can change its pictures is the same. The digest follows the
+imports of each scene and counts what it cannot assign to a scene as shared, so a mistake costs time, not a wrong
+picture. Cost: a key frame at every segment start, about 2.5 GB of memory per browser, and disk space for the segments.
+
+### ADR-026 — The sound identity of a style lives in `style.json` · Accepted · 2026-12-24
+
+It is data that must be checked and inherited like the rest of the manifest, and Node code reads it without loading
+React. The whole identity is inherited through `extends`, not field by field, so that a pack's sound stays one decision.
+Named cues let a video ask for "the transition sound of this style" and follow when the style changes it.
+
+### ADR-027 — Effects are neutral, deterministic building blocks in `core/effects` · Accepted · 2026-12-24
+
+Techniques that several styles can use have neutral defaults and take every colour, strength and size as a parameter;
+the look belongs to the Style Pack. Time is a parameter, sizes are fractions of the picture height, and no effect reads a
+clock or keeps a state between frames, because segments are rendered out of order by several browsers (ADR-025).
+CELESTIAL keeps its own approved shaders: moving them would change an approved look for no gain.
