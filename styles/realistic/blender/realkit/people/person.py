@@ -78,6 +78,11 @@ class Person:
                 o.parent = boat.e
         if boat is not None:
             f.head.root.parent = boat.e
+        slots = [m for o in (f.body, *f.head.root.children) for m in getattr(o.data, "materials", ())]
+        shaders = [n for m in dict.fromkeys(slots) if m is not None for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"]
+        below = [n.inputs["Subsurface Scale" if n.inputs["Subsurface Weight"].is_linked else "Subsurface Weight"] for n in shaders]
+        self._below = [(socket, socket.default_value) for socket in below]
+        self.depth = 1.0
 
     @property
     def objects(self):
@@ -225,6 +230,14 @@ class Person:
         worn += [V[::7] @ np.array(o.matrix_basis)[:3, :3].T + np.array(o.matrix_basis)[:3, 3] for o, V, *_ in self.held]
         cloth = [self.draped[g.name][2 * i] for g in self.garments]
         return self._world(np.concatenate([P, self._crown(), *hands, *toes, *worn, *cloth]))
+
+    def scatter(self, amount):
+        """How much light travels below the skin, 0 to 1. A few samples of it leave coloured dots, and on a small face nobody can see it."""
+        if amount != self.depth:
+            self.depth = amount
+            for socket, full in self._below:
+                socket.default_value = full * amount
+        return self
 
     def visible(self, yes):
         for o in self.objects:

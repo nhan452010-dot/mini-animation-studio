@@ -55,7 +55,8 @@ delivery; estimated ones are only good for drafts. Start the same recording at t
 - The sun leaves one side of a face dark. `s.lamp(at, to, strength)` is a soft film light that the camera does not see;
   strength 1 is as much light as the whole sky gives.
 - People far away: `s.person(name, detail=0)` has lighter clothes, skin pictures and hair and needs about 0.25 GB instead of 0.5 GB.
-  Heads below 4.5 % of the picture height get no extra samples, because each extra pass costs about 13 s in a full scene.
+  Heads below 4.5 % of the picture height get no extra samples, because each extra pass costs about 13 s in a full scene, and plain
+  skin: light that scatters below the surface needs many samples, with few it leaves coloured dots that change with every frame.
 - Faces need pixels: from about 150 pixels between chin and hairline the lips can be read.
 - Heads get up to 64 samples whatever `--spp` says, because hair is finer than a pixel. So 6 to 10 are enough for the rest.
 - In front of a fixed camera only the part of the picture around the people and their shadows is rendered for each frame.

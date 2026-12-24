@@ -65,7 +65,7 @@ DELTA = bank, gear, geo, goods, pieces, timber  # the code that shapes what come
 MIST = 4000.0  # metres covered by the haze pass
 GLOW = 0.30  # brightness of lit windows and film lights in the finished picture
 HEAD_SPP = 64  # samples for heads of people that are small in the picture
-HEAD_SIZE = 0.045  # of the height of the picture; smaller heads are not worth a run of their own, which costs 10 s in a full scene
+HEAD_SIZE = 0.045  # of the height of the picture; smaller heads get no run of their own, which costs 10 s in a full scene, and plain skin
 
 
 def logs(seed=3, n=7, r=0.42):
@@ -637,8 +637,7 @@ class Scene:
             for q in movers:
                 q.visible(not alone)
             if not alone:
-                for q in self.people:
-                    q.show(t, self.blur)
+                self._show(t, view, H)
             heads = [] if alone else self._heads(view, W, H)
             self._plate = {key: self._kept(key, t, lambda: self._solid(W, H, spp, heads=heads))}
         L = self._plate[key]
@@ -646,8 +645,7 @@ class Scene:
             return L
         box = self._wet_box(L, W, H) if wet and t != L["t"] else None
         if movers:
-            for q in self.people:
-                q.show(t, self.blur)
+            self._show(t, view, H)
             for q in movers:
                 q.visible(True)
             box = self._movers_box(view, W, H, box)
@@ -674,6 +672,13 @@ class Scene:
         for q in ("z", "far", "sway", "water", "wave", "who"):
             O[q][cut] = np.where(hard[..., None] if O[q].ndim == 3 else hard, N[q], O[q][cut])
         return O
+
+    def _show(self, t, view, H):
+        """People as at second t, their skin as simple as their size in the picture allows."""
+        p, _, _, _, R, f = view
+        for q in self.people:
+            away = ((q.show(t, self.blur).crown().mean(0) - p) @ R.T)[2]
+            q.scatter(float(smooth(HEAD_SIZE, 1.4 * HEAD_SIZE, 0.26 * f / max(away, 0.05) / H)))  # a head is 26 cm high
 
     def _wet_box(self, L, W, H):
         """The part of the picture with water (x0, y0, x1, y1)."""

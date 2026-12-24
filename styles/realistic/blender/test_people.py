@@ -146,11 +146,26 @@ class Performance(unittest.TestCase):
         s, person = Scene.__new__(Scene), mock.Mock()
         s.cam, s.waves, s.fixed, s.blur, s._plate, s.stamp = mock.Mock(), None, False, True, {}, None
         s.boats, s.rafts, s.people = [], [], [person]
+        person.show.return_value.crown.return_value = np.ones((8, 3))
         s._heads, s._solid = mock.Mock(return_value=[]), mock.Mock(side_effect=lambda *a, **k: {})
         view = (0, 0, 40.0, np.eye(4), np.eye(3), 1.0)
         for t in (0.0, 1.0):
             s._layers(t, 64, 64, 1, view)
         self.assertEqual([c.args[0] for c in person.show.call_args_list], [0.0, 1.0])
+
+    def test_small_faces_have_plain_skin(self):
+        """Light below the skin leaves coloured dots on people far away; near the camera it must stay."""
+        from realkit.people.person import Person
+        from realkit.scene import Scene
+
+        s, p = Scene.__new__(Scene), Person("nam", seconds=0.2)
+        s.blur, s.people = False, [p]
+        full = [n for _, n in p._below]
+        self.assertGreater(sum(n > 0 for n in full), 5)
+        for away, share in ((2.0, 1), (60.0, 0), (2.0, 1)):
+            with mock.patch.object(p, "show", return_value=p), mock.patch.object(p, "crown", return_value=np.full((8, 3), [0, 0, away])):
+                s._show(0.0, (np.zeros(3), 0, 0, 0, np.eye(3), 1000.0), 1000)
+            np.testing.assert_allclose([q.default_value for q, _ in p._below], np.multiply(full, share), atol=1e-6)
 
 
 class Flicker(unittest.TestCase):
