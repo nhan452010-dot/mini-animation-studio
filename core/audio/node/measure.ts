@@ -41,14 +41,18 @@ export function sourceFacts(file: string): SourceFacts {
   return { duration: pcmSeconds(decodeAudio(file)), ...measureLoudness(file) };
 }
 
+/** Folder that the paths of a configuration are relative to, or a function that finds each file. */
+export type AudioRoot = string | ((file: string) => string);
+export const locateAudio = (root: AudioRoot, file: string): string => (typeof root === "string" ? path.join(root, file) : root(file));
+
 /**
  * Copies of the configurations with `source` measured for every file under `root`. They are validated again,
  * because some rules (a crossfade longer than its loop) can only be checked once the length is known.
  */
-export function measureSources<N extends Narration | undefined>(root: string, mix: AudioMixConfig, narration: N): { mix: AudioMixConfig; narration: N } {
+export function measureSources<N extends Narration | undefined>(root: AudioRoot, mix: AudioMixConfig, narration: N): { mix: AudioMixConfig; narration: N } {
   const cache = new Map<string, SourceFacts>();
   const facts = (file: string) => {
-    if (!cache.has(file)) cache.set(file, sourceFacts(path.join(root, file)));
+    if (!cache.has(file)) cache.set(file, sourceFacts(locateAudio(root, file)));
     return cache.get(file)!;
   };
   return {

@@ -278,7 +278,10 @@ export const RenderRecordSchema = z.strictObject({
     frames: z.number().int(),
     audio: z.boolean(),
   }),
+  /** Time to render the pictures that were not there yet. */
   renderSeconds: z.number(),
+  /** Pictures taken over from earlier renders because nothing they depend on had changed. */
+  reusedFrames: z.number().int().min(0).optional(),
   qa: z.strictObject({ status: z.enum(["pass", "warn", "fail"]), report: text, errors: z.array(text), warnings: z.array(text) }),
 });
 export type RenderRecord = z.output<typeof RenderRecordSchema>;

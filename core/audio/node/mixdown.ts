@@ -15,13 +15,13 @@ import type { Pcm } from "../pcm";
 import { planAudio, type AudioIssue, type PlacedNarration, type PlanOptions } from "../plan";
 import type { AudioMixConfig } from "../schema";
 import { decodeAudio, writeWav } from "./decode";
-import { measureLoudness, measureSources, type Loudness } from "./measure";
+import { locateAudio, measureLoudness, measureSources, type AudioRoot, type Loudness } from "./measure";
 
 export interface MixdownOptions extends PlanOptions {
   mix: AudioMixConfig;
   narration?: PlacedNarration;
-  /** Folder that file paths in the configuration are relative to. */
-  root: string;
+  /** Folder that file paths in the configuration are relative to, or a function that finds each file. */
+  root: AudioRoot;
   /** WAV file to write. */
   output: string;
   sampleRate?: number;
@@ -47,7 +47,7 @@ function sumClips(o: MixdownOptions, plan: ReturnType<typeof planAudio>, sampleR
   for (const clip of plan.clips) {
     let pcm = cache.get(clip.file);
     if (!pcm) {
-      pcm = decodeAudio(path.join(o.root, clip.file), { sampleRate });
+      pcm = decodeAudio(locateAudio(o.root, clip.file), { sampleRate });
       if (pcm.channels.length > 2) throw new Error(`${clip.file} has ${pcm.channels.length} channels; only mono and stereo are supported.`);
       cache.set(clip.file, pcm);
     }

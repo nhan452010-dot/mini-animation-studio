@@ -3,20 +3,24 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { mixdown } from "../../audio/node/mixdown";
-import { NEUTRAL_SOUND } from "../../audio/schema";
+import { syncAssets } from "../../assets/node/library";
+import { mixdown, muxAudio } from "../../audio/node/mixdown";
 import { scanStaticAssets } from "../../qa/node/assets";
 import { collectLayoutBoxes } from "../../qa/node/layout";
 import { runQa, type QaReport } from "../../qa/node/run-qa";
-import { bundleStudio, runRender, summarizeRenderLog } from "../../render/node/render";
+import { bundleStudio } from "../../render/node/render";
+import { renderSegmented, type KeyedSegment } from "../../render/node/segments";
+import { probeMedia, validateOutput } from "../../render/node/ffprobe";
 import { QUALITY_PRESETS } from "../../render/presets";
+import { planSegments } from "../../render/segments";
 import { ENGINE_VERSION } from "../../version";
 import { latestRender } from "../check";
 import { mainCompositionId } from "../define";
 import { RendersSchema, ReviewsSchema, type Gate, type RenderRecord, type Renders, type Reviews } from "../schemas";
 import { blockersFor, type StepStatus } from "../steps";
-import { projectSafeArea, timelineQaContext } from "../timeline";
-import { PROJECTS_DIR, reportProject, type FullReport, type Studio } from "./load";
+import { projectSafeArea, timelineQaContext, type ProjectTimeline } from "../timeline";
+import { pictureDigests, type PictureDigests } from "./fingerprint";
+import { PROJECTS_DIR, reportProject, soundPath, type FullReport, type Studio } from "./load";
 
 export type ProjectQuality = Extract<RenderRecord["quality"], "preview" | "production">;
 
@@ -64,17 +68,73 @@ function publishReport(report: QaReport, from: string, to: string) {
   for (const image of Object.values(report.artifacts)) if (image) copyFileSync(path.join(from, image), path.join(to, path.basename(image)));
 }
 
+/**
+ * Segments of a project's video, cut where a scene begins or ends. The key of each covers the scenes seen in
+ * it, so a change inside one scene leaves the segments of the others alone.
+ */
+export function projectSegments(timeline: Pick<ProjectTimeline, "durationInFrames" | "scenes">, digests: PictureDigests): KeyedSegment[] {
+  const ends = timeline.scenes.map((s) => s.from + s.durationInFrames);
+  return planSegments([0, timeline.durationInFrames - 1], { boundaries: [...timeline.scenes.map((s) => s.from), ...ends] }).map((segment) => ({
+    ...segment,
+    key: [digests.common, ...timeline.scenes.filter((s, i) => s.from <= segment.to && ends[i]! > segment.from).map((s) => `${s.id}:${digests.scenes[s.id]}`)].join(" "),
+  }));
+}
+
+export interface ProjectRenderOptions {
+  log?: (line: string) => void;
+  /** Folder that other machines see too: they and this one render the video together (docs/RENDERING.md). */
+  shared?: string;
+  /** Browsers side by side; default by cores and memory. */
+  browsers?: number;
+  /** Render every picture again. */
+  fresh?: boolean;
+}
+
+/** Bundles the studio and renders the pictures that are not there yet. Without `output`, this machine only helps. */
+async function renderPictures(studio: Studio, report: FullReport, quality: ProjectQuality, o: ProjectRenderOptions & { output?: string }) {
+  const { root } = studio;
+  const { data, timeline } = report;
+  const dir = path.join(root, PROJECTS_DIR, data.id);
+  const entry = ["index.ts", "index.tsx"].map((f) => path.join(dir, f)).find((f) => existsSync(f))!;
+  const digests = () => pictureDigests(root, data.id, entry, timeline!.scenes.map((s) => s.id));
+  syncAssets(root);
+  const before = digests();
+  (o.log ?? console.log)("Bundling…");
+  const { serveUrl } = await bundleStudio();
+  // The bundle is a copy. Pictures from it may only be kept under a key that describes that copy.
+  if (JSON.stringify(digests()) !== JSON.stringify(before)) throw new Error("A file of the video changed while the studio was being bundled. Start the render again.");
+  const segments = path.join("out", PROJECTS_DIR, data.id, `segments-${quality}`);
+  if (o.fresh) rmSync(segments, { recursive: true, force: true });
+  const pictures = await renderSegmented({
+    serveUrl, job: { compositionId: mainCompositionId(data.id), quality }, segments: projectSegments(timeline!, before),
+    dir: segments, output: o.output, shared: o.shared, browsers: o.browsers, log: o.log,
+  });
+  return { serveUrl, pictures };
+}
+
+const refuse = (report: FullReport, quality: ProjectQuality) => {
+  const blockers = renderBlockers(report, quality);
+  if (blockers.length) throw new Error(`Cannot render ${report.data.id} (${quality}):\n${blockers.map((b) => `  ${b}`).join("\n")}`);
+};
+
+/** Renders segments of a project into a shared folder, for a render that another machine finishes. */
+export async function helpRender(studio: Studio, id: string, quality: ProjectQuality, o: ProjectRenderOptions & { shared: string }) {
+  const report = reportProject(studio, id);
+  refuse(report, quality);
+  return (await renderPictures(studio, report, quality, o)).pictures;
+}
+
 export interface ProjectRenderResult {
   record: RenderRecord;
   qa: QaReport;
   summary: string;
 }
 
-export async function renderProject(studio: Studio, id: string, quality: ProjectQuality, log: (line: string) => void = console.log): Promise<ProjectRenderResult> {
+export async function renderProject(studio: Studio, id: string, quality: ProjectQuality, options: ProjectRenderOptions = {}): Promise<ProjectRenderResult> {
+  const log = options.log ?? console.log;
   const { root } = studio;
   const before = reportProject(studio, id);
-  const blockers = renderBlockers(before, quality);
-  if (blockers.length) throw new Error(`Cannot render ${id} (${quality}):\n${blockers.map((b) => `  ${b}`).join("\n")}`);
+  refuse(before, quality);
   const { data, timeline, selection, sound } = before;
   const project = data.project!;
   const storyboard = data.storyboard!;
@@ -91,15 +151,18 @@ export async function renderProject(studio: Studio, id: string, quality: Project
   let audio: { file: string; lufs: number; voiceOnly: boolean } | undefined;
   if (sound?.audible) {
     log("Mixing the sound…");
-    const mix = mixdown({ mix: sound.mix, narration: sound.narration, root: path.join(dir, "assets"), output: path.join(outDir, `${id}-${quality}.wav`), fps: project.fps, durationInFrames: timeline!.durationInFrames });
+    const mix = mixdown({ mix: sound.mix, narration: sound.narration, root: soundPath(root, id), identity: sound.identity, output: path.join(outDir, `${id}-${quality}.wav`), fps: project.fps, durationInFrames: timeline!.durationInFrames });
     for (const i of mix.issues) log(`  ${i.severity}: ${i.id}: ${i.message}`);
-    audio = { file: mix.output, lufs: sound.mix.master?.targetLufs ?? NEUTRAL_SOUND.master.targetLufs, voiceOnly: sound.mix.tracks.length === 0 };
+    audio = { file: mix.output, lufs: sound.mix.master?.targetLufs ?? sound.identity.master.targetLufs, voiceOnly: sound.mix.tracks.length === 0 };
   }
-  log("Bundling…");
-  const { serveUrl } = await bundleStudio();
-  const render = await runRender({ serveUrl, job: { compositionId, quality, output, ...(audio ? { audio: { file: audio.file } } : {}) } });
-  log(summarizeRenderLog(render));
-  if (render.status !== "ok") throw new Error(`Render failed: ${render.error?.message ?? "unknown error"}`);
+  const { serveUrl, pictures } = await renderPictures(studio, before, quality, { ...options, log, output });
+  if (audio) muxAudio({ video: output, audio: audio.file, output });
+  const probe = audio ? probeMedia(output, { countFrames: true }) : pictures.probe!;
+  const seconds = timeline!.durationInFrames / project.fps;
+  const wrong = audio ? validateOutput(probe, { fps: project.fps, frames: timeline!.durationInFrames, durationSec: seconds, requireAudio: true, maxAvDriftSec: 0.05 }) : [];
+  if (wrong.length) throw new Error(`Render failed: ${wrong.map((i) => i.message).join(" ")}`);
+  const { frames } = pictures;
+  log(`Pictures: ${frames.rendered} rendered in ${(pictures.renderMs / 1000).toFixed(1)} s, ${frames.reused} kept from before.`);
 
   log("Technical QA…");
   const middle = timeline!.scenes.map((s) => s.from + Math.min(s.durationInFrames - 1, s.transitionFrames + Math.floor((s.durationInFrames - s.transitionFrames) / 2)));
@@ -116,7 +179,7 @@ export async function renderProject(studio: Studio, id: string, quality: Project
   publishReport(qa, qaDir, path.join(dir, "qa", quality));
 
   const messages = (severity: string) => qa.checks.flatMap((c) => c.issues.filter((i) => i.severity === severity).map((i) => i.message));
-  const video = render.output!.probe!.video!;
+  const video = probe.video!;
   const record: RenderRecord = {
     id: renderId,
     quality,
@@ -131,21 +194,22 @@ export async function renderProject(studio: Studio, id: string, quality: Project
     file: {
       path: output.split(path.sep).join("/"),
       sha256: await hashFile(output),
-      bytes: render.output!.sizeBytes,
+      bytes: probe.sizeBytes,
       width: video.width,
       height: video.height,
       fps: video.fps,
       frames: video.frames ?? 0,
-      audio: render.output!.probe!.audio !== null,
+      audio: probe.audio !== null,
     },
-    renderSeconds: Math.round((render.timings.renderMs ?? 0) / 100) / 10,
+    renderSeconds: Math.round(pictures.renderMs / 100) / 10,
+    reusedFrames: frames.reused,
     qa: { status: qa.status === "skipped" ? "fail" : qa.status, report: `qa/${quality}/qa-report.md`, errors: messages("error"), warnings: messages("warning") },
   };
   const file = path.join(dir, "renders.json");
   const renders = readRecords(file, (v) => RendersSchema.parse(v));
   const reviews = readRecords(path.join(dir, "reviews.json"), (v) => ReviewsSchema.parse(v));
   writeJson(file, keepRenders({ renders: [...renders.renders, record] }, reviews));
-  return { record, qa, summary: `${qa.status.toUpperCase()}  ${record.file.path}  (${record.file.width}x${record.file.height}, ${record.file.frames} frames, ${record.renderSeconds} s)` };
+  return { record, qa, summary: `${qa.status.toUpperCase()}  ${record.file.path}  (${record.file.width}x${record.file.height}, ${record.file.frames} frames, ${record.renderSeconds} s${frames.reused ? `, ${frames.reused} frames kept` : ""})` };
 }
 
 export interface ApprovalInput {

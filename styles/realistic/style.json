@@ -19,6 +19,28 @@
     "howTo": "docs/HOW_TO.md",
     "artGuide": "docs/ART_GUIDE.md"
   },
+  "sound": {
+    "levels": {
+      "narration": -16,
+      "music": -27,
+      "ambience": -26,
+      "sfx": -20
+    },
+    "duckedKinds": [
+      "music",
+      "ambience"
+    ],
+    "ducking": {
+      "amount": 5,
+      "attack": 0.3,
+      "hold": 0.4,
+      "release": 0.9
+    },
+    "master": {
+      "targetLufs": -14,
+      "maxTruePeakDb": -1
+    }
+  },
   "provides": {
     "components": [
       {

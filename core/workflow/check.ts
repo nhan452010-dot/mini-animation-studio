@@ -4,7 +4,7 @@ import type { AudioMixConfig, Narration } from "../audio/schema";
 import { checkResourcePlan, undecided, type ResourceCard, type ResourcePlan } from "../library";
 import { StyleRegistryError, type ResolvedSelection, type StyleRegistry } from "../style-registry";
 import { reviewTotal, type ArtisticReview, type Brief, type Gate, type RenderRecord, type Renders, type Reviews, type Script, type StepId, type Storyboard, type VideoProject, type WorkflowIssue, type WorkflowLevel } from "./schemas";
-import { projectSound, type ProjectSound } from "./sound";
+import { projectSound, selectedSound, type ProjectSound } from "./sound";
 import { buildTimeline, type ProjectTimeline } from "./timeline";
 
 export const PROJECT_FILES = {
@@ -39,7 +39,7 @@ export interface ProjectData {
     hasIndex: boolean;
     /** Outputs named in resources.json that do not exist. */
     missingOutputs: string[];
-    /** Files under assets/ that the renderer can use: those inside an asset folder with metadata. */
+    /** Sound files the renderer can use: those inside an asset folder with metadata (see soundFile()). */
     hasAssetFile: (file: string) => boolean;
     /** Text of index.ts, to see which data files it passes on. */
     index: string;
@@ -134,12 +134,14 @@ export function checkProject(data: ProjectData, library: { cards: readonly Resou
   // Narration and sound -----------------------------------------------------------
   let sound: ProjectSound | undefined;
   if (project && timeline) {
-    sound = projectSound(timeline, data.narration, data.audio);
+    sound = projectSound(timeline, data.narration, data.audio, selection && selectedSound(library.registry, selection));
+    for (const p of sound.problems) add("error", "audio", "audio.json", p);
+    if (sound.audible && !sound.identityFrom && project.purpose === "production") add("warning", "audio", "project.json", `Style "${project.primaryStyle}" has no sound identity yet, so the neutral levels are used (docs/STYLE_PACK_SPEC.md, Sound).`);
     for (const f of ["narration", "audio"] as const) {
       if (data[f] && data.disk.hasIndex && !data.disk.index.includes(`./${f}.json`)) add("error", "audio", "index.ts", `does not pass ${f}.json to defineVideoProject().`);
     }
-    for (const file of sound.files) if (!data.disk.hasAssetFile(file)) add("error", "audio", "assets", `assets/${file} does not exist, or its folder has no metadata.json (docs/ASSETS.md).`);
-    for (const i of planAudio(sound.mix, sound.narration, { fps: project.fps, durationInFrames: timeline.durationInFrames }).issues) add(i.severity, "audio", "audio.json", `${i.id}: ${i.message}`);
+    for (const file of sound.files) if (!data.disk.hasAssetFile(file)) add("error", "audio", "assets", `${file.startsWith("@") ? file : `assets/${file}`} does not exist, or its folder has no metadata.json (docs/ASSETS.md).`);
+    for (const i of planAudio(sound.mix, sound.narration, { fps: project.fps, durationInFrames: timeline.durationInFrames, identity: sound.identity }).issues) add(i.severity, "audio", "audio.json", `${i.id}: ${i.message}`);
     const voiced = (data.narration?.lines ?? []).filter((l) => l.file);
     const rough = voiced.filter((l) => l.timing === "silence-alignment" || (!l.words.length && l.timing !== "estimated"));
     if (rough.length) add("warning", "audio", "narration.json", `Word timings are a draft for ${rough.map((l) => l.id).join(", ")}: align them with the recording before delivery (core/audio/README.md).`);

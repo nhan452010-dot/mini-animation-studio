@@ -3,7 +3,8 @@
  * Style Pack. No Node or React imports, so workflow tools can validate files with these schemas.
  *
  * All times are seconds, all gains are dB, all loudness values are LUFS (EBU R128). File paths are
- * relative to the owner's assets folder; whoever plays them turns them into URLs.
+ * relative to the owner's assets folder; whoever plays them turns them into URLs. A video project may also
+ * write "@shared/<asset>/<file>", "@style/<pack>/<asset>/<file>" and "@cue/<name>" (core/workflow/sound.ts).
  */
 import { z } from "zod";
 
@@ -163,7 +164,10 @@ export type AudioMixInput = z.input<typeof AudioMixSchema>;
 
 // Sound identity ------------------------------------------------------------------------------------
 
-/** What a Style Pack decides about sound. A project's audio.json overrides it. */
+/**
+ * What a Style Pack decides about sound: the field "sound" of its style.json. A project's audio.json overrides
+ * it.
+ */
 export const SoundIdentitySchema = z
   .object({
     /** Loudness per kind, before `gain`. */
@@ -171,7 +175,10 @@ export const SoundIdentitySchema = z
     duckedKinds: z.array(z.enum(TRACK_KINDS)),
     ducking: DuckingSchema,
     master: MasterSchema,
-    /** Named sounds of the style, e.g. { "transition": "sfx/whoosh.wav" }. */
+    /**
+     * Named sounds of the style, as "<asset id>/<file>" in its assets folder, e.g.
+     * { "transition": "whoosh/whoosh.wav" }. A project plays one with the file "@cue/transition".
+     */
     cues: z.record(id, file).default({}),
   })
   .strict();

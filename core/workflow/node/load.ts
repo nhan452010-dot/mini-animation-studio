@@ -2,13 +2,14 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { z } from "zod";
-import { AudioMixSchema, NarrationSchema } from "../../audio/schema";
+import { AudioMixSchema, NarrationSchema, type AudioMixConfig } from "../../audio/schema";
 import { ResourcePlanSchema } from "../../library/plan";
 import { loadLibrary, type Library } from "../../library/node/load";
 import { StyleRegistry } from "../../style-registry";
 import { healthyFixtures } from "../../style-registry/__fixtures__/packs";
 import { checkProject, PROJECT_FILES, type ProjectData, type ProjectReport } from "../check";
-import { BriefSchema, RendersSchema, ReviewsSchema, ScriptSchema, StoryboardSchema, VideoProjectSchema, type StepId, type WorkflowIssue } from "../schemas";
+import { BriefSchema, RendersSchema, ReviewsSchema, ScriptSchema, StoryboardSchema, VideoProjectSchema, type StepId, type VideoProject, type WorkflowIssue } from "../schemas";
+import { soundAssetsDir, soundFile } from "../sound";
 import { blockersFor, projectSteps, type StepStatus } from "../steps";
 import { projectDigests, sharedDigest } from "./fingerprint";
 
@@ -27,6 +28,30 @@ function placeholders(value: unknown, at = ""): string[] {
   if (Array.isArray(value)) return value.flatMap((v, i) => placeholders(v, `${at}[${i}]`));
   if (value && typeof value === "object") return Object.entries(value).flatMap(([k, v]) => placeholders(v, at ? `${at}.${k}` : k));
   return [];
+}
+
+/** Finds the sound files that narration.json and audio.json name. */
+export const soundPath = (root: string, id: string) => (file: string): string => {
+  const f = soundFile(file);
+  return path.join(root, soundAssetsDir(f, id), f.path);
+};
+/** Asset folder of a sound file. */
+const soundFolder = (root: string, id: string, file: string): string => {
+  const f = soundFile(file);
+  return path.join(root, soundAssetsDir(f, id), f.path.split("/")[0]!);
+};
+
+/** Assets outside the project that its sound comes from. A cue counts as every asset of the style: its name says no more. */
+function soundAssetFolders(audio: AudioMixConfig | undefined, project: Pick<VideoProject, "primaryStyle"> | undefined): string[] {
+  return (audio?.tracks ?? []).flatMap(({ file }) => {
+    if (file.startsWith("@cue/")) return project ? [`styles/${project.primaryStyle}/assets`] : [];
+    try {
+      const f = soundFile(file);
+      return f.scope === "project" ? [] : [`${soundAssetsDir(f, "")}/${f.path.split("/")[0]}`];
+    } catch {
+      return []; // reported by checkProject()
+    }
+  });
 }
 
 export function loadProject(root: string, id: string): ProjectData {
@@ -57,6 +82,7 @@ export function loadProject(root: string, id: string): ProjectData {
   const project = load(PROJECT_FILES.project, VideoProjectSchema);
   if (!project && !issues.length) issues.push({ level: "error", step: "style", file: "project.json", message: "is missing." });
   const resources = load(PROJECT_FILES.resources, ResourcePlanSchema);
+  const audio = load(PROJECT_FILES.audio, AudioMixSchema);
   const index = path.join(root, PROJECTS_DIR, "index.ts");
   const own = ["index.ts", "index.tsx"].map((f) => path.join(dir, f)).find((f) => existsSync(f));
   return {
@@ -67,15 +93,15 @@ export function loadProject(root: string, id: string): ProjectData {
     storyboard: load(PROJECT_FILES.storyboard, StoryboardSchema),
     resources,
     narration: load(PROJECT_FILES.narration, NarrationSchema),
-    audio: load(PROJECT_FILES.audio, AudioMixSchema),
+    audio,
     reviews: load(PROJECT_FILES.reviews, ReviewsSchema) ?? { approvals: [], reviews: [] },
     renders: load(PROJECT_FILES.renders, RendersSchema) ?? { renders: [] },
-    digests: { ...projectDigests(dir), shared: own ? sharedDigest(root, own, (resources?.needs ?? []).flatMap((n) => n.ref ?? [])) : "" },
+    digests: { ...projectDigests(dir), shared: own ? sharedDigest(root, own, (resources?.needs ?? []).flatMap((n) => n.ref ?? []), soundAssetFolders(audio, project)) : "" },
     disk: {
       registered: existsSync(index) && new RegExp(`^import .* from ["']\\./${id}(?:/index)?["']`, "m").test(readFileSync(index, "utf8")),
       hasIndex: own !== undefined,
       index: own ? readFileSync(own, "utf8") : "",
-      hasAssetFile: (file) => existsSync(path.join(dir, "assets", file)) && existsSync(path.join(dir, "assets", file.split("/")[0]!, "metadata.json")),
+      hasAssetFile: (file) => existsSync(soundPath(root, id)(file)) && existsSync(path.join(soundFolder(root, id, file), "metadata.json")),
       missingOutputs: (resources?.needs ?? []).flatMap((n) => (n.output && !existsSync(path.join(dir, n.output)) ? [n.output] : [])),
       issues,
     },
