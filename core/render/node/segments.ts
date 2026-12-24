@@ -52,6 +52,8 @@ export interface SegmentedRenderOptions {
   dir: string;
   /** Folder that several machines see. Segments are taken from it, claimed in it and delivered to it. */
   shared?: string;
+  /** Render everything again: removes these segments here and in the shared folder first. */
+  fresh?: boolean;
   browsers?: number;
   log?: (line: string) => void;
 }
@@ -153,6 +155,8 @@ export async function renderSegmented(o: SegmentedRenderOptions): Promise<Segmen
   const remote = (p: Piece) => path.join(o.shared!, p.name);
   mkdirSync(o.dir, { recursive: true });
   if (o.shared) mkdirSync(o.shared, { recursive: true });
+
+  if (o.fresh) for (const p of pieces) for (const file of [local(p), ...(o.shared ? [remote(p)] : [])]) rmSync(file, { force: true });
 
   /** Whether the finished segment is here, after fetching it from the shared folder when it is there. */
   const present = (p: Piece): boolean => {

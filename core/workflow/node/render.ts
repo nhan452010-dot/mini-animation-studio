@@ -104,10 +104,9 @@ async function renderPictures(studio: Studio, report: FullReport, quality: Proje
   // The bundle is a copy. Pictures from it may only be kept under a key that describes that copy.
   if (JSON.stringify(digests()) !== JSON.stringify(before)) throw new Error("A file of the video changed while the studio was being bundled. Start the render again.");
   const segments = path.join("out", PROJECTS_DIR, data.id, `segments-${quality}`);
-  if (o.fresh) rmSync(segments, { recursive: true, force: true });
   const pictures = await renderSegmented({
     serveUrl, job: { compositionId: mainCompositionId(data.id), quality }, segments: projectSegments(timeline!, before),
-    dir: segments, output: o.output, shared: o.shared, browsers: o.browsers, log: o.log,
+    dir: segments, output: o.output, shared: o.shared, fresh: o.fresh, browsers: o.browsers, log: o.log,
   });
   return { serveUrl, pictures };
 }

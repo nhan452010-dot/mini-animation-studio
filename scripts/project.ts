@@ -104,6 +104,7 @@ try {
       if (quality !== "preview" && quality !== "production") fail(`--quality is preview or production, not "${quality}". For other presets use npm run render.`);
       const options = { shared: values.share, browsers: values.browsers ? Number(values.browsers) : undefined, fresh: values.fresh };
       if (values.helper) {
+        if (values.fresh) fail("--fresh belongs to the machine without --helper; start that one first.");
         const { segments } = await helpRender(loadStudio(root), known(), quality as ProjectQuality, { ...options, shared: need(values.share, "--share <folder>") });
         console.log(`${segments.rendered} segment(s) rendered here. The machine without --helper joins them.`);
         process.exit(0);

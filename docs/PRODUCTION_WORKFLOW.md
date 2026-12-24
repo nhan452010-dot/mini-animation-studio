@@ -159,7 +159,8 @@ changed, so the second render of a video does only what is new:
 | Code of one scene | that scene, and the transitions it takes part in |
 | Shared code (`core/`, the Style Pack), project settings, packages | everything |
 
-`--fresh` ignores the kept segments. The render record says how many frames were reused (`reusedFrames`). Technical
+`--fresh` removes the kept segments, also from a shared folder, and renders everything again; start that machine before
+its helpers. The render record says how many frames were reused (`reusedFrames`). Technical
 QA always checks the whole joined video.
 
 **Several machines.** Give every machine the same commit and a folder they all see:

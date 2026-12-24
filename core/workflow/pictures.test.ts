@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { AudioMixSchema, NEUTRAL_SOUND, type SoundIdentity } from "../audio/schema";
-import { pictureDigests, sceneModules } from "./node/fingerprint";
+import { pictureDigests, sceneModules, sharedDigest } from "./node/fingerprint";
+import { soundSources } from "./node/load";
 import { projectSegments } from "./node/render";
 import { projectSound, soundFile } from "./sound";
 
@@ -126,6 +127,27 @@ describe("the sound of a style in a project", () => {
     const sound = projectSound({ lines: [] }, undefined, mix("@cue/bell", "@elsewhere/x.wav"), { identity, from: "base" });
     expect(sound.problems).toEqual([expect.stringContaining('no sound named "bell" (it has: transition)'), expect.stringContaining('"@elsewhere/x.wav" is not a sound file')]);
     expect(sound.files).toEqual([]);
+  });
+
+  it("makes a render outdated when any file or manifest it comes from changes, also an inherited one", () => {
+    const p = setup({
+      "styles/child/style.json": '{"extends":{"id":"base"}}',
+      "styles/base/style.json": '{"sound":{"id":"base"},"extends":{"id":"root"}}',
+      "styles/root/style.json": "{}",
+      "styles/base/assets/whoosh/soft.wav": "1",
+      "assets/shared/voices/one.wav": "1",
+    });
+    const root = path.resolve(p.entry, "../../..");
+    const sources = soundSources(root, { primaryStyle: "child" }, { lines: [line({ file: "@shared/voices/one.wav" })] } as never, mix("@cue/transition"));
+    expect(sources).toEqual(["styles/child/style.json", "styles/base/style.json", "assets/shared/voices", "styles/child/assets", "styles/base/assets"]);
+    const digest = () => sharedDigest(root, p.entry, [], sources);
+    const seen = [digest()];
+    for (const file of ["styles/base/assets/whoosh/soft.wav", "assets/shared/voices/one.wav", "styles/base/style.json"]) {
+      p.write(file, `changed ${file}`);
+      seen.push(digest());
+    }
+    expect(new Set(seen).size).toBe(4);
+    expect(soundSources(root, { primaryStyle: "child" }, undefined, mix())).toEqual([]);
   });
 
   it("is neutral while the style has not decided", () => {

@@ -188,15 +188,16 @@ const assetFolder = (ref: string): string | undefined => {
 
 /**
  * Everything outside the project's folder that its picture depends on: engine and Style Pack code it
- * imports, directly or not, the assets its resource plan names, the asset `folders` its sound uses, and the versions of the packages.
+ * imports, directly or not, the assets its resource plan names, the files and folders its sound comes from (`sound`), and the versions of the packages.
  * Imports through an index file count as a whole, so this may report a change that is not visible.
  */
-export function sharedDigest(root: string, entry: string, refs: readonly string[], folders: readonly string[] = []): string {
+export function sharedDigest(root: string, entry: string, refs: readonly string[], sound: readonly string[] = []): string {
   const own = path.dirname(entry) + path.sep;
   const code = [...importedFiles(entry)].filter((f) => !f.startsWith(own));
-  const assets = [...refs.flatMap((ref) => assetFolder(ref) ?? []), ...folders].flatMap((folder) => {
-    const dir = path.join(root, folder);
-    return existsSync(dir) ? filesIn(dir).map((f) => path.join(dir, f)) : [];
+  const assets = [...refs.flatMap((ref) => assetFolder(ref) ?? []), ...sound].flatMap((source) => {
+    const at = path.join(root, source);
+    if (!existsSync(at)) return [];
+    return statSync(at).isDirectory() ? filesIn(at).map((f) => path.join(at, f)) : [at];
   });
   const packages = path.join(root, "package.json");
   const dependencies = existsSync(packages) ? JSON.stringify((JSON.parse(readFileSync(packages, "utf8")) as { dependencies?: unknown }).dependencies ?? {}) : "";
