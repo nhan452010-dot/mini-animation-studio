@@ -56,6 +56,8 @@ delivery; estimated ones are only good for drafts. Start the same recording at t
 - Faces need pixels: from about 150 pixels between chin and hairline the lips can be read.
 - Heads get up to 64 samples whatever `--spp` says, because hair is finer than a pixel. So 6 to 10 are enough for the rest.
 - In front of a fixed camera only the part of the picture around the people and their shadows is rendered for each frame.
+- Few samples leave patches on skin and hair that change for one frame. `render.py --clip` takes them out while it writes the
+  film (`steady.py`); lips, blinks and gestures stay.
 - `Scene(blur=False)` switches motion blur off for a sharp still.
 
 ## A new person

@@ -6,12 +6,15 @@
 
 SCENE.py defines `def scene(): ... return Scene(...)`. Finished frames are kept in $REALISTIC_WORK/frames, so a stopped clip continues
 where it was. A change in the scene file, in realkit, in the size or in the samples starts a new set. Several machines or processes
-can share a clip: --part 1/3, 2/3, 3/3 render their share; the plain command then joins everything."""
+can share a clip: --part 1/3, 2/3, 3/3 render their share; the plain command then joins everything. In clips with people, patches of
+skin and hair that flash for one picture are taken out on the way (steady.py); the kept frames stay as rendered."""
 
 import argparse, glob, hashlib, importlib.util, json, os, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import numpy as np
+from steady import steady
 
 
 def load(path):
@@ -28,6 +31,19 @@ def fingerprint(path, *more):
             h.update(open(f, "rb").read())
     h.update(repr(more).encode())
     return h.hexdigest()[:12]
+
+
+def encode(frames, W, H, fps, crf, out):
+    """Pictures (H, W, 3) uint8 to H.264 in BT.709."""
+    source = f"-f rawvideo -pix_fmt rgb24 -s {W}x{H} -framerate {fps} -i -"
+    colour = "-pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart"
+    size = "-vf scale=out_color_matrix=bt709:out_range=tv"
+    command = f"ffmpeg -y -loglevel error {source} {size} -c:v libx264 -crf {crf} -preset slow {colour}".split()
+    with subprocess.Popen([*command, out], stdin=subprocess.PIPE) as p:
+        for f in frames:
+            p.stdin.write(f.tobytes())
+    if p.returncode:
+        raise RuntimeError(f"ffmpeg stopped with code {p.returncode}")
 
 
 def main():
@@ -79,39 +95,9 @@ def main():
             print(f"{len(missing)} frames still missing (other parts?); no clip written")
             return
         os.makedirs(os.path.dirname(os.path.abspath(a.clip)), exist_ok=True)
-        subprocess.run(
-            [
-                "ffmpeg",
-                "-y",
-                "-loglevel",
-                "error",
-                "-framerate",
-                str(s.fps),
-                "-i",
-                f"{d}/%05d.png",
-                "-vf",
-                "scale=out_color_matrix=bt709:out_range=tv",
-                "-c:v",
-                "libx264",
-                "-crf",
-                str(a.crf),
-                "-preset",
-                "slow",
-                "-pix_fmt",
-                "yuv420p",
-                "-colorspace",
-                "bt709",
-                "-color_primaries",
-                "bt709",
-                "-color_trc",
-                "bt709",
-                "-movflags",
-                "+faststart",
-                a.clip,
-            ],
-            check=True,
-        )
         W, H = (int(round(v * a.scale / 2)) * 2 for v in s.size)
+        read = lambda f: np.asarray(Image.open(f"{d}/{f:05d}.png").convert("RGB"))
+        encode(steady(read, n) if s.people else map(read, range(n)), W, H, s.fps, a.crf, a.clip)
         json.dump(
             dict(
                 scene=os.path.basename(a.scene),

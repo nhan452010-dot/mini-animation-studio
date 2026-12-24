@@ -3,6 +3,7 @@
 python test_people.py"""
 
 import os, sys, unittest
+import cv2
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -92,6 +93,24 @@ class Faces(unittest.TestCase):
             self.assertTrue(c["about"], name)
             self.assertEqual(face.identity(c["face_seed"], **c["face"]).shape, (100,))
             self.assertTrue({"shirt", "trousers"} <= {k for k, _ in c["clothes"]}, f"{name} is not dressed")
+
+
+class Flicker(unittest.TestCase):
+    def test_flash_goes_and_movement_stays(self):
+        from steady import steady
+
+        rng = np.random.default_rng(1)
+        ground = cv2.GaussianBlur(rng.uniform(0, 255, (120, 160)).astype(np.float32), (0, 0), 3)
+        ground = np.clip((ground - 127) * 4 + 127, 60, 190)
+        frames = [np.repeat(np.roll(ground, 2 * i, 1)[..., None], 3, 2).astype(np.uint8) for i in range(9)]
+        clean = [f.copy() for f in frames]
+        frames[4] = frames[4].copy()
+        frames[4][50:62, 80:92, 2] -= 25
+        out = list(steady(lambda i: frames[i], len(frames)))
+        off = lambda a, b: float(np.abs(a[50:62, 80:92].astype(float) - b[50:62, 80:92]).mean())
+        self.assertLess(off(out[4], clean[4]), 0.35 * off(frames[4], clean[4]))
+        for i in (2, 6):
+            self.assertLess(off(out[i], clean[i]), 2.5)
 
 
 if __name__ == "__main__":
