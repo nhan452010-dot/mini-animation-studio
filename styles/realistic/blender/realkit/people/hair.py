@@ -4,7 +4,7 @@ Head hair is stiff and follows the skull. Brows, lashes and stubble are tied to 
 
 import numpy as np
 from scipy.spatial import cKDTree
-from ..geo import norm, smooth
+from ..geo import fbm, norm, smooth
 from . import body, data, face, register, skin
 
 DOWN = np.array([0.0, 0.0, -1.0])
@@ -97,11 +97,16 @@ def _wave(X, rng, size):
     return X + off * (rng.exponential(1, m) * size)[:, None, None]
 
 
+def _scalp(high):
+    """Density of the hair over the head: thin and uneven along the hairline."""
+    return lambda R: smooth(-0.006, 0.014, skin.hairline(R, high) + 0.0045 * fbm(R * 130, 2))
+
+
 def short(V, n=26000, top=0.038, side=0.012, part=1, fringe=0.7, seed=0, high=0.0):
     """Short hair: longer on top, combed to one side (part: 1 or -1), cut close around the ears."""
     rng = np.random.default_rng(seed)
     skull = Skull(V)
-    P, N, _, _, R = roots(V, register.scan_skin(), lambda R: smooth(-0.005, 0.012, skin.hairline(R, high)), n, rng)
+    P, N, _, _, R = roots(V, register.scan_skin(), _scalp(high), n, rng)
     up = smooth(0.060, 0.105, R[:, 2]) * smooth(0.10, 0.02, R[:, 1] - 0.02)
     L = (side + (top - side) * up) * rng.uniform(0.7, 1.12, len(P))
     fwd = np.array([0, -1.0, 0])
@@ -120,11 +125,24 @@ def short(V, n=26000, top=0.038, side=0.012, part=1, fringe=0.7, seed=0, high=0.
     return [(_wave(_clump(np.stack(X, 1), rng, 45, 0.75), rng, 0.0016), 0.00006)]
 
 
-def tied(V, n=30000, knot="tail", length=0.24, seed=0, loose=260, high=0.0, at=(0.0, 0.93, -0.30)):
-    """Hair combed back and tied low: knot "tail" or "bun"."""
+def _fringe(skull, P, N, R, length, rng, k=12):
+    """Thin locks that fall over the forehead."""
+    L = length * rng.uniform(0.75, 1.1, len(P)) * (1 + 6 * np.abs(R[:, 0]))
+    aside = np.stack([R[:, 0] * 9 + rng.normal(0, 0.10, len(P)), 0 * L, 0 * L], 1)
+    d, X = norm(N * 0.8 + np.array([0, -0.5, 0.25])), [P - N * 0.0006]
+    layer = rng.uniform(0.003, 0.008, len(P))
+    for i in range(1, k):
+        q, _ = skull.push(X[-1] + d * (L / (k - 1))[:, None], layer * min(1, i / 3))
+        X.append(q)
+        d = norm(d * 0.55 + (DOWN + aside) * 0.45)
+    return _wave(_clump(np.stack(X, 1), rng, 55, 0.8), rng, 0.0008)
+
+
+def tied(V, n=30000, knot="tail", length=0.24, seed=0, loose=420, high=0.0, at=(0.0, 0.93, -0.30), volume=0.009, bangs=0.0):
+    """Hair combed back and tied low: knot "tail" or "bun". volume: metres it stands up above the forehead. bangs: length of a light fringe."""
     rng = np.random.default_rng(seed)
     skull = Skull(V)
-    P, N, _, _, R = roots(V, register.scan_skin(), lambda R: smooth(-0.005, 0.012, skin.hairline(R, high)), n, rng)
+    P, N, _, _, R = roots(V, register.scan_skin(), _scalp(high), n, rng)
     g = norm(np.array(at, float))
     d0 = norm(P - skull.c)
     k = 14
@@ -137,15 +155,21 @@ def tied(V, n=30000, knot="tail", length=0.24, seed=0, loose=260, high=0.0, at=(
     base = skull.radius(D.reshape(-1, 3)).reshape(len(P), k)
     layer = (0.0008 + 0.0075 * rng.beta(1.2, 1.6, len(P)))[:, None]
     grown = smooth(0, 0.22, t[..., 0])
-    rad = r0 * (1 - grown) + (base + layer) * grown
+    body = np.sin(np.pi * np.clip(t[..., 0] * 1.25, 0, 1)) ** 0.7 * smooth(0.055, 0.10, R[:, 2])[:, None]
+    lock = 0.75 + 0.5 * fbm(R * [70, 25, 25], 2)[:, None]  # strands lie in locks, not in a smooth sheet
+    rad = r0 * (1 - grown) + (base + layer + volume * body * lock) * grown
     X = skull.c + D * rad[..., None]
     end = skull.c + g * (skull.radius(g[None])[0] + 0.012)
     disk = np.sqrt(rng.uniform(0, 1, len(P)))[:, None] * np.stack([np.cos(a := rng.uniform(0, 6.28, len(P))), 0 * a, np.sin(a)], 1) * 0.009
     w = smooth(0.72, 1.0, t)
     X = X * (1 - w) + (end + disk)[:, None] * w
     X[:, 0] = P - N * 0.0006
-    X = _wave(_clump(X, rng, 40, 0.35, 0.6), rng, 0.0004)
+    X = _wave(_clump(X, rng, 40, 0.45, 0.6), rng, 0.0007)
     out = [(X, 0.00006)]
+    if bangs:
+        i = np.flatnonzero((skin.hairline(R, high) < 0.020) & (np.abs(R[:, 0]) < 0.045) & (R[:, 1] < 0))
+        i = i[rng.uniform(0, 1, len(i)) < 0.75]
+        out.append((_fringe(skull, P[i], N[i], R[i], bangs, rng), 0.00005))
     m = n // 3
     a, q = rng.uniform(0, 6.28, m), np.sqrt(rng.uniform(0, 1, m))
     if knot == "bun":  # strands wound round a flattened ball
@@ -181,7 +205,7 @@ def loose(V, n=30000, length=0.30, seed=0, part=0.012, high=0.0):
     """Long straight hair that falls from a parting."""
     rng = np.random.default_rng(seed)
     skull = Skull(V)
-    P, N, _, _, R = roots(V, register.scan_skin(), lambda R: smooth(-0.005, 0.012, skin.hairline(R, high)), n, rng)
+    P, N, _, _, R = roots(V, register.scan_skin(), _scalp(high), n, rng)
     side = np.sign(P[:, 0] - part + rng.normal(0, 0.0012, len(P)))[:, None]
     k = 22
     L = np.maximum(length - np.maximum(0.10 - R[:, 2], 0) * 0.9, 0.05) * rng.uniform(0.9, 1.03, len(P))

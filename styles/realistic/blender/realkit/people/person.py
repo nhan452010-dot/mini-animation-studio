@@ -102,7 +102,11 @@ class Person:
         path = movement.P[::12, 0]
         level = floor(path[:, 0], path[:, 1]) if callable(floor) else floor
         blown = [np.asarray(blow(q, p)) for q, p in zip(movement.t[::12], path)]
-        h.update(repr((self.spec, fps, np.round(level, 4).tolist(), np.round(blown, 4).tolist())).encode())
+        h.update(
+            repr(
+                ({k: v for k, v in self.spec.items() if k != "about"}, fps, np.round(level, 4).tolist(), np.round(blown, 4).tolist())
+            ).encode()
+        )
         h.update(np.round(movement.R[::12], 5).tobytes() + np.round(self.P[::12], 5).tobytes())
         path = f"{data.ROOT}/draped/{self.name}-{h.hexdigest()[:14]}.pkl"
         if os.path.exists(path):

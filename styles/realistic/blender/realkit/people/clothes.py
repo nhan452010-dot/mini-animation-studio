@@ -96,8 +96,8 @@ class Tailor:
         q, tri, w, dist = register.closest(self.V[i], X, F)
         N = body.normals(X, F)
         out = norm((N[tri] * w[..., None]).sum(1))
-        k = smooth(0.0, 0.05, cKDTree(rim).query(q)[0]) * (dist < 0.05)
-        self.V[i] += k[:, None] * (q + out * 0.004 - self.V[i])
+        k = smooth(0.0, 0.03, cKDTree(rim).query(q)[0]) * (dist < 0.05)
+        self.V[i] += k[:, None] * (q + out * 0.003 - self.V[i])
 
     def height(self, f):
         """0 at the hip joints, 1 at the root of the neck."""
@@ -159,6 +159,8 @@ class Tailor:
         lump = fbm(V * 8 + seed * 7.7, 3)
         e = ease * (1 - 0.60 * smooth(0.74, 1.0, zr)) + flare * smooth(0.45, 0.0, zr)
         e = e * (1 - arm) + sleeve_ease * arm * smooth(-0.15, 0.45, along) * (0.6 + 0.9 * np.clip(along, 0, 1)) + 0.007 * arm
+        neckline = on & (zr > 0.6) & (arm < 0.4)
+        e = e * (1 - 0.8 * smooth(0.05, 0.0, cKDTree(V[neckline]).query(V)[0]))  # a collar lies on the neck
         X = V + N * (e * (1 + 0.30 * lump))[:, None]
         if below:
             X, F, i = self._lengthen(X, F, dict(arm=arm), below, slit)
@@ -291,19 +293,20 @@ def fabric(kind, colour, trim=None, buttons=False, seed=0):
     rough, sheen, thin = {
         "cotton": (0.88, 0.08, 0.10),
         "jersey": (0.92, 0.12, 0.05),
-        "silk": (0.55, 0.18, 0.06),
+        "silk": (0.50, 0.12, 0.06),
         "denim": (0.9, 0.05, 0.0),
     }[kind]
+    fold, fine, grain = {"cotton": (22.0, 3, 0.10), "jersey": (16.0, 2, 0.10), "silk": (13.0, 1.5, 0.03), "denim": (20.0, 3, 0.14)}[kind]
     colour = tuple(colour) + (1.0,)
 
     def build(n):
         p = n.v("ADD", n.attr("rest", out="Vector"), (seed * 1.7, seed * 0.9, 0))
         thread = {"cotton": 900.0, "jersey": 520.0, "silk": 1100.0, "denim": 640.0}[kind]
         weave = n.noise(n.v("MULTIPLY", p, (thread, thread, thread * 0.9)), 1.0, 1, 0.5)
-        crease = n.noise(n.v("MULTIPLY", p, (26.0, 26.0, 11.0)), 1.0, 4, 0.6, 0.6)
+        crease = n.noise(n.v("MULTIPLY", p, (fold, fold, 0.42 * fold)), 1.0, fine, 0.5, 0.5)
         col = n.mix(n.mr(n.noise(p, 6.0, 3, 0.6), 0.3, 0.7, 0, 0.16), colour, tuple(0.72 * c for c in colour[:3]) + (1.0,))
         col = n.mix(n.mr(weave, 0.35, 0.65, 0.0, 0.20), col, tuple(0.6 * c for c in colour[:3]) + (1.0,))
-        height = n.add(n.mul(weave, 0.10), n.mul(crease, 0.9))
+        height = n.add(n.mul(weave, grain), n.mul(crease, 0.9))
         edge = n.attr("edge")
         dash = n.mr(n.m("ABSOLUTE", n.sub(edge, 0.014)), 0.0016, 0.0005)  # the seam that holds the hem
         col = n.mix(n.mul(dash, 0.35), col, tuple(0.4 * c for c in colour[:3]) + (1.0,))
