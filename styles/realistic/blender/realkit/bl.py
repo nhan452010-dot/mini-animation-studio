@@ -554,7 +554,12 @@ def denoised_groups(E, groups, alpha=False):
     out = {g: oidn.denoise_clean(E[f"Combined_{g}"], alb, nor) for g in groups}
     A = E["Combined"][..., 3]
     if alpha:
+        import cv2
+
+        near = np.ones((3, 3), np.uint8)
+        solid, empty = cv2.erode(A, near) > 0.999, cv2.dilate(A, near) < 0.001  # nothing to clean there, and OIDN may leave a dot pattern
         A = oidn.denoise_clean(np.repeat(A[..., None], 3, -1), alb, nor)[..., 0]
+        A = np.where(solid, 1, np.where(empty, 0, A)).astype(np.float32)
     return out, A
 
 
