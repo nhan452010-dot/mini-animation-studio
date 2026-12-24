@@ -115,7 +115,7 @@ class Head:
         pocket = materials.flesh(name + "_mouth", (0.28, 0.055, 0.045), 0.3)
         gums = materials.flesh(name + "_gums", (0.46, 0.12, 0.10), 0.3, grain=1)
         teeth = materials.flesh(name + "_teeth", (0.62, 0.55, 0.44), 0.18, 0.0012)
-        white, behind = materials.eye(name + "_eye", iris)
+        eye = materials.eye(name + "_eye", iris)
         outer = np.isin(part, ("Face", "BackHead")) & (F.max(1) < 11248)
         inner = np.isin(part, ("Face", "BackHead")) & (F.min(1) >= 9409) & ~outer
         edge = cKDTree(V[register.scan_rim()]).query(V)[0]
@@ -133,8 +133,7 @@ class Head:
             turn = np.zeros(len(V))
             turn[a:c] = np.abs(np.arctan2(u[:, 2], u[:, 0]))
             extra = {"ang": ang, "turn": turn}
-            self._mesh("sclera" + side, part == "Sclera" + word, [white], sub=1, attrs=extra)
-            self._mesh("iris" + side, part == "Iris" + word, [behind], sub=1, attrs=extra)
+            self._mesh("eye" + side, part == "Sclera" + word, [eye], sub=1, attrs=extra)
         dark = materials.hair(name + "_hair", haircolour, grey=grey)
         fine = materials.hair(name + "_fine", tuple(1.3 * c for c in haircolour), 0.4, grey=grey * 0.5)
         kind, options = style

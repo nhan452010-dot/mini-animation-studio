@@ -459,7 +459,7 @@ class Scene:
         os.remove(p)
         cut = np.s_[box[1] : box[3], box[0] : box[2]] if box else np.s_[:, :]
         E = {k: v[cut] for k, v in E.items()}
-        C, A = bl.denoised_groups(E, self.groups)
+        C, A = bl.denoised_groups(E, self.groups, alpha=bool(self.people))
         one = lambda k: E[k] if E[k].ndim == 2 else E[k][..., 0]
         A = np.clip(A, 0, 1)
         far = MIST * np.clip((one("Mist") - (1 - A)) / np.maximum(A, 0.02), 0, 1)
@@ -507,7 +507,7 @@ class Scene:
         if wet:
             k = cv2.GaussianBlur((np.maximum(L["water"][cut], N["water"]) > 0.02).astype(np.float32), (0, 0), 1.2)
         if self.people:
-            k = np.maximum(k, self._changed({q: v[cut] for q, v in L["C"].items()}, L["z"][cut], N))
+            k = np.maximum(k, self._changed({q: v[cut] for q, v in L["C"].items()}, L["z"][cut], N, H))
         h, w = k.shape  # the outermost pixels of a partial picture are not complete
         inside = np.zeros_like(k)
         inside[2 * (box[1] > 0) : h - 2 * (box[3] < H), 2 * (box[0] > 0) : w - 2 * (box[2] < W)] = 1
@@ -541,9 +541,10 @@ class Scene:
         X = np.concatenate(X)
         X = np.concatenate([X, X * [1, 1, 0] + [0, 0, 1] * self.height(X[:, 0], X[:, 1])[:, None]])
         c = (X - p) @ R.T
-        c = c[c[:, 2] > 0.05]
-        if len(c) == 0:
+        if (c[:, 2] < 0.05).all():
             return box
+        if (c[:, 2] < 0.05).any():  # somebody walks past the camera
+            return 0, 0, W, H
         x, y = W / 2 + f * c[:, 0] / c[:, 2], H / 2 - f * c[:, 1] / c[:, 2]
         m = 0.03 * H
         b = (max(x.min() - m, 0), max(y.min() - m, 0), min(x.max() + m, W), min(y.max() + m, H))
@@ -552,13 +553,13 @@ class Scene:
         b = tuple(int(v) for v in b)
         return b if b[2] - b[0] > 8 and b[3] - b[1] > 8 else box
 
-    def _changed(self, C, z, N):
+    def _changed(self, C, z, N, H):
         """Where people or their shadows change the picture, 0 to 1. Elsewhere the still picture stays, so that nothing flickers."""
         import cv2
 
-        grey = lambda q: sum((v * np.float32(1.0)).mean(-1) for v in q.values())
+        grey = lambda q: sum(v.mean(-1) for v in q.values())
         a, b = grey(C), grey(N["C"])
-        soft = max(1.5, 0.0025 * self.size[1] * a.shape[0] / max(a.shape[0], 1))
+        soft = max(1.5, 0.0035 * H)
         d = cv2.GaussianBlur(b - a, (0, 0), soft) / (cv2.GaussianBlur(a, (0, 0), soft) + 0.02 * float(np.median(a)) + 1e-6)
         shade = smooth(0.03, 0.10, np.abs(d))
         body = (np.abs(np.minimum(z, 1e4) - np.minimum(N["z"], 1e4)) > 0.02 * np.minimum(z, 50) + 0.01).astype(np.float32)

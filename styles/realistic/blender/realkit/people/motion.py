@@ -136,6 +136,7 @@ class Motion:
         self.hands = {s: [("rest", np.ones(len(t)))] for s in SIDES}
         self.gaze = np.zeros((len(t), 2))  # degrees to the person's left and up, relative to the head
         self.slide = None
+        self.shaped = False  # hand shapes written into the bones
 
     # -------------------------------------------------------- basics
     @property
@@ -277,7 +278,7 @@ class Motion:
         return self
 
     def fingers(self, life=1.0, seed=0):
-        """Write the hand shapes into the finger bones; relaxed fingers move a little. Call last."""
+        """Write the hand shapes into the finger bones; relaxed fingers move a little. Call last; Person.act does it otherwise."""
         rng = np.random.default_rng(seed + 5)
         for s in SIDES:
             h = self.sk.index[f"hand_{s}"]
@@ -290,6 +291,7 @@ class Motion:
                 bends[:, 3 * f : 3 * f + 3] += (1.6 * life * wave)[:, None] * [1, 1.2, 0.6]
             for name, Q in rig.hand_curves(self.sk, s, bends).items():
                 self.R[:, self.sk.index[name]] = self.R[:, h] @ Q
+        self.shaped = True
         return self
 
     # -------------------------------------------------------- reaching

@@ -43,42 +43,35 @@ def skin(name, colour, relief, uv="uv", scatter=0.0016, rough=0.52, wet=0.0, fad
 
 
 def eye(name, iris=(0.10, 0.045, 0.018)):
-    """Two materials: the white of the eye with a clear cornea in front, and the iris behind it. Attribute "ang": degrees from the gaze."""
+    """The whole eye with iris and pupil under a wet, reflecting surface. Attributes: "ang", degrees from the direction of the gaze, and
+    "turn", around it. Painted instead of modelled behind a clear cornea: rays that choose between passing and reflecting leave dots
+    that the denoiser takes for detail."""
 
-    def white(n):
-        ang, p = n.attr("ang"), n.attr("rest", out="Vector")
+    def build(n):
+        ang, turn, p = n.attr("ang"), n.attr("turn"), n.attr("rest", out="Vector")
         out = n.mr(ang, 24, 75)
         veins = n.mr(n.m("ABSOLUTE", n.sub(n.noise(p, 210, 4, 0.6, 1.2), 0.5)), 0.0, 0.035, 1, 0)
-        col = n.mix(n.mul(veins, n.mul(out, 0.55)), n.mix(out, (0.70, 0.66, 0.62), (0.60, 0.47, 0.41)), (0.50, 0.13, 0.09))
-        ball = n.principled(
-            Base_Color=col, Roughness=0.35, Subsurface_Weight=0.3, Subsurface_Radius=(1, 0.5, 0.4), Subsurface_Scale=0.002,
-            Coat_Weight=1.0, Coat_Roughness=0.07, Coat_IOR=1.38,
-        )  # fmt: skip
-        f = n.new("ShaderNodeFresnel")
-        f.inputs["IOR"].default_value = 1.38
-        clear = n.mixs(f.outputs[0], n.bsdf("transp", (1, 1, 1)), n.bsdf("glossy", (1, 1, 1), 0.07))
-        n.out(n.mixs(n.mr(ang, 20.5, 24.0, smooth=True), clear, ball))
-
-    def behind(n):
-        ang, turn = n.attr("ang"), n.attr("turn")
+        ball = n.mix(n.mul(veins, n.mul(out, 0.55)), n.mix(out, (0.70, 0.66, 0.62), (0.60, 0.47, 0.41)), (0.50, 0.13, 0.09))
         fibre = n.noise(n.comb(n.mul(turn, 14.0), n.mul(ang, 0.06), 0), 1.0, 3, 0.6)
-        ring = n.mr(ang, 7.5, 12.5, 1, 0, smooth=True)
+        ring = n.mr(ang, 8.0, 14.0, 1, 0, smooth=True)
         col = n.mix(ring, iris, tuple(min(1, 2.6 * c) for c in iris))
         col = n.mix(n.mr(fibre, 0.35, 0.7), n.mix(0.45, col, (0, 0, 0)), col)
-        col = n.mix(n.mr(ang, 16.5, 21.5, smooth=True), col, (0.012, 0.009, 0.008))
-        col = n.mix(n.mr(ang, 6.6, 7.4, 1, 0, smooth=True), col, (0.002, 0.002, 0.002))
-        n.out(n.principled(Base_Color=col, Roughness=0.5, Specular_IOR_Level=0.2))
+        col = n.mix(n.mr(ang, 18.0, 23.0, smooth=True), col, (0.012, 0.009, 0.008))
+        col = n.mix(n.mr(ang, 7.4, 8.4, 1, 0, smooth=True), col, (0.002, 0.002, 0.002))
+        white = n.mr(ang, 22.0, 25.5, smooth=True)
+        n.out(
+            n.principled(
+                Base_Color=n.mix(white, col, ball), Roughness=0.4, Specular_IOR_Level=0.2, Subsurface_Weight=n.mul(white, 0.3),
+                Subsurface_Radius=(1, 0.5, 0.4), Subsurface_Scale=0.002, Coat_Weight=1.0, Coat_Roughness=0.05, Coat_IOR=1.38,
+            )
+        )  # fmt: skip
 
-    return bl.material(name + "_white", white), bl.material(name + "_iris", behind)
+    return bl.material(name, build)
 
 
 def tear(name):
-    def build(n):
-        f = n.new("ShaderNodeFresnel")
-        f.inputs["IOR"].default_value = 1.33
-        n.out(n.mixs(f.outputs[0], n.bsdf("transp", (1, 1, 1)), n.bsdf("glossy", (1, 1, 1), 0.04)))
-
-    return bl.material(name, build)
+    """The wet edge of the lower lid."""
+    return flesh(name, (0.56, 0.36, 0.31), 0.2, 0.0012)
 
 
 def flesh(name, colour, rough=0.25, scatter=0.002, grain=0.0):

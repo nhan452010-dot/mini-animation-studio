@@ -544,13 +544,17 @@ def read_exr(path):
     return out
 
 
-def denoised_groups(E, groups):
-    """OIDN each light group with shared, prefiltered auxiliary passes. Returns {group: (h,w,3)} and alpha."""
+def denoised_groups(E, groups, alpha=False):
+    """OIDN each light group with shared, prefiltered auxiliary passes. Returns {group: (h,w,3)} and alpha. alpha: denoise that too,
+    which hair in front of the sky needs."""
     from . import oidn
 
     alb, nor = oidn.prefilter_aux(E["Denoising Albedo"], E["Denoising Normal"])
     out = {g: oidn.denoise_clean(E[f"Combined_{g}"], alb, nor) for g in groups}
-    return out, E["Combined"][..., 3]
+    A = E["Combined"][..., 3]
+    if alpha:
+        A = oidn.denoise_clean(np.repeat(A[..., None], 3, -1), alb, nor)[..., 0]
+    return out, A
 
 
 # ---------------------------------------------------------------- quick look

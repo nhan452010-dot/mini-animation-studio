@@ -107,7 +107,7 @@ def studio(name, **scene):
     s = Scene(sky="overcast", size=TILE, seconds=0.5, wind=(0.5, 0.2), **scene)
     s.ground("earth", grass=0, hills=0)
     s.woods(lambda x, y: y > 40, n=300, area=(-90, 90, 40, 120))
-    s.lamp(at=(-1.4, -0.6, 2.6), to=(0, 3, 1.3), strength=0.8)
+    s.lamp(at=(-1.4, -0.6, 2.2), to=(0, 3, 1.3), strength=1.3)
     return s, s.person(name)
 
 

@@ -144,9 +144,9 @@ class Face:
         t = self.t
         times = list(self.forced)
         at = t[0] + rng.uniform(0.3, 1.5)
-        while at < t[-1]:
+        while self.rate > 0 and at < t[-1]:
             times.append((at, 1.0))
-            at += rng.gamma(4.0, 1 / max(self.rate, 1e-3) / 4.0) + 0.35
+            at += rng.gamma(4.0, 0.25 / self.rate) + 0.35
         turn = np.abs(np.gradient(gauss(gaze[:, 0], 4))) * 120
         for i in np.flatnonzero((turn[1:-1] > 90) & (turn[1:-1] >= turn[:-2]) & (turn[1:-1] > turn[2:])) + 1:
             times.append((t[i] - 0.02, 1.0))  # a big turn of the eyes comes with a blink
