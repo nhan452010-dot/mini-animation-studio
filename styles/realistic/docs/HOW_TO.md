@@ -40,7 +40,7 @@ To choose from the library, make the picture sheets (or run `npm run library:sea
 
 ```sh
 cd styles/realistic/blender
-realistic catalog.py buildings trees props waters skies effects people faces hands --out ../../../out/realistic/sheets
+realistic catalog.py buildings trees props waters skies effects people portraits faces hands --out ../../../out/realistic/sheets
 ```
 
 ## 3. Render

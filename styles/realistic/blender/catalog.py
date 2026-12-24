@@ -1,6 +1,6 @@
 """Contact sheets of the library: one small picture per item, to check a change and to choose from.
 
-    python catalog.py buildings trees props waters skies effects people faces hands --out sheets/
+    python catalog.py buildings trees props waters skies effects people portraits faces hands --out sheets/
 
 Tiles are kept in $REALISTIC_WORK/catalog; delete one, or pass --fresh, to make it again."""
 

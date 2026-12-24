@@ -39,20 +39,22 @@ Everything is seeded: the same scene gives the same film.
 | Hands | `rig.HANDS` | rest, open, flat, fist, point, grip, pinch, explain, claw, thumb-up, count-two |
 | Moods | `acting.MOODS` | neutral, friendly, happy, laughing, surprised, worried, sad, angry, shouting, disgusted, doubtful, thinking, sly, embarrassed |
 
-Picture sheets of all of them: `realistic catalog.py people faces hands --out ../../../out/realistic/sheets`.
+Picture sheets of all of them: `realistic catalog.py people portraits faces hands --out ../../../out/realistic/sheets`.
 
 ## Speech
 
 `speech.narration(file, line)` reads the studio's `narration.json` ([core/audio](../../../core/audio/README.md)): words with
 times and the recording. Each Vietnamese syllable is taken apart by its spelling (onset, glide, vowel, final), the parts get
 mouth shapes, and the loudness of the recording decides how far the mouth opens. Word times from Whisper are right for
-delivery; estimated ones are only good for drafts. Start the same recording at the same second in the sound mix.
+delivery; estimated ones are only good for drafts. Start the same recording at the same second in the sound mix:
+`npm run audio -- mix` with a file like `blender/scenes/greeting.audio.json`, then `npm run audio -- mux clip.mp4 mix.wav --out film.mp4`.
 
 ## Light and picture
 
 - The sun leaves one side of a face dark. `s.lamp(at, to, strength)` is a soft film light that the camera does not see;
   strength 1 is as much light as the whole sky gives.
 - Faces need pixels: from about 150 pixels between chin and hairline the lips can be read.
+- Heads get up to 64 samples whatever `--spp` says, because hair is finer than a pixel. So 6 to 10 are enough for the rest.
 - In front of a fixed camera only the part of the picture around the people and their shadows is rendered for each frame.
 - `Scene(blur=False)` switches motion blur off for a sharp still.
 

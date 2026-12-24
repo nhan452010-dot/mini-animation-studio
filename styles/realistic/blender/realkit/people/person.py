@@ -67,6 +67,8 @@ class Person:
         ids = np.r_[ids, np.flatnonzero(t.along[: body.SKIN] > 0.97)[::4]]  # the hands
         self.flesh = cloth.Body(f.sk.V[ids], t.N[ids], f.sk.weights[ids], t.arm[ids] > 0.5, t.along[ids] > 1.02)
         self.motion = None
+        for o in self.objects:
+            o.pass_index = 1  # how scene.py tells people from the rest
 
     @property
     def objects(self):

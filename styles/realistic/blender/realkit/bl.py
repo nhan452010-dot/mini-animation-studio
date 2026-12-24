@@ -499,6 +499,7 @@ def setup_render(w, h, spp, passes=("z", "albedo", "normal"), groups=(), aovs=()
     vl.use_pass_mist = "mist" in passes
     vl.use_pass_position = "position" in passes
     vl.use_pass_vector = "vector" in passes
+    vl.use_pass_object_index = "index" in passes
     vl.cycles.denoising_store_passes = "albedo" in passes
     have = {g.name for g in vl.lightgroups}
     for g in groups:

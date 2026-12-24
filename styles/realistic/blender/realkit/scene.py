@@ -448,7 +448,7 @@ class Scene:
             W,
             H,
             spp,
-            passes=("z", "mist", "albedo", "normal"),
+            passes=("z", "mist", "albedo", "normal") + (("index",) if self.people else ()),
             groups=self.groups,
             aovs=[a for a in ("sway", "water", "wave_x", "wave_y") if a not in names],
             threshold=0.03,
@@ -497,6 +497,7 @@ class Scene:
             sway=one("sway"),
             water=one("water"),
             wave=np.stack([one("wave_x"), one("wave_y")], -1),
+            who=(one("Object Index") > 0.5).astype(np.float32) if self.people else np.zeros_like(A),  # people, see Person
         )
 
     def _layers(self, t, W, H, spp, view):
@@ -540,12 +541,13 @@ class Scene:
         inside[2 * (box[1] > 0) : h - 2 * (box[3] < H), 2 * (box[0] > 0) : w - 2 * (box[2] < W)] = 1
         k = k * inside
         O = {q: v.copy() for q, v in L.items() if q not in ("C", "t")}
+        O["still"] = L
         O["C"] = {g: v.copy() for g, v in L["C"].items()}
         for g in O["C"]:
             O["C"][g][cut] += (N["C"][g] - O["C"][g][cut]) * k[..., None]
         O["a"][cut] += (N["a"] - O["a"][cut]) * k
         hard = k > 0.5
-        for q in ("z", "far", "sway", "water", "wave"):
+        for q in ("z", "far", "sway", "water", "wave", "who"):
             O[q][cut] = np.where(hard[..., None] if O[q].ndim == 3 else hard, N[q], O[q][cut])
         return O
 
@@ -730,23 +732,34 @@ class Scene:
                     * (1.0 if e["fade"][1] is None else max(0.0, min(1.0, e["fade"][1] - t)))
                 )
                 gain[f"fire{i}"] = np.clip(k, 0, 3) * j * (u >= 0)
-        C = np.zeros((H, W, 3), np.float32)
-        for g in self.groups:
-            q = L["C"][g] * np.float32(gain[g])
-            if g == "sun" and S.items:
-                q = q * self._shade(L, S, p, d, W, H)[..., None]
-            C += q
-        A, far, z = L["a"], L["far"], L["z"]
-        D = self._sway(L, t, f)
+
+        def lit(L):
+            """Colour, coverage and distance in one picture of five channels."""
+            C = np.zeros((H, W, 3), np.float32)
+            for g in self.groups:
+                q = L["C"][g] * np.float32(gain[g])
+                if g == "sun" and S.items:
+                    q = q * self._shade(L, S, p, d, W, H)[..., None]
+                C += q
+            return np.dstack([C, L["a"], L["far"]]).astype(np.float32)
+
+        Q, z = lit(L), L["z"]
+        still = L.get("still", L)  # without people
+        D = self._sway(still, t, f)
         if D is not None:
-            dry = (L["water"] < 0.02)[..., None]
-            warp = lambda v: cv2.remap(
-                v, x - D[0], y - D[1], cv2.INTER_CUBIC if v.ndim == 3 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT
-            )
-            Q = np.maximum(warp(np.dstack([C, A])), 0)
-            C = np.where(dry, Q[..., :3], C)
-            A = np.where(dry[..., 0], np.minimum(Q[..., 3], 1), A)
-            far = np.where(dry[..., 0], warp(far.astype(np.float32)), far)
+            warp = lambda v, how=cv2.INTER_LINEAR: cv2.remap(v, x - D[0], y - D[1], how, borderMode=cv2.BORDER_REFLECT)
+            stay = (L["water"] > 0.02).astype(np.float32)
+            back = Q
+            if L["who"].any():  # people stand still in front of leaves and grass that move
+                who = cv2.GaussianBlur(cv2.dilate(L["who"], np.ones((5, 5), np.uint8)), (0, 0), 1.0)
+                stay = np.maximum(stay, who)
+                if still is L:
+                    stay = np.maximum(stay, smooth(0.0, 0.1, warp(who)))
+                else:
+                    back = Q + (lit(still) - Q) * who[..., None]
+            moved = np.dstack([np.maximum(warp(back[..., :4], cv2.INTER_CUBIC), 0), warp(back[..., 4])])
+            Q = moved + (Q - moved) * stay[..., None]
+        C, A, far = Q[..., :3], np.minimum(Q[..., 3], 1), Q[..., 4]
         width = 8192 if H > 1400 else 4096
         if width not in self._back:
             self._back = {width: sk.Backdrop(self.sky_name, width)}
