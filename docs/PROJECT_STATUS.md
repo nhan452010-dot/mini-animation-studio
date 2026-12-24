@@ -29,8 +29,8 @@ On 2026-12-24 the owner decided to **finish the studio before any new clip**. Op
 
 1. People who can act, for the realistic style (separate thread).
 2. Cai Rang boats, goods and clothes into the realistic library (after 1).
-3. The chosen narration voice (Nhật Phong) in the sample video: waits for a recording from the owner. The free
-   ElevenLabs plan has no commercial licence.
+3. The chosen narration voice (Nhật Phong): a sample video with it was made on 2026-12-24 and waits for the owner's
+   opinion. The free ElevenLabs plan has no commercial licence.
 4. CELESTIAL Phase 02 (photosynthesis): on hold. Its stages are storyboard, science scenes, preview, full-size render
    with the remaining worlds; each needs the owner's review. Only Stage 1 was ever authorized.
 
@@ -70,7 +70,7 @@ CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-te
   synthetic Vietnamese voice, taken through all steps, with its QA reports and artistic reviews in the same folder.
 - **Added 2026-12-24:** rendering in segments that are kept, reused and shared between machines. On the sample video, a
   change of sound alone rendered 0 of 700 frames again, a change in one scene 212 of 700; all passed technical QA.
-- **Remaining:** a natural voice; music in a project (proven by tests only); sharing tried with two processes on one
+- **Remaining:** music in a project (proven by tests only); sharing tried with two processes on one
   machine, not yet with two machines.
 - **Next action:** a first production project with owner approval gates.
 
@@ -104,10 +104,11 @@ CI (`.github/workflows/ci.yml`) runs the unit tests, a render and the QA self-te
   video `Core-Audio-Mix` passes `npm run qa` at the −14 LUFS target.
 - **Added 2026-12-24:** the sound identity has its place in `style.json` (field `sound`), is inherited and checked, and
   gives a video named cues. REALISTIC uses it.
-- **Remaining:** a natural Vietnamese voice in a video and real music. The owner chose the voice Nhật Phong (ElevenLabs
-  library) on 2026-12-24; it needs a recording and, for a published video, a paid plan.
+- **Voice:** the owner chose Nhật Phong (ElevenLabs library) on 2026-12-24. A copy of the sample video with this voice
+  exists outside git, because the repository is public. A published video needs a paid plan.
+- **Remaining:** the owner's opinion on that sample; real music.
 - **Not decided on purpose:** CELESTIAL's sound identity.
-- **Next action:** put the first recording into the sample video when the owner supplies it.
+- **Next action:** the first video with this voice, once a plan with a commercial licence is decided.
 
 ## F — Advanced rendering and shader research
 
