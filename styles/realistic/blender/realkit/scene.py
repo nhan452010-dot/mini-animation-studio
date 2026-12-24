@@ -453,7 +453,7 @@ class Scene:
             aovs=[a for a in ("sway", "water", "wave_x", "wave_y") if a not in names],
             threshold=0.03,
         )
-        L = self._cycles(W, H, box)
+        L = self._cycles(W, H, box, heads)
         x0, y0, x1, y1 = box or (0, 0, W, H)
         for q in heads:
             q = (max(q[0], x0), max(q[1], y0), min(q[2], x1), min(q[3], y1))
@@ -462,7 +462,7 @@ class Scene:
             if min(w, h) < 24 or fine < 1.5 * spp:
                 continue
             self.sc.cycles.samples = fine
-            N = self._cycles(W, H, q, wisps=True)
+            N = self._cycles(W, H, q, [q])
             k = np.zeros((h, w), np.float32)
             k[8:-8, 8:-8] = 1
             k = cv2.GaussianBlur(k, (0, 0), 2.0)
@@ -473,8 +473,9 @@ class Scene:
                 L[g][cut] += (N[g] - L[g][cut]) * k
         return L
 
-    def _cycles(self, W, H, box, wisps=False):
-        """One run of Cycles over the box (or everything), denoised. wisps: calm coverage and haze too, for hair in front of the distance."""
+    def _cycles(self, W, H, box, calm=()):
+        """One run of Cycles over the box (or everything), denoised. calm: boxes where coverage and haze are smoothed too, for thin hair
+        in front of the distance."""
         r = self.sc.render
         r.use_border = box is not None
         r.use_crop_to_border = False
@@ -489,13 +490,17 @@ class Scene:
         C, A = bl.denoised_groups(E, self.groups)
         one = lambda k: E[k] if E[k].ndim == 2 else E[k][..., 0]
         A, mist = np.clip(A, 0, 1), one("Mist")
-        if wisps:
+        x0, y0 = box[:2] if box else (0, 0)
+        for q in calm:
             import cv2
 
-            near = np.ones((3, 3), np.uint8)
-            solid, empty = cv2.erode(A, near) > 0.999, cv2.dilate(A, near) < 0.001
-            A = np.where(solid, 1, np.where(empty, 0, cv2.GaussianBlur(A, (0, 0), 0.8))).astype(np.float32)
-            mist = cv2.GaussianBlur(mist, (0, 0), 0.8)
+            part = np.s_[max(q[1] - y0, 0) : max(q[3] - y0, 0), max(q[0] - x0, 0) : max(q[2] - x0, 0)]
+            a = A[part].copy()
+            if a.size:
+                near = np.ones((3, 3), np.uint8)
+                solid, empty = cv2.erode(a, near) > 0.999, cv2.dilate(a, near) < 0.001
+                A[part] = np.where(solid, 1, np.where(empty, 0, cv2.GaussianBlur(a, (0, 0), 0.8)))
+                mist[part] = cv2.GaussianBlur(mist[part].copy(), (0, 0), 0.8)
         far = MIST * np.clip((mist - (1 - A)) / np.maximum(A, 0.02), 0, 1)
         return dict(
             C=C,
