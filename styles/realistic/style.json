@@ -3,8 +3,8 @@
   "specVersion": 1,
   "id": "realistic",
   "displayName": "REALISTIC",
-  "description": "Photoreal film look for entertainment clips: pictures rendered with Blender Cycles and simulated fire, smoke and water, finished with the studio's Vietnamese text, sound and QA.",
-  "version": "0.1.0",
+  "description": "Photoreal film look for entertainment clips: pictures rendered with Blender Cycles, people who act and speak, simulated fire, smoke and water, finished with the studio's Vietnamese text, sound and QA.",
+  "version": "0.2.0",
   "status": "experimental",
   "engine": ">=0.1.0 <1.0.0",
   "requires": {
@@ -17,6 +17,7 @@
   "tokens": "tokens/DESIGN_TOKENS.json",
   "docs": {
     "howTo": "docs/HOW_TO.md",
+    "people": "docs/PEOPLE.md",
     "artGuide": "docs/ART_GUIDE.md"
   },
   "sound": {
@@ -96,6 +97,17 @@
         "since": "0.1.0",
         "tags": [
           "blender"
+        ]
+      },
+      {
+        "id": "greeting",
+        "status": "experimental",
+        "description": "Two people talk on a village lane: he asks, she shrugs and laughs; sample scene for people",
+        "file": "blender/scenes/greeting.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person"
         ]
       }
     ],
@@ -621,6 +633,78 @@
           "blender",
           "prop"
         ]
+      },
+      {
+        "id": "person-lan",
+        "status": "experimental",
+        "description": "Woman of about 30, bun, plum ao ba ba",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "person-nam",
+        "status": "experimental",
+        "description": "Man of about 40, sturdy, navy T-shirt, shorts",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "person-mai",
+        "status": "experimental",
+        "description": "Woman of about 20, pony tail, light blue shirt, jeans",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "person-tam",
+        "status": "experimental",
+        "description": "Man of about 25, thin, white T-shirt, jeans",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "person-ba-sau",
+        "status": "experimental",
+        "description": "Woman of about 65, grey bun, teal ao ba ba",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
+      },
+      {
+        "id": "person-ong-tu",
+        "status": "experimental",
+        "description": "Man of about 70, white hair, brown ao ba ba",
+        "file": "blender/realkit/people/cast.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "character"
+        ]
       }
     ],
     "audio": [
@@ -700,6 +784,188 @@
           "ambience"
         ]
       }
+    ],
+    "motion": [
+      {
+        "id": "acting-listen",
+        "status": "experimental",
+        "description": "Stands and listens, small shifts of weight",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-shrug",
+        "status": "experimental",
+        "description": "Shrugs and throws up both hands",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-talk",
+        "status": "experimental",
+        "description": "Lively talk with both hands",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-talk-wave",
+        "status": "experimental",
+        "description": "Talks with one arm up and a hand on the hip",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-quarrel",
+        "status": "experimental",
+        "description": "Quarrels: arms wide, leans in, walks round the other",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-quarrel-2",
+        "status": "experimental",
+        "description": "The other side of that quarrel",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-quarrel-3",
+        "status": "experimental",
+        "description": "Scolds, hands in front of the chest",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-laugh",
+        "status": "experimental",
+        "description": "Belly laugh: doubles over, straightens up",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-laugh-soft",
+        "status": "experimental",
+        "description": "Laughs, a hand on the belly",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-sit-talk",
+        "status": "experimental",
+        "description": "Sits with the elbows on the knees and talks",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-sit-listen",
+        "status": "experimental",
+        "description": "Sits with the hands together and listens",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-sit-down",
+        "status": "experimental",
+        "description": "Sits down on a high stool and gets up",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-drink",
+        "status": "experimental",
+        "description": "Opens a bottle and drinks",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-wave",
+        "status": "experimental",
+        "description": "Points and waves like someone directing traffic",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      },
+      {
+        "id": "acting-walk",
+        "status": "experimental",
+        "description": "Calm walk; Person.walk repeats it along a path",
+        "file": "blender/realkit/people/motion.py",
+        "since": "0.2.0",
+        "tags": [
+          "blender",
+          "person",
+          "motion-capture"
+        ]
+      }
     ]
   },
   "demos": [
@@ -711,7 +977,7 @@
   "provenance": {
     "origin": "original",
     "license": "project license; fonts OFL-1.1",
-    "notes": "All geometry, textures, simulations and sounds are procedural and written for this studio."
+    "notes": "Geometry, textures, simulations and sounds are procedural and written for this studio. People are built from open data that is not stored here: ICT-FaceKit (MIT), MakeHuman (CC0), CMU motion capture (free use); see docs/PEOPLE.md."
   },
   "changelog": "CHANGELOG.md"
 }

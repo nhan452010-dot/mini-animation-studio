@@ -13,6 +13,8 @@ owner-approved dragon film (`blender/dragon-raid`, accepted 2026-12-23); this gu
 - **Everything moves a little.** Leaves, grass, smoke, water. A still camera with moving air looks filmed; a moving camera in a
   frozen world looks like a game.
 - **Restraint in the finish.** Soft bloom, gentle contrast, a little grain. Colours come from the light, not from saturation.
+- **People look like real people.** Invented faces, real proportions, no caricature (the owner's choice, 2026-12-24). Acting stays
+  small: the eyes go first, one gesture per thought, a blink at the end of a sentence. Recorded gestures at about half their size.
 - **Text stays small and quiet.** Lora for the title, Be Vietnam Pro for subtitles, warm white with a dark edge, no boxes.
 
 ## What to avoid
@@ -20,6 +22,7 @@ owner-approved dragon film (`blender/dragon-raid`, accepted 2026-12-23); this gu
 - Clean, new, evenly coloured surfaces; straight rows; copies with the same rotation.
 - Trees and bushes nearer than about 3 m: leaves are simple shapes.
 - Fire without anything burning, smoke without wind, water without a bank.
+- Faces that resemble a known person, and people without clothes.
 - Violence shown closely, or scenes that could be taken for footage of a real event.
 
 ## Review

@@ -34,13 +34,13 @@ def scene():
 
 `+y` is away from the camera, `z` is up, `at=(x, y)` stands on the ground by itself. A moving camera is a function of the
 second: `s.camera(move=lambda t: (position, target, vfov))`. Water: `s.ground(height=...)` below zero, then `s.water("pond")`.
-Any other mesh goes in with `s.add(...)`. The full example is `blender/scenes/lakeside.py`.
+People: `s.person("nam")`, see [PEOPLE.md](PEOPLE.md). Any other mesh goes in with `s.add(...)`. The full example is `blender/scenes/lakeside.py`.
 
 To choose from the library, make the picture sheets (or run `npm run library:search -- "tree" --style realistic`):
 
 ```sh
 cd styles/realistic/blender
-realistic catalog.py buildings trees props waters skies effects --out ../../../out/realistic/sheets
+realistic catalog.py buildings trees props waters skies effects people portraits faces hands --out ../../../out/realistic/sheets
 ```
 
 ## 3. Render
@@ -85,12 +85,13 @@ as the first one.
 ## Adding to the library
 
 - A building, tree or prop: a function that returns a `Geo`, plus one line in the catalogue of its file.
+- A person: one entry in `people/cast.py` ([PEOPLE.md](PEOPLE.md)).
 - A sky, water, ground or fire: one entry in `SKIES`, `WATERS`, `GROUNDS` or `EFFECTS`.
 - Then `realistic catalog.py <sheet> --only <name>` to look at it, and `realistic manifest.py` to list it in `style.json`.
 
 ## Known limits
 
-- No people or animals yet. The villagers and the dragon stay in `blender/dragon-raid`.
+- No animals yet. The dragon stays in `blender/dragon-raid`. Limits of the people: [PEOPLE.md](PEOPLE.md).
 - Leaves and grass move by shifting pixels: right for wind, not for a storm.
 - A moving camera needs every frame path traced, so it costs many times more than a fixed one.
 - Reflections of fire in water are exact, but water does not blur things below its surface.

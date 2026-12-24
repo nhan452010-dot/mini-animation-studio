@@ -1,0 +1,110 @@
+"""Cycles materials of people: skin with light scattering below the surface, wet eyes, hair, teeth."""
+
+import bpy
+from .. import bl
+
+
+def _image(path, colour):
+    im = bpy.data.images.load(path, check_existing=True)
+    im.colorspace_settings.name = "sRGB" if colour else "Non-Color"
+    return im
+
+
+def skin(name, colour, relief, uv="uv", scatter=0.0016, rough=0.52, wet=0.0, fade=False):
+    """Skin from painted textures (see skin.textures). wet: 0 dry, 1 sweating. fade: clear where the attribute "fade" is 0."""
+
+    def build(n):
+        at = n.new("ShaderNodeUVMap", uv_map=uv).outputs[0]
+        col = n.image(_image(colour, True), at, interp="Cubic")
+        r = n.sep(n.image(_image(relief, False), at, interp="Cubic"))
+        shine = n.sat(n.add(r[1], wet))
+        height = n.mul(n.sub(r[0], 0.5), 0.001)
+        bump = n.bump(height, 1.0, 1.0)
+        surface = n.principled(
+            Base_Color=col,
+            Roughness=n.mixf(shine, rough, 0.40),
+            Subsurface_Weight=1.0,
+            Subsurface_Radius=(1.0, 0.36, 0.20),
+            Subsurface_Scale=scatter,
+            Subsurface_Anisotropy=0.7,
+            Specular_IOR_Level=0.42,
+            Coat_Weight=n.mul(shine, 0.08),
+            Coat_Roughness=0.24,
+            Normal=bump,
+        )
+        if fade:  # the edge casts no shadow, or it would darken the skin that shows through it
+            seen = n.new("ShaderNodeLightPath").outputs["Is Camera Ray"]
+            k = n.attr("fade")
+            k = n.mixf(seen, n.m("GREATER_THAN", k, 0.995), k)
+            surface = n.mixs(k, n.bsdf("transp", (1, 1, 1)), surface)
+        n.out(surface)
+
+    return bl.material(name, build)
+
+
+def eye(name, iris=(0.10, 0.045, 0.018)):
+    """The whole eye with iris and pupil under a wet, reflecting surface. Attributes: "ang", degrees from the direction of the gaze, and
+    "turn", around it. Painted instead of modelled behind a clear cornea: rays that choose between passing and reflecting leave dots
+    that the denoiser takes for detail."""
+
+    def build(n):
+        ang, turn, p = n.attr("ang"), n.attr("turn"), n.attr("rest", out="Vector")
+        out = n.mr(ang, 24, 75)
+        veins = n.mr(n.m("ABSOLUTE", n.sub(n.noise(p, 210, 4, 0.6, 1.2), 0.5)), 0.0, 0.035, 1, 0)
+        ball = n.mix(n.mul(veins, n.mul(out, 0.55)), n.mix(out, (0.70, 0.66, 0.62), (0.60, 0.47, 0.41)), (0.50, 0.13, 0.09))
+        fibre = n.noise(n.comb(n.mul(turn, 14.0), n.mul(ang, 0.06), 0), 1.0, 3, 0.6)
+        ring = n.mr(ang, 8.0, 14.0, 1, 0, smooth=True)
+        col = n.mix(ring, iris, tuple(min(1, 2.6 * c) for c in iris))
+        col = n.mix(n.mr(fibre, 0.35, 0.7), n.mix(0.45, col, (0, 0, 0)), col)
+        col = n.mix(n.mr(ang, 18.0, 23.0, smooth=True), col, (0.012, 0.009, 0.008))
+        col = n.mix(n.mr(ang, 7.4, 8.4, 1, 0, smooth=True), col, (0.002, 0.002, 0.002))
+        white = n.mr(ang, 22.0, 25.5, smooth=True)
+        n.out(
+            n.principled(
+                Base_Color=n.mix(white, col, ball), Roughness=0.4, Specular_IOR_Level=0.2, Subsurface_Weight=n.mul(white, 0.3),
+                Subsurface_Radius=(1, 0.5, 0.4), Subsurface_Scale=0.002, Coat_Weight=1.0, Coat_Roughness=0.05, Coat_IOR=1.38,
+            )
+        )  # fmt: skip
+
+    return bl.material(name, build)
+
+
+def tear(name):
+    """The wet edge of the lower lid."""
+    return flesh(name, (0.56, 0.36, 0.31), 0.2, 0.0012)
+
+
+def flesh(name, colour, rough=0.25, scatter=0.002, grain=0.0):
+    """Gums, tongue, the inside of the mouth, teeth."""
+
+    def build(n):
+        p = n.attr("rest", out="Vector")
+        h = n.mul(n.noise(p, 900, 2), 0.0004 * grain)
+        n.out(
+            n.principled(
+                Base_Color=colour, Roughness=rough, Subsurface_Weight=0.6, Subsurface_Radius=(1, 0.4, 0.25), Subsurface_Scale=scatter,
+                Coat_Weight=0.7, Coat_Roughness=0.08, Normal=n.bump(h, 1.0, 1.0),
+            )
+        )  # fmt: skip
+
+    return bl.material(name, build)
+
+
+def hair(name, colour=(0.008, 0.006, 0.0055), rough=0.50, grey=0.0):
+    """Strands. colour: the reflected colour of one lock; grey: share of white strands. Sharper gloss than this turns into patches that
+    flicker, because a pixel holds ten strands."""
+
+    def build(n):
+        own = n.attr("own")
+        c = n.mix(n.mr(own, 0, 1), tuple(0.8 * x for x in colour), tuple(1.3 * x for x in colour))
+        if grey:
+            c = n.mix(n.m("LESS_THAN", n.m("FRACT", n.mul(own, 13.7)), grey), c, (0.55, 0.53, 0.50))
+        h = n.new("ShaderNodeBsdfHairPrincipled", parametrization="COLOR")
+        n.link(c, h.inputs["Color"])
+        n.link(rough, h.inputs["Roughness"])
+        n.link(1.45, h.inputs["IOR"])  # less grey sheen on black hair
+        n.link(0.60, h.inputs["Radial Roughness"])
+        n.link(own, h.inputs["Random"])
+        n.out(h.outputs[0])
+
+    return bl.material(name, build)

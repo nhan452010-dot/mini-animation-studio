@@ -1,0 +1,174 @@
+"""Self-test of the people in realkit/people, without rendering: about a minute, after the first download of the data.
+
+python test_people.py"""
+
+import json, os, sys, tempfile, unittest
+from pathlib import Path
+from unittest import mock
+import cv2
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from realkit.people import acting, body, cast, data, face, motion, rig, speech
+
+
+def skeleton(name="nam"):
+    return rig.Skeleton(body.shape(**cast.CAST[name]["build"]))
+
+
+class Words(unittest.TestCase):
+    def test_syllables(self):
+        for word, parts in {
+            "bầu": ("b", "", "â", "w", "huyen"),
+            "nghiêng": ("ngh", "", "iê", "ng", "ngang"),
+            "quả": ("k", "w", "a", "", "hoi"),
+            "giữa": ("gi", "", "ưa", "", "nga"),
+            "ngoài": ("ng", "w", "a", "j", "huyen"),
+            "thuyền": ("th", "w", "iê", "n", "huyen"),
+            "gì": ("gi", "", "i", "", "huyen"),
+        }.items():
+            self.assertEqual(tuple(speech.parse(word)), parts, word)
+
+    def test_lips_close(self):
+        """b, m and p need closed lips in the middle of a sentence, a needs an open mouth."""
+        words = [dict(text=w, start=0.3 * i, end=0.3 * i + 0.3) for i, w in enumerate(("ta", "ba", "ma"))]
+        t = np.arange(0, 1, 0.005)
+        c = speech.Speech(words).curves(t)
+        gap = c["jawOpen"] - c.get("mouthClose", 0 * t)
+        opened = gap[(t > 0.1) & (t < 0.25)].max()
+        for start in (0.3, 0.6):
+            self.assertLess(gap[np.abs(t - start) < 0.09].min(), 0.35 * opened)
+
+
+class Movement(unittest.TestCase):
+    def test_feet_stay(self):
+        sk = skeleton()
+        for m in (motion.stand(sk, 2), motion.gait(sk, "walk", motion.line((0, 0), (0, -4)), 3), motion.play(sk, "talk", 3)):
+            self.assertLess(m.plant().slide, 0.004)
+
+    def test_floor(self):
+        """On a slope the soles follow the ground."""
+        slope = lambda x, y: 0.1 * np.asarray(y)
+        m = motion.gait(skeleton(), "walk", motion.line((0, 0), (0, -4)), 3, floor=slope).plant()
+        for s in rig.SIDES:
+            i = m.sk.index[f"ball_{s}"]
+            p = m.P[m.contact[s], i]
+            self.assertLess(np.abs(p[:, 2] - slope(p[:, 0], p[:, 1]) - m.sk[f"ball_{s}"][2]).max(), 0.01)
+
+    def test_hands_clear_the_hips(self):
+        sk = skeleton("ba-sau")
+        m = motion.stand(sk, 1).clear_hips()
+        z, wide, mid, deep = sk.girth
+        for s in rig.SIDES:
+            p = m.P[:, sk.index[f"middle_01_{s}"]] - m.root + sk.H[0]
+            w, c, d = (np.interp(p[:, 2], z, v) for v in (wide, mid, deep))
+            self.assertGreater(((p[:, 0] / (w + 0.02)) ** 2 + ((p[:, 1] - c) / (d + 0.02)) ** 2).min(), 1)
+
+    def test_look_and_reach(self):
+        sk = skeleton()
+        target = np.array([0.8, -2.0, 1.5])
+        m = motion.stand(sk, 2).look(target)
+        i, head = len(m.t) // 2, sk.index["head"]
+        yaw, pitch = np.radians(m.gaze[i])
+        eye = m.R[i, head] @ [np.sin(yaw) * np.cos(pitch), -np.cos(yaw) * np.cos(pitch), np.sin(pitch)]
+        want = target - m.eyes()[i]
+        self.assertGreater(eye @ want / np.linalg.norm(want), np.cos(np.radians(3)))
+        point = np.array([-0.2, -0.4, 1.2])
+        m.reach("r", point, along=0.0)
+        self.assertLess(np.linalg.norm(m.P[i, sk.index["hand_r"]] - point), 0.02)
+
+    def test_repeatable(self):
+        a, b = (motion.stand(skeleton(), 1).sway(1, 3).breathe().plant() for _ in range(2))
+        np.testing.assert_array_equal(a.R, b.R)
+
+
+class Faces(unittest.TestCase):
+    def test_moods_use_known_expressions(self):
+        known = {str(n) for n in data.head()["names"]}
+        for name, mood in acting.MOODS.items():
+            for k in mood:
+                self.assertTrue(k in known or f"{k}_L" in known, f"{name}: {k}")
+
+    def test_cast(self):
+        for name, c in cast.CAST.items():
+            self.assertTrue(c["about"], name)
+            self.assertEqual(face.identity(c["face_seed"], **c["face"]).shape, (100,))
+            self.assertTrue({"shirt", "trousers"} <= {k for k, _ in c["clothes"]}, f"{name} is not dressed")
+
+
+class Files(unittest.TestCase):
+    def test_recordings_are_found(self):
+        """Beside the narration file, in its assets folder, or below a given root."""
+        with tempfile.TemporaryDirectory() as d:
+            path = f"{d}/narration.json"
+            Path(path).write_text(json.dumps(dict(lines=[dict(id="a", file="narration/a.mp3", words=[])])))
+            with self.assertRaises(FileNotFoundError):
+                speech.narration(path, "a")
+            for folder, root in (("assets", None), ("", None), ("elsewhere", f"{d}/elsewhere")):
+                sound = Path(d, folder, "narration/a.mp3")
+                sound.parent.mkdir(parents=True)
+                sound.touch()
+                self.assertTrue(os.path.samefile(speech.narration(path, "a", root)[1], sound))
+
+    def test_another_process_downloads_faster(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(data, "ROOT", d):
+
+            def fill(part):
+                Path(part, "mine").touch()
+                Path(d, "thing").mkdir()
+                Path(d, "thing", "theirs").touch()
+
+            self.assertEqual(os.listdir(data._once("thing", fill)), ["theirs"])
+            self.assertEqual(os.listdir(d), ["thing"])
+
+
+class Performance(unittest.TestCase):
+    def test_sixty_pictures_a_second(self):
+        """Neighbouring pictures share steps of the clock; the clothes must be there in all of them. Words belong to the signature."""
+        from realkit.people.person import Person
+
+        with tempfile.TemporaryDirectory() as d:
+            p = Person("nam", seconds=0.2, fps=60)
+            with mock.patch.object(data, "ROOT", d):
+                Path(d, "draped").mkdir()
+                p.act(p.stand())
+            for name, X in p.draped.items():
+                self.assertGreater(np.abs(X).max((1, 2)).min(), 0.5, name)
+            silent = p.signature
+            words = speech.Speech([dict(text="ba", start=0.0, end=0.15)])
+            p.act(p.stand(), acting.Face(p.stand().t).say(words))
+            self.assertNotEqual(p.signature, silent)
+
+    def test_people_go_on_while_a_moving_camera_rests(self):
+        from realkit.scene import Scene
+
+        s, person = Scene.__new__(Scene), mock.Mock()
+        s.cam, s.waves, s.fixed, s.people, s.blur, s._plate, s.stamp = mock.Mock(), None, False, [person], True, {}, None
+        s._heads, s._solid = mock.Mock(return_value=[]), mock.Mock(side_effect=lambda *a, **k: {})
+        view = (0, 0, 40.0, np.eye(4), np.eye(3), 1.0)
+        for t in (0.0, 1.0):
+            s._layers(t, 64, 64, 1, view)
+        self.assertEqual([c.args[0] for c in person.show.call_args_list], [0.0, 1.0])
+
+
+class Flicker(unittest.TestCase):
+    def test_flash_goes_and_movement_stays(self):
+        from steady import steady
+
+        rng = np.random.default_rng(1)
+        ground = cv2.GaussianBlur(rng.uniform(0, 255, (120, 160)).astype(np.float32), (0, 0), 3)
+        ground = np.clip((ground - 127) * 4 + 127, 60, 190)
+        frames = [np.repeat(np.roll(ground, 2 * i, 1)[..., None], 3, 2).astype(np.uint8) for i in range(9)]
+        clean = [f.copy() for f in frames]
+        frames[4] = frames[4].copy()
+        frames[4][50:62, 80:92, 2] -= 25
+        out = list(steady(lambda i: frames[i], len(frames)))
+        off = lambda a, b: float(np.abs(a[50:62, 80:92].astype(float) - b[50:62, 80:92]).mean())
+        self.assertLess(off(out[4], clean[4]), 0.35 * off(frames[4], clean[4]))
+        for i in (2, 6):
+            self.assertLess(off(out[i], clean[i]), 2.5)
+
+
+if __name__ == "__main__":
+    unittest.main()

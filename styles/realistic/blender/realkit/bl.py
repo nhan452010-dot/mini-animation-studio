@@ -73,6 +73,32 @@ def mesh_from_arrays(name, V, T, Q, TM=None, QM=None, attrs=None, mats=(), smoot
     return me
 
 
+def _speed(data, velocity):
+    """Metres a second per point, read by Cycles for motion blur."""
+    a = data.attributes.get("velocity")
+    if velocity is None:
+        if a is not None:
+            data.attributes.remove(a)
+        return
+    a = a or data.attributes.new("velocity", "FLOAT_VECTOR", "POINT")
+    a.data.foreach_set("vector", np.asarray(velocity, np.float32).ravel())
+
+
+def move(me, V, velocity=None):
+    """New places for the vertices of a mesh."""
+    me.vertices.foreach_set("co", np.asarray(V, np.float32).ravel())
+    _speed(me, velocity)
+    me.update()
+
+
+def move_curves(curves, X=None, velocity=None):
+    """The same for the points of hair curves."""
+    if X is not None:
+        curves.position_data.foreach_set("vector", np.asarray(X, np.float32).ravel())
+    _speed(curves, velocity)
+    curves.update_tag()
+
+
 def mesh(name, g, mats=(), smooth=True):
     V, T, Q, TM, QM, A = g.arrays()
     return mesh_from_arrays(name, V, T, Q, TM, QM, A, mats, smooth)
@@ -473,6 +499,7 @@ def setup_render(w, h, spp, passes=("z", "albedo", "normal"), groups=(), aovs=()
     vl.use_pass_mist = "mist" in passes
     vl.use_pass_position = "position" in passes
     vl.use_pass_vector = "vector" in passes
+    vl.use_pass_object_index = "index" in passes
     vl.cycles.denoising_store_passes = "albedo" in passes
     have = {g.name for g in vl.lightgroups}
     for g in groups:

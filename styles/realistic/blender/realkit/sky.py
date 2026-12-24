@@ -99,7 +99,7 @@ def dome(name, width):
     args = [f"{k}={v}" for k, v in dict(mode="latlong", w=width, h=width // 2, sunaz=s["az"], sunel=s["el"], **s["clouds"]).items()]
     key = " ".join(args)
     if not (os.path.exists(out) and os.path.exists(out + ".txt") and open(out + ".txt").readline().strip() == key):
-        raw = f"{out}.{os.getpid()}.raw"
+        raw, part = f"{out}.{os.getpid()}.raw", f"{out[:-4]}.{os.getpid()}.exr"
         said = subprocess.run([native("sky"), f"out={raw}", *args], capture_output=True, text=True, check=True, timeout=900).stdout
         I = np.fromfile(raw, np.float32).reshape(width // 2, width, 4)[..., :3]
         os.remove(raw)
@@ -107,9 +107,11 @@ def dome(name, width):
         rim = I[h // 2 - max(2, h // 300) : h // 2 - 1].mean(0)
         I[h // 2 - 1 :] = rim * 0.35 * np.array([1.0, 0.90, 0.72])  # below the horizon: light thrown back by the land
         I = np.roll(I, -width // 4, 1)  # Blender's zero direction
-        OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}, {"RGB": np.ascontiguousarray(I)}).write(out)
-        with open(out + ".txt", "w") as f:
+        OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}, {"RGB": np.ascontiguousarray(I)}).write(part)
+        with open(part + ".txt", "w") as f:
             f.write(key + "\n" + said)
+        os.replace(part, out)  # whole files only: another process may be reading
+        os.replace(part + ".txt", out + ".txt")
     sun = next(l.split() for l in open(out + ".txt") if l.startswith("SUN"))
     return out, np.array([float(x) for x in sun[1:]])
 

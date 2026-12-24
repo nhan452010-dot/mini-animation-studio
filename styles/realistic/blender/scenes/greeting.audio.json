@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "tracks": [
+    { "id": "birds", "kind": "ambience", "file": "birds.wav", "level": -36, "fadeIn": { "seconds": 0.4 }, "fadeOut": { "seconds": 0.8 } },
+    { "id": "wind", "kind": "ambience", "file": "wind.wav", "level": -38, "fadeIn": { "seconds": 0.4 }, "fadeOut": { "seconds": 0.8 } }
+  ]
+}

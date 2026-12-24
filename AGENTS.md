@@ -59,7 +59,8 @@ The engine keeps formats configurable; do not hardcode platform (TikTok etc.) ru
   stage. Do not build production LUMI or science scenes, assemble a video preview, finalize sound,
   render the full film, build other worlds or promote resources during Stage 1.
 - **REALISTIC** (`styles/realistic/`, Blender) is the second Style Pack, agreed with the owner on 2026-12-22 for
-  entertainment clips. Library first; people, faces and lip sync need a new agreement. Renders never go into this
+  entertainment clips. People with faces and
+  lip sync were agreed on 2026-12-24, with faces like real people (`styles/realistic/docs/PEOPLE.md`); dress them always. Renders never go into this
   public repository, and `blender/dragon-raid` is a finished film: do not change it.
 - Do not start other official Style Packs (FLOW, MICROCOSM, …) yet.
 
