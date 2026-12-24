@@ -462,18 +462,19 @@ class Scene:
             if min(w, h) < 24 or fine < 1.5 * spp:
                 continue
             self.sc.cycles.samples = fine
-            N = self._cycles(W, H, q, edges=True)
+            N = self._cycles(W, H, q, wisps=True)
             k = np.zeros((h, w), np.float32)
             k[8:-8, 8:-8] = 1
             k = cv2.GaussianBlur(k, (0, 0), 2.0)
             cut = np.s_[q[1] - y0 : q[3] - y0, q[0] - x0 : q[2] - x0]
             for g, v in L["C"].items():
                 v[cut] += (N["C"][g] - v[cut]) * k[..., None]
-            L["a"][cut] += (N["a"] - L["a"][cut]) * k
+            for g in ("a", "far"):
+                L[g][cut] += (N[g] - L[g][cut]) * k
         return L
 
-    def _cycles(self, W, H, box, edges=False):
-        """One run of Cycles over the box (or everything), denoised. edges: also the coverage, for hair in front of the sky."""
+    def _cycles(self, W, H, box, wisps=False):
+        """One run of Cycles over the box (or everything), denoised. wisps: calm coverage and haze too, for hair in front of the distance."""
         r = self.sc.render
         r.use_border = box is not None
         r.use_crop_to_border = False
@@ -485,10 +486,17 @@ class Scene:
         os.remove(p)
         cut = np.s_[box[1] : box[3], box[0] : box[2]] if box else np.s_[:, :]
         E = {k: v[cut] for k, v in E.items()}
-        C, A = bl.denoised_groups(E, self.groups, alpha=edges)
+        C, A = bl.denoised_groups(E, self.groups)
         one = lambda k: E[k] if E[k].ndim == 2 else E[k][..., 0]
-        A = np.clip(A, 0, 1)
-        far = MIST * np.clip((one("Mist") - (1 - A)) / np.maximum(A, 0.02), 0, 1)
+        A, mist = np.clip(A, 0, 1), one("Mist")
+        if wisps:
+            import cv2
+
+            near = np.ones((3, 3), np.uint8)
+            solid, empty = cv2.erode(A, near) > 0.999, cv2.dilate(A, near) < 0.001
+            A = np.where(solid, 1, np.where(empty, 0, cv2.GaussianBlur(A, (0, 0), 0.8))).astype(np.float32)
+            mist = cv2.GaussianBlur(mist, (0, 0), 0.8)
+        far = MIST * np.clip((mist - (1 - A)) / np.maximum(A, 0.02), 0, 1)
         return dict(
             C=C,
             a=A,

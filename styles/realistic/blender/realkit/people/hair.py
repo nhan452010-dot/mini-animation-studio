@@ -141,8 +141,23 @@ def _fringe(skull, P, N, R, length, rng, k=12):
     return _wave(_clump(np.stack(X, 1), rng, 55, 0.8), rng, 0.0008)
 
 
-def tied(V, n=30000, knot="tail", length=0.24, seed=0, loose=420, high=0.0, at=(0.0, 0.93, -0.30), volume=0.009, bangs=0.0):
-    """Hair combed back and tied low: knot "tail" or "bun". volume: metres it stands up above the forehead. bangs: length of a light fringe."""
+def _sides(skull, P, N, R, length, rng, k=18):
+    """Soft locks that fall from the temples past the cheeks."""
+    L = length * rng.uniform(0.6, 1.08, len(P))
+    out = np.sign(P[:, :1]) * np.array([1.0, 0, 0])
+    d, X = norm(N * 0.5 + np.array([0, -0.45, 0.25])), [P - N * 0.0006]
+    layer = rng.uniform(0.003, 0.009, len(P))
+    for i in range(1, k):
+        s = i / (k - 1)
+        q, _ = skull.push(X[-1] + d * (L / (k - 1))[:, None], layer * min(1, i / 3))
+        X.append(q)
+        d = norm(d * 0.62 + (DOWN + out * (0.02 - 0.45 * s**2) + np.array([0, -0.15 + 0.25 * s, 0])) * 0.38)
+    return _wave(_clump(np.stack(X, 1), rng, 70, 0.72), rng, 0.0022)
+
+
+def tied(V, n=30000, knot="tail", length=0.24, seed=0, loose=420, high=0.0, at=(0.0, 0.93, -0.30), volume=0.009, bangs=0.0, sides=0.0):
+    """Hair combed back and tied low: knot "tail" or "bun". volume: metres it stands up above the forehead. bangs: length of a light
+    fringe. sides: length of the locks in front of the ears; from the front they tell tied hair from short hair."""
     rng = np.random.default_rng(seed)
     skull = Skull(V)
     P, N, _, _, R = roots(V, register.scan_skin(), _scalp(high), n, rng)
@@ -173,6 +188,10 @@ def tied(V, n=30000, knot="tail", length=0.24, seed=0, loose=420, high=0.0, at=(
         i = np.flatnonzero((skin.hairline(R, high) < 0.020) & (np.abs(R[:, 0]) < 0.045) & (R[:, 1] < 0))
         i = i[rng.uniform(0, 1, len(i)) < 0.75]
         out.append((_fringe(skull, P[i], N[i], R[i], bangs, rng), 0.00005))
+    if sides:
+        x = np.abs(R[:, 0])
+        i = np.flatnonzero((skin.hairline(R, high) < 0.016) & (x > 0.050) & (x < 0.075) & (R[:, 1] < 0) & (R[:, 2] > 0.055))
+        out.append((_sides(skull, P[i], N[i], R[i], sides, rng), 0.00005))
     m = n // 3
     a, q = rng.uniform(0, 6.28, m), np.sqrt(rng.uniform(0, 1, m))
     if knot == "bun":  # strands wound round a flattened ball

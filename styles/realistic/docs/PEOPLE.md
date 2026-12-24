@@ -68,7 +68,17 @@ build, hair, clothes from `Tailor` (`shirt`, `trousers`, `sandals`). Look at the
 
 ## What it costs
 
-COSTS
+Measured on 2026-12-24 with 4 processor cores and no graphics card:
+
+| Step | Time |
+|---|---|
+| Scene with two people | 10 to 50 s to build; clothes 1 to 11 s per performance, once |
+| `greeting`, 720 x 1280, `--spp 6`, fixed camera | about 41 s a frame, 162 frames in just under two hours |
+| The same with two processes (`--part 1/2`, `2/2`) | included above; one process leaves cores idle between pictures. 4.2 GB of memory each |
+| One tile of a picture sheet | 40 to 70 s |
+
+A frame is mostly the grass and ground in the shadow around the people; each head adds about 8 s. A moving camera renders the
+whole picture every time.
 
 ## Sources and rights
 

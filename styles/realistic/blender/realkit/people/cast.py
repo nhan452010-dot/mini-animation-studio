@@ -23,7 +23,7 @@ CAST = {
         face_seed=3,
         look=dict(tone=(0.50, 0.335, 0.245), age=0.30, sex=0.0, red=1.0),
         build=dict(sex=0.0, age=0.45, muscle=0.45, weight=0.45, stature=1.58, details=[(NARROW, 0.5)]),
-        head=dict(style=("tied", dict(knot="bun")), brow=0.8, seed=1, lashes=0.9),
+        head=dict(style=("tied", dict(knot="bun", volume=0.017, sides=0.15)), brow=0.8, seed=1, lashes=0.9),
         clothes=[("shirt", dict(BA_BA, colour=PLUM)), SILK_TROUSERS, ("sandals", dict(colour=DARK))],
     ),
     "nam": dict(
@@ -45,7 +45,7 @@ CAST = {
         face_seed=11,
         look=dict(tone=(0.56, 0.385, 0.29), age=0.10, sex=0.0, red=1.1),
         build=dict(sex=0.0, age=0.42, muscle=0.45, weight=0.36, stature=1.60, details=[(NARROW, 0.6)]),
-        head=dict(style=("tied", dict(knot="tail", length=0.26, bangs=0.052)), brow=0.8, seed=5, lashes=1.0),
+        head=dict(style=("tied", dict(knot="tail", length=0.26, volume=0.014, bangs=0.052, sides=0.17)), brow=0.8, seed=5, lashes=1.0),
         clothes=[
             ("shirt", dict(fabric="cotton", colour=SKY, buttons=True, hem=-0.03, sleeve=0.36, ease=0.010, sleeve_ease=0.012, flare=0.010)),
             ("trousers", dict(fabric="denim", colour=JEANS, cuff=0.08, ease=0.007, flare=0.012)),
