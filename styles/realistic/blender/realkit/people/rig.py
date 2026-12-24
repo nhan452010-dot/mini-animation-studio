@@ -3,6 +3,7 @@
 A pose is the position of the pelvis plus one world rotation per bone that turns the REST body (not a parent space). So the
 identity on every bone is the rest pose, and a point x that belongs to bone b lands on R[b] (x - H[b]) + P[b]."""
 
+import functools
 import numpy as np
 from numba import njit, prange
 from ..geo import norm
@@ -114,6 +115,17 @@ class Skeleton:
         x = norm(thumb - (thumb @ fingers) * fingers)
         out = np.cross(fingers, x) * (1 if s == "l" else -1)
         return np.stack([x, fingers, out], -1)
+
+    @functools.cached_property
+    def girth(self):
+        """The trunk and the legs from the knees up at rest: (heights, half widths, middle in y, half depths)."""
+        arms = [i for i, n in enumerate(self.names) if n.startswith(("clavicle", "upperarm", "lowerarm", "hand", *body.FINGERS))]
+        own = body.base()["W"][: body.SKIN]
+        q = self.V[: body.SKIN][own[:, arms].sum(1) < 0.2]
+        z = np.arange(self["calf_l"][2], self["spine_03"][2], 0.02)
+        rows = [q[np.abs(q[:, 2] - h) < 0.02] for h in z]
+        lo, hi = (np.array([f(r[:, 1]) for r in rows]) for f in (np.min, np.max))
+        return z, np.array([np.abs(r[:, 0]).max() for r in rows]), (lo + hi) / 2, (hi - lo) / 2
 
     def _twisting(self, W):
         """Weights with the forearms spread over TWIST bones more, and the upper arms and thighs over one more."""

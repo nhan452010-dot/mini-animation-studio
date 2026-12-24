@@ -89,7 +89,7 @@ class Person:
     def act(self, movement, expression=None, fps=None, floor=None, wind=None):
         """Take a performance: solves the clothes for every picture and keeps the result on disk."""
         fps, floor, wind = fps or self.fps, self.floor if floor is None else floor, self.wind if wind is None else wind
-        self.motion, self.fps = movement, fps
+        self.motion, self.fps = movement.clear_hips(), fps
         self.face = expression or acting.Face(movement.t, seed=self.spec["head"].get("seed", 0)).look(movement.gaze)
         self.t0 = movement.t[0]
         n = int(np.floor((movement.t[-1] - 2 * STEP) * fps + 1e-6)) + 1

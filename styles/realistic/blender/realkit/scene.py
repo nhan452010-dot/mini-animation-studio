@@ -508,6 +508,10 @@ class Scene:
             k = cv2.GaussianBlur((np.maximum(L["water"][cut], N["water"]) > 0.02).astype(np.float32), (0, 0), 1.2)
         if self.people:
             k = np.maximum(k, self._changed({q: v[cut] for q, v in L["C"].items()}, L["z"][cut], N))
+        h, w = k.shape  # the outermost pixels of a partial picture are not complete
+        inside = np.zeros_like(k)
+        inside[2 * (box[1] > 0) : h - 2 * (box[3] < H), 2 * (box[0] > 0) : w - 2 * (box[2] < W)] = 1
+        k = k * inside
         O = {q: v.copy() for q, v in L.items() if q not in ("C", "t")}
         O["C"] = {g: v.copy() for g, v in L["C"].items()}
         for g in O["C"]:

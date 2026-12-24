@@ -9,7 +9,7 @@ WOMAN = dict(VIET, jaw_width=-0.8, chin_width=-0.8, eye_open=0.3, face_length=-0
 MAN = dict(VIET, jaw_width=0.9, chin_width=0.5, face_length=0.2, eye_open=-0.4)
 MAN_LIPS = (0.86, 0.66, 0.68)
 
-BLACK, NAVY, PLUM, BROWN = (0.016, 0.015, 0.017), (0.055, 0.10, 0.20), (0.20, 0.055, 0.16), (0.115, 0.058, 0.034)
+BLACK, NAVY, PLUM, BROWN = (0.016, 0.015, 0.017), (0.055, 0.10, 0.20), (0.15, 0.042, 0.105), (0.115, 0.058, 0.034)
 TEAL, CREAM, KHAKI, BRICK = (0.045, 0.16, 0.20), (0.60, 0.57, 0.50), (0.17, 0.14, 0.095), (0.36, 0.085, 0.05)
 NARROW = "torso/measure-shoulder-dist-decr"  # shoulders
 JEANS, SKY, DARK = (0.045, 0.075, 0.13), (0.27, 0.42, 0.56), (0.10, 0.09, 0.09)
@@ -93,7 +93,7 @@ CAST = {
         look=dict(tone=(0.43, 0.28, 0.20), age=1.0, sex=1.0, red=0.7, beard=0.2, lip=MAN_LIPS),
         build=dict(sex=1.0, age=0.90, muscle=0.42, weight=0.36, stature=1.62, details=[(NARROW, 0.7)]),
         head=dict(
-            style=("short", dict(top=0.022, side=0.010, high=0.012, n=20000)), grey=0.85, brow=1.0, stubble=5000, seed=12, lashes=0.4
+            style=("short", dict(top=0.022, side=0.010, high=0.012, n=32000)), grey=0.85, brow=1.0, stubble=5000, seed=12, lashes=0.4
         ),
         clothes=[("shirt", dict(BA_BA, colour=BROWN)), SILK_TROUSERS, ("sandals", dict(colour=(0.07, 0.06, 0.05)))],
     ),

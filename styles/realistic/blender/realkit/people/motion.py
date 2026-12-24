@@ -12,7 +12,7 @@ import functools
 import os
 import urllib.request
 import numpy as np
-from scipy.ndimage import gaussian_filter1d as gauss, label, minimum_filter1d
+from scipy.ndimage import gaussian_filter1d as gauss, label, maximum_filter1d, minimum_filter1d
 from ..geo import norm, smooth
 from . import body, data, rig
 from .cloth import HZ
@@ -351,6 +351,24 @@ class Motion:
         axis = self.sk.lines[f"lowerarm_{side}"]
         a = np.clip(twist_angle(T(self.R[:, f]) @ R, axis), -1.5, 1.5) * 0.5
         self.R[:, f] = self.R[:, f] @ turn(axis, a)
+
+    def clear_hips(self, room=0.045):
+        """Swing arms outwards where a hand would go through the hips or the clothes on them. Person.act does this for every motion."""
+        z, wide, mid, deep = self.sk.girth
+        P, H = self.P, self.sk.H
+        pelvis = self.R[:, 0]
+        for s, x in (("l", 1), ("r", -1)):
+            need = np.zeros(len(self.t))
+            for b in (f"hand_{s}", f"middle_01_{s}", f"middle_03_{s}", f"thumb_02_{s}"):
+                p = P[:, self.sk.index[b]]
+                q = mv(T(pelvis), p - P[:, 0]) + H[0]
+                w, m, d = (np.interp(q[:, 2], z, v, left=0, right=0) for v in (wide, mid, deep))
+                side = np.sqrt(np.clip(1 - ((q[:, 1] - m) / (d + room)) ** 2, 0, 1)) * (w + room)
+                lack = np.where((w > 0) & (x * q[:, 0] > 0.3 * w), side - x * q[:, 0], 0)
+                need = np.maximum(need, lack / np.linalg.norm(p - P[:, self.sk.index[ARM[s][0]]], axis=1))
+            need = gauss(maximum_filter1d(np.clip(need, 0, 0.5), 25), 9)
+            self.rot(ARM[s][0], turn(pelvis[..., 1], -x * need))
+        return self
 
     # -------------------------------------------------------- feet
     def plant(self, floor=None, lock=True, speed=0.6, height=0.05):

@@ -102,7 +102,7 @@ def _scalp(high):
     return lambda R: smooth(-0.006, 0.014, skin.hairline(R, high) + 0.0045 * fbm(R * 130, 2))
 
 
-def short(V, n=26000, top=0.038, side=0.012, part=1, fringe=0.7, seed=0, high=0.0):
+def short(V, n=42000, top=0.038, side=0.012, part=1, fringe=0.7, seed=0, high=0.0):
     """Short hair: longer on top, combed to one side (part: 1 or -1), cut close around the ears."""
     rng = np.random.default_rng(seed)
     skull = Skull(V)
@@ -122,7 +122,7 @@ def short(V, n=26000, top=0.038, side=0.012, part=1, fringe=0.7, seed=0, high=0.
         X.append(q)
         flat = comb - (comb * nn).sum(1, keepdims=True) * nn * 0.8
         d = norm(d * 0.72 + flat * 0.30 + DOWN * 0.10)
-    return [(_wave(_clump(np.stack(X, 1), rng, 45, 0.75), rng, 0.0016), 0.00006)]
+    return [(_wave(_clump(np.stack(X, 1), rng, 70, 0.75), rng, 0.0016), 0.00008)]
 
 
 def _fringe(skull, P, N, R, length, rng, k=12):

@@ -1,25 +1,17 @@
-"""Two people talk on a village lane: one explains, the other listens, nods and laughs. The words come from a narration file of the
-studio (REALISTIC_VOICE, see docs/HOW_TO.md); without one nobody speaks and only the gestures play."""
+"""Two people on a village lane: he asks something, she is surprised, shrugs and laughs. Sample scene for people, see docs/HOW_TO.md.
+
+The words come from a narration file of the studio: REALISTIC_VOICE=narration.json, line "question". Without it he only gestures."""
 
 import os
 from realkit import Scene
 from realkit.people import acting, speech
 
 VOICE = os.environ.get("REALISTIC_VOICE", "")
-SECONDS = 8.6
-
-
-def said(names, at=0.55, gap=0.35):
-    """The lines one after another. Their start times are also those of the sound mix."""
-    out = []
-    for name in names if VOICE else ():
-        out.append(speech.Speech(*speech.narration(VOICE, name), at))
-        at = out[-1].end + gap
-    return out
+LINE, AT = "question", 0.45  # the sound mix starts the recording at the same second
 
 
 def scene():
-    s = Scene(sky="morning", seconds=SECONDS, wind=(1.2, 0.4), size=(1080, 1920), seed=5)
+    s = Scene(sky="morning", seconds=5.4, wind=(1.2, 0.4), size=(1080, 1920), seed=5)
     s.ground("meadow", paths=[[(-3, -6), (0.5, 3), (3, 14), (2, 30)]], width=2.6, hills=0.25)
     s.house("cottage", at=(-5.5, 17), yaw=20, chimney=True)
     s.tree("oak", at=(8.5, 19))
@@ -28,30 +20,29 @@ def scene():
     s.woods(lambda x, y: y > 60, n=700, area=(-160, 160, 60, 260))
 
     nam, lan = s.person("nam"), s.person("lan")
-    here, there = dict(at=(-0.47, 3.6), yaw=52), dict(at=(0.50, 3.75), yaw=-50)
-    lines = said(("question", "white-light"))
-    end = lines[-1].end if lines else 6.5
+    here, there = dict(at=(-0.42, 3.6), yaw=52), dict(at=(0.42, 3.72), yaw=-50)
+    s.lamp(at=(1.6, 0.3, 2.3), to=(-0.4, 3.6, 1.3), strength=0.6)  # his face is on the shady side
+    line = speech.Speech(*speech.narration(VOICE, LINE), AT) if VOICE else None
+    end = line.end if line else 2.5
 
-    s.lamp(at=(1.6, 0.3, 2.3), to=(-0.4, 3.6, 1.3), strength=0.9)  # his face is on the shady side
+    # a calm pose of each, with the gestures of recorded people on top
+    him, talk = nam.stand(**here), nam.play("talk", start=0.2, keep_place=True, **here)
+    him.upper_from(talk, 0.35 * him.span(0.3, end)).arms_from(talk, 0.5 * him.span(0.4, end, ease=0.4)).sway(0.8, 1).breathe()
+    her, shrug = lan.stand(**there), lan.play("shrug", start=0.0, rate=1.0, keep_place=True, **there)
+    her.upper_from(shrug, 0.8 * her.span(end + 0.1, 4.6)).arms_from(shrug, her.span(end + 0.1, 4.5, ease=0.4)).sway(1.0, 2).breathe(
+        phase=0.4
+    )
 
-    # he: a still pose, the gestures of a recorded talker, eyes on her and once on us
-    m, talk = nam.stand(**here), nam.play("talk", start=0.2, keep_place=True, **here)
-    m.upper_from(talk, 0.35 * m.span(0.4, end)).arms_from(talk, 0.62 * m.span(0.5, end, ease=0.5)).sway(0.8, 1).breathe()
-    # she: a recorded listener
-    w, hear = lan.stand(**there), lan.play("listen", keep_place=True, **there)
-    w.upper_from(hear, 0.4 + 0 * w.t).sway(1.0, 2).breathe(phase=0.4)
+    # they look at each other; he nods on the stressed words, she turns to us at the end
+    her.look(him.eyes()).look((0.0, 0.0, 1.45), 4.2, 9).plant().hand("l", "open", end, 4.4).hand("r", "open", end, 4.4).fingers(seed=3)
+    him.look(her.eyes())
+    if line:
+        him.nod(*zip(*line.accents(0.25)))
+    him.plant().hand("l", "explain", 0.5, end).hand("r", "explain", 0.5, end).fingers()
 
-    w.look(m.eyes()).nod([3.0, 5.2], [0.9, 0.6]).plant().fingers(seed=3)
-    m.look(w.eyes()).look((0.0, 0.0, 1.5), 3.3, 4.6)
-    for q in lines:
-        m.nod(*zip(*q.accents(0.25)))
-    m.plant().hand("l", "explain", 0.6, end).hand("r", "explain", 0.6, end).fingers()
-
-    f = acting.Face(m.t, seed=4).look(m.gaze).feel("friendly").feel("thinking", 0.6, 2.4, amount=0.5).feel("happy", end, 99)
-    for q in lines:
-        f.say(q)
-    nam.act(m, f)
-    f = acting.Face(w.t, seed=9).look(w.gaze)
-    f.feel("friendly", amount=0.6).feel("surprised", 2.6, 4.2, amount=0.45).feel("laughing", end + 0.1, 99, amount=0.8)
-    lan.act(w, f)
-    return s.camera(at=(0.0, 0.0, 1.45), to=(0.02, 3.7, 1.27), vfov=32)
+    face = acting.Face(him.t, seed=4).look(him.gaze).feel("friendly").feel("thinking", 0.5, end, amount=0.5).feel("happy", end + 0.9, 9)
+    nam.act(him, face.say(line) if line else face)
+    face = acting.Face(her.t, seed=9).look(her.gaze)
+    face.feel("friendly", amount=0.6).feel("surprised", 1.6, end + 0.3, amount=0.6).feel("doubtful", end + 0.3, 3.7, amount=0.9)
+    lan.act(her, face.feel("laughing", 3.8, 9, amount=0.85))
+    return s.camera(at=(0.0, 0.0, 1.45), to=(0.0, 3.7, 1.22), vfov=36)
