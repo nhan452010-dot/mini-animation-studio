@@ -95,8 +95,10 @@ Times are seconds, gains dB, loudness LUFS.
 ## Sound identity of a Style Pack
 
 A pack supplies a `SoundIdentity` (`SoundIdentitySchema`): levels per kind, what ducks and how, delivery
-loudness, and named `cues` such as `{ "transition": "sfx/whoosh.wav" }`. Start from `NEUTRAL_SOUND`; a project's
-`audio.json` overrides it. No identity has been defined for CELESTIAL: that is an artistic decision for the owner.
+loudness, and named `cues` such as `{ "transition": "sfx/whoosh.wav" }`. It lives in the field `sound` of the pack's
+`style.json` ([STYLE_PACK_SPEC.md](../../docs/STYLE_PACK_SPEC.md#sound-identity)), and every video in that style starts
+from it; a project's `audio.json` overrides it. A pack without one gets `NEUTRAL_SOUND`. No identity has been defined
+for CELESTIAL: that is an artistic decision for the owner.
 
 ## Modules
 

@@ -4,6 +4,7 @@
  */
 import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
+import type { VideoConfig } from "remotion";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { syncAssets } from "../../assets/node/library";
@@ -44,6 +45,8 @@ export interface RenderRunOptions {
   /** Reuse an existing bundle; otherwise the studio is bundled first. */
   serveUrl?: string;
   entryPoint?: string;
+  /** Composition from an earlier selectComposition() with the same bundle and props, to save starting a browser for it. */
+  composition?: VideoConfig;
   /** Directory for the JSON render log; null disables the log file. */
   logDir?: string | null;
   /** Decode the frame code from the output to prove frame completeness (test compositions only). */
@@ -126,7 +129,7 @@ export async function runRender(options: RenderRunOptions): Promise<RenderLog> {
     }
     const chromiumOptions = { gl };
     const tSelect = performance.now();
-    const composition = await selectComposition({
+    const composition = options.composition ?? await selectComposition({
       serveUrl,
       id: job.compositionId,
       inputProps: job.inputProps,
@@ -187,7 +190,7 @@ export async function runRender(options: RenderRunOptions): Promise<RenderLog> {
         pixelFormat: settings.pixelFormat,
         colorSpace: settings.colorSpace,
         scale: settings.scale,
-        muted: !!track,
+        muted: job.muted || !!track,
         frameRange: job.frameRange ?? null,
         concurrency: settings.concurrency,
         browserExecutable,

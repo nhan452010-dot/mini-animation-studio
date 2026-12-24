@@ -4,7 +4,9 @@
  *   npm run project:new -- <id> --style <style-id> --duration 60 [--title "…"] [--format vertical-9x16]
  *   npm run project:check [-- <id>]            errors fail; unfinished work does not
  *   npm run project:status -- <id>             the sixteen steps and what to do next
- *   npm run project:render -- <id> [--quality preview|production]
+ *   npm run project:render -- <id> [--quality preview|production] [--browsers 4] [--fresh]
+ *                    [--share <folder>]           with other machines, through a folder they all see
+ *                    [--share <folder> --helper]  on such a machine: renders its part and stops
  *   npm run project:approve -- <id> --gate storyboard|preview --by <owner> --quote "<their words>" [--link <url>]
  */
 import path from "node:path";
@@ -12,7 +14,7 @@ import { parseArgs } from "node:util";
 import type { FormatId } from "../core/render/formats";
 import { createProject } from "../core/workflow/node/create";
 import { listProjects, loadStudio, reportProject } from "../core/workflow/node/load";
-import { recordApproval, renderProject, type ProjectQuality } from "../core/workflow/node/render";
+import { helpRender, recordApproval, renderProject, type ProjectQuality } from "../core/workflow/node/render";
 import { GATES, type Gate, type WorkflowIssue } from "../core/workflow/schemas";
 import { nextStep, type StepState } from "../core/workflow/steps";
 
@@ -31,6 +33,10 @@ const { values, positionals } = parseArgs({
     by: { type: "string" },
     quote: { type: "string" },
     link: { type: "string" },
+    browsers: { type: "string" },
+    share: { type: "string" },
+    helper: { type: "boolean" },
+    fresh: { type: "boolean" },
   },
 });
 const [command, id] = positionals;
@@ -96,7 +102,14 @@ try {
     case "render": {
       const quality = values.quality ?? "preview";
       if (quality !== "preview" && quality !== "production") fail(`--quality is preview or production, not "${quality}". For other presets use npm run render.`);
-      const result = await renderProject(loadStudio(root), known(), quality as ProjectQuality);
+      const options = { shared: values.share, browsers: values.browsers ? Number(values.browsers) : undefined, fresh: values.fresh };
+      if (values.helper) {
+        if (values.fresh) fail("--fresh belongs to the machine without --helper; start that one first.");
+        const { segments } = await helpRender(loadStudio(root), known(), quality as ProjectQuality, { ...options, shared: need(values.share, "--share <folder>") });
+        console.log(`${segments.rendered} segment(s) rendered here. The machine without --helper joins them.`);
+        process.exit(0);
+      }
+      const result = await renderProject(loadStudio(root), known(), quality as ProjectQuality, options);
       for (const e of result.record.qa.errors) console.log(`  error: ${e}`);
       for (const w of result.record.qa.warnings) console.log(`  warning: ${w}`);
       console.log(result.summary);

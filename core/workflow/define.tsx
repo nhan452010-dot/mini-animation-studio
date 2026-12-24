@@ -14,7 +14,7 @@ import { SUBTITLE_RULES, type SubtitleRules } from "../typography/subtitles/type
 import { ProjectVideo, type ProjectVideoProps } from "./react/ProjectVideo";
 import type { ProjectVideoContextValue } from "./react/context";
 import { ScriptSchema, StoryboardSchema, VideoProjectSchema } from "./schemas";
-import { projectSound } from "./sound";
+import { projectSound, selectedSound } from "./sound";
 import { buildTimeline, projectSafeArea, timelineCues } from "./timeline";
 
 export interface VideoProjectDefinition {
@@ -67,13 +67,15 @@ export function defineVideoProject(d: VideoProjectDefinition): InstalledVideoPro
   if (problems.length) throw new Error(`${where} cannot be built:\n${problems.map((p) => `  ${p}`).join("\n")}`);
 
   const { width, height, fps } = project;
+  const sound = projectSound(timeline, narration, audio, selectedSound(d.registry, selection));
+  if (sound.problems.length) throw new Error(`${where}/audio.json: ${sound.problems.join(" ")}`);
   const rules = d.subtitleRules ?? (width > height ? SUBTITLE_RULES.horizontal : SUBTITLE_RULES.vertical);
   const value: ProjectVideoContextValue = {
     project, script, storyboard, timeline, selection,
     cues: timelineCues(timeline, rules, script.keepTogether),
     safeArea: projectSafeArea(project),
   };
-  const props: ProjectVideoProps = { value, registry: d.registry, scenes: d.scenes, overlay: d.overlay, sound: projectSound(timeline, narration, audio), fonts: d.fonts ?? [] };
+  const props: ProjectVideoProps = { value, registry: d.registry, scenes: d.scenes, overlay: d.overlay, sound, fonts: d.fonts ?? [] };
   const Main: React.FC = () => <ProjectVideo {...props} />;
   const canvas = { fps, width, height };
   return {

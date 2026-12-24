@@ -1,4 +1,5 @@
 import semver from "semver";
+import type { SoundIdentity } from "../audio/schema";
 import { CORE_CAPABILITIES } from "../capabilities";
 import { ENGINE_VERSION } from "../version";
 import {
@@ -365,19 +366,30 @@ export class StyleRegistry {
     return [...out.values()].sort((a, b) => a.id.localeCompare(b.id));
   }
 
-  /** Design tokens of `pack` deep-merged over the tokens of its `extends` chain. */
-  resolveTokens<T = unknown>(pack: InstalledStylePack | string): T {
-    const start = typeof pack === "string" ? this.resolve(pack) : pack;
+  /** `pack`, its parent, its grandparent… */
+  private lineage(pack: InstalledStylePack | string): InstalledStylePack[] {
     const chain: InstalledStylePack[] = [];
-    const seen = new Set<PackKey>();
-    let current: InstalledStylePack | undefined = start;
-    while (current && !seen.has(current.key)) {
-      seen.add(current.key);
-      chain.unshift(current);
+    let current: InstalledStylePack | undefined = typeof pack === "string" ? this.resolve(pack) : pack;
+    while (current && !chain.includes(current)) {
+      chain.push(current);
       const ext: StylePackManifest["extends"] = current.manifest.extends;
       current = ext ? this.find(ext.id, ext.version) : undefined;
     }
-    return chain.reduce<unknown>((acc, p) => deepMerge(acc, p.tokens), undefined) as T;
+    return chain;
+  }
+
+  /**
+   * Sound identity of `pack`: its own, or that of the nearest pack it extends. undefined when nobody decided
+   * one; the studio then uses NEUTRAL_SOUND. `from` owns the files that `cues` names.
+   */
+  resolveSound(pack: InstalledStylePack | string): { identity: SoundIdentity; from: string } | undefined {
+    const owner = this.lineage(pack).find((p) => p.manifest.sound);
+    return owner && { identity: owner.manifest.sound!, from: owner.manifest.id };
+  }
+
+  /** Design tokens of `pack` deep-merged over the tokens of its `extends` chain. */
+  resolveTokens<T = unknown>(pack: InstalledStylePack | string): T {
+    return this.lineage(pack).reverse().reduce<unknown>((acc, p) => deepMerge(acc, p.tokens), undefined) as T;
   }
 
   // ---------------------------------------------------------------- project / scene selection

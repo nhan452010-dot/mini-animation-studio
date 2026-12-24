@@ -4,7 +4,7 @@ Style-independent rendering utilities for Remotion + Three.js. Code: `core/rende
 `core/render/node/` (Node only; never import it from a composition).
 
 Status: **validated component** on the 4 vCPU / no-GPU render box (real renders, benchmarks and
-verification below). Not yet exercised by a real video project.
+verification below).
 
 ## Commands
 
@@ -15,6 +15,7 @@ verification below). Not yet exercised by a real video project.
 | `npm run probe -- <file> [--width --height --fps --frames --frame-code]` | FFprobe a file and validate it against expectations. |
 | `npm run render:verify` | Determinism, frame completeness, levels and format checks with real renders → `out/verify/report.md`. |
 | `npm run benchmark [-- --only <name>]` | Benchmark matrix → `docs/benchmarks/<date>-<host>.{json,md}`. |
+| `npm run effects:benchmark [-- --only Water,Grass]` | Cost per frame of each effect in `core/effects`, with and without it in the same scene → `out/effects/costs.json`. |
 | `npm run smoke` | Phase 01 scaffold WebGL smoke still (Remotion CLI). |
 
 `render` options: `--quality draft|preview|standard|production`, `--frames A-B`, `--still N`,
@@ -42,6 +43,27 @@ All presets encode H.264, `yuv420p`, color space `bt709`. Default concurrency is
 
 Platform safe zones are **not** part of the engine. `marginSafeArea()` gives generic action/title-safe
 margins; a project or delivery profile passes its own insets (the test card draws them via `safeArea`).
+
+## Segments and several browsers
+
+`renderSegmented` (`core/render/node/segments.ts`) renders a video in short silent segments and joins them without
+encoding again. `project:render` uses it; `npm run render` still renders in one piece.
+
+- **Several browsers with one tab each** instead of one browser with several tabs. The software renderer has one
+  drawing process per browser, and all its tabs wait for it. Measured on 4 vCPU, total time including start:
+
+  | Scene | 1 browser, 2 tabs | 2 browsers | 4 browsers |
+  |---|---:|---:|---:|
+  | Glucose molecule, preview, 24 frames | 15.0 s | 9.4 s | 7.9 s |
+  | Golden meadow, preview, 12 frames | 25.2 s | 14.4 s | 12.5 s |
+  | Glucose molecule, 1440×2560 PNG, 12 frames | 27.9 s (1.6 GB) | – | 12.4 s (3.0 GB) |
+
+  The default is one browser per core, as far as there are 2.5 GB of free memory for each.
+- **A segment is named after its frames and everything that decides its pictures** (code, data, files, settings,
+  browser version, processor type). A file with that name is used again; anything else is rendered.
+- **Checked:** a joined test card has every frame code once and in order, even time stamps, and the same pictures as a
+  render in one piece (51 dB at near-lossless quality; at preview quality the encoder's own noise differs, about 35 dB).
+- **Sharing with other machines and what is reused:** [PRODUCTION_WORKFLOW.md](PRODUCTION_WORKFLOW.md#what-a-second-render-costs).
 
 ## Sound
 
@@ -109,10 +131,11 @@ Full table: [benchmarks/2026-12-21-4cpu-vm.md](benchmarks/2026-12-21-4cpu-vm.md)
 | production (PNG), 90 frames | 1440×2560 | 50 % | 4.60 | 2.7 GB |
 
 Findings: 2 parallel tabs beat 1 by 1.5× and 4 tabs are slower than 2 (SwiftShader already uses
-several threads), hence the `"50%"` default. PNG capture costs ~15 % over JPEG 92 at full size.
+several threads), hence the `"50%"` default. Later measurements showed that several *browsers* are faster still: see
+[Segments and several browsers](#segments-and-several-browsers). PNG capture costs ~15 % over JPEG 92 at full size.
 Mean machine CPU stayed at 25–60 %, so the bottleneck is per-frame browser/WebGL latency, not raw CPU.
 Rough planning figures for this test card: 60 s of video ≈ 3 min preview, ≈ 7–8 min production.
-Real CELESTIAL scenes (dense grass, bloom, volumetrics) will be slower; benchmark them with the same tool.
+What single effects cost: [SHADER_RESEARCH.md](SHADER_RESEARCH.md).
 
 ## Verification (measured 2026-12-21)
 

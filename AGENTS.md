@@ -124,6 +124,7 @@ npm run typecheck        # tsc --noEmit
 npm test                 # vitest run
 npm run diagnose         # browser / WebGL / FFmpeg check
 npm run render -- Core-Render-TestCard --quality preview
+npm run effects:benchmark -- --only Water   # cost of an effect; docs/SHADER_RESEARCH.md has the results
 npm run typography:verify  # text measurement, overflow and safe areas in the render browser
 npm run audio -- mix audio.json --narration narration.json --root assets --seconds 30 --out out/mix.wav
 npm run audio:verify     # word timings, beats, loudness, ducking, picture/sound sync

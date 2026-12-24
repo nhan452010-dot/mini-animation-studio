@@ -111,6 +111,122 @@
         "minLength": 1
       }
     },
+    "sound": {
+      "type": "object",
+      "properties": {
+        "levels": {
+          "type": "object",
+          "properties": {
+            "narration": {
+              "type": "number",
+              "minimum": -70,
+              "maximum": 0
+            },
+            "music": {
+              "type": "number",
+              "minimum": -70,
+              "maximum": 0
+            },
+            "ambience": {
+              "type": "number",
+              "minimum": -70,
+              "maximum": 0
+            },
+            "sfx": {
+              "type": "number",
+              "minimum": -70,
+              "maximum": 0
+            }
+          },
+          "required": [
+            "narration",
+            "music",
+            "ambience",
+            "sfx"
+          ],
+          "additionalProperties": false
+        },
+        "duckedKinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "music",
+              "ambience",
+              "sfx"
+            ]
+          }
+        },
+        "ducking": {
+          "type": "object",
+          "properties": {
+            "amount": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60
+            },
+            "attack": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "release": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "amount",
+            "attack",
+            "hold",
+            "release"
+          ],
+          "additionalProperties": false
+        },
+        "master": {
+          "type": "object",
+          "properties": {
+            "targetLufs": {
+              "type": "number",
+              "minimum": -70,
+              "maximum": 0
+            },
+            "maxTruePeakDb": {
+              "type": "number",
+              "minimum": -20,
+              "maximum": 0
+            }
+          },
+          "required": [
+            "targetLufs",
+            "maxTruePeakDb"
+          ],
+          "additionalProperties": false
+        },
+        "cues": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[^\\\\/:][^\\\\:]*$"
+          }
+        }
+      },
+      "required": [
+        "levels",
+        "duckedKinds",
+        "ducking",
+        "master"
+      ],
+      "additionalProperties": false
+    },
     "provides": {
       "default": {},
       "type": "object",

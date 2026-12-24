@@ -1,12 +1,12 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
-import { projectAssetUrl } from "../../assets/urls";
+import { projectAssetUrl, sharedAssetUrl, stylePackAssetUrl } from "../../assets/urls";
 import { AudioMix } from "../../audio/components/AudioMix";
 import { QaLayoutProbe } from "../../qa/components/QaLayoutProbe";
 import { StyleProvider, StyleScope, type StyleRegistry } from "../../style-registry";
 import { FontGate, type FontSet } from "../../typography/font-loading";
 import type { StoryboardScene } from "../schemas";
-import type { ProjectSound } from "../sound";
+import { soundFile, type ProjectSound } from "../sound";
 import { phraseStart, type TimelineScene } from "../timeline";
 import { ProjectVideoContext, SceneContext, type ProjectVideoContextValue } from "./context";
 
@@ -20,6 +20,11 @@ export interface ProjectVideoProps {
   sound: ProjectSound;
   fonts: FontSet[];
 }
+
+const soundUrl = (projectId: string, file: string): string => {
+  const { scope, owner, path } = soundFile(file);
+  return scope === "project" ? projectAssetUrl(projectId, path) : scope === "shared" ? sharedAssetUrl(path) : stylePackAssetUrl(owner!, path);
+};
 
 const Dissolve: React.FC<{ frames: number; children: React.ReactNode }> = ({ frames, children }) => {
   // The first shared frame is already one step in and the first frame after the overlap is opaque.
@@ -75,7 +80,7 @@ export const ProjectVideo: React.FC<ProjectVideoProps> = ({ value, registry, sce
             {Overlay ? <Overlay /> : null}
           </StyleProvider>
         </ProjectVideoContext.Provider>
-        {sound.audible ? <AudioMix mix={sound.mix} narration={sound.narration} durationInFrames={timeline.durationInFrames} resolveUrl={(file) => projectAssetUrl(projectId, file)} /> : null}
+        {sound.audible ? <AudioMix mix={sound.mix} narration={sound.narration} identity={sound.identity} durationInFrames={timeline.durationInFrames} resolveUrl={(file) => soundUrl(projectId, file)} /> : null}
         <QaLayoutProbe />
       </FontGate>
     </AbsoluteFill>

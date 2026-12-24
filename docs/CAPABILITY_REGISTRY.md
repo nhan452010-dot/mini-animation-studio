@@ -21,6 +21,7 @@ Maturity ladder: **Research** → **Experimental prototype** → **Technical imp
 | `render.frame-code` | Frame number encoded in the picture + decoder + sequence check | `core/render/frame-code.ts`, `FrameCodeStrip.tsx`, `node/frames.ts` | RENDERING.md, ADR-011 | Validated | none (technical) | test compositions only | `verifyFrameCodes(mp4, frames)` |
 | `render.diagnostics` | Environment diagnostics incl. WebGL probe inside the render browser | `core/render/node/diagnostics.ts` | RENDERING.md | Validated | all | memory sampler Linux-only | `npm run diagnose` |
 | `render.ffprobe` | FFprobe wrapper and output validation (size, fps, frames, duration, codec, pix_fmt, color, audio drift) | `core/render/node/ffprobe.ts` | RENDERING.md | Validated | all | — | `npm run probe -- file.mp4 --fps 30` |
+| `render.segments` | Renders a video in short segments with several browsers, keeps and reuses them, shares them with other machines, joins them without encoding again | `core/render/segments.ts`, `node/segments.ts` | RENDERING.md, ADR-025 | Validated (test card, sample video; two processes sharing one folder, not yet two machines) | all | Used by `project:render`; `npm run render` still renders in one piece | `npm run project:render -- my-video --share <folder>` |
 | (tooling) | Programmatic render + JSON logs + metrics; frame extraction; hashing; benchmark; verification | `core/render/node/*.ts`, `scripts/` | RENDERING.md | Validated | all | — | `npm run render:verify` |
 | `style.registry` | Style Pack manifest spec v1, validation, discovery, versions, engine/capability checks, dependency graph | `core/style-registry/` | STYLE_PACK_SPEC.md | Validated (neutral fixtures) | all | — | `StyleRegistry.from(installedStylePacks)` |
 | `style.resource-resolution` | Resource lookup through extends/dependencies; token deep-merge | `core/style-registry/registry.ts` | STYLE_PACK_SPEC.md | Validated (neutral fixtures) | all | resource values untyped at registry level | `registry.resolveResource(pack, "lighting", id)` |
@@ -35,11 +36,11 @@ Pure TypeScript functions of frame and seed, no React or Three.js. Evidence: uni
 |---|---|---|---|---|---|
 | `animation.easing` | 31 named easings, cubic Bézier, steps, combinators; `progress`, `tween`, `keyframes`, loops | `easing.ts`, `time.ts` | Validated | — | `progress(frame, 0, 20, { easing: Easing.sine.out })` |
 | `animation.spring` | Closed-form damped springs, independent of frame rate | `spring.ts` | Validated | — | `springFromDuration(0.6, 0.2)` |
-| `animation.random-noise` | Seeded random, simplex, fBm, ridged, curl and loopable noise | `random.ts`, `noise.ts` | Validated | CPU only; no GLSL version in core | `hashRandom("scene-3", i)` |
+| `animation.random-noise` | Seeded random, simplex, fBm, ridged, curl and loopable noise | `random.ts`, `noise.ts` | Validated | CPU only; the GLSL noise in `effects.materials` gives other values | `hashRandom("scene-3", i)` |
 | `animation.principles` | Anticipation, follow-through, overlap, inertia, drag chains, smooth follow, oscillation | `principles.ts`, `oscillate.ts` | Validated | — | `anticipate`, `dragChain` |
 | `animation.timeline` | Timeline with relative placement and markers, list and grid stagger, blending of live animations | `timeline.ts`, `stagger.ts`, `blend.ts` | Validated | Beat times come from `audio.sync` | `staggeredProgress(frame, i, 12, 30, 18, { each: 3 })` |
 | `animation.path-morph` | Constant-speed paths, shape morphing, SVG path output, linear-light colour mixing | `path.ts`, `shape.ts`, `color.ts` | Validated | 2D outlines only for morphing | `createMorph`, `createCatmullRomPath` |
-| `animation.fields-particles` | Wind field with gusts, closed-form particles, fixed-step simulation with checkpoints | `wind.ts`, `particles.ts`, `simulation.ts` | Validated | No collisions or cloth | `createParticleSystem({ seed: "dust", … })` |
+| `animation.fields-particles` | Wind field with gusts, closed-form particles, fixed-step simulation with checkpoints | `wind.ts`, `particles.ts`, `simulation.ts` | Validated | No collisions; cloth: `effects.cloth` | `createParticleSystem({ seed: "dust", … })` |
 
 ### Camera (`core/camera/`, docs: `core/camera/README.md`)
 
@@ -51,9 +52,21 @@ not at 1440×2560.
 | `camera.moves` | Static, dolly, orbit, crane, fly-through, tracking, reveal, macro, spline, keyframes, dolly zoom | `moves.ts` | Validated | Neutral fixtures, no artistic presets | `orbit({ durationInFrames: 150, center, radius: 8, azimuth: [-60, 60] })` |
 | `camera.rig-modifiers` | Physical-style rig, seeded handheld shake, focus follow, speed ramps | `rig.ts`, `modifiers.ts` | Validated | — | `withShake(shot, { seed: 3 })` |
 | `camera.sequence` | Shots joined by cuts or live blends; cuts are recorded for QA | `sequence.ts` | Validated | — | `cameraSequence([{ shot }, …])` |
-| `camera.lens` | Focal length and FOV, rack focus, depth-of-field maths | `lens.ts` | Technical implementation | Depth of field is computed but not drawn | `rackFocus`, `fovForFraming` |
+| `camera.lens` | Focal length and FOV, rack focus, depth-of-field maths | `lens.ts` | Technical implementation | Drawn by `LensBlur` (`effects.post`) | `rackFocus`, `fovForFraming` |
 | `camera.validation` | Speed, acceleration, jumps, FOV rate, invalid lenses, clearance; path plots | `validation.ts`, `visualize.ts` | Validated | Obstacles are axis-aligned boxes | `validateCameraShot(shot, fps)` |
 | `camera.three` | Applies a shot to the Three.js camera inside a Remotion canvas | `adapter.ts`, `react/ShotCamera.tsx` | Validated | — | `<ShotCamera shot={shot} />` |
+
+### Effects (`core/effects/`, docs: `SHADER_RESEARCH.md`)
+
+Neutral building blocks for any style: colours, strengths and sizes are parameters. Evidence: unit tests, one
+laboratory composition per technique (`Core-Effects-*`), `docs/evidence/effects/` and measured costs. No video uses them yet.
+
+| Capability id | What | Location | Maturity | Known limitations | Example |
+|---|---|---|---|---|---|
+| `effects.post` | Full-screen: film grain by frame number, height fog, outlines, depth of field of the shot's lens, light shafts, volumetric light through the shadow map, ray-marched cloud layer | `post.ts`, `cloud-noise.ts`, `react/post.tsx` | Technical implementation | Depth of field, volumetric light and clouds cost seconds per full-size frame on the CPU | `<EffectComposer><HeightFog density={0.1} />…</EffectComposer>` |
+| `effects.materials` | Additions to Three.js materials that keep lights, shadows and fog: wind bend, light through thin material, procedural surface, water; GLSL noise | `materials.ts`, `glsl.ts` | Technical implementation | Translucency for directional lights only | `addTranslucency(material)` |
+| `effects.elements` | Grass, open water with floating height, falling water, drifting particles, daylight sky, soft sunlight | `react/scene.tsx` | Technical implementation | Water has no refraction or shore line | `<Grass count={60000} gust={0.8} />` |
+| `effects.cloth` | Hanging cloth with wind, pins and balls to fall over; the same at any frame order | `cloth.ts`, `ClothMesh` | Technical implementation | No collision with itself or other shapes; a late frame first simulates everything before it | `<ClothMesh options={BANNER} />` |
 
 ### Assets (`core/assets/`, docs: `ASSETS.md`)
 
@@ -81,9 +94,9 @@ went through all sixteen steps with the neutral fixture style.
 |---|---|---|---|---|---|
 | `workflow.project` | Data files of a video project (configuration, brief, script with sources, storyboard, narration, sound, reviews, renders), checked one by one and against each other; template and generator | `schemas.ts`, `check.ts`, `node/create.ts`, `projects/_template/` | Validated | Written by hand or by an agent; no editor | `npm run project:new -- my-video --style <id> --duration 60` |
 | `workflow.timeline` | Scene and line timing from the narration: whole frames, transitions, one recording per line or one continuous recording, subtitle cues, intent for QA | `timeline.ts` | Validated | Tested with a synthetic voice, not yet with a natural one | `buildTimeline({ project, script, storyboard })` |
-| `workflow.video` | One composition for the video and one per scene, built from the storyboard; hooks for project, scene, line and word timing; plays the sound in the Studio | `define.tsx`, `sound.ts`, `react/` | Validated | Uses the neutral sound identity until a Style Pack defines one | `defineVideoProject({ … })` |
+| `workflow.video` | One composition for the video and one per scene, built from the storyboard; hooks for project, scene, line and word timing; plays the sound in the Studio | `define.tsx`, `sound.ts`, `react/` | Validated | CELESTIAL has no sound identity yet, so its videos use the neutral one | `defineVideoProject({ … })` |
 | `workflow.status` | The sixteen steps derived from the files: done, open, outdated after a change, or waiting for the owner; approvals tied to what was approved | `steps.ts`, `node/load.ts` | Validated | — | `npm run project:status -- my-video` |
-| `workflow.render` | Preview and production render with the mastered sound mix, technical QA, a record (commit, versions, hash) and a QA report beside the project; production is refused while earlier steps are open | `node/render.ts`, `scripts/project.ts` | Validated | One render at a time; a change of sound alone renders the pictures again | `npm run project:render -- my-video --quality production` |
+| `workflow.render` | Preview and production render in reusable segments with the mastered sound mix, technical QA, a record (commit, versions, hash) and a QA report beside the project; production is refused while earlier steps are open | `node/render.ts`, `scripts/project.ts` | Validated | One render at a time; a change in shared code renders everything again | `npm run project:render -- my-video --quality production` |
 
 ### Typography and subtitles (`core/typography/`, docs: `core/typography/README.md`)
 
@@ -106,7 +119,7 @@ and an eSpeak NG voice; not yet with a natural voice or real music.
 
 | Capability id | What | Location | Maturity | Known limitations | Example |
 |---|---|---|---|---|---|
-| `audio.config` | Schemas for narration, tracks, master and the sound identity of a Style Pack; neutral identity | `schema.ts` | Validated | No Style Pack defines an identity yet | `AudioMixSchema.parse(json)` |
+| `audio.config` | Schemas for narration, tracks, master and the sound identity of a Style Pack; neutral identity | `schema.ts` | Validated | REALISTIC defines one, CELESTIAL does not yet | `AudioMixSchema.parse(json)` |
 | `audio.mix` | Levels by measured loudness, ducking from known word times, fades, loops, automation; Studio playback | `plan.ts`, `gain.ts`, `components/AudioMix.tsx` | Validated | Studio playback is coarser than the mixdown | `<AudioMix mix narration resolveUrl />` |
 | `audio.mixdown` | One mastered WAV (loudness target, true-peak limiter); sound track on a video without rendering it again | `node/mixdown.ts`, `limiter.ts` | Validated | Mono and stereo; no equalizer, reverb or noise reduction | `npm run audio -- mix audio.json …` |
 | `audio.narration-timing` | Word times from TTS characters, Whisper or pauses, matched to the script | `timing.ts`, `scripts/audio/align_whisper.py` | Validated with a test voice | 30 s per file; TTS characters tested on made-up data only | `npm run audio -- align line.mp3 …` |

@@ -1,0 +1,244 @@
+{
+  "date": "2026-12-24",
+  "machine": {
+    "platform": "linux-x64",
+    "node": "v22.24.0",
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cpuCount": 4,
+    "totalMemGb": 16.9
+  },
+  "cpus": 4,
+  "width": 1440,
+  "height": 2560,
+  "frames": 5,
+  "results": [
+    {
+      "id": "Film-Grain",
+      "title": "Film grain by frame number",
+      "withoutMs": 487,
+      "withMs": 518,
+      "costMs": 31,
+      "extraStartMs": -54,
+      "extraMemoryMb": 2
+    },
+    {
+      "id": "Height-Fog",
+      "title": "Height fog with sun glow",
+      "withoutMs": 502,
+      "withMs": 549,
+      "costMs": 47,
+      "extraStartMs": 41,
+      "extraMemoryMb": 25
+    },
+    {
+      "id": "Ink-Outline",
+      "title": "Outlines from depth",
+      "withoutMs": 611,
+      "withMs": 682,
+      "costMs": 71,
+      "extraStartMs": 329,
+      "extraMemoryMb": 21
+    },
+    {
+      "id": "Painterly",
+      "title": "Painterly filter (Kuwahara)",
+      "withoutMs": 553,
+      "withMs": 8768,
+      "costMs": 8215,
+      "extraStartMs": 8502,
+      "extraMemoryMb": -12
+    },
+    {
+      "id": "Lens-Blur",
+      "title": "Depth of field of a real lens",
+      "withoutMs": 528,
+      "withMs": 3927,
+      "costMs": 3399,
+      "extraStartMs": 3354,
+      "extraMemoryMb": 34
+    },
+    {
+      "id": "Bloom",
+      "title": "Bloom",
+      "withoutMs": 553,
+      "withMs": 740,
+      "costMs": 187,
+      "extraStartMs": 378,
+      "extraMemoryMb": 31
+    },
+    {
+      "id": "Light-Shafts",
+      "title": "Light shafts, screen space",
+      "withoutMs": 523,
+      "withMs": 1278,
+      "costMs": 755,
+      "extraStartMs": 847,
+      "extraMemoryMb": 30
+    },
+    {
+      "id": "Volumetric-Light",
+      "title": "Volumetric light through the shadow map",
+      "withoutMs": 614,
+      "withMs": 1872,
+      "costMs": 1258,
+      "extraStartMs": 941,
+      "extraMemoryMb": 27
+    },
+    {
+      "id": "Ambient-Occlusion",
+      "title": "Ambient occlusion (N8AO)",
+      "withoutMs": 593,
+      "withMs": 2033,
+      "costMs": 1440,
+      "extraStartMs": 1624,
+      "extraMemoryMb": 341
+    },
+    {
+      "id": "Soft-Sun",
+      "title": "Soft shadows from a sun disc",
+      "withoutMs": 597,
+      "withMs": 1949,
+      "costMs": 1352,
+      "extraStartMs": 1622,
+      "extraMemoryMb": 30
+    },
+    {
+      "id": "Variance-Shadows",
+      "title": "Blurred shadow map (VSM)",
+      "withoutMs": 588,
+      "withMs": 758,
+      "costMs": 170,
+      "extraStartMs": 207,
+      "extraMemoryMb": 40
+    },
+    {
+      "id": "Daylight-Sky",
+      "title": "Analytic daylight sky",
+      "withoutMs": 553,
+      "withMs": 568,
+      "costMs": 15,
+      "extraStartMs": 168,
+      "extraMemoryMb": -4
+    },
+    {
+      "id": "Cloud-Layer",
+      "title": "Ray-marched cloud layer",
+      "withoutMs": 441,
+      "withMs": 4094,
+      "costMs": 3653,
+      "extraStartMs": 4532,
+      "extraMemoryMb": 34
+    },
+    {
+      "id": "Grass",
+      "title": "Instanced grass in the wind",
+      "withoutMs": 525,
+      "withMs": 1446,
+      "costMs": 921,
+      "extraStartMs": 875,
+      "extraMemoryMb": 13
+    },
+    {
+      "id": "Water",
+      "title": "Waves with a floating object",
+      "withoutMs": 261,
+      "withMs": 648,
+      "costMs": 387,
+      "extraStartMs": 631,
+      "extraMemoryMb": 26
+    },
+    {
+      "id": "Waterfall",
+      "title": "Falling water",
+      "withoutMs": 407,
+      "withMs": 472,
+      "costMs": 65,
+      "extraStartMs": 52,
+      "extraMemoryMb": -2
+    },
+    {
+      "id": "Cloth",
+      "title": "Simulated cloth",
+      "withoutMs": 348,
+      "withMs": 568,
+      "costMs": 220,
+      "extraStartMs": 2556,
+      "extraMemoryMb": 12
+    },
+    {
+      "id": "Translucency",
+      "title": "Light through thin material",
+      "withoutMs": 457,
+      "withMs": 505,
+      "costMs": 48,
+      "extraStartMs": 131,
+      "extraMemoryMb": 6
+    },
+    {
+      "id": "Transmission",
+      "title": "Clear material (Three.js transmission)",
+      "withoutMs": 522,
+      "withMs": 1016,
+      "costMs": 494,
+      "extraStartMs": 476,
+      "extraMemoryMb": 256
+    },
+    {
+      "id": "Noise-Surface",
+      "title": "Procedural surface",
+      "withoutMs": 521,
+      "withMs": 606,
+      "costMs": 85,
+      "extraStartMs": 166,
+      "extraMemoryMb": 26
+    },
+    {
+      "id": "Particles",
+      "title": "Drifting particles",
+      "withoutMs": 500,
+      "withMs": 548,
+      "costMs": 48,
+      "extraStartMs": 15,
+      "extraMemoryMb": 18
+    }
+  ],
+  "note": "Lens-Blur was measured again after its shader changed; Film-Grain, Height-Fog and Particles again with 12 frames, because their cost is close to the noise of the measurement (about 50 ms).",
+  "previewHalfSize": [
+    {
+      "id": "Painterly",
+      "title": "Painterly filter (Kuwahara)",
+      "withoutMs": 171,
+      "withMs": 1048,
+      "costMs": 877,
+      "extraStartMs": 822,
+      "extraMemoryMb": 87
+    },
+    {
+      "id": "Lens-Blur",
+      "title": "Depth of field of a real lens",
+      "withoutMs": 200,
+      "withMs": 1001,
+      "costMs": 801,
+      "extraStartMs": 833,
+      "extraMemoryMb": -73
+    },
+    {
+      "id": "Volumetric-Light",
+      "title": "Volumetric light through the shadow map",
+      "withoutMs": 180,
+      "withMs": 417,
+      "costMs": 237,
+      "extraStartMs": 244,
+      "extraMemoryMb": 66
+    },
+    {
+      "id": "Cloud-Layer",
+      "title": "Ray-marched cloud layer",
+      "withoutMs": 151,
+      "withMs": 1015,
+      "costMs": 864,
+      "extraStartMs": 1034,
+      "extraMemoryMb": 10
+    }
+  ]
+}

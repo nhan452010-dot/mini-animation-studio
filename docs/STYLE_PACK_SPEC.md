@@ -42,6 +42,7 @@ The directory name must equal the style id. Folders starting with `_` are ignore
 | `dependencies` | no | `{ "<id>": "<range>" }`: packs (normally shared libraries) to fall back to for resources. |
 | `mixableWith` | no | Style ids (or `"*"`) this pack may share a video with. Both packs must allow it. |
 | `tokens` | no | Path to the design-tokens JSON. |
+| `sound` | no | Sound identity: levels, ducking, loudness, named cues (below). |
 | `docs` | no | Free map of artistic documents, e.g. `{ "artBible": "docs/ART_BIBLE.md" }`. |
 | `provides.<category>` | no | Resource entries per category (below). |
 | `qa.visualQa`, `qa.minimumScore`, `qa.thresholds` | no | Artistic QA rubric, approval score (0–100), and technical QA thresholds keyed by check id, overriding core defaults. |
@@ -69,6 +70,21 @@ Declared vs implemented (checked at registration):
 - `experimental` without either → warning. `research` and `deprecated` → no check.
 - Implemented in `index.ts` but not declared → warning (`RESOURCE_UNDECLARED`).
 - `npm run styles:check` additionally verifies that every referenced file exists.
+
+### Sound identity
+
+The optional field `sound` follows `SoundIdentitySchema` (`core/audio/schema.ts`): loudness per kind of track, what
+ducks under the voice and how, delivery loudness, and `cues`, which give the style's own sounds a name:
+
+```json
+"sound": { "id": "my-style", "cues": { "transition": "sfx/whoosh.wav" } }
+```
+
+- A cue is a file under the pack's `assets/`; `npm run styles:check` reports a missing one. A video plays it as
+  `"file": "@cue/transition"`.
+- A pack that `extends` another inherits its sound identity until it declares its own (as a whole, not field by field).
+- Without one, videos use the neutral identity, and `project:check` warns when a production video with sound does so.
+- `StyleRegistry.resolveSound(pack)` returns the identity and the pack it came from.
 
 ## Runtime module
 
@@ -130,10 +146,8 @@ A project (Layer C) selects styles like this:
 - Shared resources belong in a shared library pack (a pack other packs list in `dependencies`) only after review
   (Workstream K); never import another style's files directly.
 
-## CELESTIAL migration (proposal, coordinate with the Phase 01 thread)
+## CELESTIAL migration (done)
 
-Phase 01 already keeps everything under `styles/celestial/`. To make it a registered pack, the Phase 01
-thread (owner of those files) adds `styles/celestial/style.json` and `styles/celestial/index.ts`, with every
-resource at `research` or `experimental` until the owner approves Phase 01, and one line in
-`styles/index.ts`. Nothing needs to move. Its private helpers (`src/lib/rng.ts`, `noise.ts`, `time.ts`)
-can later be swapped for `core/animation` equivalents once those are validated. See ADR-013.
+CELESTIAL is registered (`styles/celestial/style.json`, `index.ts`) with every resource `experimental`; no file was moved.
+Its private helpers (`src/lib/rng.ts`, `noise.ts`, `time.ts`) can later be swapped for `core/animation`. See ADR-013.
+It has no sound identity yet: the owner decides that.

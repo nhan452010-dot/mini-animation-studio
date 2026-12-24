@@ -95,6 +95,7 @@ export function checkPackFiles(dir: string, manifest: StylePackManifest): StyleI
   if (manifest.changelog) refs.push({ p: manifest.changelog, where: "changelog" });
   if (manifest.qa.visualQa) refs.push({ p: manifest.qa.visualQa, where: "qa.visualQa" });
   for (const [k, p] of Object.entries(manifest.docs)) refs.push({ p, where: `docs.${k}` });
+  for (const [k, p] of Object.entries(manifest.sound?.cues ?? {})) refs.push({ p: `assets/${p}`, where: `sound.cues.${k}` });
   for (const c of RESOURCE_CATEGORIES) {
     manifest.provides[c].forEach((e, i) => {
       if (e.file) refs.push({ p: e.file, where: `provides.${c}[${i}].file` });
