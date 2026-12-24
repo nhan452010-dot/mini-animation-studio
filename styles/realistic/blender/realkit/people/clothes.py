@@ -1,6 +1,6 @@
 """Base clothes, cut from the body-hugging suit that comes with every MakeHuman body, so that they fit any build.
 
-    t = Tailor(skeleton)
+    t = Tailor(figure)
     shirt = t.shirt("cotton", (.5, .1, .1), sleeve=.4)         # Garment
     pants = t.trousers("silk", (.02, .02, .02))
 
@@ -8,9 +8,10 @@ Garments are solved as cloth (see cloth.solve). Regional dress is not part of th
 
 import numpy as np
 import scipy.sparse as sp
+from scipy.spatial import cKDTree
 from .. import bl
 from ..geo import catmull, fbm, grid_quads, norm, smooth, tube
-from . import body, cloth, rig
+from . import body, cloth, register, rig
 
 
 def boundary(F):
@@ -46,7 +47,9 @@ class Garment:
         self.gain, self.damp, self.friction = gain, damp, friction
         self.over, self.arms = over, arms  # over: garment below this one. arms: the sleeves collide with the arms
         self.thick, self.detail = thick, detail
-        self.attrs = {"rest": self.V, **attrs}
+        rim = np.unique(boundary(self.F))
+        edge = cKDTree(self.V[rim]).query(self.V)[0]
+        self.attrs = {"rest": self.V, "edge": edge, "ribbed": np.zeros(n), **attrs}
         self.o = None
 
     def make(self, prefix=""):
@@ -63,10 +66,12 @@ class Garment:
 class Tailor:
     """Measurements of one body and the cutting of clothes."""
 
-    def __init__(self, sk):
-        self.sk, self.V = sk, sk.V
+    def __init__(self, figure):
+        self.sk = sk = figure.sk
+        self.V = sk.V.copy()
         b = body.base()
         self.suit = b["F"]["helper-tights"]
+        self._close_neck(*figure.scan)
         W, names = b["W"], b["names"]
         part = lambda *words: W[:, [i for i, n in enumerate(names) if any(w in n for w in words)]].sum(1)
         self.arm = part("upperarm", "lowerarm", "hand", *body.FINGERS)
@@ -83,6 +88,16 @@ class Tailor:
             m = (self.arm > 0.5) & ((self.V[:, 0] > 0) == (s == "l"))
             self.along[m] = ((a * (1 - low) + c * low) / (l1 + l2))[m]
         self.neck, self.hip = sk["neck_01"], sk["thigh_l"]
+
+    def _close_neck(self, X, F, rim):
+        """The scanned neck is not the neck that the suit was made for: lay the suit on it, or collars stand off."""
+        i = np.unique(self.suit)
+        i = i[(self.V[i, 2] > rim[:, 2].min()) & (np.abs(self.V[i, 0]) < 0.14)]
+        q, tri, w, dist = register.closest(self.V[i], X, F)
+        N = body.normals(X, F)
+        out = norm((N[tri] * w[..., None]).sum(1))
+        k = smooth(0.0, 0.05, cKDTree(rim).query(q)[0]) * (dist < 0.05)
+        self.V[i] += k[:, None] * (q + out * 0.004 - self.V[i])
 
     def height(self, f):
         """0 at the hip joints, 1 at the root of the neck."""
@@ -131,9 +146,10 @@ class Tailor:
         return z * 0.93 + np.where(front, drop * v, 0)
 
     def shirt(self, fabric, hem=-0.02, sleeve=0.97, ease=0.016, sleeve_ease=0.020, flare=0.02, drop=0.0, wide=0.05, collar=0.0, free=1.4,
-              below=0.0, slit=0.0, name="shirt", seed=0):  # fmt: skip
+              below=0.0, slit=0.0, ribbing=False, name="shirt", seed=0):  # fmt: skip
         """Any straight top. hem: see height(), not under -0.03; below: metres added under it. sleeve: how far down the arm (0 shoulder,
-        1 wrist). ease: distance from the skin, flare: more of it at the hem. drop, wide: V in front. slit: length of the open side seams."""
+        1 wrist). ease: distance from the skin, flare: more of it at the hem. drop, wide: V in front. slit: length of the open side seams.
+        ribbing: a knitted band at the neck."""
         z0 = self.height(hem)
         arms = self.arm > 0.5
         g_neck = self._collar_field(drop, wide, collar)
@@ -152,9 +168,10 @@ class Tailor:
         neckline = on & (zr > 0.6) & (arm < 0.4)
         move[neckline] = 0
         move[on & (arm > 0.5)] = 0.030
+        ribbed = smooth(0.025, 0.012, cKDTree(X[neckline]).query(X)[0]) if ribbing else np.zeros(len(X))
         centre = np.where((N[:, 1] < -0.15) & (arm < 0.4), X[:, 0], 5.0)
         return Garment(name, X, F, W, fabric, move, stretch=1.05, bend=0.07, over="trousers",
-                       front=np.stack([centre, X[:, 2] - z0 + below, 0 * along], 1), cuff=np.where(arm > 0.5, along, 0))  # fmt: skip
+                       front=np.stack([centre, X[:, 2] - z0 + below, 0 * along], 1), ribbed=ribbed)  # fmt: skip
 
     def _lengthen(self, X, F, columns, below, slit, flare=0.10, step=0.013):
         """Lengthen a top below the hips, where the suit divides into legs: rows hang from its hem. columns: arrays that every new
@@ -199,11 +216,10 @@ class Tailor:
         e[k < 0.04] = 0.006
         move = (0.010 + 0.045 * smooth(0.08, 0.7, k)) * free * (1 - 0.6 * inner)
         move[k < 0.04] = 0.0
-        return Garment(name, V + N * e[:, None], F, W, fabric, move, gap=0.005, stretch=1.03, bend=0.10, shear=0.22, arms=False,
-                       cuff=smooth(0.8, 1.0, k))  # fmt: skip
+        return Garment(name, V + N * e[:, None], F, W, fabric, move, gap=0.005, stretch=1.03, bend=0.10, shear=0.22, arms=False)
 
     # -------------------------------------------------------- what the clothes hide
-    def hidden(self, *garments, sleeve=None, neck=None, hem=None, cuff=None, waist=None):
+    def hidden(self, sleeve=None, neck=None, hem=None, cuff=None, waist=None):
         """Skin vertices well inside the clothes."""
         out = np.zeros(len(self.V), bool)
         n = body.SKIN
@@ -266,8 +282,6 @@ class Tailor:
 
 
 def body_near(P, X):
-    from scipy.spatial import cKDTree
-
     return cKDTree(P).query(X)[1]
 
 
@@ -290,6 +304,13 @@ def fabric(kind, colour, trim=None, buttons=False, seed=0):
         col = n.mix(n.mr(n.noise(p, 6.0, 3, 0.6), 0.3, 0.7, 0, 0.16), colour, tuple(0.72 * c for c in colour[:3]) + (1.0,))
         col = n.mix(n.mr(weave, 0.35, 0.65, 0.0, 0.20), col, tuple(0.6 * c for c in colour[:3]) + (1.0,))
         height = n.add(n.mul(weave, 0.10), n.mul(crease, 0.9))
+        edge = n.attr("edge")
+        dash = n.mr(n.m("ABSOLUTE", n.sub(edge, 0.014)), 0.0016, 0.0005)  # the seam that holds the hem
+        col = n.mix(n.mul(dash, 0.35), col, tuple(0.4 * c for c in colour[:3]) + (1.0,))
+        height = n.sub(height, n.mul(dash, 0.18))
+        s = n.sep(p)
+        rib = n.m("SINE", n.mul(n.m("ARCTAN2", s[1], s[0]), 210.0))
+        height = n.add(height, n.mul(n.mul(rib, n.attr("ribbed")), 0.16))
         if buttons:
             f = n.sep(n.attr("front", out="Vector"))
             seam = n.mr(n.m("ABSOLUTE", n.sub(f[0], 0.013)), 0.0022, 0.0008)

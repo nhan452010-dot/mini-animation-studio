@@ -138,9 +138,9 @@ class Head:
         dark = materials.hair(name + "_hair", haircolour, grey=grey)
         fine = materials.hair(name + "_fine", tuple(1.3 * c for c in haircolour), 0.4, grey=grey * 0.5)
         kind, options = style
-        self.hair = [
-            self._add(_curves(f"{name}_hair{i}", X, r, dark, rng)) for i, (X, r) in enumerate(hairs.STYLES[kind](V, seed=seed, **options))
-        ]
+        locks = hairs.STYLES[kind](V, seed=seed, **options)
+        self.hair = [self._add(_curves(f"{name}_hair{i}", X, r, dark, rng)) for i, (X, r) in enumerate(locks)]
+        self.hair_points = [np.asarray(X, float).reshape(-1, 3) for X, _ in locks]
         bound = [hairs.brows(V, thick=brow, seed=seed)] if brow else []
         if stubble:
             bound.append(hairs.stubble(V, n=stubble, seed=seed))
@@ -176,17 +176,29 @@ class Head:
         self.parts.append((o, ids))
         return o
 
-    def pose(self, expression=None, gaze=(0.0, 0.0), matrix=None, bend=None):
-        """matrix: place of the head. bend: function that moves vertices once more, used for the neck."""
-        V = self.mesh.at(expression, gaze)
-        if bend is not None:
-            V = bend(V)
+    def pose(self, expression=None, gaze=(0.0, 0.0), matrix=None):
+        """matrix: place of the head."""
+        return self.put(self.mesh.at(expression, gaze), matrix)
+
+    def put(self, V, matrix=None, before=None, after=None, seconds=0.0):
+        """Place finished vertices. before, after: (vertices, matrix) shortly before and after this moment, `seconds` apart, for motion blur."""
+        blur = before is not None
+
+        def speed(X0, X1):
+            """Velocity as seen from the space of the head."""
+            (_, M0), (_, M1) = before, after
+            moved = (X1 @ M1[:3, :3].T + M1[:3, 3]) - (X0 @ M0[:3, :3].T + M0[:3, 3])
+            return moved @ np.linalg.inv(matrix[:3, :3]).T / seconds
+
+        U = speed(before[0], after[0]) if blur else None
         for o, ids in self.parts:
-            o.data.vertices.foreach_set("co", V[ids].ravel())
-            o.data.update()
+            bl.move(o.data, V[ids], U[ids] if blur else None)
         for b, o in self.strands:
-            o.data.position_data.foreach_set("vector", b.at(V).astype(np.float32).ravel())
-            o.data.update_tag()
+            bl.move_curves(
+                o.data, b.at(V).reshape(-1, 3), speed(b.at(before[0]).reshape(-1, 3), b.at(after[0]).reshape(-1, 3)) if blur else None
+            )
+        for o, X in zip(self.hair, self.hair_points):
+            bl.move_curves(o.data, None, speed(X, X) if blur else None)
         if matrix is not None:
             from mathutils import Matrix
 

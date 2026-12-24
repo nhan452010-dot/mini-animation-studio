@@ -82,6 +82,7 @@ class Figure:
         self.loose = np.flatnonzero(W[:, h] < 0.9995)  # neck and bust: not rigid with the skull
         self.neck = rig.Skin(X[self.loose], W[self.loose])
         self._tuck(X, F, W, rim)
+        self.scan = X, F, rim  # neck and bust as they are, in the space of the body
         self.body = None
         self.detail = detail
         self.look = look
@@ -133,26 +134,34 @@ class Figure:
         self.body_skin = rig.Skin(self.flesh[ids], self.flesh_weights[ids])
         return o
 
-    def pose(self, P, R, expression=None, gaze=(0.0, 0.0)):
-        """P, R: positions and rotations of the bones (see rig). Returns the maps of the bones for whatever else hangs on them."""
+    def _state(self, P, R, expression, gaze):
+        """Vertices of the head in its own space, the matrix that places them, and the maps of the bones."""
         A, t = self.sk.transforms(P, R)
         h = self.sk.index["head"]
-        rest = self.neck.V
-
-        def bend(V):
-            moved = self.k * (V[self.loose] - self.head.mesh.V[self.loose]) @ self.R.T  # by the expression, in body space
-            Y = self.neck.at(A, t, rest + moved)
-            V[self.loose] = (((Y - t[h]) @ A[h]) - self.t) @ self.R / self.k
-            return V
-
+        V = self.head.mesh.at(expression, gaze)
+        moved = self.k * (V[self.loose] - self.head.mesh.V[self.loose]) @ self.R.T  # by the expression, in body space
+        Y = self.neck.at(A, t, self.neck.V + moved)
+        V[self.loose] = (((Y - t[h]) @ A[h]) - self.t) @ self.R / self.k
         M = np.eye(4)
         M[:3, :3] = self.k * A[h] @ self.R
         M[:3, 3] = A[h] @ self.t + t[h]
-        self.head.pose(expression, gaze, M, bend)
+        return V, M, A, t
+
+    def pose(self, P, R, expression=None, gaze=(0.0, 0.0), before=None, after=None, seconds=0.0):
+        """P, R: positions and rotations of the bones (see rig). before, after: the same four values shortly before and after this
+        moment, `seconds` apart, for motion blur. Returns the maps (A, t) of the bones for whatever else hangs on them, three times."""
+        V, M, A, t = self._state(P, R, expression, gaze)
+        blur = before is not None
+        if blur:
+            (V0, M0, A0, t0), (V1, M1, A1, t1) = self._state(*before), self._state(*after)
+            self.head.put(V, M, (V0, M0), (V1, M1), seconds)
+        else:
+            A0, t0, A1, t1 = A, t, A, t
+            self.head.put(V, M)
         if self.body is not None:
-            self.body.data.vertices.foreach_set("co", self.body_skin.at(A, t).astype(np.float32).ravel())
-            self.body.data.update()
-        return A, t
+            speed = (self.body_skin.at(A1, t1) - self.body_skin.at(A0, t0)) / seconds if blur else None
+            bl.move(self.body.data, self.body_skin.at(A, t), speed)
+        return (A, t), (A0, t0), (A1, t1)
 
 
 __all__ = ["Figure"]

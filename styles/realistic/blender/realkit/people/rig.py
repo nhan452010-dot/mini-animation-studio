@@ -112,7 +112,7 @@ class Skeleton:
         thumb = norm(self[f"index_01_{s}"] - self[f"pinky_01_{s}"])
         fingers = norm(self[f"middle_01_{s}"] - self[f"hand_{s}"])
         x = norm(thumb - (thumb @ fingers) * fingers)
-        out = np.cross(x, fingers) * (1 if s == "l" else -1)
+        out = np.cross(fingers, x) * (1 if s == "l" else -1)
         return np.stack([x, fingers, out], -1)
 
     def _twisting(self, W):

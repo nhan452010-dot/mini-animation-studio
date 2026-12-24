@@ -19,7 +19,7 @@ How a picture is made (layers, because path tracing a whole picture on a CPU tak
 import ctypes, hashlib, math, os, pickle
 import numpy as np
 from . import bl, effects, ground as gd, houses, props, sky as sk, trees, volumes, water as wt
-from .geo import Geo, rot, xform
+from .geo import Geo, rot, smooth, xform
 from .native import WORK, native
 
 F3 = ctypes.c_float * 3
@@ -55,6 +55,7 @@ PROPS = {
 }
 SHAPES = max(os.path.getmtime(m.__file__) for m in (houses, trees, props))  # read once: this process keeps the code it started with
 MIST = 4000.0  # metres covered by the haze pass
+GLOW = 0.30  # brightness of lit windows and film lights in the finished picture
 
 
 def logs(seed=3, n=7, r=0.42):
@@ -109,8 +110,9 @@ class Scene:
         bloom=0.12,
         contrast=0.12,
         grain=0.014,
+        blur=True,
     ):
-        """wind: metres per second along x and y, for leaves, clouds and waves. exposure: factor on that of the sky. clear: metres at which haze hides 63 %."""
+        """wind: metres per second along x and y, for leaves, clouds and waves. exposure: factor on that of the sky. clear: metres at which haze hides 63 %. blur: motion blur of people."""
         if sky not in sk.SKIES:
             raise KeyError(f'no sky "{sky}"; there are: {", ".join(sk.SKIES)}')
         self.sky_name, self.sky = sky, sk.SKIES[sky]
@@ -118,11 +120,14 @@ class Scene:
         self.rng = np.random.default_rng(seed)
         self.look = dict(expo=self.sky["expo"] * exposure, bloom=bloom, contrast=contrast, grain=grain, sat=self.sky.get("sat", 1.06))
         self.clear = clear or self.sky["clear"]
+        self.blur = blur
         self.sc = bl.reset()
         self.meshes = {}
         self.fx = []
         self.places = []
         self.paths = []
+        self.people = []
+        self.lamps = []
         self.level = None
         self.height = lambda x, y: 0.0 * np.asarray(x, float)
         self.kind = None
@@ -222,6 +227,23 @@ class Scene:
 
     def prop(self, name, at, yaw=0.0, scale=1.0):
         return self.add(name, geometry("prop " + name, PROPS[name]), self.M, at, yaw, scale, foot=1.5 if name == "logs" else 0.8)
+
+    def person(self, name, **changes):
+        """Someone from people.cast. Give them a performance: p.act(motion, face); see people/person.py. In front of a fixed camera only
+        the part of the picture around people is rendered for every frame."""
+        from .people.person import Person
+
+        self.sc.cycles_curves.shape = "RIBBONS"
+        air = np.array([*self.wind, 0.0]) * 0.35  # near the ground, between things
+        p = Person(name, seconds=self.seconds, fps=self.fps, floor=self.height, wind=tuple(air), **changes)
+        self.people.append(p)
+        return p
+
+    def lamp(self, at, to, strength=1.0, size=1.6, color=(1.0, 0.95, 0.88)):
+        """A film light outside the picture: soft light for faces that the sun leaves dark. strength 1 is as much light at `to` as the
+        whole sky gives. size: metres across; the larger, the softer."""
+        self.lamps.append((np.asarray(at, float), np.asarray(to, float), strength, size, color))
+        return self
 
     def woods(self, where, n=1500, area=(-400, 400, 120, 900), scale=(0.8, 1.35)):
         """Many far trees. where: function (x, y) -> bool array; area: x0, x1, y0, y1."""
@@ -370,6 +392,9 @@ class Scene:
             for k in L:
                 lamp = bpy_lamp(g, k, e["light"])
                 lamp.visible_glossy = False
+        for at, to, strength, size, color in self.lamps:
+            light = strength * math.pi * float(self.fill.mean())  # what should arrive, per square metre
+            softbox(at, to, light * math.pi * float(((to - at) ** 2).sum()) / GLOW, size, color)
         self.cam = bl.camera(np.eye(4), vfov=45)
         q = self.sc.world.mist_settings
         q.use_mist, q.start, q.depth, q.falloff = True, 0.0, MIST, "LINEAR"
@@ -411,6 +436,9 @@ class Scene:
     def _solid(self, W, H, spp, box=None):
         """Cycles picture as light groups plus helper layers. box: (x0, y0, x1, y1) in pixels, the only part to render."""
         r = self.sc.render
+        if self.people:
+            r.fps, r.use_motion_blur, r.motion_blur_shutter = self.fps, self.blur, 0.5
+            self.sc.cycles.max_bounces, self.sc.cycles.transparent_max_bounces = 6, 16
         names = [a.name for a in self.sc.view_layers[0].aovs]
         bl.setup_render(
             W,
@@ -456,28 +484,82 @@ class Scene:
         wet = self.waves is not None
         if wet:
             self._pour(t, p, a, vf, W, H)
+        alone = self.fixed or not self.people  # else the camera moves and there is nothing to reuse
         if key not in self._plate:
+            for q in self.people:
+                q.visible(not alone)
+                if not alone:
+                    q.show(t, self.blur)
             self._plate = {key: self._kept(key, t, lambda: self._solid(W, H, spp))}
         L = self._plate[key]
-        if not wet or t == L["t"]:
+        if not alone:
             return L
-        y, x = np.nonzero(L["water"] > 0.02)
-        if len(y) == 0:
+        box = self._wet_box(L, W, H) if wet and t != L["t"] else None
+        if self.people:
+            for q in self.people:
+                q.show(t, self.blur).visible(True)
+            box = self._people_box(view, W, H, box)
+        if box is None:
             return L
-        m = 12
-        box = (max(x.min() - m, 0), max(y.min() - m, 0), min(x.max() + m, W), min(y.max() + m, H))
-        box = tuple(int(v) for v in box)
         N = self._solid(W, H, spp, box)
         cut = np.s_[box[1] : box[3], box[0] : box[2]]
-        k = cv2.GaussianBlur((np.maximum(L["water"][cut], N["water"]) > 0.02).astype(np.float32), (0, 0), 1.2)
+        k = np.zeros(N["z"].shape, np.float32)
+        if wet:
+            k = cv2.GaussianBlur((np.maximum(L["water"][cut], N["water"]) > 0.02).astype(np.float32), (0, 0), 1.2)
+        if self.people:
+            k = np.maximum(k, self._changed({q: v[cut] for q, v in L["C"].items()}, L["z"][cut], N))
         O = {q: v.copy() for q, v in L.items() if q not in ("C", "t")}
         O["C"] = {g: v.copy() for g, v in L["C"].items()}
         for g in O["C"]:
             O["C"][g][cut] += (N["C"][g] - O["C"][g][cut]) * k[..., None]
+        O["a"][cut] += (N["a"] - O["a"][cut]) * k
         hard = k > 0.5
-        for q in ("a", "z", "far", "water", "wave"):
+        for q in ("z", "far", "sway", "water", "wave"):
             O[q][cut] = np.where(hard[..., None] if O[q].ndim == 3 else hard, N[q], O[q][cut])
         return O
+
+    def _wet_box(self, L, W, H):
+        """The part of the picture with water (x0, y0, x1, y1)."""
+        y, x = np.nonzero(L["water"] > 0.02)
+        if len(y) == 0:
+            return None
+        m = 12
+        return tuple(int(v) for v in (max(x.min() - m, 0), max(y.min() - m, 0), min(x.max() + m, W), min(y.max() + m, H)))
+
+    def _people_box(self, view, W, H, box):
+        """The part of the picture that people and their shadows can reach, together with box."""
+        p, _, _, _, R, f = view
+        X = [q.outline() for q in self.people]
+        if self.sun.max() > 0 and self.sun_dir[2] > 0.05:
+            for q in list(X):
+                g = q - self.sun_dir * ((q[:, 2] - self.height(q[:, 0], q[:, 1])) / self.sun_dir[2])[:, None]
+                X.append(g)
+        X = np.concatenate(X)
+        X = np.concatenate([X, X * [1, 1, 0] + [0, 0, 1] * self.height(X[:, 0], X[:, 1])[:, None]])
+        c = (X - p) @ R.T
+        c = c[c[:, 2] > 0.05]
+        if len(c) == 0:
+            return box
+        x, y = W / 2 + f * c[:, 0] / c[:, 2], H / 2 - f * c[:, 1] / c[:, 2]
+        m = 0.03 * H
+        b = (max(x.min() - m, 0), max(y.min() - m, 0), min(x.max() + m, W), min(y.max() + m, H))
+        if box is not None:
+            b = (min(b[0], box[0]), min(b[1], box[1]), max(b[2], box[2]), max(b[3], box[3]))
+        b = tuple(int(v) for v in b)
+        return b if b[2] - b[0] > 8 and b[3] - b[1] > 8 else box
+
+    def _changed(self, C, z, N):
+        """Where people or their shadows change the picture, 0 to 1. Elsewhere the still picture stays, so that nothing flickers."""
+        import cv2
+
+        grey = lambda q: sum((v * np.float32(1.0)).mean(-1) for v in q.values())
+        a, b = grey(C), grey(N["C"])
+        soft = max(1.5, 0.0025 * self.size[1] * a.shape[0] / max(a.shape[0], 1))
+        d = cv2.GaussianBlur(b - a, (0, 0), soft) / (cv2.GaussianBlur(a, (0, 0), soft) + 0.02 * float(np.median(a)) + 1e-6)
+        shade = smooth(0.03, 0.10, np.abs(d))
+        body = (np.abs(np.minimum(z, 1e4) - np.minimum(N["z"], 1e4)) > 0.02 * np.minimum(z, 50) + 0.01).astype(np.float32)
+        body = cv2.GaussianBlur(cv2.dilate(body, np.ones((5, 5), np.uint8)), (0, 0), 1.0)
+        return np.maximum(body, cv2.GaussianBlur(shade.astype(np.float32), (0, 0), 1.0))
 
     def _kept(self, key, t, make):
         """Solid layers of a fixed camera, kept on disk for other processes and for a clip that continues (render.py sets `stamp`)."""
@@ -590,7 +672,7 @@ class Scene:
         S = self._stage(t)
         y, x = np.mgrid[0:H, 0:W].astype(np.float32)
         d = np.stack([(x + 0.5 - W / 2) / f, (H / 2 - y - 0.5) / f, np.ones_like(x)], -1) @ R.astype(np.float32)
-        gain = {"sun": 1.0, "sky": self.sky_gain * self.sky.get("fill", 1.0), "glow": 0.30}
+        gain = {"sun": 1.0, "sky": self.sky_gain * self.sky.get("fill", 1.0), "glow": GLOW}
         for i, e in enumerate(self.fx):
             if "ref" in e:
                 P = self._stage(t, only=i).lights(per=2)
@@ -680,6 +762,16 @@ class Scene:
 
 
 _post = None
+
+
+def softbox(at, to, watts, size, color):
+    import bpy
+
+    L = bpy.data.lights.new("softbox", "AREA")
+    L.shape, L.size, L.energy, L.color = "DISK", size, watts, color
+    o = bl.obj("softbox", L, bl.look(at, to), lightgroup="glow")
+    o.visible_camera = o.visible_glossy = False
+    return o
 
 
 def bpy_lamp(group, k, gain):

@@ -73,10 +73,30 @@ def mesh_from_arrays(name, V, T, Q, TM=None, QM=None, attrs=None, mats=(), smoot
     return me
 
 
-def move(me, V):
+def _speed(data, velocity):
+    """Metres a second per point, read by Cycles for motion blur."""
+    a = data.attributes.get("velocity")
+    if velocity is None:
+        if a is not None:
+            data.attributes.remove(a)
+        return
+    a = a or data.attributes.new("velocity", "FLOAT_VECTOR", "POINT")
+    a.data.foreach_set("vector", np.asarray(velocity, np.float32).ravel())
+
+
+def move(me, V, velocity=None):
     """New places for the vertices of a mesh."""
     me.vertices.foreach_set("co", np.asarray(V, np.float32).ravel())
+    _speed(me, velocity)
     me.update()
+
+
+def move_curves(curves, X=None, velocity=None):
+    """The same for the points of hair curves."""
+    if X is not None:
+        curves.position_data.foreach_set("vector", np.asarray(X, np.float32).ravel())
+    _speed(curves, velocity)
+    curves.update_tag()
 
 
 def mesh(name, g, mats=(), smooth=True):

@@ -30,7 +30,7 @@ CAST = {
         build=dict(sex=1.0, age=0.60, muscle=0.60, weight=0.45, stature=1.67),
         head=dict(style=("short", {}), brow=1.2, stubble=7000, seed=2, lashes=0.6),
         clothes=[
-            ("shirt", dict(fabric="jersey", colour=NAVY, hem=-0.03, sleeve=0.42, flare=0.008)),
+            ("shirt", dict(fabric="jersey", colour=NAVY, hem=-0.03, sleeve=0.42, flare=0.008, ribbing=True)),
             ("trousers", dict(fabric="cotton", colour=KHAKI, cuff=0.46, flare=0.022)),
             ("sandals", dict(colour=(0.10, 0.16, 0.30), strap=(0.05, 0.08, 0.16))),
         ],

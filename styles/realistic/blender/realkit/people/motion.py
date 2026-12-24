@@ -14,7 +14,7 @@ import urllib.request
 import numpy as np
 from scipy.ndimage import gaussian_filter1d as gauss, label, minimum_filter1d
 from ..geo import norm, smooth
-from . import data, rig
+from . import body, data, rig
 from .cloth import HZ
 from .rig import ARM, LEG, SIDES, Z, T, arc, blend, mv, turn, twist_angle, yaw_of
 
@@ -129,7 +129,8 @@ CLIPS = {
 class Motion:
     """A performance of one skeleton: seconds t, pelvis path root (n, 3), world rotations R (n, bones, 3, 3), hand shapes."""
 
-    def __init__(self, sk, t, root, R):
+    def __init__(self, sk, t, root, R, floor=0.0):
+        self.floor = surface(floor)
         self.sk, self.t, self.root, self.R = sk, np.asarray(t, float), np.asarray(root, float), np.asarray(R, float)
         self.hands = {s: [("rest", np.ones(len(t)))] for s in SIDES}
         self.gaze = np.zeros((len(t), 2))  # degrees to the person's left and up, relative to the head
@@ -240,12 +241,16 @@ class Motion:
             self.rot(b, Y @ M @ T(Y))
         return self
 
+    def eyes(self):
+        """Where the eyes are, a point per step: for a camera, or for somebody else's look()."""
+        head = self.sk.index["head"]
+        return self.P[:, head] + mv(self.R[:, head], np.array([0, -0.08, 0.075]) * self.sk.leg / 0.8)
+
     def look(self, target, a=None, b=None, body=0.15, eyes=0.35, ease=0.30):
         """Look at a point (or one point per step) from second a to b. body: share of the turn taken by the chest, eyes: by the eyes."""
         w = np.ones(len(self.t)) if a is None else self.span(a, b, ease)
         head = self.sk.index["head"]
-        eye = self.P[:, head] + mv(self.R[:, head], np.array([0, -0.08, 0.075]) * self.sk.leg / 0.8)
-        d = norm(np.asarray(target, float) - eye)
+        d = norm(np.asarray(target, float) - self.eyes())
         f = -self.R[:, head, :, 1]
         ya = lambda q: np.arctan2(q[..., 0], -q[..., 1])
         chest = yaw_of(self.bone("spine_03"))
@@ -259,8 +264,7 @@ class Motion:
         for bone, k in (("spine_02", body / 2), ("spine_03", body / 2), ("neck_01", (1 - body) * 0.45), ("head", (1 - body) * 0.55)):
             side = norm(np.cross(-self.bone(bone)[..., 1], Z))
             self.rot(bone, turn(Z, dy * k) @ turn(side, dp * k))
-        eye = self.P[:, head] + mv(self.R[:, head], np.array([0, -0.08, 0.075]) * self.sk.leg / 0.8)
-        d = mv(T(self.R[:, head]), norm(np.asarray(target, float) - eye))
+        d = mv(T(self.R[:, head]), norm(np.asarray(target, float) - self.eyes()))
         g = np.degrees(np.stack([np.arctan2(d[:, 0], -d[:, 1]), np.arcsin(np.clip(d[:, 2], -1, 1))], 1)).clip([-32, -28], [32, 22])
         early = np.interp(self.t + 0.07, self.t, w)[:, None]  # the eyes go first
         self.gaze = self.gaze * (1 - early) + g * early
@@ -332,7 +336,7 @@ class Motion:
             else:
                 out = np.broadcast_to(np.asarray(palm, float), point.shape)
                 out = norm(out - (out * ahead).sum(1, keepdims=True) * ahead)
-                R = np.stack([np.cross(ahead, out) * x, ahead, out], -1) @ rest.T
+                R = np.stack([np.cross(out, ahead) * x, ahead, out], -1) @ rest.T
             R = blend(self.R[:, h], R, w)
             self.ik(ARM[side], point - mv(R, rest[:, 1]) * along, pole=pole, w=w)
             self._supinate(side, R)
@@ -349,9 +353,10 @@ class Motion:
         self.R[:, f] = self.R[:, f] @ turn(axis, a)
 
     # -------------------------------------------------------- feet
-    def plant(self, floor=lambda x, y: 0 * x, lock=True, speed=0.6, height=0.05):
-        """Fix the soles on the floor while they carry weight, bend the knees to reach it, lower the hips where a leg is too short."""
-        sk, n = self.sk, len(self.t)
+    def plant(self, floor=None, lock=True, speed=0.6, height=0.05):
+        """Fix the soles on the floor while they carry weight, bend the knees to reach it, lower the hips where a leg is too short.
+        floor: height or function (x, y) -> height; default the one the motion was made for."""
+        sk, n, floor = self.sk, len(self.t), self.floor if floor is None else surface(floor)
         for s in SIDES:  # the mean standing foot is flat
             foot, ball = (sk.index[b] for b in LEG[s][2:])
             P = self.P
@@ -440,16 +445,21 @@ def clock(seconds):
     return np.arange(n) / HZ - LEAD
 
 
+def surface(floor):
+    """A floor given as a height or as a function (x, y) -> height, as a function."""
+    return floor if callable(floor) else lambda x, y: np.zeros(np.shape(x)) + floor
+
+
 def _passage(clip):
     return CLIPS[clip][:3] if clip in CLIPS else (clip, 0.0, 1e9)
 
 
 def play(sk, clip, seconds, at=(0, 0), yaw=0.0, start=0.0, rate=1.0, keep_place=False, floor=0.0):
     """Perform a passage of CLIPS (or a CMU clip such as "18_08") in place. At second 0 the person stands at `at` and faces yaw
-    (radians, 0 = -y). start: seconds into the passage. keep_place: stay near `at` even if the recorded person walks about."""
+    (degrees, 0 = -y, towards the camera of most scenes). start: seconds into the passage. keep_place: stay near `at` even if the recorded person walks about."""
     name, first, last = _passage(clip)
     root, R = _onto(sk, name)
-    t = clock(seconds)
+    t, floor = clock(seconds), surface(floor)
     c = np.clip((first + start + t * rate) * HZ, 0, min(len(root) - 1, last * HZ) - 1e-3)
     i = c.astype(int)
     f = c - i
@@ -457,12 +467,13 @@ def play(sk, clip, seconds, at=(0, 0), yaw=0.0, start=0.0, rate=1.0, keep_place=
     p = root[i] * (1 - f[:, None]) + root[j] * f[:, None]
     G = blend(R[i], R[j], np.broadcast_to(f[:, None], (len(t), sk.n)))
     a = int(np.clip((first + start) * HZ, 0, len(root) - 1))
-    Y = turn(Z, yaw - np.median(yaw_of(R[max(0, a - 12) : a + 13, 0])))
+    Y = turn(Z, np.radians(yaw) - np.median(yaw_of(R[max(0, a - 12) : a + 13, 0])))
     q = p - root[a] * [1, 1, 0]
     if keep_place:
         q[:, :2] -= gauss(q[:, :2], 1.2 * HZ, axis=0)
-    q = mv(Y, q) + [at[0], at[1], floor]
-    return Motion(sk, t, q, Y @ G).calm_wrists()
+    q = mv(Y, q) + [at[0], at[1], 0]
+    q[:, 2] += gauss(floor(q[:, 0], q[:, 1]), 14)
+    return Motion(sk, t, q, Y @ G, floor).calm_wrists().level_head()
 
 
 @functools.lru_cache(32)
@@ -501,10 +512,10 @@ def _cycle(sk, name, first, last, lo=0.7, hi=1.45, slowest=0.3):
     return r, Y @ g, np.linalg.norm(d) / m * HZ
 
 
-def gait(sk, clip, path, seconds, speed=None, phase=0.0, floor=lambda x, y: 0 * x, begin=0.0):
+def gait(sk, clip, path, seconds, speed=None, phase=0.0, floor=0.0, begin=0.0):
     """Walk along path(s) -> (x, y), s = metres travelled since second 0. speed: metres a second, number or curve; default as recorded."""
     r, R, v = _cycle(sk, *_passage(clip))
-    t, m = clock(seconds), len(r)
+    t, m, floor = clock(seconds), len(r), surface(floor)
     sp = np.broadcast_to(np.asarray(v if speed is None else speed, float), t.shape)
     s = np.cumsum(sp) / HZ
     s = s - s[np.argmin(np.abs(t))] + begin
@@ -519,7 +530,7 @@ def gait(sk, clip, path, seconds, speed=None, phase=0.0, floor=lambda x, y: 0 * 
     p[:, :2] += q
     p[:, 2] += gauss(np.asarray(floor(q[:, 0], q[:, 1]), float), 14)
     G = blend(R[i], R[j], np.broadcast_to(f[:, None], (len(t), sk.n)))
-    return Motion(sk, t, p, Y[:, None] @ G).calm_wrists()
+    return Motion(sk, t, p, Y[:, None] @ G, floor).calm_wrists().level_head()
 
 
 def line(p0, p1, bend=0.0):
@@ -532,21 +543,22 @@ def line(p0, p1, bend=0.0):
 
 
 # ---------------------------------------------------------------- still poses to build on
-def _still(sk, seconds, at, yaw, height, pitch):
+def _still(sk, seconds, at, yaw, height, pitch, floor):
     t = clock(seconds)
     n = len(t)
     R = np.tile(turn(Z, yaw) @ turn([1, 0, 0], pitch), (n, sk.n, 1, 1))
-    return Motion(sk, t, np.tile([at[0], at[1], height], (n, 1)), R)
+    return Motion(sk, t, np.tile([at[0], at[1], float(floor(*at)) + height], (n, 1)), R, floor)
 
 
-def _feet(m, at, yaw, spots, floor, knees):
+def _feet(m, at, yaw, spots, knees):
     """Soles on the floor: spots {side: (x, y, turn of the toes)} seen from the person."""
     Y = turn(Z, yaw)
     for s, (x, y, out) in spots.items():
         k = 1 if s == "l" else -1
         for b in LEG[s][2:]:
             m.R[:, m.sk.index[b]] = turn(Z, yaw + k * out)
-        p = Y @ np.array([x, y, 0.0]) + [at[0], at[1], floor + m.sk[f"foot_{s}"][2]]
+        p = Y @ np.array([x, y, 0.0]) + [at[0], at[1], 0]
+        p[2] = m.floor(p[0], p[1]) + m.sk[f"foot_{s}"][2]
         keep = {b: m.bone(b).copy() for b in LEG[s][2:]}
         m.ik(LEG[s], p, pole=Y @ np.array([k * knees[0], knees[1], knees[2]]))
         for b, R in keep.items():
@@ -567,29 +579,33 @@ def _hang(m, bend=0.28, out=0.13):
 
 def stand(sk, seconds, at=(0, 0), yaw=0.0, floor=0.0, width=0.11, step=0.02, drop=0.012, weight=0.25):
     """Standing with the weight a little on one leg (weight: -1 right to 1 left)."""
-    m = _still(sk, seconds, at, yaw, floor + sk.H[0, 2] - drop, 0.0)
+    yaw = np.radians(yaw)
+    m = _still(sk, seconds, at, yaw, sk.H[0, 2] - drop, 0.0, surface(floor))
     m.root += turn(Z, yaw) @ np.array([weight * width * 0.5, 0, 0])
     Y = turn(Z, yaw)
     m.rot("pelvis", Y @ turn([0, 1, 0], np.full(len(m.t), weight * 0.05)) @ Y.T)
     m.rot("spine_01", Y @ turn([0, 1, 0], np.full(len(m.t), -weight * 0.05)) @ Y.T)
     m.lean(np.ones(len(m.t)), pitch=0.03)
     _hang(m)
-    return _feet(m, at, yaw, {"l": (width, -step, 0.16), "r": (-width, step, 0.20)}, floor, (0.1, -1, 0))
+    return _feet(m, at, yaw, {"l": (width, -step, 0.16), "r": (-width, step, 0.20)}, (0.1, -1, 0))
 
 
 def sit(sk, seconds, seat=0.42, at=(0, 0), yaw=0.0, floor=0.0, lean=0.10, spread=0.12, forward=0.40, hands="thighs"):
     """Sitting on something `seat` metres high; `at` is below the hips. hands: "thighs" or None (hanging)."""
-    k = sk.leg / 0.80
+    yaw, k = np.radians(yaw), sk.leg / 0.80
     pelvis = seat + (sk.H[0, 2] - sk["thigh_l"][2]) + 0.075 * k
-    m = _still(sk, seconds, at, yaw, floor + pelvis, -0.10)
+    m = _still(sk, seconds, at, yaw, pelvis, -0.10, surface(floor))
     m.lean(np.ones(len(m.t)), pitch=lean + 0.10)
     m.rot("neck_01", turn(turn(Z, yaw) @ np.array([1.0, 0, 0]), np.full(len(m.t), -lean)))
     _hang(m)
-    _feet(m, at, yaw, {"l": (spread, -forward * k, 0.14), "r": (-spread, -forward * k * 0.93, 0.18)}, floor, (0.25, -0.7, 1))
+    _feet(m, at, yaw, {"l": (spread, -forward * k, 0.14), "r": (-spread, -forward * k * 0.93, 0.18)}, (0.25, -0.7, 1))
     if hands == "thighs":
         P = m.P
         for s, x in (("l", 1), ("r", -1)):
             hip, knee = P[:, sk.index[f"thigh_{s}"]], P[:, sk.index[f"calf_{s}"]]
-            p = hip * 0.30 + knee * 0.70 + [0, 0, 0.072 * k]
+            a, b = sk[f"thigh_{s}"], sk[f"calf_{s}"]
+            q = sk.V[: body.SKIN]
+            q = q[(np.abs(q[:, 2] - (a * 0.30 + b * 0.70)[2]) < 0.02) & (np.sign(q[:, 0]) == x)]
+            p = hip * 0.30 + knee * 0.70 + [0, 0, (a * 0.30 + b * 0.70)[1] - q[:, 1].min() + 0.032 * k]  # on top of the thigh
             m.reach(s, p, palm=(0, 0, -1), fingers=norm(knee - hip + turn(Z, yaw) @ np.array([-x * 0.12, 0, 0])), along=0.05)
     return m

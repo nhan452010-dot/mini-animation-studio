@@ -1,17 +1,16 @@
 """A person who can perform: figure, clothes and hair, driven by a Motion (body) and a Face (expressions and speech).
 
 p = Person("nam")                       # someone from cast.CAST
-m = motion.stand(p.sk, seconds=4).sway().look((0, -3, 1.5)).plant()
+m = p.stand(at=(0, 3), yaw=20).sway().look((0, -3, 1.5)).plant()
 p.act(m, Face(m.t).feel("friendly").say(speech))
 p.show(1.5)                             # as at second 1.5; then render"""
 
 import hashlib
 import os
 import pickle
-import bpy
 import numpy as np
 from .. import bl
-from . import acting, body, cast, cloth, clothes, data, face, rig
+from . import acting, body, cast, cloth, clothes, data, face, motion, rig
 from .figure import Figure
 
 STEP = 1.0 / cloth.HZ
@@ -30,13 +29,19 @@ class _Rigid:
 class Person:
     """name: of cast.CAST; changes: entries of it to replace, for example clothes=[...]."""
 
-    def __init__(self, name, detail=1, wind=(0.3, 0.2, 0.0), **changes):
+    def __init__(self, name, detail=1, seconds=5.0, fps=30, floor=0.0, wind=(0.3, 0.2, 0.0), **changes):
         c = {**cast.CAST[name], **changes}
-        self.name, self.spec, self.wind = name, c, wind
+        self.name, self.spec = name, c
+        self.seconds, self.fps, self.floor, self.wind = (
+            seconds,
+            fps,
+            floor,
+            wind,
+        )  # of the scene; floor: height or function (x, y) -> height
         weights = face.identity(c["face_seed"], c.get("variety", 0.45), **c["face"])
         self.figure = f = Figure(name, weights, c["look"], c["build"], detail=detail, **c["head"])
         self.sk = f.sk
-        t = clothes.Tailor(f.sk)
+        t = clothes.Tailor(f)
         self.tailor = t
         self.garments, self.rigid, hide, self.lift = [], [], {}, 0.0
         for kind, o in c["clothes"]:
@@ -67,32 +72,45 @@ class Person:
         f = self.figure
         return [f.body, *(o for o in f.head.root.children), *(g.o for g in self.garments), *(r.o for r in self.rigid)]
 
+    # -------------------------------------------------------- motions made for this person, on the floor and for the length of the scene
+    def stand(self, **options):
+        return motion.stand(self.sk, self.seconds, floor=self.floor, **options)
+
+    def sit(self, **options):
+        return motion.sit(self.sk, self.seconds, floor=self.floor, **options)
+
+    def play(self, clip, **options):
+        return motion.play(self.sk, clip, self.seconds, floor=self.floor, **options)
+
+    def walk(self, path, clip="walk", **options):
+        return motion.gait(self.sk, clip, path, self.seconds, floor=self.floor, **options)
+
     # -------------------------------------------------------- performing
-    def act(self, motion, expression=None, fps=30, floor=0.0, wind=None):
+    def act(self, movement, expression=None, fps=None, floor=None, wind=None):
         """Take a performance: solves the clothes for every picture and keeps the result on disk."""
-        self.motion, self.fps = motion, fps
-        self.face = expression or acting.Face(motion.t, seed=self.spec["head"].get("seed", 0)).look(motion.gaze)
-        self.t0 = motion.t[0]
-        n = int(np.floor((motion.t[-1] - 2 * STEP) * fps + 1e-6)) + 1
+        fps, floor, wind = fps or self.fps, self.floor if floor is None else floor, self.wind if wind is None else wind
+        self.motion, self.fps = movement, fps
+        self.face = expression or acting.Face(movement.t, seed=self.spec["head"].get("seed", 0)).look(movement.gaze)
+        self.t0 = movement.t[0]
+        n = int(np.floor((movement.t[-1] - 2 * STEP) * fps + 1e-6)) + 1
         self.frames = np.array([int(round((i / fps - self.t0) * cloth.HZ)) for i in range(n)])
-        self.P = motion.P
-        self.P[..., 2] += self.lift
-        wind = self.wind if wind is None else wind
+        self.P = movement.P + [0, 0, self.lift]
         blow = wind if callable(wind) else lambda t, x: np.asarray(wind) * (1 + 0.5 * np.sin(1.7 * t + x[0]) + 0.3 * np.sin(4.1 * t))
         h = hashlib.sha1()
         for part in (cloth, clothes, body, rig):
             h.update(open(part.__file__, "rb").read())
-        for x in (repr(self.spec), repr(wind) if not callable(wind) else "", str(floor), str(fps)):
-            h.update(x.encode())
-        h.update(np.round(motion.R[::12], 5).tobytes() + np.round(self.P[::12], 5).tobytes())
+        path = movement.P[::12, 0]
+        level = floor(path[:, 0], path[:, 1]) if callable(floor) else floor
+        blown = [np.asarray(blow(q, p)) for q, p in zip(movement.t[::12], path)]
+        h.update(repr((self.spec, fps, np.round(level, 4).tolist(), np.round(blown, 4).tolist())).encode())
+        h.update(np.round(movement.R[::12], 5).tobytes() + np.round(self.P[::12], 5).tobytes())
         path = f"{data.ROOT}/draped/{self.name}-{h.hexdigest()[:14]}.pkl"
         if os.path.exists(path):
             with open(path, "rb") as q:
                 self.draped = pickle.load(q)
         else:
             keep = np.stack([self.frames - 1, self.frames + 1], 1).ravel()
-            ground = floor if callable(floor) else lambda x, y: floor
-            self.draped = cloth.solve(self.garments, self.flesh, self.sk, self.P, motion.R, motion.t, keep, blow, ground)
+            self.draped = cloth.solve(self.garments, self.flesh, self.sk, self.P, movement.R, movement.t, keep, blow, motion.surface(floor))
             os.makedirs(os.path.dirname(path), exist_ok=True)
             part = f"{path}.{os.getpid()}"
             with open(part, "wb") as q:
@@ -100,28 +118,32 @@ class Person:
             os.replace(part, path)
         return self
 
-    def show(self, second):
-        """Put the person into the state of this second (the nearest picture of the performance)."""
+    def show(self, second, blur=False):
+        """Put the person into the state of this second (the nearest picture of the performance). blur: prepare motion blur."""
         i = int(np.clip(round(second * self.fps), 0, len(self.frames) - 1))
         k = self.frames[i]
-        e, gaze = self.face.at(k)
-        A, t = self.figure.pose(self.P[k], self.motion.R[k], e, gaze)
+        state = lambda q: (self.P[q], self.motion.R[q], *self.face.at(q))
+        around = dict(before=state(k - 1), after=state(k + 1), seconds=2 * STEP) if blur else {}
+        now, last, coming = self.figure.pose(*state(k), **around)
         for g in self.garments:
-            X = self.draped[g.name]
-            bl.move(g.o.data, 0.5 * (X[2 * i] + X[2 * i + 1]))
+            a, b = self.draped[g.name][2 * i], self.draped[g.name][2 * i + 1]
+            bl.move(g.o.data, 0.5 * (a + b), (b - a) / (2 * STEP) if blur else None)
         for r in self.rigid:
-            bl.move(r.o.data, r.skin.at(A, t))
+            bl.move(r.o.data, r.skin.at(*now), (r.skin.at(*coming) - r.skin.at(*last)) / (2 * STEP) if blur else None)
+        self.now = i
         return self
 
-    def box(self):
-        """Corner points of the space the person takes up now."""
-        P = self.P[self.frames[0]]
-        co = [P]
-        for g in self.garments:
-            v = np.empty(len(g.o.data.vertices) * 3, np.float32)
-            g.o.data.vertices.foreach_get("co", v)
-            co.append(v.reshape(-1, 3))
-        return np.concatenate(co)
+    def outline(self):
+        """Points that enclose the person as shown now, in the world."""
+        i = self.now
+        P = self.P[self.frames[i]]
+        h = self.sk.index["head"]
+        crown = self.motion.R[self.frames[i], h] @ (np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (0, 2)]) * 0.13).T
+        hands = [P[self.sk.index[f"middle_03_{s}"]] + np.eye(3) * d for s in "lr" for d in (-0.05, 0.05)]
+        toes = [P[self.sk.index[f"ball_{s}"]] + np.eye(3) * d for s in "lr" for d in (-0.13, 0.13)]
+        return np.concatenate([P, P[h] + crown.T, *hands, *toes, *(self.draped[g.name][2 * i] for g in self.garments)])
 
-
-__all__ = ["Person", "bpy"]
+    def visible(self, yes):
+        for o in self.objects:
+            o.hide_render = not yes
+        return self
