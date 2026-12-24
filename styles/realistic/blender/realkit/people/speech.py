@@ -133,11 +133,19 @@ def loudness(path, rate=120):
     return e / max(np.quantile(e, 0.92), 1e-5)
 
 
-def narration(path, line):
-    """Words and sound file of one line of a studio narration file (see core/audio)."""
+def narration(path, line, root=None):
+    """Words and sound file of one line of a studio narration file (see core/audio). root: the folder that the sound files are relative
+    to, as in `npm run audio -- mix --root`; without it they are looked for beside the narration file and in its `assets` folder."""
     d = json.loads(Path(path).read_text(encoding="utf8"))
     q = next(x for x in d["lines"] if x["id"] == line)
-    return q["words"], os.path.join(os.path.dirname(path), os.path.basename(q["file"]))
+    here = os.path.dirname(os.path.abspath(path))
+    places = (
+        [f"{root}/{q['file']}"] if root else [f"{here}/{q['file']}", f"{here}/assets/{q['file']}", f"{here}/{os.path.basename(q['file'])}"]
+    )
+    found = next((p for p in places if os.path.exists(p)), None)
+    if found is None:
+        raise FileNotFoundError(f"no recording of line {line!r}: looked for {', '.join(places)}")
+    return q["words"], found
 
 
 class Speech:

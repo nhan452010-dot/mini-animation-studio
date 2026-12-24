@@ -111,6 +111,10 @@ class Person:
                 ({k: v for k, v in self.spec.items() if k != "about"}, fps, np.round(level, 4).tolist(), np.round(blown, 4).tolist())
             ).encode()
         )
+        self.signature = hashlib.sha1(
+            repr({k: v for k, v in self.spec.items() if k != "about"}).encode()
+            + b"".join(np.round(v, 5).tobytes() for v in (movement.R, self.P, *self.face.curves()))
+        ).hexdigest()  # everything that decides how this performance looks, with the words and sound behind it
         h.update(np.round(movement.R[::12], 5).tobytes() + np.round(self.P[::12], 5).tobytes())
         path = f"{data.ROOT}/draped/{self.name}-{h.hexdigest()[:14]}.pkl"
         if os.path.exists(path):

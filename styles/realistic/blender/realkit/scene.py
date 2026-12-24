@@ -520,6 +520,8 @@ class Scene:
         if wet:
             self._pour(t, p, a, vf, W, H)
         alone = self.fixed or not self.people  # else the camera moves and there is nothing to reuse
+        if not alone:
+            key += (round(t, 6),)  # people are part of this picture, even while a moving camera rests
         if key not in self._plate:
             for q in self.people:
                 q.visible(not alone)

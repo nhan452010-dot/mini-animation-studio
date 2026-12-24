@@ -2,7 +2,9 @@
 
 python test_people.py"""
 
-import os, sys, unittest
+import json, os, sys, tempfile, unittest
+from pathlib import Path
+from unittest import mock
 import cv2
 import numpy as np
 
@@ -93,6 +95,61 @@ class Faces(unittest.TestCase):
             self.assertTrue(c["about"], name)
             self.assertEqual(face.identity(c["face_seed"], **c["face"]).shape, (100,))
             self.assertTrue({"shirt", "trousers"} <= {k for k, _ in c["clothes"]}, f"{name} is not dressed")
+
+
+class Files(unittest.TestCase):
+    def test_recordings_are_found(self):
+        """Beside the narration file, in its assets folder, or below a given root."""
+        with tempfile.TemporaryDirectory() as d:
+            path = f"{d}/narration.json"
+            Path(path).write_text(json.dumps(dict(lines=[dict(id="a", file="narration/a.mp3", words=[])])))
+            with self.assertRaises(FileNotFoundError):
+                speech.narration(path, "a")
+            for folder, root in (("assets", None), ("", None), ("elsewhere", f"{d}/elsewhere")):
+                sound = Path(d, folder, "narration/a.mp3")
+                sound.parent.mkdir(parents=True)
+                sound.touch()
+                self.assertTrue(os.path.samefile(speech.narration(path, "a", root)[1], sound))
+
+    def test_another_process_downloads_faster(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(data, "ROOT", d):
+
+            def fill(part):
+                Path(part, "mine").touch()
+                Path(d, "thing").mkdir()
+                Path(d, "thing", "theirs").touch()
+
+            self.assertEqual(os.listdir(data._once("thing", fill)), ["theirs"])
+            self.assertEqual(os.listdir(d), ["thing"])
+
+
+class Performance(unittest.TestCase):
+    def test_sixty_pictures_a_second(self):
+        """Neighbouring pictures share steps of the clock; the clothes must be there in all of them. Words belong to the signature."""
+        from realkit.people.person import Person
+
+        with tempfile.TemporaryDirectory() as d:
+            p = Person("nam", seconds=0.2, fps=60)
+            with mock.patch.object(data, "ROOT", d):
+                Path(d, "draped").mkdir()
+                p.act(p.stand())
+            for name, X in p.draped.items():
+                self.assertGreater(np.abs(X).max((1, 2)).min(), 0.5, name)
+            silent = p.signature
+            words = speech.Speech([dict(text="ba", start=0.0, end=0.15)])
+            p.act(p.stand(), acting.Face(p.stand().t).say(words))
+            self.assertNotEqual(p.signature, silent)
+
+    def test_people_go_on_while_a_moving_camera_rests(self):
+        from realkit.scene import Scene
+
+        s, person = Scene.__new__(Scene), mock.Mock()
+        s.cam, s.waves, s.fixed, s.people, s.blur, s._plate, s.stamp = mock.Mock(), None, False, [person], True, {}, None
+        s._heads, s._solid = mock.Mock(return_value=[]), mock.Mock(side_effect=lambda *a, **k: {})
+        view = (0, 0, 40.0, np.eye(4), np.eye(3), 1.0)
+        for t in (0.0, 1.0):
+            s._layers(t, 64, 64, 1, view)
+        self.assertEqual([c.args[0] for c in person.show.call_args_list], [0.0, 1.0])
 
 
 class Flicker(unittest.TestCase):

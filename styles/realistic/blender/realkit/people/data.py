@@ -62,7 +62,12 @@ def _once(name, fill):
         part = f"{path}.{os.getpid()}"
         os.makedirs(part)
         fill(part)
-        os.replace(part, path)
+        try:
+            os.replace(part, path)
+        except OSError:
+            if not os.path.isdir(path):
+                raise
+            shutil.rmtree(part)  # another process was faster
     return path
 
 

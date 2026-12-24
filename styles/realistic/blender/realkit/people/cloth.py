@@ -250,7 +250,9 @@ def solve(garments, body, skeleton, P, R, times, keep, wind=lambda t, x: (0.0, 0
     R = np.concatenate([lead, R])
     times = np.concatenate([times[0] - (ns - np.arange(ns)) / HZ, times])
     A, t = skeleton.transforms(P, R)
-    where = {int(k) + ns: i for i, k in enumerate(keep)}
+    where = {}
+    for i, k in enumerate(keep):  # at 60 pictures a second two pictures share a step
+        where.setdefault(int(k) + ns, []).append(i)
     out = {g.name: np.zeros((len(keep), len(g.V), 3), np.float32) for g in garments}
     C1 = body.at(A[0], t[0])
     state = {}

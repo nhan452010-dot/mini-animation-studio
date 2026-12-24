@@ -160,11 +160,15 @@ class Face:
             w = np.maximum(w, smooth(q, q + down, t) * (1 - smooth(q + down + shut, q + down + shut + up, t)))
         return w
 
-    def at(self, i):
-        """(expression weights, gaze in degrees) at step i."""
+    def curves(self):
+        """(expression weights, gaze) for all steps."""
         if self._w is None:
             self._solve()
-        x = self._w[i]
+        return self._w, self._g
+
+    def at(self, i):
+        """(expression weights, gaze in degrees) at step i."""
+        x = self.curves()[0][i]
         e = {self._names[k]: float(x[k]) for k in np.flatnonzero(x[:-1] > 1e-3)}
         if x[-1] > 1e-3:
             e["tongueUp"] = float(x[-1])

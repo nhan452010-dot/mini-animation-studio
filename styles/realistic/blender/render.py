@@ -5,9 +5,10 @@
     python render.py SCENE.py --clip draft.mp4 --scale .375 --spp 16   a quick draft
 
 SCENE.py defines `def scene(): ... return Scene(...)`. Finished frames are kept in $REALISTIC_WORK/frames, so a stopped clip continues
-where it was. A change in the scene file, in realkit, in the size or in the samples starts a new set. Several machines or processes
-can share a clip: --part 1/3, 2/3, 3/3 render their share; the plain command then joins everything. In clips with people, patches of
-skin and hair that flash for one picture are taken out on the way (steady.py); the kept frames stay as rendered."""
+where it was. A change in the scene file, in realkit, in what people do and say, in the size or in the samples starts a new set.
+Several machines or processes can share a clip: --part 1/3, 2/3, 3/3 render their share; the plain command then joins everything. In
+clips with people, patches of skin and hair that flash for one picture are taken out on the way (steady.py); the kept frames stay as
+rendered."""
 
 import argparse, glob, hashlib, importlib.util, json, os, subprocess, sys, time
 
@@ -74,7 +75,8 @@ def main():
             print(f"{out}: {time.time() - t0:.0f} s", flush=True)
     if a.clip:
         n = round(s.seconds * s.fps)
-        d = f"{WORK}/frames/{os.path.splitext(os.path.basename(a.scene))[0]}_{fingerprint(a.scene, a.scale, a.spp)}"
+        key = fingerprint(a.scene, a.scale, a.spp, *(p.signature for p in s.people))
+        d = f"{WORK}/frames/{os.path.splitext(os.path.basename(a.scene))[0]}_{key}"
         os.makedirs(d, exist_ok=True)
         part, parts = map(int, a.part.split("/"))
         t0 = time.time()
@@ -101,7 +103,7 @@ def main():
         json.dump(
             dict(
                 scene=os.path.basename(a.scene),
-                fingerprint=fingerprint(a.scene, a.scale, a.spp),
+                fingerprint=key,
                 width=W,
                 height=H,
                 fps=s.fps,
