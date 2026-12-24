@@ -144,7 +144,8 @@ class Performance(unittest.TestCase):
         from realkit.scene import Scene
 
         s, person = Scene.__new__(Scene), mock.Mock()
-        s.cam, s.waves, s.fixed, s.people, s.blur, s._plate, s.stamp = mock.Mock(), None, False, [person], True, {}, None
+        s.cam, s.waves, s.fixed, s.blur, s._plate, s.stamp = mock.Mock(), None, False, True, {}, None
+        s.boats, s.rafts, s.people = [], [], [person]
         s._heads, s._solid = mock.Mock(return_value=[]), mock.Mock(side_effect=lambda *a, **k: {})
         view = (0, 0, 40.0, np.eye(4), np.eye(3), 1.0)
         for t in (0.0, 1.0):

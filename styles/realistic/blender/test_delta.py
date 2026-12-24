@@ -166,7 +166,12 @@ class Market(unittest.TestCase):
 
     def test_unknown_names_are_explained(self):
         s = river()
-        for ask in (lambda: s.boat("junk", (0, 0)), lambda: s.goods("durian"), lambda: s.boat("sampan", (0, 0)).prop("anvil", (0, 0))):
+        for ask in (
+            lambda: s.boat("junk", (0, 0)),
+            lambda: s.boat("sampan", (0, 0), finish="pale"),
+            lambda: s.goods("durian"),
+            lambda: s.boat("sampan", (0, 0)).prop("anvil", (0, 0)),
+        ):
             with self.assertRaisesRegex(KeyError, "there are"):
                 ask()
 

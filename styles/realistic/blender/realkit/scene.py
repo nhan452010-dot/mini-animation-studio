@@ -299,6 +299,8 @@ class Scene:
         seed = len(self.boats) if seed is None else seed
         h = craft.hull(kind, length, seed, load, red)
         trading = kind.startswith("ghe")
+        if finish not in (finishes := materials.FINISHES if trading else materials.SMALL):
+            raise KeyError(f'no finish "{finish}" for {kind}; there are: {", ".join(finishes)}')
         mats = self.kit.boat(finish, number, seed) if trading else self.kit.small(finish)
         name = f"{kind} {len(self.boats)}"
         b = craft.Boat(self, name, h, mats, at, yaw, speed, seed, 1.0 if trading else 1.6)
