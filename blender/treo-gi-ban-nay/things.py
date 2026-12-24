@@ -143,7 +143,7 @@ def hang_basket(b, side=1, samples=("pineapple", "pumpkin")):
     return c
 
 
-def sign(b, c, yaw, price, name="price", drop=0.0):
+def sign(b, c, yaw, price, name="price", drop=0.0, back=None):
     """Carton with a price on the front of the basket; yaw: which way that front looks, in degrees."""
     w, h = 0.60, 0.28
     g = Geo()
@@ -153,9 +153,15 @@ def sign(b, c, yaw, price, name="price", drop=0.0):
     for x in (-0.24, 0.24):
         timber.rope(g, [[x, -0.006, h / 2 - 0.03], [x * 0.95, 0.03, h / 2 + 0.10]], 0.004, mat=2)
     card = bl.material("carton", lambda n: n.out(n.principled(Base_Color=(0.42, 0.27, 0.13, 1), Roughness=0.9)))
+    mats = [card, picture(f"price {price}", cardboard(price)), b.kit["rope"]]
     A = rot((0, 0, 1), np.radians(yaw))
     M = xform(A @ rot((1, 0, 0), 0.10) @ rot((0, 1, 0), 0.05), c + A @ [0, -R - 0.03, H - 0.17 - drop])
-    return b._own(name, bl.mesh(name, g, [card, picture(f"price {price}".replace("\n", " "), cardboard(price)), b.kit["rope"]], smooth=False), M)
+    if back:  # written on the other side, to be read when the card has turned
+        q = _plate(w - 0.004, h - 0.004, -0.0046)
+        q["V"] = q["V"] * [-1, -1, 1]
+        g.add(mat=3, **q)
+        mats.append(picture(f"price {back}", cardboard(back, seed=5)))
+    return b._own(name, bl.mesh(name, g, mats, smooth=False), M)
 
 
 # ---------------------------------------------------------------- the shorts

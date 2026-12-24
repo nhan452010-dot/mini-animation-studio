@@ -49,9 +49,12 @@ def put(b, at, yaw, speed=0.0):
     return b.drift(0.0)
 
 
+SECONDS, FPS = 2, 30  # of the scenes; clip.py sets them for each shot
+
+
 def market(sky="hazy", keep=()):
     """The market without the small boats that would be in the way: those not in `keep` go behind the camera."""
-    s = Scene(sky=sky, seconds=2, wind=WIND, size=(1080, 1920), blur=False)
+    s = Scene(sky=sky, seconds=SECONDS, fps=FPS, wind=WIND, size=(1080, 1920), blur=False)
     m = floating_market(s)
     for i, name in enumerate(("noodles", "buyer", "rower", "canoe")):
         if name not in keep:
