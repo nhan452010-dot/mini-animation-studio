@@ -222,9 +222,6 @@ def produce(kind):
             ro = 0.8
         elif kind == "onion":
             ro = 0.3
-        elif kind == "dragonfruit":
-            k = n.noise(p, 26.0, 2)
-            c = n.mix(n.mr(k, 0.60, 0.66), c, (0.20, 0.28, 0.07, 1))
         s = n.principled(Base_Color=c, Roughness=ro, Specular_IOR_Level=0.4, Normal=n.bump(n.noise(p, 90.0, 3, 0.6), 0.18, 0.002))
         n.out(n.mixs(tr, s, n.bsdf("trans", c)) if tr else s)
 
@@ -245,6 +242,8 @@ def produce(kind):
 
     if kind == "pineapple":
         G["leaf"] = ((0.085, 0.135, 0.060), (0.17, 0.19, 0.085))
+    if kind == "dragonfruit":
+        G["leaf"] = ((0.30, 0.13, 0.055), (0.22, 0.27, 0.075))
     if kind in ("onion", "garlic"):
         G["stem"] = ((0.33, 0.25, 0.14), (0.45, 0.36, 0.22))
     return [bl.material(f"{kind}_{i}", f) for i, f in enumerate((fs, fl(G["leaf"]), fl(G["stem"])))]

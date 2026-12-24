@@ -16,7 +16,7 @@ class Piece:
     about: str
     make: Callable  # variant -> Geo
     slots: Callable  # variant -> names of materials (materials.TABLE), in the order of the mesh slots
-    foot: tuple  # half footprint in metres
+    foot: tuple  # half footprint in metres; of the houses: half their width, and how far they go back from the front
     height: float
     variants: int = 1
     level: bool = False  # stands in the water: z counts from the water level
@@ -79,7 +79,7 @@ HOUSES = {
         "Patched tin shed on crooked stilts, as they stand in rows on the Can Tho river",
         lambda i: _middle(bank.shed_row(i, SHED[i]), SHED[i]),
         _stilt_slots,
-        (3.4, 4.0),
+        (3.6, 7.4),
         6.0,
         9,
         True,
@@ -88,7 +88,7 @@ HOUSES = {
         "Boarded house on stilts with a veranda and steps down to the water",
         lambda i: _middle(bank.stilt_house(i), 6.0),
         lambda i: [*_stilt_slots(i), "boards-green" if i % 2 else "boards-teal", "frame"],
-        (3.4, 4.5),
+        (3.4, 6.9),
         6.4,
         6,
         True,
@@ -106,8 +106,8 @@ HOUSES = {
             "hyacinth-leaf",
             "plastic-blue",
         ],
-        (4.2, 5.2),
-        11.0,
+        (4.2, 9.1),
+        17.0,
         5,
         True,
     ),
@@ -115,7 +115,7 @@ HOUSES = {
         "Long concrete road bridge; the middle bays rise so that boats can pass",
         lambda i: bank.bridge(150.0),
         lambda i: ["cement", "metal", "alu"],
-        (75.0, 6.0),
+        (135.0, 6.0),
         18.0,
         1,
         True,
@@ -127,7 +127,7 @@ TREES = {
         lambda i: bank.coconut_palm(i, 8.2 + 1.1 * i),
         lambda i: ["trunk", "coconut-leaf", "nut"],
         (0.5, 0.5),
-        11.0,
+        13.4,
         4,
     ),
     "nipa": Piece(

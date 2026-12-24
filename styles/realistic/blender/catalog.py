@@ -1,6 +1,7 @@
 """Contact sheets of the library: one small picture per item, to check a change and to choose from.
 
-    python catalog.py buildings trees props waters skies effects people portraits faces hands --out sheets/
+    python catalog.py buildings trees props waters skies effects --out sheets/
+    python catalog.py river-houses boats goods headwear people portraits faces hands --out sheets/
 
 Tiles are kept in $REALISTIC_WORK/catalog; delete one, or pass --fresh, to make it again."""
 
@@ -9,11 +10,12 @@ import argparse, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import numpy as np
-from realkit import effects, sky, trees, water
+from realkit import effects, sky, water
+from realkit.delta import craft, goods, pieces
 from realkit.geo import smooth
 from realkit.native import WORK
-from realkit.people import acting, cast, rig
-from realkit.scene import BUILDINGS, PROPS, Scene
+from realkit.people import acting, cast, headwear, rig
+from realkit.scene import BUILDINGS, PROPS, TREES, Scene
 
 TILE = (720, 900)
 
@@ -28,8 +30,45 @@ def building(name):
     return s.camera(at=(0, 20 - d - hy, 1.7), to=(0, 20, tall * 0.43), vfov=42)
 
 
+def river(seconds=2.0):
+    """A brown river with its far bank from y = 17 on."""
+    s = Scene(sky="hazy", size=TILE, seconds=seconds, wind=(0.9, -1.8))
+    s.ground("mud", height=lambda x, y: -2.2 + 3.2 * smooth(14, 24, y + np.sin(x * 0.4)), grass=9000, reach=60).water("river")
+    return s
+
+
+def river_house(name):
+    s = river()
+    if name == "road-bridge":
+        s.ground("mud", height=lambda x, y: -4 + 6 * smooth(48, 75, np.abs(x)), grass=0).water("river")
+        s.house(name, at=(0, 90))
+        return s.camera(at=(-9, 0, 5), to=(4, 90, 13), vfov=52)
+    s.house(name, at=(0, 17))
+    s.tree("coconut", at=(-6.0, 24), variant=1)
+    s.tree("nipa", at=(5.4, 16.6))
+    return s.camera(at=(-4.0, 0, 1.9), to=(0, 17, pieces.HOUSES[name].height * 0.46), vfov=44)
+
+
+def boat(name):
+    s = river()
+    trading = name.startswith("ghe")
+    cargo = {"ghe-awning": "pineapple", "ghe-house": "watermelon", "ghe-open": ["pumpkin", "potato"]}.get(name, "cabbage")
+    d = {"sampan": 7.0, "canoe": 10.0}.get(name, 17.0)
+    b = s.boat(name, (-0.12 * d, d), 38, cargo, 0.7 if trading else 0.16, seed=1, load=0.5)
+    if trading:
+        b.pole([cargo if isinstance(cargo, str) else cargo[0]] * 4)
+    return s.camera(at=(0, 0, 1.2 + 0.12 * d), to=(0, d, 1.4 if trading else 0.2), vfov=50 if trading else 44)
+
+
+def goods_of(name):
+    """A small boat full of them, seen from the bank."""
+    s = river()
+    s.boat("sampan", (0, 4), 90, seed=1, load=0.5).heap(name, -0.75, 0.75, 0.20)
+    return s.camera(at=(0, 1.75, 1.75), to=(0, 3.95, 0.28), vfov=36)
+
+
 def tree(name):
-    h = trees.CATALOG[name][2]
+    h = TREES[name]
     s = Scene(sky="morning", size=TILE)
     s.ground("meadow", grass=9000, reach=30)
     s.tree(name, at=(0, 14))
@@ -38,6 +77,12 @@ def tree(name):
 
 def prop(name):
     s = Scene(sky="morning", size=TILE)
+    if name in pieces.PROPS:
+        p = pieces.PROPS[name]
+        s.ground("earth", grass=0, hills=0)
+        s.prop(name, at=(0, 6, 0.27) if name == "ladle" else (0, 6), yaw=25)
+        k = 3.0 * max(*p.foot, 0.6 * p.height)
+        return s.camera(at=(0, 6 - k * 1.3, 0.8 * k), to=(0, 6, p.height * 0.45), vfov=42)
     s.ground("earth", grass=20000, reach=14)
     s.prop(name, at=(0, 6), yaw=25)
     k = {"bucket": 1.0, "barrel": 1.8, "logs": 1.9, "haystack": 6.0, "well": 4.6}.get(name, 5.4)
@@ -102,13 +147,13 @@ def effect(name):
     return s.camera(at=(0, 3, 1.7), to=(0, 18, 1.6), vfov=42)
 
 
-def studio(name, **scene):
-    """Someone on bare earth in soft light, for a picture."""
-    s = Scene(sky="overcast", size=TILE, seconds=0.5, wind=(0.5, 0.2), **scene)
+def studio(name, **changes):
+    """Someone on bare earth in soft light, for a picture. changes: to their entry in the cast."""
+    s = Scene(sky="overcast", size=TILE, seconds=0.5, wind=(0.5, 0.2))
     s.ground("earth", grass=0, hills=0)
     s.woods(lambda x, y: y > 40, n=300, area=(-90, 90, 40, 120))
     s.lamp(at=(-1.4, -0.6, 2.2), to=(0, 3, 1.3), strength=1.3)
-    return s, s.person(name)
+    return s, s.person(name, **changes)
 
 
 def person(name):
@@ -118,12 +163,17 @@ def person(name):
     return s.camera(at=(0, 0, 1.2), to=(0, 3.6, 0.87), vfov=30)
 
 
-def portrait(name):
-    s, p = studio(name)
+def portrait(name, **changes):
+    s, p = studio(name, **changes)
     m = p.stand(at=(0, 3), yaw=-18).look((0, 0, 1.5)).plant()
     e = m.eyes().mean(0)
     p.act(m, acting.Face(m.t, seed=3, blinks=0).look(m.gaze).feel("friendly", amount=0.6))
     return s.camera(at=(0, 1.55, e[2] + 0.02), to=(0, 3, e[2] - 0.05), vfov=21)
+
+
+def hat(name):
+    who = {"cap": "nam", "khan-ran": "ba-sau"}.get(name, "lan")
+    return portrait(who, head=dict(cast.CAST[who]["head"], wear=[(name, {})]))
 
 
 def mood(name):
@@ -148,8 +198,12 @@ SHEETS = {
     "portraits": (cast.CAST, portrait, 0.2),
     "faces": (acting.MOODS, mood, 0.2),
     "hands": (rig.HANDS, hand, 0.2),
-    "buildings": (BUILDINGS, building, 1.0),
-    "trees": (trees.CATALOG, tree, 1.0),
+    "headwear": (headwear.WEAR, hat, 0.2),
+    "buildings": ([k for k in BUILDINGS if k not in pieces.HOUSES], building, 1.0),
+    "river-houses": (pieces.HOUSES, river_house, 1.0),
+    "boats": (craft.BOATS, boat, 1.0),
+    "goods": (goods.KINDS, goods_of, 1.0),
+    "trees": (TREES, tree, 1.0),
     "props": (PROPS, prop, 1.0),
     "waters": (water.WATERS, waters, 1.0),
     "skies": (sky.SKIES, skies, 1.0),

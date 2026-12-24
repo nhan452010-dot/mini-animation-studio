@@ -172,7 +172,7 @@ class Hull:
         """Cross planks at height z between boat x0 and x1, cut to the hull width."""
         rng = np.random.default_rng(seed)
         for x in np.arange(x0 + bw / 2, x1, bw):
-            w = float(self.width(x, z)) - inset
+            w = float(np.min(self.width(x + bw * np.array([-0.5, 0, 0.5]), z - 0.013))) - inset
             board(g, np.array([x, 0, z + rng.normal(0, 0.003)]), bw - gap, 2 * w, 0.026, mat)
 
     def ribs(self, g, xs, z_top=0.98, mat=TRIM, w=0.05):

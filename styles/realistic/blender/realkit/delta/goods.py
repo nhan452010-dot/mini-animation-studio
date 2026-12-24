@@ -99,6 +99,34 @@ def melon(r=0.105, el=1.22, seed=0):
     return g
 
 
+def dragonfruit(r=0.048, el=1.3, seed=0):
+    """Thanh long: smooth egg with fleshy scales that point to the top."""
+    rng = np.random.default_rng(seed)
+    g = Geo()
+    V, Q = _ball(7)
+    g.add(V * r * [1, 1, el], quads=Q, mat=SKIN, rnd=rng.uniform(), tip=0.5)
+    for i in range(26):
+        z = -0.72 + 1.66 * i / 25
+        a = i * 2.4 + rng.normal(0, 0.12)
+        out = np.array([np.cos(a), np.sin(a), 0]) * np.sqrt(1 - z * z)
+        n = norm(out + [0, 0, z / el])
+        along = norm(np.array([0, 0, 1.0]) - n[2] * n + 1e-6 * out)
+        L = rng.uniform(0.026, 0.034) * (1 + 0.5 * max(z, 0))
+        blade(
+            g,
+            (out + [0, 0, z * el]) * r * 0.985,
+            norm(along + 0.35 * n),
+            n,
+            L,
+            0.0095,
+            rng.uniform(-0.7, -0.2),
+            k=5,
+            fold=0.5,
+            rnd=rng.uniform(),
+        )
+    return g
+
+
 def tuber(L=0.17, r=0.034, seed=0, bend=0.3, knots=0.08):
     """Sweet potato, cassava, carrot, radish: tapering root."""
     rng = np.random.default_rng(seed)
@@ -283,7 +311,7 @@ KINDS = dict(
     carrot=dict(make=lambda s: tuber(0.18, 0.019, s, 0.1, 0.03), r=0.026, lie=True, h=0.030, len=0.16),
     pomelo=dict(make=lambda s: lobed(0.085, 0.185, 1, 0, s, dip=-0.18, noise=0.012, stem=0.01), r=0.086, h=0.14),
     greens=dict(make=lambda s: greens(0.34, s), r=0.11, lie=True, h=0.10, len=0.30),
-    dragonfruit=dict(make=lambda s: melon(0.048, 1.3, s), r=0.052, h=0.08),
+    dragonfruit=dict(make=lambda s: dragonfruit(seed=s), r=0.052, h=0.08),
 )
 
 

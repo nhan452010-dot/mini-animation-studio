@@ -15,6 +15,8 @@ owner-approved dragon film (`blender/dragon-raid`, accepted 2026-12-23); this gu
 - **Restraint in the finish.** Soft bloom, gentle contrast, a little grain. Colours come from the light, not from saturation.
 - **People look like real people.** Invented faces, real proportions, no caricature (the owner's choice, 2026-12-24). Acting stays
   small: the eyes go first, one gesture per thought, a blink at the end of a sentence. Recorded gestures at about half their size.
+- **Real places are checked against photographs.** Look at several before building, write down what they show and what is still a
+  guess ([FLOATING_MARKET.md](FLOATING_MARKET.md)). Wear, patches and mismatched colours carry the place more than landmarks do.
 - **Text stays small and quiet.** Lora for the title, Be Vietnam Pro for subtitles, warm white with a dark edge, no boxes.
 
 ## What to avoid

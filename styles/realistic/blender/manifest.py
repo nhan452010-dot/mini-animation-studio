@@ -1,4 +1,5 @@
-"""Writes the library into ../style.json, so `npm run library:search` finds every house, tree, person, sky and fire.
+"""Writes the library into ../style.json, so `npm run library:search` finds every house, boat, tree, person, sky and fire. What is new
+gets the version of the style as its `since`.
 
 python manifest.py           after adding, renaming or removing something in realkit
 python manifest.py --check   fails when style.json is out of date
@@ -12,12 +13,12 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from realkit import effects, ground, sky, trees, water
-from realkit.people import cast, motion
+from realkit.delta import craft, goods, pieces
+from realkit.people import cast, headwear, motion
 from realkit.scene import BUILDINGS, PROPS
 from sounds import SOUNDS
 
 MANIFEST = os.path.join(HERE, "..", "style.json")
-SINCE, NEW = "0.1.0", "0.2.0"
 BUILDING = {
     "cottage": "Thatched timber-framed cottage with a chimney",
     "cottage-small": "Small thatched cottage, one room",
@@ -46,6 +47,29 @@ PROP = {
     "haystack": "Haystack",
     "logs": "Fire wood in a ring of stones, for the campfire",
 }
+GOODS = {
+    "pineapple": "Pineapples (khom)",
+    "pumpkin": "Pumpkins",
+    "watermelon": "Watermelons",
+    "cabbage": "White cabbages",
+    "potato": "Sweet potatoes",
+    "cassava": "Cassava roots",
+    "tomato": "Tomatoes",
+    "onion": "Onions",
+    "coconut": "Green coconuts",
+    "orange": "Oranges",
+    "jicama": "Jicama (cu san)",
+    "mango": "Mangoes",
+    "carrot": "Carrots",
+    "pomelo": "Pomelos",
+    "greens": "Bundles of mustard greens",
+    "dragonfruit": "Dragon fruit",
+}
+HEADWEAR = {
+    "non-la": "Palm-leaf hat (non la) with a cloth ribbon under the chin",
+    "cap": "Baseball cap",
+    "khan-ran": "Checked scarf (khan ran) wound round the head",
+}
 SOUND = {
     "fire": "Crackling camp fire",
     "house-fire": "Large fire: roar, crackle, falling timber snaps",
@@ -56,39 +80,48 @@ SOUND = {
 }
 
 
-def entries(prefix, file, about, tags, since=SINCE):
+def entries(prefix, file, about, tags):
     return [
-        dict(id=f"{prefix}-{k}", status="experimental", description=v, file=f"blender/{file}", since=since, tags=["blender", *tags])
+        dict(id=f"{prefix}-{k}", status="experimental", description=v, file=f"blender/{file}", since=None, tags=["blender", *tags])
         for k, v in about.items()
     ]
 
 
 def library():
     for name, items, texts in (
-        ("BUILDING", BUILDINGS, BUILDING),
+        ("BUILDING", set(BUILDINGS) - set(pieces.HOUSES), BUILDING),
         ("TREE", trees.CATALOG, TREE),
-        ("PROP", PROPS, PROP),
+        ("PROP", set(PROPS) - set(pieces.PROPS), PROP),
+        ("GOODS", goods.KINDS, GOODS),
+        ("HEADWEAR", headwear.WEAR, HEADWEAR),
         ("SOUND", SOUNDS, SOUND),
     ):
         if set(items) != set(texts):
             sys.exit(f"{name} in manifest.py does not match the library: {sorted(set(items) ^ set(texts))}")
     about = lambda table: {k: v["about"] for k, v in table.items()}
+    piece = lambda table: {k: v.about for k, v in table.items()}
     return {
         "environments": [
             *entries(
                 "house", "realkit/houses.py", {k: v for k, v in BUILDING.items() if k not in ("church", "windmill")}, ["house", "building"]
             ),
             *entries("building", "realkit/props.py", {k: BUILDING[k] for k in ("church", "windmill")}, ["building"]),
+            *entries("house", "realkit/delta/pieces.py", piece(pieces.HOUSES), ["building", "vietnam", "river"]),
             *entries("tree", "realkit/trees.py", TREE, ["tree", "plant"]),
+            *entries("tree", "realkit/delta/pieces.py", piece(pieces.TREES), ["tree", "plant", "vietnam"]),
             *entries("ground", "realkit/ground.py", about(ground.GROUNDS), ["ground", "grass"]),
             *entries("water", "realkit/water.py", about(water.WATERS), ["water"]),
             *entries("sky", "realkit/sky.py", about(sky.SKIES), ["sky", "light"]),
             *entries("effect", "realkit/effects.py", about(effects.EFFECTS), ["simulation", "fire", "smoke"]),
             *entries("prop", "realkit/props.py", PROP, ["prop"]),
-            *entries("person", "realkit/people/cast.py", about(cast.CAST), ["person", "character"], NEW),
+            *entries("prop", "realkit/delta/pieces.py", piece(pieces.PROPS), ["prop", "vietnam", "market"]),
+            *entries("boat", "realkit/delta/craft.py", {k: v[2] for k, v in craft.BOATS.items()}, ["boat", "vietnam", "river", "market"]),
+            *entries("goods", "realkit/delta/goods.py", GOODS, ["food", "vietnam", "market"]),
+            *entries("person", "realkit/people/cast.py", about(cast.CAST), ["person", "character"]),
+            *entries("headwear", "realkit/people/headwear.py", HEADWEAR, ["person", "clothes", "vietnam"]),
         ],
         "motion": [
-            *entries("acting", "realkit/people/motion.py", {k: v[3] for k, v in motion.CLIPS.items()}, ["person", "motion-capture"], NEW),
+            *entries("acting", "realkit/people/motion.py", {k: v[3] for k, v in motion.CLIPS.items()}, ["person", "motion-capture"]),
         ],
         "audio": [
             dict(
@@ -96,7 +129,7 @@ def library():
                 status="experimental",
                 description="Sound identity: levels, ducking and loudness of the style",
                 file="src/sound.ts",
-                since=SINCE,
+                since=None,
                 tags=["mix"],
             ),
             *entries("ambience", "sounds.py", SOUND, ["ambience"]),
@@ -111,7 +144,11 @@ def main():
     with open(MANIFEST, encoding="utf-8") as f:
         old = f.read()
     new = json.loads(old)
-    new["provides"].update(library())
+    known = {e["id"]: e["since"] for part in new["provides"].values() for e in part}
+    found = library()
+    for e in (e for part in found.values() for e in part):
+        e["since"] = known.get(e["id"], new["version"])
+    new["provides"].update(found)
     new = json.dumps(new, indent=2, ensure_ascii=False) + "\n"
     if a.check and new != old:
         sys.exit("style.json is out of date: run python manifest.py")

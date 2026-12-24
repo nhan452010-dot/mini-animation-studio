@@ -193,7 +193,8 @@ class Scene:
     def _place(self, name, at, yaw, variant, scale=1.0):
         p = pieces.PIECES[name]
         z = at[2] if len(at) == 3 else (self.level or 0.0) if p.level else self.z(*at)
-        self.places.append((at[0], at[1], max(p.foot)))
+        if not p.level:  # grass goes on below what stands on stilts
+            self.places.append((at[0], at[1], max(p.foot)))
         return bl.obj(
             name, self.piece(name, variant), xform(rot((0, 0, 1), math.radians(yaw)), (at[0], at[1], z), scale), lightgroup="glow"
         )

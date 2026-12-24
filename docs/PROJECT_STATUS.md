@@ -21,14 +21,14 @@ exists and for maturity definitions.
 | J | Production workflow architecture | High | Workflow | First version complete; reusable segments added | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | Connected to G |
 | K | Resource reusability & library growth | High | Workflow | First version complete | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | No open dependency |
 | L | Photoreal clips with Blender | High | Dragon raid | First film finished and accepted by the owner on 2026-12-23 | PR #18, #19 | Stands alone in [`blender/dragon-raid`](../blender/dragon-raid/README.md) |
-| M | REALISTIC Style Pack | High | Realistic style | Blender library with link to text, sound and QA; six people who act and speak ([PEOPLE.md](../styles/realistic/docs/PEOPLE.md)) | PR #20, people: PR #22 | Usable; the owner chose realistic faces and has not reviewed the rest of the library |
+| M | REALISTIC Style Pack | High | Realistic style | Blender library with link to text, sound and QA; 14 people who act and speak ([PEOPLE.md](../styles/realistic/docs/PEOPLE.md)); the floating market of Cai Rang ([FLOATING_MARKET.md](../styles/realistic/docs/FLOATING_MARKET.md)) | PR #20, people: PR #22 | Usable; the owner chose realistic faces and has not reviewed the rest of the library |
 
 ## Order of work
 
 On 2026-12-24 the owner decided to **finish the studio before any new clip**. Open, in this order:
 
 1. People who can act, for the realistic style: first version done on 2026-12-24, waits for the owner's opinion.
-2. Cai Rang boats, goods and clothes into the realistic library (after 1).
+2. Cai Rang boats, goods and clothes into the realistic library: done on 2026-12-24, waits for the owner's opinion.
 3. The chosen narration voice (Nhật Phong): a sample video with it was made on 2026-12-24 and waits for the owner's
    opinion. The free ElevenLabs plan has no commercial licence.
 4. CELESTIAL Phase 02 (photosynthesis): on hold. Its stages are storyboard, science scenes, preview, full-size render

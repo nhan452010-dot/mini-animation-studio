@@ -133,6 +133,19 @@ class Boat:
             q.pass_index = 1
         return self._adopt(o)
 
+    def _over(self, kind, P, which, R):
+        """How far each piece of a heap would reach through the side of the hull, in metres. All in the frame of the hull."""
+        h, out = self.hull.h, np.zeros(len(P))
+        for k, me in enumerate(self.scene.goods(kind)):
+            V = np.empty(len(me.vertices) * 3, np.float32)
+            me.vertices.foreach_get("co", V)
+            V = V.reshape(-1, 3)[:: max(1, len(me.vertices) // 300)]
+            i = np.flatnonzero(which == k)
+            X = np.einsum("nij,vj->nvi", R[i], V) + P[i, None]
+            gap = np.abs(X[..., 1]) - h.width(X[..., 0], X[..., 2])
+            out[i] = np.where(X[..., 2] < h.top, gap, 0).max(1, initial=0)
+        return out
+
     def heap(self, kind, y0, y1, height, seed=None):
         """Goods across the whole hull from y0 to y1 (towards the stern), heaped up to `height` metres over the gunwale."""
         h, seed = self.hull.h, self.seed if seed is None else seed
@@ -145,7 +158,11 @@ class Boat:
         w = float(h.width((x0 + x1) / 2, zt - (0 if self.trading else 0.02)))
         f = goods.mound(x0, x1, -w, w, zt - below, height + below, seed, flat)
         P, which, R = goods.heap(kind, x0, x1, -w, w, f, base, seed * 7, limit)
-        ok = np.abs(P[:, 1]) < h.width(P[:, 0], np.minimum(P[:, 2], zt)) - r * 0.7
+        P = P[near := np.abs(P[:, 1]) < h.width(P[:, 0], np.minimum(P[:, 2], zt)) - r * 0.3]
+        which, R = which[near], R[near]
+        over = self._over(kind, P, which, R)
+        P[:, 1] -= np.sign(P[:, 1]) * np.minimum(over, 1.5 * r)  # moved in from the side
+        ok = self._over(kind, P, which, R) < 0.01
         self.top = max(self.top, zt + height + r)
         return self._pile(kind, P[ok], which[ok], R[ok], FORE)
 
