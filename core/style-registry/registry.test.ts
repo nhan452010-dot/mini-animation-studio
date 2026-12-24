@@ -1,3 +1,4 @@
+import { NEUTRAL_SOUND } from "../audio/schema";
 import { describe, expect, it } from "vitest";
 import {
   brokenManifest,
@@ -263,5 +264,17 @@ describe("fixtures sanity", () => {
     for (const f of [neutralBase100, neutralBase110, sharedLib, neutralVariant]) {
       expect((f.manifest as { id: string }).id.startsWith("test-")).toBe(true);
     }
+  });
+});
+
+describe("sound identity", () => {
+  const pack = (id: string, extra: object = {}) => ({ manifest: { specVersion: 1, id, displayName: id, description: id, version: "1.0.0", status: "experimental", engine: "*", ...extra } });
+  it("comes from the pack or the nearest one it extends", () => {
+    const loud = { ...NEUTRAL_SOUND, master: { targetLufs: -10, maxTruePeakDb: -1 } };
+    const registry = StyleRegistry.from([pack("base", { sound: loud }), pack("child", { extends: { id: "base", version: "*" } }), pack("own", { extends: { id: "base", version: "*" }, sound: NEUTRAL_SOUND }), pack("silent")]);
+    expect(registry.resolveSound("child")).toEqual({ identity: loud, from: "base" });
+    expect(registry.resolveSound("own")).toEqual({ identity: NEUTRAL_SOUND, from: "own" });
+    expect(registry.resolveSound("silent")).toBeUndefined();
+    expect(StyleRegistry.from([pack("bad", { sound: { levels: {} } })]).rejectedIssues.length).toBeGreaterThan(0);
   });
 });

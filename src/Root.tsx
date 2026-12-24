@@ -7,6 +7,7 @@ import { WebGLSmokeTest } from "./diagnostics/WebGLSmokeTest";
 import { compositions as animationDemos } from "../core/animation/demo";
 import { compositions as audioDemos } from "../core/audio/demo";
 import { compositions as cameraDemos } from "../core/camera/demo";
+import { compositions as effectsDemos } from "../core/effects/demo";
 import { compositions as typographyDemos } from "../core/typography/demo";
 import { compositions as celestialCompositions } from "../styles/celestial/compositions";
 import { compositions as realisticCompositions } from "../styles/realistic/compositions";
@@ -19,7 +20,7 @@ import { installedProjects } from "../projects";
  *   Projects — video projects (projects/<id>/...)
  * Each module exports a CompositionDef[] (or a fragment) and is registered here with one line.
  */
-const core: CompositionDef[] = [...coreRenderCompositions, ...animationDemos, ...cameraDemos, ...assetCompositions, ...qaCompositions, ...typographyDemos, ...audioDemos];
+const core: CompositionDef[] = [...coreRenderCompositions, ...animationDemos, ...cameraDemos, ...effectsDemos, ...assetCompositions, ...qaCompositions, ...typographyDemos, ...audioDemos];
 assertCompositionIds(core);
 const styles: CompositionDef[] = [...celestialCompositions, ...realisticCompositions];
 assertCompositionIds(styles);

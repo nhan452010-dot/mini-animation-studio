@@ -16,6 +16,7 @@ export const CORE_CAPABILITIES = [
   "render.frame-code",
   "render.diagnostics",
   "render.ffprobe",
+  "render.segments",
   // Style system (core/style-registry)
   "style.registry",
   "style.resource-resolution",
@@ -35,6 +36,11 @@ export const CORE_CAPABILITIES = [
   "camera.lens",
   "camera.validation",
   "camera.three",
+  // Effects (core/effects)
+  "effects.post",
+  "effects.materials",
+  "effects.elements",
+  "effects.cloth",
   // Shared assets (core/assets)
   "assets.metadata",
   "assets.publish",

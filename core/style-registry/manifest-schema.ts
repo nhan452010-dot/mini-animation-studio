@@ -1,5 +1,6 @@
 import semver from "semver";
 import { z } from "zod";
+import { SoundIdentitySchema } from "../audio/schema";
 
 /**
  * Style Pack manifest (`styles/<id>/style.json`), specification version 1.
@@ -123,6 +124,8 @@ export const StylePackManifestSchema = z
     tokens: PackPathSchema.optional(),
     /** Artistic documentation: free keys such as artBible, characterBible, visualQa. */
     docs: z.record(z.string(), PackPathSchema).default({}),
+    /** Sound identity: levels, ducking, loudness and named sounds. Inherited through `extends` as a whole. */
+    sound: SoundIdentitySchema.optional(),
     provides: z.object(providesShape).strict().prefault({}),
     qa: z
       .object({

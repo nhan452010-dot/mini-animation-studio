@@ -133,6 +133,8 @@ export const RenderJobSchema = z
     still: z.number().int().min(0).optional(),
     frameRange: z.union([z.number().int().min(0), z.tuple([z.number().int().min(0), z.number().int().min(0)])]).optional(),
     inputProps: z.record(z.string(), z.unknown()).default({}),
+    /** Leave out the sound that the composition plays itself. A sound track in `audio` implies it. */
+    muted: z.boolean().default(false),
     overrides: RenderOverridesSchema.prefault({}),
     /**
      * Sound track for a video, usually a mixdown (core/audio/node/mixdown.ts) that starts at the first
