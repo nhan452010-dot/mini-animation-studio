@@ -112,7 +112,10 @@ def short(V, n=42000, top=0.038, side=0.012, part=1, fringe=0.7, seed=0, high=0.
     fwd = np.array([0, -1.0, 0])
     aside = np.array([1.0, 0, 0]) * part
     whorl = rng.normal(0, 0.5, (40, 3))[cKDTree(P[:40]).query(P)[1]] * [1, 1, 0]  # locks that fall a little differently
-    comb = up[:, None] * (aside * 0.7 + fwd * fringe + whorl) + (1 - up)[:, None] * (DOWN * 1.0 - fwd * 0.35)
+    ahead = np.clip(up + rng.normal(0, 0.45, len(P)) * smooth(-0.02, 0.05, R[:, 1]), 0, 1)[
+        :, None
+    ]  # at the crown both ways overlap: no bare spot
+    comb = ahead * (aside * 0.7 + fwd * fringe + whorl) + (1 - ahead) * (DOWN * 1.0 - fwd * 0.35)
     k = 9
     d = norm(N * (0.55 + 0.35 * up[:, None]) + comb * 0.8 + rng.normal(0, 0.12, P.shape))
     X = [P - N * 0.0006]

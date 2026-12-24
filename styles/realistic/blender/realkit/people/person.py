@@ -139,15 +139,19 @@ class Person:
         self.now = i
         return self
 
+    def crown(self):
+        """The corners of a box around head and hair as shown now, in the world."""
+        k, h = self.frames[self.now], self.sk.index["head"]
+        box = np.array([[x, y, z] for x in (-0.13, 0.13) for y in (-0.13, 0.15) for z in (0, 0.26)])
+        return self.P[k, h] + box @ self.motion.R[k, h].T
+
     def outline(self):
         """Points that enclose the person as shown now, in the world."""
         i = self.now
         P = self.P[self.frames[i]]
-        h = self.sk.index["head"]
-        crown = self.motion.R[self.frames[i], h] @ (np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (0, 2)]) * 0.13).T
         hands = [P[self.sk.index[f"middle_03_{s}"]] + np.eye(3) * d for s in "lr" for d in (-0.05, 0.05)]
         toes = [P[self.sk.index[f"ball_{s}"]] + np.eye(3) * d for s in "lr" for d in (-0.13, 0.13)]
-        return np.concatenate([P, P[h] + crown.T, *hands, *toes, *(self.draped[g.name][2 * i] for g in self.garments)])
+        return np.concatenate([P, self.crown(), *hands, *toes, *(self.draped[g.name][2 * i] for g in self.garments)])
 
     def visible(self, yes):
         for o in self.objects:

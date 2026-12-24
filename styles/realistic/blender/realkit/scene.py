@@ -56,6 +56,7 @@ PROPS = {
 SHAPES = max(os.path.getmtime(m.__file__) for m in (houses, trees, props))  # read once: this process keeps the code it started with
 MIST = 4000.0  # metres covered by the haze pass
 GLOW = 0.30  # brightness of lit windows and film lights in the finished picture
+HEAD_SPP = 64  # samples for heads of people that are small in the picture
 
 
 def logs(seed=3, n=7, r=0.42):
@@ -433,8 +434,11 @@ class Scene:
         f = H / 2 / math.tan(math.radians(vf) / 2)
         return p, a, vf, M, R, f
 
-    def _solid(self, W, H, spp, box=None):
-        """Cycles picture as light groups plus helper layers. box: (x0, y0, x1, y1) in pixels, the only part to render."""
+    def _solid(self, W, H, spp, box=None, heads=()):
+        """Cycles picture as light groups plus helper layers. box: (x0, y0, x1, y1) in pixels, the only part to render. heads: boxes
+        that get more samples, because hair is finer than a pixel and everybody looks at faces."""
+        import cv2
+
         r = self.sc.render
         if self.people:
             r.fps, r.use_motion_blur, r.motion_blur_shutter = self.fps, self.blur, 0.5
@@ -449,6 +453,28 @@ class Scene:
             aovs=[a for a in ("sway", "water", "wave_x", "wave_y") if a not in names],
             threshold=0.03,
         )
+        L = self._cycles(W, H, box)
+        x0, y0, x1, y1 = box or (0, 0, W, H)
+        for q in heads:
+            q = (max(q[0], x0), max(q[1], y0), min(q[2], x1), min(q[3], y1))
+            w, h = q[2] - q[0], q[3] - q[1]
+            fine = int(min(6000 / max(h, 1), HEAD_SPP))
+            if min(w, h) < 24 or fine < 1.5 * spp:
+                continue
+            self.sc.cycles.samples = fine
+            N = self._cycles(W, H, q, edges=True)
+            k = np.zeros((h, w), np.float32)
+            k[8:-8, 8:-8] = 1
+            k = cv2.GaussianBlur(k, (0, 0), 2.0)
+            cut = np.s_[q[1] - y0 : q[3] - y0, q[0] - x0 : q[2] - x0]
+            for g, v in L["C"].items():
+                v[cut] += (N["C"][g] - v[cut]) * k[..., None]
+            L["a"][cut] += (N["a"] - L["a"][cut]) * k
+        return L
+
+    def _cycles(self, W, H, box, edges=False):
+        """One run of Cycles over the box (or everything), denoised. edges: also the coverage, for hair in front of the sky."""
+        r = self.sc.render
         r.use_border = box is not None
         r.use_crop_to_border = False
         if box:
@@ -459,7 +485,7 @@ class Scene:
         os.remove(p)
         cut = np.s_[box[1] : box[3], box[0] : box[2]] if box else np.s_[:, :]
         E = {k: v[cut] for k, v in E.items()}
-        C, A = bl.denoised_groups(E, self.groups, alpha=bool(self.people))
+        C, A = bl.denoised_groups(E, self.groups, alpha=edges)
         one = lambda k: E[k] if E[k].ndim == 2 else E[k][..., 0]
         A = np.clip(A, 0, 1)
         far = MIST * np.clip((one("Mist") - (1 - A)) / np.maximum(A, 0.02), 0, 1)
@@ -490,7 +516,8 @@ class Scene:
                 q.visible(not alone)
                 if not alone:
                     q.show(t, self.blur)
-            self._plate = {key: self._kept(key, t, lambda: self._solid(W, H, spp))}
+            heads = [] if alone else self._heads(view, W, H)
+            self._plate = {key: self._kept(key, t, lambda: self._solid(W, H, spp, heads=heads))}
         L = self._plate[key]
         if not alone:
             return L
@@ -501,7 +528,7 @@ class Scene:
             box = self._people_box(view, W, H, box)
         if box is None:
             return L
-        N = self._solid(W, H, spp, box)
+        N = self._solid(W, H, spp, box, self._heads(view, W, H))
         cut = np.s_[box[1] : box[3], box[0] : box[2]]
         k = np.zeros(N["z"].shape, np.float32)
         if wet:
@@ -529,6 +556,19 @@ class Scene:
             return None
         m = 12
         return tuple(int(v) for v in (max(x.min() - m, 0), max(y.min() - m, 0), min(x.max() + m, W), min(y.max() + m, H)))
+
+    def _heads(self, view, W, H):
+        """Boxes (x0, y0, x1, y1) around the heads in the picture."""
+        p, _, _, _, R, f = view
+        boxes = []
+        for q in self.people:
+            c = (q.crown() - p) @ R.T
+            if (c[:, 2] > 0.05).all():
+                x, y = W / 2 + f * c[:, 0] / c[:, 2], H / 2 - f * c[:, 1] / c[:, 2]
+                b = (max(x.min() - 10, 0), max(y.min() - 10, 0), min(x.max() + 10, W), min(y.max() + 10, H))
+                if b[2] > b[0] and b[3] > b[1]:
+                    boxes.append(tuple(int(v) for v in b))
+        return boxes
 
     def _people_box(self, view, W, H, box):
         """The part of the picture that people and their shadows can reach, together with box."""

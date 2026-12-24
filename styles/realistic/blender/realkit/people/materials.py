@@ -90,19 +90,19 @@ def flesh(name, colour, rough=0.25, scatter=0.002, grain=0.0):
     return bl.material(name, build)
 
 
-def hair(name, colour=(0.012, 0.009, 0.008), rough=0.30, grey=0.0):
-    """Strands. colour: the reflected colour of one lock; grey: share of white strands."""
+def hair(name, colour=(0.012, 0.009, 0.008), rough=0.50, grey=0.0):
+    """Strands. colour: the reflected colour of one lock; grey: share of white strands. Sharper gloss than this turns into patches that
+    flicker, because a pixel holds ten strands."""
 
     def build(n):
         own = n.attr("own")
-        c = n.mix(n.mr(own, 0, 1), tuple(0.7 * x for x in colour), tuple(1.5 * x for x in colour))
+        c = n.mix(n.mr(own, 0, 1), tuple(0.8 * x for x in colour), tuple(1.3 * x for x in colour))
         if grey:
             c = n.mix(n.m("LESS_THAN", n.m("FRACT", n.mul(own, 13.7)), grey), c, (0.55, 0.53, 0.50))
         h = n.new("ShaderNodeBsdfHairPrincipled", parametrization="COLOR")
         n.link(c, h.inputs["Color"])
         n.link(rough, h.inputs["Roughness"])
-        n.link(0.35, h.inputs["Radial Roughness"])
-        n.link(0.15, h.inputs["Random Roughness"])
+        n.link(0.60, h.inputs["Radial Roughness"])
         n.link(own, h.inputs["Random"])
         n.out(h.outputs[0])
 

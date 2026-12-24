@@ -114,8 +114,16 @@ def studio(name, **scene):
 def person(name):
     s, p = studio(name)
     m = p.stand(at=(0, 3.6), yaw=-18).breathe().look((-0.2, 0, 1.4)).plant().fingers()
-    p.act(m, acting.Face(m.t, seed=3).look(m.gaze).feel("friendly", amount=0.6))
+    p.act(m, acting.Face(m.t, seed=3, blinks=0).look(m.gaze).feel("friendly", amount=0.6))
     return s.camera(at=(0, 0, 1.2), to=(0, 3.6, 0.87), vfov=30)
+
+
+def portrait(name):
+    s, p = studio(name)
+    m = p.stand(at=(0, 3), yaw=-18).look((0, 0, 1.5)).plant()
+    e = m.eyes().mean(0)
+    p.act(m, acting.Face(m.t, seed=3, blinks=0).look(m.gaze).feel("friendly", amount=0.6))
+    return s.camera(at=(0, 1.55, e[2] + 0.02), to=(0, 3, e[2] - 0.05), vfov=21)
 
 
 def mood(name):
@@ -137,6 +145,7 @@ def hand(name):
 
 SHEETS = {
     "people": (cast.CAST, person, 0.2),
+    "portraits": (cast.CAST, portrait, 0.2),
     "faces": (acting.MOODS, mood, 0.2),
     "hands": (rig.HANDS, hand, 0.2),
     "buildings": (BUILDINGS, building, 1.0),
