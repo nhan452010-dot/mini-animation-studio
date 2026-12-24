@@ -81,29 +81,36 @@ class Tailor:
         self.k = sk.leg / 0.80  # size of this body compared with an adult
         self.along = np.full(len(self.V), -9.0)  # place on the arm: 0 shoulder, about 0.5 elbow, 1 wrist
         for s in rig.SIDES:
-            up, fore, hand = (sk[x] for x in rig.ARM[s])
-            l1, l2 = np.linalg.norm(fore - up), np.linalg.norm(hand - fore)
-            a = (self.V - up) @ sk.lines[f"upperarm_{s}"]
-            c = l1 + (self.V - fore) @ sk.lines[f"lowerarm_{s}"]
-            low = smooth(-0.02, 0.02, (self.V - fore) @ norm(sk.lines[f"upperarm_{s}"] + sk.lines[f"lowerarm_{s}"]))
             m = (self.arm > 0.5) & ((self.V[:, 0] > 0) == (s == "l"))
-            self.along[m] = ((a * (1 - low) + c * low) / (l1 + l2))[m]
+            self.along[m] = self._reach(s, self.V[m])
         self.neck, self.hip = sk["neck_01"], sk["thigh_l"]
         self.limb = self._limbs()
 
+    def _reach(self, s, X):
+        """Place of points along the arm of side s: 0 shoulder .. 1 wrist."""
+        up, fore, hand = (self.sk[x] for x in rig.ARM[s])
+        l1, l2 = np.linalg.norm(fore - up), np.linalg.norm(hand - fore)
+        a, b = self.sk.lines[f"upperarm_{s}"], self.sk.lines[f"lowerarm_{s}"]
+        low = smooth(-0.02, 0.02, (X - fore) @ norm(a + b))
+        return (((X - up) @ a) * (1 - low) + (l1 + (X - fore) @ b) * low) / (l1 + l2)
+
     def _limbs(self):
         """Places on arms and legs, for prints: two coordinates across the limb and one along it, in metres."""
-        out = np.stack([self.V[:, 0] - np.sign(self.V[:, 0]) * self.hip[0], self.V[:, 1] - self.hip[1], self.V[:, 2]], 1)
+        joints = np.array([self.sk[x] for x in ("foot_l", "calf_l", "thigh_l")])  # from the ankle up
+        x, y = (np.interp(self.V[:, 2], joints[:, 2], joints[:, i]) for i in (0, 1))
+        out = np.stack([self.V[:, 0] - np.sign(self.V[:, 0]) * x, self.V[:, 1] - y, self.V[:, 2]], 1)
         for s in rig.SIDES:
             up, fore = (self.sk[x] for x in rig.ARM[s][:2])
             m = (self.arm > 0.02) & ((self.V[:, 0] > 0) == (s == "l"))
             a, b = self.sk.lines[f"upperarm_{s}"], self.sk.lines[f"lowerarm_{s}"]
-            k = smooth(0.35, 0.65, self.along[m])[:, None]
+            along = self._reach(s, self.V[m])
+            k = smooth(0.35, 0.65, along)[:, None]
             axis = norm(a * (1 - k) + b * k)
-            d = (self.V[m] - up) * (1 - k) + (self.V[m] - fore) * k
+            off = lambda o, line: self.V[m] - o - np.outer((self.V[m] - o) @ line, line)
+            d = off(up, a) * (1 - k) + off(fore, b) * k
             y = norm(np.array([0, 1.0, 0]) - axis * axis[:, 1:2])
             x = np.cross(axis, y)
-            out[m] = np.stack([(d * x).sum(1), (d * y).sum(1), self.along[m] * self.sk.arm], 1)
+            out[m] = np.stack([(d * x).sum(1), (d * y).sum(1), along * self.sk.arm], 1)
         return out
 
     def _close_neck(self, X, F, rim):
@@ -189,12 +196,14 @@ class Tailor:
         move[neckline] = 0
         move[on & (arm > 0.5)] = 0.030
         ribbed = smooth(0.025, 0.012, cKDTree(X[neckline]).query(X)[0]) if ribbing else np.zeros(len(X))
-        trunk = X - [0, 0.5 * (X[arm < 0.1, 1].min() + X[arm < 0.1, 1].max()), 0]
-        limb = np.where(arm[:, None] > 0.02, limb, trunk)
+        middle = 0.5 * (X[arm < 0.1, 1].min() + X[arm < 0.1, 1].max())
+        rest = np.maximum(0.10 - np.abs(X[:, 1] - middle), 0)  # front and back are sheets that meet at the sides and on the shoulders
+        trunk = np.stack([X[:, 0] + np.sign(X[:, 0]) * smooth(0.10, 0.15, np.abs(X[:, 0])) * rest * smooth(0.95, 0.80, zr),
+                          X[:, 2] + smooth(0.78, 0.95, zr) * rest, 0 * along], 1)  # fmt: skip
         centre = np.where((N[:, 1] < -0.15) & (arm < 0.4), X[:, 0], 5.0)
         return Garment(name, X, F, W, fabric, move, stretch=1.05, bend=0.07, over="trousers",
                        front=np.stack([centre, X[:, 2] - z0 + below, 0 * along], 1), ribbed=ribbed,
-                       limb=limb, around=fabrics.SLEEVE * arm)  # fmt: skip
+                       limb=limb, trunk=trunk, around=fabrics.SLEEVE * arm)  # fmt: skip
 
     def _lengthen(self, X, F, columns, below, slit, flare=0.10, step=0.013):
         """Lengthen a top below the hips, where the suit divides into legs: rows hang from its hem. columns: arrays that every new

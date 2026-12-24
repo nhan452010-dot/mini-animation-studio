@@ -2,7 +2,7 @@
 
     fabric("cotton", (.42, .08, .13), pattern=("floral", dict(petals=((.70, .55, .50), (.62, .20, .28)), leaf=(.10, .15, .08))))
 
-Prints lie in metres on front and back and round each limb (attributes "limb" and "around" of clothes.py), so they hang straight on
+Prints lie in metres on front and back and round each limb (attributes "trunk", "limb" and "around" of clothes.py), so they hang straight on
 trunk, sleeves and legs and meet at the seams. Flat pieces such as scarves bring their own places in the attribute "print"."""
 
 import math
@@ -82,12 +82,11 @@ def _place(n, flat):
     if flat:
         return n.attr("print", out="Vector")
     q, around = n.sep(n.attr("limb", out="Vector")), n.attr("around")
-    # trunk: front and back are sheets that meet at the side seams
-    side = n.mr(n.m("ABSOLUTE", q[0]), 0.10, 0.15)
-    trunk = n.add(q[0], n.mul(n.mul(n.m("SIGN", q[0]), side), n.sub(0.10, n.m("ABSOLUTE", q[1]))))
+    trunk = n.sep(n.attr("trunk", out="Vector"))
     radius = n.mixf(n.m("GREATER_THAN", around, 0.075), SLEEVE, LEG)
     limb = n.mul(n.m("ARCTAN2", q[0], n.sub(0.0, q[1])), radius)
-    return n.comb(n.mixf(n.m("GREATER_THAN", around, 0.03), trunk, limb), q[2])
+    on_limb = n.m("GREATER_THAN", around, 0.03)
+    return n.comb(n.mixf(on_limb, trunk[0], limb), n.mixf(on_limb, trunk[1], q[2]))
 
 
 # ---------------------------------------------------------------- the cloth itself
