@@ -36,7 +36,7 @@ class Garment:
     """One piece of cloth: rest shape V, faces F, how it follows the bones and how the solver treats it."""
 
     def __init__(self, name, V, F, W, fabric, free, gap=0.006, stretch=1.035, bend=0.10, shear=0.24, gain=0.4, damp=1.4, friction=0.3,
-                 over=None, arms=True, thick=0.0016, detail=1, **attrs):  # fmt: skip
+                 over=None, arms=True, thick=0.0016, **attrs):  # fmt: skip
         self.name, self.V, self.F, self.fabric = name, np.asarray(V, float), np.asarray(F, np.int64), fabric
         self.skin = rig.Skin(V, W)
         self.free = np.asarray(free, float)
@@ -46,20 +46,21 @@ class Garment:
         self.tether, self.reach = np.full(n, -1, np.int64), np.zeros(n)
         self.gain, self.damp, self.friction = gain, damp, friction
         self.over, self.arms = over, arms  # over: garment below this one. arms: the sleeves collide with the arms
-        self.thick, self.detail = thick, detail
+        self.thick = thick
         rim = np.unique(boundary(self.F))
         edge = cKDTree(self.V[rim]).query(self.V)[0]
         self.attrs = {"rest": self.V, "edge": edge, "ribbed": np.zeros(n), **attrs}
         self.o = None
 
-    def make(self, prefix=""):
+    def make(self, prefix="", detail=1):
         """The Blender object."""
         me = bl.mesh_from_arrays(f"{prefix}_{self.name}", self.V, np.zeros((0, 3), int), self.F, attrs=self.attrs, mats=[self.fabric])
         self.o = bl.obj(me.name, me)
-        md = self.o.modifiers.new("smooth", "SUBSURF")
-        md.levels = md.render_levels = self.detail
-        md = self.o.modifiers.new("thick", "SOLIDIFY")
-        md.thickness, md.offset = self.thick, -1.0
+        if detail:  # a person far away wears the bare sheet: a quarter of the memory
+            md = self.o.modifiers.new("smooth", "SUBSURF")
+            md.levels = md.render_levels = detail
+            md = self.o.modifiers.new("thick", "SOLIDIFY")
+            md.thickness, md.offset = self.thick, -1.0
         return self.o
 
 

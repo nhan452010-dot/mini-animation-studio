@@ -65,7 +65,10 @@ def non_la(V, ribbon=(0.46, 0.11, 0.17), radius=0.205, height=0.175, tilt=0.20, 
     """The conical palm-leaf hat with sixteen rings and a cloth ribbon under the chin. tilt: radians, positive shows more of the face."""
     skull = Skull(V)
     up = skull.c[2] + skull.radius(np.array([[0, 0, 1.0]]))[0]
-    R, tip = rot((1, 0, 0), -tilt), np.array([0, skull.c[1] + 0.012, up + 0.086])
+    R, tip = rot((1, 0, 0), -tilt), np.array([0, skull.c[1] + 0.036, up + 0.086])
+    head = (V - tip) @ R
+    r = np.hypot(head[:, 0], head[:, 1])
+    tip = tip + R @ [0, 0, max(0.0, np.max((head[:, 2] + height * (r / radius) ** 0.97)[r < radius * 0.9]) + 0.007)]  # clear of every head
     n, m = 96, 50
     a = np.arange(n) * 2 * np.pi / n
     t = np.linspace(0.012, 1, m)

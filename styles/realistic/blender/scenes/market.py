@@ -1,6 +1,6 @@
 """The floating market of Cai Rang on a hazy morning: trading boats with their sales poles, a noodle boat, a rower crossing the lane.
 
-    REALISTIC_VIEW=noodles python render.py scenes/market.py --still 2 --out look.png     # another camera of delta/market.py"""
+REALISTIC_VIEW=noodles python render.py scenes/market.py --still 2 --out look.png     # another camera of delta/market.py"""
 
 import os
 import numpy as np

@@ -37,6 +37,8 @@ def pineapple(seed=0, crown=1.0):
     th = np.arange(n) * 2 * np.pi / n
     t = np.linspace(0, 1, m)
     r = 0.056 * np.sin(np.pi * (t * 0.86 + 0.09)) ** 0.42
+    t, r = np.r_[0.0, t, 1.0], np.r_[0.001, r, 0.001]  # closed at both ends
+    m += 2
     T, A = np.meshgrid(t, th, indexing="ij")
     e = np.abs(np.sin((A * 8 + T * 22) / 2)) * np.abs(np.sin((A * 8 - T * 22) / 2))
     R = r[:, None] * (1 + 0.10 * (e**0.5 - 0.5))

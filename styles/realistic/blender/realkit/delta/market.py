@@ -238,13 +238,13 @@ def steers(p, at, yaw, z=None):
     return m.reach("r", here(-0.22, 0.12, 0.54), palm=way(0.2, 0, -1), fingers=way(-0.5, 0.8, -0.2), shape="grip").breathe()
 
 
-def crew(s, m, far=True):
-    """People for floating_market: who sells, buys, cooks and rows. Returns them by name. far: also some in the boats behind, who only
-    stand or squat there."""
+def crew(s, m, far=True, close=("chi-hai",)):
+    """People for floating_market: who sells, buys, cooks and rows. Returns them by name. far: also some in the boats behind. close: who
+    is near the camera and gets full detail, which takes half a gigabyte of memory for each of them."""
     who = SimpleNamespace()
 
     def takes_part(name, boat, make, *where, mood="friendly", look=None, hold=(), key=None, **how):
-        p = s.person(name, on=boat, **how)
+        p = s.person(name, on=boat, detail=int(name in close and not key), **how)
         q = boat.row(p) if make is None else make(p, *where)
         for h in hold:
             p.hold(*h[:2], **(h[2] if len(h) > 2 else {}))
@@ -286,7 +286,7 @@ def crew(s, m, far=True):
             x, y, _ = b.spot("bow")
             way = (-1) ** j
             make = (shows, sorts, passes, sorts, shows, shows, passes)[j]
-            takes_part(cast_of_rows[j * 3 % 7], b, make, (-0.15 * way, y), 29 * way, key=f"trader{j}", detail=0)
+            takes_part(cast_of_rows[j * 3 % 7], b, make, (-0.15 * way, y), 29 * way, key=f"trader{j}")
         for j, b in enumerate(m.rowers):
-            takes_part(("di-bay", "ut", "chi-hai")[j], b, None, key=f"rower{j}", detail=0)
+            takes_part(("di-bay", "ut", "chi-hai")[j], b, None, key=f"rower{j}")
     return who

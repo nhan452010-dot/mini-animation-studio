@@ -112,7 +112,7 @@ class Head:
         self.root = bpy.data.objects.new(name, None)
         bpy.context.scene.collection.objects.link(self.root)
         self.parts, self.strands = [], []
-        paint = skin.textures(hair=haircolour, seed=seed, **look)
+        paint = skin.textures(small=not detail, hair=haircolour, seed=seed, **look)
         ms = [materials.skin(f"{name}_{p}", *paint[p], fade=True) for p in ("Face", "BackHead")]
         pocket = materials.flesh(name + "_mouth", (0.28, 0.055, 0.045), 0.3)
         gums = materials.flesh(name + "_gums", (0.46, 0.12, 0.10), 0.3, grain=1)

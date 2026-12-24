@@ -29,7 +29,8 @@ class _Rigid:
 
 
 class Person:
-    """name: of cast.CAST; changes: entries of it to replace, for example clothes=[...]."""
+    """name: of cast.CAST; changes: entries of it to replace, for example clothes=[...]. detail: 0 for people more than about ten metres
+    away; with 1 each takes half a gigabyte while a picture is rendered."""
 
     def __init__(self, name, detail=1, seconds=5.0, fps=30, floor=0.0, wind=(0.3, 0.2, 0.0), boat=None, **changes):
         c = {**cast.CAST[name], **changes}
@@ -64,7 +65,7 @@ class Person:
         self.garments.sort(key=lambda g: order[g.over])  # what lies below is solved first
         f.clad(t.hidden(**hide))
         for g in self.garments:
-            g.make(name)
+            g.make(name, detail)
         b = body.base()
         ids = np.unique(b["F"]["helper-tights"])
         ids = np.r_[ids, np.flatnonzero(t.along[: body.SKIN] > 0.97)[::4]]  # the hands
