@@ -10,8 +10,8 @@ def _image(path, colour):
     return im
 
 
-def skin(name, colour, relief, uv="uv", scatter=0.0016, rough=0.52, wet=0.0):
-    """Skin from painted textures (see skin.textures). wet: 0 dry, 1 sweating."""
+def skin(name, colour, relief, uv="uv", scatter=0.0016, rough=0.52, wet=0.0, fade=False):
+    """Skin from painted textures (see skin.textures). wet: 0 dry, 1 sweating. fade: clear where the attribute "fade" is 0."""
 
     def build(n):
         at = n.new("ShaderNodeUVMap", uv_map=uv).outputs[0]
@@ -20,20 +20,24 @@ def skin(name, colour, relief, uv="uv", scatter=0.0016, rough=0.52, wet=0.0):
         shine = n.sat(n.add(r[1], wet))
         height = n.mul(n.sub(r[0], 0.5), 0.001)
         bump = n.bump(height, 1.0, 1.0)
-        n.out(
-            n.principled(
-                Base_Color=col,
-                Roughness=n.mixf(shine, rough, 0.40),
-                Subsurface_Weight=1.0,
-                Subsurface_Radius=(1.0, 0.36, 0.20),
-                Subsurface_Scale=scatter,
-                Subsurface_Anisotropy=0.7,
-                Specular_IOR_Level=0.42,
-                Coat_Weight=n.mul(shine, 0.08),
-                Coat_Roughness=0.24,
-                Normal=bump,
-            )
+        surface = n.principled(
+            Base_Color=col,
+            Roughness=n.mixf(shine, rough, 0.40),
+            Subsurface_Weight=1.0,
+            Subsurface_Radius=(1.0, 0.36, 0.20),
+            Subsurface_Scale=scatter,
+            Subsurface_Anisotropy=0.7,
+            Specular_IOR_Level=0.42,
+            Coat_Weight=n.mul(shine, 0.08),
+            Coat_Roughness=0.24,
+            Normal=bump,
         )
+        if fade:  # the edge casts no shadow, or it would darken the skin that shows through it
+            seen = n.new("ShaderNodeLightPath").outputs["Is Camera Ray"]
+            k = n.attr("fade")
+            k = n.mixf(seen, n.m("GREATER_THAN", k, 0.995), k)
+            surface = n.mixs(k, n.bsdf("transp", (1, 1, 1)), surface)
+        n.out(surface)
 
     return bl.material(name, build)
 

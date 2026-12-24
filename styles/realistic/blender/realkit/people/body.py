@@ -162,6 +162,48 @@ def edges(F):
     return np.unique(e[e[:, 0] != e[:, 1]], axis=0)
 
 
+def subdivide(F, n):
+    """Catmull-Clark step for a quad mesh of n vertices: sparse matrix (new x old) and new quads. Boundaries stay sharp curves."""
+    F = np.asarray(F)
+    nf = len(F)
+    E = np.sort(np.stack([F, np.roll(F, -1, 1)], -1).reshape(-1, 2), 1)
+    U, inv, cnt = np.unique(E, axis=0, return_inverse=True, return_counts=True)
+    inv = inv.reshape(-1)
+    ne = len(U)
+    fi = np.repeat(np.arange(nf), 4)
+    Fp = sp.csr_matrix((np.full(nf * 4, 0.25), (fi, F.ravel())), (nf, n))
+    Em = sp.csr_matrix((np.full(ne * 2, 0.5), (np.repeat(np.arange(ne), 2), U.ravel())), (ne, n))
+    EF = sp.csr_matrix((np.ones(nf * 4), (inv, fi)), (ne, nf))
+    inner = (cnt == 2).astype(float)
+    Ep = sp.diags(1 - inner * 0.5) @ Em + sp.diags(inner * 0.25) @ EF @ Fp
+    val = np.bincount(U.ravel(), minlength=n).astype(float)
+    bd = np.zeros(n, bool)
+    be = U[cnt != 2]
+    bd[be.ravel()] = True
+    used = val > 0
+    v = np.where(used, val, 1)
+    VF = sp.csr_matrix((np.ones(nf * 4), (F.ravel(), fi)), (n, nf))
+    VE = sp.csr_matrix((np.ones(ne * 2), (U.ravel(), np.repeat(np.arange(ne), 2))), (n, ne))
+    I = sp.identity(n, format="csr")
+    Vi = sp.diags(1 / v**2) @ VF @ Fp + sp.diags(2 / v**2) @ VE @ Em + sp.diags((v - 3) / v)
+    nb = np.maximum(np.bincount(be.ravel(), minlength=n), 1)
+    Vb = (
+        I * 0.5
+        + sp.diags(0.5 / nb)
+        @ sp.csr_matrix((np.ones(len(be) * 2), (be.ravel(), np.repeat(np.arange(len(be)), 2))), (n, len(be)))
+        @ Em[np.flatnonzero(cnt != 2)]
+        if len(be)
+        else I
+    )
+    m = (bd | ~used).astype(float)
+    Vp = sp.diags(1 - m) @ Vi + sp.diags(m) @ Vb
+    S = sp.vstack([Vp, Ep, Fp]).tocsr().astype(np.float32)
+    e = inv.reshape(nf, 4) + n
+    f = np.arange(nf) + n + ne
+    Q = np.stack([np.stack([F[:, k], e[:, k], f, e[:, k - 1]], 1) for k in range(4)], 1).reshape(-1, 4)
+    return S, Q
+
+
 def averaging(F, n):
     """Sparse matrix that replaces every vertex by the mean of its neighbours."""
     e = edges(F)

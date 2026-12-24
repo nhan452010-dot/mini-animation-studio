@@ -91,6 +91,16 @@ def scan_skin():
     return F[F.max(1) < 11248]
 
 
+@functools.lru_cache(None)
+def scan_rim():
+    """Vertices along the lower edge of scan_skin(), where the bust ends."""
+    F = scan_skin()
+    e = np.sort(np.stack([F, np.roll(F, -1, 1)], -1).reshape(-1, 2), 1)
+    u, c = np.unique(e[e[:, 0] != e[:, 1]], axis=0, return_counts=True)
+    rim = np.unique(u[c == 1])
+    return rim[data.head()["V"][rim, 2] < -0.1]
+
+
 @njit(cache=True)
 def _raster(uv, tri, size, who, bary):
     for f in range(len(uv)):

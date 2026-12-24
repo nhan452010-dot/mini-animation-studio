@@ -2,11 +2,13 @@
 
 import bpy
 import numpy as np
+from scipy.spatial import cKDTree
 from .. import bl
-from ..geo import norm, rot
+from ..geo import norm, rot, smooth
 from . import data, face, hair as hairs, materials, register, skin
 
 EYES = {"L": (21451, 22221, 23021), "R": (23021, 23791, 24591)}  # sclera from, iris from, end
+TONGUE = 16372  # the first vertex of the tongue; the ones before are gums
 
 
 def expression_names():
@@ -28,11 +30,20 @@ class HeadMesh:
             back = S[S[:, 1] > (S[:, 1].min() + S[:, 1].max()) / 2]
             s = np.linalg.lstsq(np.c_[2 * back, np.ones(len(back))], (back**2).sum(1), rcond=None)[0]
             self.centre[side] = s[:3]
+        F = H["F"][H["part"] == "GumsTongue"]
+        ids = np.unique(F[F.min(1) >= TONGUE])
+        y = H["V"][ids, 1]
+        share = [smooth(a, b, y) * k for a, b, k in ((-0.066, -0.076, 0.16), (-0.080, -0.090, 0.42))]
+        root = [self.V[ids[np.argmin(np.abs(y - q) + np.abs(H["V"][ids, 0]))]] - [0, 0, 0.004] for q in (-0.070, -0.084)]
+        self.tongue = ids, share, root
 
     def at(self, expression=None, gaze=(0.0, 0.0)):
-        """expression: {name: weight}; a name without _L/_R sets both sides. gaze: degrees (to the person's left, up), or one pair per eye."""
+        """expression: {name: weight}; a name without _L/_R sets both sides. gaze: degrees (to the person's left, up),
+        or one pair per eye. The extra name "tongueUp" (0 to 1) lifts the tip of the tongue behind the upper teeth."""
         w = np.zeros(len(self.names), np.float32)
-        for k, v in (expression or {}).items():
+        expression = dict(expression or {})
+        tongue = expression.pop("tongueUp", 0.0)
+        for k, v in expression.items():
             for n in (k,) if k in self.names else (k + "_L", k + "_R"):
                 w[self.names[n]] += v
         gaze = np.broadcast_to(np.asarray(gaze, float), (2, 2))
@@ -43,6 +54,14 @@ class HeadMesh:
             w[self.names[f"eyeLookDown_{side}"]] += max(0, -pitch) / 35
         use = np.flatnonzero(np.abs(w) > 1e-4)
         V = self.V + np.tensordot(w[use] * self.gain, self.E[use], 1) if len(use) else self.V.copy()
+        if tongue > 1e-3:
+            ids, share, root = self.tongue
+            for k in range(2):  # bends in two joints, so that the tip curls up behind the upper teeth
+                a = share[k] * tongue
+                d = V[ids] - root[k]
+                V[ids] += np.stack(
+                    [0 * a, d[:, 2] * np.sin(a) - d[:, 1] * (1 - np.cos(a)), -d[:, 1] * np.sin(a) - d[:, 2] * (1 - np.cos(a))], 1
+                )
         for (yaw, pitch), side in zip(gaze, "LR"):
             a, _, c = EYES[side]
             R = rot((0, 0, 1), np.radians(yaw)) @ rot((1, 0, 0), -np.radians(pitch))
@@ -92,14 +111,15 @@ class Head:
         bpy.context.scene.collection.objects.link(self.root)
         self.parts, self.strands = [], []
         paint = skin.textures(hair=haircolour, seed=seed, **look)
-        ms = [materials.skin(f"{name}_{p}", *paint[p]) for p in ("Face", "BackHead")]
+        ms = [materials.skin(f"{name}_{p}", *paint[p], fade=True) for p in ("Face", "BackHead")]
         pocket = materials.flesh(name + "_mouth", (0.28, 0.055, 0.045), 0.3)
         gums = materials.flesh(name + "_gums", (0.46, 0.12, 0.10), 0.3, grain=1)
         teeth = materials.flesh(name + "_teeth", (0.62, 0.55, 0.44), 0.18, 0.0012)
         white, behind = materials.eye(name + "_eye", iris)
         outer = np.isin(part, ("Face", "BackHead")) & (F.max(1) < 11248)
         inner = np.isin(part, ("Face", "BackHead")) & (F.min(1) >= 9409) & ~outer
-        self._mesh("skin", outer, ms, (part[outer] == "BackHead").astype(int), sub=detail)
+        edge = cKDTree(V[register.scan_rim()]).query(V)[0]
+        self._mesh("skin", outer, ms, (part[outer] == "BackHead").astype(int), sub=detail, attrs={"fade": smooth(0.006, 0.022, edge)})
         self._mesh("pockets", inner, [pocket], sub=0)
         self._mesh("gums", part == "GumsTongue", [gums], sub=min(detail, 1))
         self._mesh("teeth", part == "Teeth", [teeth], sub=0)
@@ -156,8 +176,11 @@ class Head:
         self.parts.append((o, ids))
         return o
 
-    def pose(self, expression=None, gaze=(0.0, 0.0), matrix=None):
+    def pose(self, expression=None, gaze=(0.0, 0.0), matrix=None, bend=None):
+        """matrix: place of the head. bend: function that moves vertices once more, used for the neck."""
         V = self.mesh.at(expression, gaze)
+        if bend is not None:
+            V = bend(V)
         for o, ids in self.parts:
             o.data.vertices.foreach_set("co", V[ids].ravel())
             o.data.update()

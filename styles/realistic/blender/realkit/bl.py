@@ -73,6 +73,12 @@ def mesh_from_arrays(name, V, T, Q, TM=None, QM=None, attrs=None, mats=(), smoot
     return me
 
 
+def move(me, V):
+    """New places for the vertices of a mesh."""
+    me.vertices.foreach_set("co", np.asarray(V, np.float32).ravel())
+    me.update()
+
+
 def mesh(name, g, mats=(), smooth=True):
     V, T, Q, TM, QM, A = g.arrays()
     return mesh_from_arrays(name, V, T, Q, TM, QM, A, mats, smooth)

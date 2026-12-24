@@ -89,6 +89,20 @@ def _photo(part, age, sex):
     )
 
 
+def _cheek(age, sex):
+    """Mean colour of the cheek in a photograph: the place whose colour becomes the wanted tone."""
+    return _photo("Face", age, sex)[int(0.40 * 2048) : int(0.46 * 2048), int(0.24 * 2048) : int(0.32 * 2048)].reshape(-1, 3).mean(0)
+
+
+def _relative(im, centre):
+    """A photograph as factors on the skin tone, and its small dark spots (dents)."""
+    grey = im.mean(-1)
+    rel = np.clip(im / centre, 0.05, 2.2)
+    light = rel.mean(-1, keepdims=True)
+    rel = light * (rel / light) ** 0.45  # keep the light and dark of the photograph, less of its make-up colours
+    return rel, cv2.GaussianBlur(grey, (0, 0), 1.0) - cv2.GaussianBlur(grey, (0, 0), 7.0)
+
+
 # ---------------------------------------------------------------- regions on the average head
 def _uv_of(landmarks):
     H = data.head()
@@ -188,13 +202,8 @@ def paint(
     ages = ("young", "middleage", "old")
     i = min(int(stage), 1)
     im = _photo(part, ages[i], man) * (1 - (stage - i)) + _photo(part, ages[i + 1], man) * (stage - i)
-    centre = _photo("Face", ages[i], man)[int(0.40 * 2048) : int(0.46 * 2048), int(0.24 * 2048) : int(0.32 * 2048)].reshape(-1, 3).mean(0)
     tone = np.array(tone, float)
-    grey = im.mean(-1)
-    rel = np.clip(im / centre, 0.05, 2.2)
-    light = rel.mean(-1, keepdims=True)
-    rel = light * (rel / light) ** 0.45  # keep the light and dark of the photograph, less of its make-up colours
-    dip = cv2.GaussianBlur(grey, (0, 0), 1.0) - cv2.GaussianBlur(grey, (0, 0), 7.0)  # small dark spots of the photograph are dents
+    rel, dip = _relative(im, _cheek(ages[i], man))
     col = np.ones((n, n, 3)) * tone
     x, z = np.abs(P[:, 0]), P[:, 2]
     c = tone * rel[on] ** (1.0 + 0.5 * float(tone.mean() < 0.25))
@@ -209,7 +218,8 @@ def paint(
         blob([0.030, -0.095, 0.020], [0.015, 0.03, 0.006]) * (0.25 + 0.5 * age) + blob([0.031, -0.092, 0.044], [0.017, 0.03, 0.007]) * 0.25
     )
     c = c * (1 + np.clip(shade, 0, 1)[:, None] * (np.array([0.78, 0.68, 0.70]) - 1))
-    c = c * (1 + 0.07 * fbm(P * 45 + seed, 3) + 0.09 * fbm(P * 210 + seed, 2) + 0.05 * fbm(P * 640 + seed, 2))[:, None]
+    mottled = 0.07 * fbm(P * 45 + seed, 3) + 0.09 * fbm(P * 210 + seed, 2) + 0.05 * fbm(P * 640 + seed, 2)
+    c = c * (1 + mottled * smooth(-0.150, -0.115, z))[:, None]  # none where the neck meets the skin of the body
     if freckles:
         spots = smooth(0.42, 0.62, fbm(P * 330 + seed, 2)) * smooth(0.030, 0.0, np.abs(z - 0.005)) * smooth(-0.04, -0.07, P[:, 1])
         c = c * (1 - (spots * freckles)[:, None] * np.array([0.35, 0.45, 0.5]))
@@ -244,16 +254,30 @@ def paint(
     return _fill(col, on).clip(0.001, 1), _fill(relief, on), _fill(shine, on).clip(0, 1)
 
 
+def paint_body(tone, age=0.3, sex=0.0, **_):
+    """The same as paint() for the skin below the neck, on the texture layout of the MakeHuman body."""
+    man = "male" if sex > 0.5 else "female"
+    stage = float(np.clip(age, 0, 1)) * 2
+    ages = ("young", "middleage", "old")
+    i = min(int(stage), 1)
+    load = lambda a: LINEAR(np.asarray(Image.open(data.skin_photo(a, man)).convert("RGB"), np.float32) / 255)
+    im = load(ages[i]) * (1 - (stage - i)) + load(ages[i + 1]) * (stage - i)
+    rel, dip = _relative(im, _cheek(ages[i], man))
+    tone = np.array(tone, float)
+    c = (tone * rel ** (1.0 + 0.5 * float(tone.mean() < 0.25))).clip(0.001, 1)
+    return c[::-1], np.clip(dip * 2.0, -0.10, 0.05)[::-1], np.zeros(c.shape[:2])
+
+
 def textures(**look):
-    """Files with the painted textures: {"Face": (colour.png, relief.png), "BackHead": ...}. Relief in red (0.5 = level, 1 = +0.5 mm), shine in green."""
+    """Files with the painted textures: {"Face": (colour.png, relief.png), "BackHead": ..., "Body": ...}. Relief in red (0.5 = level, 1 = +0.5 mm), shine in green."""
     key = hashlib.sha1((json.dumps(look, sort_keys=True, default=float) + str(os.path.getmtime(__file__))).encode()).hexdigest()[:12]
     folder = f"{data.ROOT}/painted/{key}"
     os.makedirs(folder, exist_ok=True)
     out = {}
-    for part in SIZE:
+    for part in (*SIZE, "Body"):
         colour, relief = f"{folder}/{part}-colour.png", f"{folder}/{part}-relief.png"
         if not os.path.exists(relief):
-            c, r, s = paint(part, **look)
+            c, r, s = paint_body(**look) if part == "Body" else paint(part, **look)
             bgr = (SRGB(c)[::-1, :, ::-1] * 65535 + 0.5).astype(np.uint16)
             cv2.imwrite(colour, bgr)
             rel = np.stack([0 * r, s, (r + 0.5).clip(0, 1)], -1)[::-1]
