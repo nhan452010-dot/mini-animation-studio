@@ -28,7 +28,7 @@ SHOTS = {
     "2": (4.95, 8.5),
     "3a": (8.5, 9.70), "3b": (9.70, 10.44), "3c": (10.44, 11.1),
     "4a": (11.1, 14.70), "4b": (14.70, 16.0), "4c": (16.0, 16.72), "4d": (16.72, 18.2),
-    "5a": (18.2, 20.1), "5b": (20.1, 21.60), "5c": (21.60, 24.15), "5d": (24.15, 26.267),
+    "5a": (18.2, 20.1), "5b": (20.1, 21.80), "5c": (21.80, 24.15), "5d": (24.15, 26.267),
     "6a": (26.267, 27.25), "6b": (27.25, 29.76), "6c": (29.76, 31.86), "6d": (31.86, 36.267),
     "7a": (36.267, 39.05), "7b": (39.05, 41.12), "7c": (41.12, 44.87), "7d": (44.87, 46.65), "7e": (46.65, 47.467),
     "8a": (47.467, 48.95), "8b": (48.95, 50.13), "8c": (50.13, 51.233),
@@ -396,7 +396,7 @@ def tyre(part):
         q.look(a.here((2.4, 5.4, 1.9))).look(a.here((4.2, 7.6, 2.4)), 0.7, 9, ease=0.25)
         face(p, q, (dict(mouthSmile=0.6, browInnerUp=0.6, browOuterUp=0.8, eyeWide=0.4),), says=["s05-1-tam"])
     elif part == "c":  # the smile goes out in three steps
-        lop, mothballed, mould = (LINES["s05-2-di-tu"]["start"] + k - T0 for k in (1.95, 2.60, 3.35))
+        lop, mothballed, mould = (LINES["s05-2-di-tu"]["start"] + k - T0 for k in (1.95, 2.85, 3.40))
         q.look(a.here((4.4, 7.4, 2.5))).look(lens, mould + 0.05, 9, ease=0.2)
         f = [(dict(mouthSmile=0.7, browOuterUp=0.6, eyeWide=0.2), None, lop - 0.1, 1.0)]
         f += [(dict(mouthSmile=0.25, browInnerUp=0.6, eyeBlink=0.1), lop, mothballed + 0.05, 1.0)]
