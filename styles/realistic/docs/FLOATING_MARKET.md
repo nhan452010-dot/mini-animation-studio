@@ -85,7 +85,7 @@ Measured on 2026-12-24 with 4 processor cores and no graphics card:
 |---|---|
 | Market with 20 people | 1 minute to build; clothes for 4 s of film 3 to 5 minutes, once |
 | Memory | about 7 GB; a person near the camera (`close=`) takes half a gigabyte more. One process per machine with 16 GB |
-| `market`, 720 x 1280, `--spp 10`, moving camera | @@ s a frame |
+| `market`, 720 x 1280, `--spp 10`, moving camera | 42 s a frame |
 
 ## Known limits
 

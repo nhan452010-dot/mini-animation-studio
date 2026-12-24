@@ -21,7 +21,7 @@ exists and for maturity definitions.
 | J | Production workflow architecture | High | Workflow | First version complete; reusable segments added | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | Connected to G |
 | K | Resource reusability & library growth | High | Workflow | First version complete | [PR #14](https://github.com/nhan452010-dot/mini-animation-studio/pull/14) | No open dependency |
 | L | Photoreal clips with Blender | High | Dragon raid | First film finished and accepted by the owner on 2026-12-23 | PR #18, #19 | Stands alone in [`blender/dragon-raid`](../blender/dragon-raid/README.md) |
-| M | REALISTIC Style Pack | High | Realistic style | Blender library with link to text, sound and QA; 14 people who act and speak ([PEOPLE.md](../styles/realistic/docs/PEOPLE.md)); the floating market of Cai Rang ([FLOATING_MARKET.md](../styles/realistic/docs/FLOATING_MARKET.md)) | PR #20, people: PR #22 | Usable; the owner chose realistic faces and has not reviewed the rest of the library |
+| M | REALISTIC Style Pack | High | Realistic style | Blender library with link to text, sound and QA; 14 people who act and speak ([PEOPLE.md](../styles/realistic/docs/PEOPLE.md)); the floating market of Cai Rang ([FLOATING_MARKET.md](../styles/realistic/docs/FLOATING_MARKET.md)) | PR #20, people: PR #22, market: PR #23 | Usable; the owner chose realistic faces and has not reviewed the rest of the library |
 
 ## Order of work
 
