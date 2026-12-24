@@ -15,6 +15,14 @@ SKIES = {
         clear=5200,
         clouds=dict(cov=0.16, seed=0.61, erode=0.45, cloudsun=1.8, dark=1.25, wx=-900),
     ),
+    "hazy": dict(
+        about="Humid tropical morning: sun behind the camera, the distance fades after a few hundred metres",
+        az=-128,
+        el=24,
+        expo=0.50,
+        clear=430,
+        clouds=dict(cov=0.04, seed=0.31, haze=3.6, cscale=1.1, cirrus=0.42, z0=2300, z1=2900),
+    ),
     "golden": dict(
         about="Low warm sun from the side, long shadows",
         az=-72,

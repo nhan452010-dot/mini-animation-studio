@@ -201,7 +201,7 @@ class Head:
         if matrix is not None:
             from mathutils import Matrix
 
-            self.root.matrix_world = Matrix(np.asarray(matrix, float).tolist())
+            self.root.matrix_basis = Matrix(np.asarray(matrix, float).tolist())
         return V
 
 

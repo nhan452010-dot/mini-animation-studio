@@ -30,7 +30,7 @@ class _Rigid:
 class Person:
     """name: of cast.CAST; changes: entries of it to replace, for example clothes=[...]."""
 
-    def __init__(self, name, detail=1, seconds=5.0, fps=30, floor=0.0, wind=(0.3, 0.2, 0.0), **changes):
+    def __init__(self, name, detail=1, seconds=5.0, fps=30, floor=0.0, wind=(0.3, 0.2, 0.0), boat=None, **changes):
         c = {**cast.CAST[name], **changes}
         self.name, self.spec = name, c
         self.seconds, self.fps, self.floor, self.wind = (
@@ -67,8 +67,13 @@ class Person:
         ids = np.r_[ids, np.flatnonzero(t.along[: body.SKIN] > 0.97)[::4]]  # the hands
         self.flesh = cloth.Body(f.sk.V[ids], t.N[ids], f.sk.weights[ids], t.arm[ids] > 0.5, t.along[ids] > 1.02)
         self.motion = None
+        self.boat = boat  # on board, all places and directions are those of the boat (delta/craft.py)
         for o in self.objects:
             o.pass_index = 1  # how scene.py tells people from the rest
+            if boat is not None and o.parent is None:
+                o.parent = boat.e
+        if boat is not None:
+            f.head.root.parent = boat.e
 
     @property
     def objects(self):
@@ -147,9 +152,15 @@ class Person:
 
     def crown(self):
         """The corners of a box around head and hair as shown now, in the world."""
+        return self._world(self._crown())
+
+    def _crown(self):
         k, h = self.frames[self.now], self.sk.index["head"]
         box = np.array([[x, y, z] for x in (-0.13, 0.13) for y in (-0.13, 0.15) for z in (0, 0.26)])
         return self.P[k, h] + box @ self.motion.R[k, h].T
+
+    def _world(self, X):
+        return X if self.boat is None else self.boat.world(X)
 
     def outline(self):
         """Points that enclose the person as shown now, in the world."""
@@ -157,7 +168,7 @@ class Person:
         P = self.P[self.frames[i]]
         hands = [P[self.sk.index[f"middle_03_{s}"]] + np.eye(3) * d for s in "lr" for d in (-0.05, 0.05)]
         toes = [P[self.sk.index[f"ball_{s}"]] + np.eye(3) * d for s in "lr" for d in (-0.13, 0.13)]
-        return np.concatenate([P, self.crown(), *hands, *toes, *(self.draped[g.name][2 * i] for g in self.garments)])
+        return self._world(np.concatenate([P, self._crown(), *hands, *toes, *(self.draped[g.name][2 * i] for g in self.garments)]))
 
     def visible(self, yes):
         for o in self.objects:

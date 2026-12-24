@@ -571,7 +571,7 @@ def _still(sk, seconds, at, yaw, height, pitch, floor):
     return Motion(sk, t, np.tile([at[0], at[1], float(floor(*at)) + height], (n, 1)), R, floor)
 
 
-def _feet(m, at, yaw, spots, knees):
+def feet(m, at, yaw, spots, knees):
     """Soles on the floor: spots {side: (x, y, turn of the toes)} seen from the person."""
     Y = turn(Z, yaw)
     for s, (x, y, out) in spots.items():
@@ -608,7 +608,7 @@ def stand(sk, seconds, at=(0, 0), yaw=0.0, floor=0.0, width=0.11, step=0.02, dro
     m.rot("spine_01", Y @ turn([0, 1, 0], np.full(len(m.t), -weight * 0.05)) @ Y.T)
     m.lean(np.ones(len(m.t)), pitch=0.03)
     _hang(m)
-    return _feet(m, at, yaw, {"l": (width, -step, 0.16), "r": (-width, step, 0.20)}, (0.1, -1, 0))
+    return feet(m, at, yaw, {"l": (width, -step, 0.16), "r": (-width, step, 0.20)}, (0.1, -1, 0))
 
 
 def sit(sk, seconds, seat=0.42, at=(0, 0), yaw=0.0, floor=0.0, lean=0.10, spread=0.12, forward=0.40, hands="thighs"):
@@ -619,7 +619,7 @@ def sit(sk, seconds, seat=0.42, at=(0, 0), yaw=0.0, floor=0.0, lean=0.10, spread
     m.lean(np.ones(len(m.t)), pitch=lean + 0.10)
     m.rot("neck_01", turn(turn(Z, yaw) @ np.array([1.0, 0, 0]), np.full(len(m.t), -lean)))
     _hang(m)
-    _feet(m, at, yaw, {"l": (spread, -forward * k, 0.14), "r": (-spread, -forward * k * 0.93, 0.18)}, (0.25, -0.7, 1))
+    feet(m, at, yaw, {"l": (spread, -forward * k, 0.14), "r": (-spread, -forward * k * 0.93, 0.18)}, (0.25, -0.7, 1))
     if hands == "thighs":
         P = m.P
         for s, x in (("l", 1), ("r", -1)):
