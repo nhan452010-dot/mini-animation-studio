@@ -68,6 +68,15 @@ def bowls(g, at, n=8, r=0.085):
         )
 
 
+def ladle(g, at):
+    """Soup ladle held at the top of its handle (at); the bowl hangs in front and to the left of it."""
+    at = np.asarray(at, float)
+    cup = at + [0.10, -0.20, -0.26]
+    lathe(g, [(0, 0), (0.035, 0.004), (0.050, 0.022), (0.052, 0.040)], ALU, 20, cup)
+    V, T, Q = tube(np.array([cup + [-0.045, 0.02, 0.035], cup + [-0.06, 0.05, 0.10], at, at + [-0.012, 0.024, 0.05]]), 0.005, 6)
+    g.add(V, T, Q, mat=ALU, uvw=V)
+
+
 def kettle(g, at, r=0.10):
     lathe(
         g,

@@ -611,6 +611,17 @@ def stand(sk, seconds, at=(0, 0), yaw=0.0, floor=0.0, width=0.11, step=0.02, dro
     return feet(m, at, yaw, {"l": (width, -step, 0.16), "r": (-width, step, 0.20)}, (0.1, -1, 0))
 
 
+def squat(sk, seconds, at=(0, 0), yaw=0.0, floor=0.0, lean=0.45, spread=0.15):
+    """Squatting low on flat feet, the way people work and rest close to the ground; `at` is between the feet."""
+    yaw, k = np.radians(yaw), sk.leg / 0.80
+    m = _still(sk, seconds, at, yaw, 0.235 * k, 0.10, surface(floor))
+    m.root += turn(Z, yaw) @ np.array([0, 0.13 * k, 0])
+    m.lean(np.ones(len(m.t)), pitch=lean)
+    m.rot("neck_01", turn(turn(Z, yaw) @ np.array([1.0, 0, 0]), np.full(len(m.t), -0.7 * lean)))
+    _hang(m, bend=0.9)
+    return feet(m, at, yaw, {"l": (spread, -0.10 * k, 0.38), "r": (-spread, -0.10 * k, 0.38)}, (0.42, -0.9, 1))
+
+
 def sit(sk, seconds, seat=0.42, at=(0, 0), yaw=0.0, floor=0.0, lean=0.10, spread=0.12, forward=0.40, hands="thighs"):
     """Sitting on something `seat` metres high; `at` is below the hips. hands: "thighs" or None (hanging)."""
     yaw, k = np.radians(yaw), sk.leg / 0.80

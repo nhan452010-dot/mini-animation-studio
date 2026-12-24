@@ -65,6 +65,7 @@ DELTA = bank, gear, geo, goods, pieces, timber  # the code that shapes what come
 MIST = 4000.0  # metres covered by the haze pass
 GLOW = 0.30  # brightness of lit windows and film lights in the finished picture
 HEAD_SPP = 64  # samples for heads of people that are small in the picture
+HEAD_SIZE = 0.045  # of the height of the picture; smaller heads are not worth a run of their own, which costs 10 s in a full scene
 
 
 def logs(seed=3, n=7, r=0.42):
@@ -554,7 +555,7 @@ class Scene:
             q = (max(q[0], x0), max(q[1], y0), min(q[2], x1), min(q[3], y1))
             w, h = q[2] - q[0], q[3] - q[1]
             fine = int(min(6000 / max(h, 1), HEAD_SPP))
-            if min(w, h) < 24 or fine < 1.5 * spp:
+            if min(w, h) < max(24, HEAD_SIZE * H) or fine < 1.5 * spp:
                 continue
             self.sc.cycles.samples = fine
             N = self._cycles(W, H, q, [q])
@@ -571,6 +572,8 @@ class Scene:
     def _cycles(self, W, H, box, calm=()):
         """One run of Cycles over the box (or everything), denoised. calm: boxes where coverage and haze are smoothed too, for thin hair
         in front of the distance."""
+        import cv2
+
         r = self.sc.render
         r.use_border = box is not None
         r.use_crop_to_border = False
@@ -587,8 +590,6 @@ class Scene:
         A, mist = np.clip(A, 0, 1), one("Mist")
         x0, y0 = box[:2] if box else (0, 0)
         for q in calm:
-            import cv2
-
             part = np.s_[max(q[1] - y0, 0) : max(q[3] - y0, 0), max(q[0] - x0, 0) : max(q[2] - x0, 0)]
             a = A[part].copy()
             if a.size:
@@ -597,10 +598,14 @@ class Scene:
                 A[part] = np.where(solid, 1, np.where(empty, 0, cv2.GaussianBlur(a, (0, 0), 0.8)))
                 mist[part] = cv2.GaussianBlur(mist[part].copy(), (0, 0), 0.8)
         far = MIST * np.clip((mist - (1 - A)) / np.maximum(A, 0.02), 0, 1)
+        z = np.where(one("Depth") > 1e6, 1e9, one("Depth")).astype(np.float32)
+        # behind glass and at painted signs the haze pass is only a noisy guess; keep it within the depths found around the pixel
+        box5 = np.ones((5, 5), np.uint8)
+        far = np.clip(far, np.minimum(0.95 * cv2.erode(z, box5), MIST), 1.05 * cv2.dilate(z, box5))
         return dict(
             C=C,
             a=A,
-            z=np.where(one("Depth") > 1e6, 1e9, one("Depth")),
+            z=z,
             far=far,
             sway=one("sway"),
             water=one("water"),

@@ -285,7 +285,7 @@ KINDS = dict(
 )
 
 
-def heap(kind, X0, X1, Y0, Y1, top, base=0.0, seed=0, slope=1.1, lim=2600, edge=0.0):
+def heap(kind, X0, X1, Y0, Y1, top, base=0.0, seed=0, lim=2600):
     """Stack one kind over the rectangle up to a mounded height field top(x, y). Returns points, prototype index, 3x3 matrices."""
     rng = np.random.default_rng(seed)
     K = KINDS[kind]
@@ -324,8 +324,7 @@ def heap(kind, X0, X1, Y0, Y1, top, base=0.0, seed=0, slope=1.1, lim=2600, edge=
             )
         else:
             R[i] = rot((0, 0, 1), a[i]) @ rot((1, 0, 0), rng.normal(0, 0.28))
-    if kind in ("pineapple",):
-        P[:, 2] -= 0.0
+    if kind == "pineapple":  # heaped by the middle of the fruit without its crown
         P -= np.einsum("nij,j->ni", R, np.array([0, 0, 0.12]))
     return P, rng.integers(0, 4, n), R * rng.uniform(0.88, 1.10, n)[:, None, None]
 

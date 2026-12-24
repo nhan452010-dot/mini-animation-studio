@@ -11,7 +11,8 @@ import pickle
 from pathlib import Path
 import numpy as np
 from .. import bl
-from . import acting, body, cast, cloth, clothes, data, face, motion, rig
+from ..geo import xform
+from . import acting, body, cast, cloth, clothes, data, fabrics, face, motion, rig
 from .figure import Figure
 
 STEP = 1.0 / cloth.HZ
@@ -49,16 +50,18 @@ class Person:
             o = dict(o)
             if kind == "sandals":
                 self.lift = 0.013
-                for n, V, F, W, m in t.sandals(clothes.rubber(o["colour"]), clothes.rubber(o.get("strap", o["colour"]))):
+                for n, V, F, W, m in t.sandals(fabrics.rubber(o["colour"]), fabrics.rubber(o.get("strap", o["colour"]))):
                     self.rigid.append(_Rigid(f"{name}_{n}", V, F, W, m))
                 continue
-            cloth_ = clothes.fabric(o.pop("fabric"), o.pop("colour"), buttons=o.pop("buttons", False), trim=o.pop("trim", None))
+            dye = {k: o.pop(k) for k in ("trim", "buttons", "pockets", "pattern") if k in o}
+            cloth_ = fabrics.fabric(o.pop("fabric"), o.pop("colour"), flat=kind == "scarf", **dye)
             self.garments.append(getattr(t, kind)(cloth_, **o))
             if kind == "shirt":
                 hide.update(sleeve=o.get("sleeve", 0.97), neck=o.get("drop", 0.0), hem=o.get("hem", -0.02))
             if kind == "trousers":
                 hide.update(cuff=o.get("cuff", 0.09), waist=o.get("waist", 0.30))
-        self.garments.sort(key=lambda g: g.over is not None)  # what lies below is solved first
+        order = {None: 0, "trousers": 1, "shirt": 2}
+        self.garments.sort(key=lambda g: order[g.over])  # what lies below is solved first
         f.clad(t.hidden(**hide))
         for g in self.garments:
             g.make(name)
@@ -66,7 +69,7 @@ class Person:
         ids = np.unique(b["F"]["helper-tights"])
         ids = np.r_[ids, np.flatnonzero(t.along[: body.SKIN] > 0.97)[::4]]  # the hands
         self.flesh = cloth.Body(f.sk.V[ids], t.N[ids], f.sk.weights[ids], t.arm[ids] > 0.5, t.along[ids] > 1.02)
-        self.motion = None
+        self.motion, self.held = None, []
         self.boat = boat  # on board, all places and directions are those of the boat (delta/craft.py)
         for o in self.objects:
             o.pass_index = 1  # how scene.py tells people from the rest
@@ -78,20 +81,63 @@ class Person:
     @property
     def objects(self):
         f = self.figure
-        return [f.body, *(o for o in f.head.root.children), *(g.o for g in self.garments), *(r.o for r in self.rigid)]
+        return [
+            f.body,
+            *(o for o in f.head.root.children),
+            *(g.o for g in self.garments),
+            *(r.o for r in self.rigid),
+            *(h[0] for h in self.held),
+        ]
 
     # -------------------------------------------------------- motions made for this person, on the floor and for the length of the scene
+    def _own(self, make, *what, **options):
+        return make(self.sk, *what, self.seconds, **{"floor": self.floor, **options})
+
     def stand(self, **options):
-        return motion.stand(self.sk, self.seconds, floor=self.floor, **options)
+        return self._own(motion.stand, **options)
 
     def sit(self, **options):
-        return motion.sit(self.sk, self.seconds, floor=self.floor, **options)
+        return self._own(motion.sit, **options)
+
+    def squat(self, **options):
+        return self._own(motion.squat, **options)
 
     def play(self, clip, **options):
-        return motion.play(self.sk, clip, self.seconds, floor=self.floor, **options)
+        return self._own(motion.play, clip, **options)
 
     def walk(self, path, clip="walk", **options):
-        return motion.gait(self.sk, clip, path, self.seconds, floor=self.floor, **options)
+        return self._own(motion.gait, clip, path, **options)
+
+    def hold(self, thing, hand="r", at=(0.0, 0.0, 0.0), turned=np.eye(3)):
+        """Carry a mesh. hand: "l", "r" or "both". at: metres from the middle of the palm towards the thumb, along the fingers and out of
+        the palm; turned: 3 x 3 matrix in the same frame. With "both" it is carried between the palms: from the right to the left hand,
+        away from the person, up."""
+        o = bl.obj(f"{self.name}_holds", thing.copy())
+        V = np.empty(len(o.data.vertices) * 3, np.float32)
+        o.data.vertices.foreach_get("co", V)
+        o.pass_index = 1
+        if self.boat is not None:
+            o.parent = self.boat.e
+        self.held.append((o, V.reshape(-1, 3), hand, np.asarray(at, float), np.asarray(turned, float)))
+        return self
+
+    def _grasp(self, k, hand):
+        """Middle of the palm, or between both palms, at step k: rotation, place."""
+        P, R = self.P[k], self.motion.R[k]
+
+        def palm(s):
+            h = self.sk.index[f"hand_{s}"]
+            Q = R[h] @ self.sk.palm[s]
+            return Q, P[h] + Q @ [0, 0.075, 0.018]
+
+        if hand != "both":
+            return palm(hand)
+        (_, a), (_, b) = palm("r"), palm("l")
+        x = b - a
+        x = x / np.linalg.norm(x)
+        y = np.cross([0, 0, 1.0], x)
+        y = y / np.linalg.norm(y)
+        return np.stack([x, y, np.cross(x, y)], -1), (a + b) / 2
 
     # -------------------------------------------------------- performing
     def act(self, movement, expression=None, fps=None, floor=None, wind=None):
@@ -147,6 +193,11 @@ class Person:
             bl.move(g.o.data, 0.5 * (a + b), (b - a) / (2 * STEP) if blur else None)
         for r in self.rigid:
             bl.move(r.o.data, r.skin.at(*now), (r.skin.at(*coming) - r.skin.at(*last)) / (2 * STEP) if blur else None)
+        for o, V, hand, at, turned in self.held:
+            place = lambda q: (lambda R, x: (R @ turned, x + R @ at))(*self._grasp(q, hand))
+            (R, x), (R0, x0), (R1, x1) = place(k), place(k - 1), place(k + 1)
+            o.matrix_basis = bl.Matrix(xform(R, x).tolist())
+            bl.move(o.data, V, ((V @ R1.T + x1) - (V @ R0.T + x0)) @ R / (2 * STEP) if blur else None)
         self.now = i
         return self
 
@@ -168,7 +219,11 @@ class Person:
         P = self.P[self.frames[i]]
         hands = [P[self.sk.index[f"middle_03_{s}"]] + np.eye(3) * d for s in "lr" for d in (-0.05, 0.05)]
         toes = [P[self.sk.index[f"ball_{s}"]] + np.eye(3) * d for s in "lr" for d in (-0.13, 0.13)]
-        return self._world(np.concatenate([P, self._crown(), *hands, *toes, *(self.draped[g.name][2 * i] for g in self.garments)]))
+        M = np.array(self.figure.head.root.matrix_basis)
+        worn = [X[::7] @ M[:3, :3].T + M[:3, 3] for _, X in self.figure.head.worn]
+        worn += [V[::7] @ np.array(o.matrix_basis)[:3, :3].T + np.array(o.matrix_basis)[:3, 3] for o, V, *_ in self.held]
+        cloth = [self.draped[g.name][2 * i] for g in self.garments]
+        return self._world(np.concatenate([P, self._crown(), *hands, *toes, *worn, *cloth]))
 
     def visible(self, yes):
         for o in self.objects:

@@ -157,6 +157,8 @@ PROPS = {
     "lidded-pot": Piece("Aluminium pot with a lid", _thing(gear.pot, 0.15, 0.18, True), _gear, (0.18, 0.18), 0.27),
     "kettle": Piece("Tin kettle", _thing(gear.kettle), _gear, (0.18, 0.12), 0.25),
     "bowls": Piece("Stack of eight noodle bowls", _thing(gear.bowls), _gear, (0.09, 0.09), 0.22),
+    "bowl": Piece("One noodle bowl", _thing(gear.bowls, 1, 0.095), _gear, (0.1, 0.1), 0.07),
+    "ladle": Piece("Soup ladle; its middle is where the hand holds it", _thing(gear.ladle), _gear, (0.1, 0.2), 0.3),
     "glass-case": Piece("Glass case of a noodle seller, filled", _thing(gear.glass_case), _gear, (0.31, 0.17), 0.42),
     "serving-board": Piece(
         "Board across the gunwales that serves as a table",
