@@ -12,6 +12,7 @@ import shutil
 import tarfile
 import urllib.request
 import zipfile
+from pathlib import Path
 import numpy as np
 from ..native import WORK
 
@@ -106,7 +107,7 @@ def _obj_vertices(path):
 def _head(folder):
     raw = f"{folder}/raw"
     _untar(ICT, "FaceXModel/", raw)
-    names = json.load(open(f"{raw}/vertex_indices.json"))["expressions"]
+    names = json.loads(Path(f"{raw}/vertex_indices.json").read_text())["expressions"]
     base = _obj_vertices(f"{raw}/generic_neutral_mesh.obj")
     metres = lambda V: np.stack([V[..., 0], -V[..., 2], V[..., 1]], -1) * 0.01
     uv, F, FT, part = [], [], [], []

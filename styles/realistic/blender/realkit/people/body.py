@@ -4,6 +4,7 @@ Metres, z up, facing -y, the person's left is +x. Vertices are always numbered a
 import functools
 import gzip
 import json
+from pathlib import Path
 import numpy as np
 import scipy.sparse as sp
 from ..geo import norm
@@ -42,8 +43,8 @@ def base():
                 F.setdefault(group, []).append([int(x[0]) - 1 for x in q])
                 FT.setdefault(group, []).append([int(x[1]) - 1 for x in q])
     V = _axes(np.array(V))
-    rig = json.load(open(f"{folder}/rigs/standard/rig.game_engine.json"))
-    weights = json.load(open(f"{folder}/rigs/standard/weights.game_engine.json"))["weights"]
+    rig = json.loads(Path(f"{folder}/rigs/standard/rig.game_engine.json").read_text())
+    weights = json.loads(Path(f"{folder}/rigs/standard/weights.game_engine.json").read_text())["weights"]
     names, todo = [], [b for b in rig if b != "Root"]
     while todo:  # parents before children
         b = next(b for b in todo if rig[b]["parent"] in names or rig[b]["parent"] == "Root")

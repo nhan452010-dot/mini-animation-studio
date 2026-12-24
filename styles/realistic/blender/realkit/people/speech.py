@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import unicodedata
+from pathlib import Path
 import numpy as np
 from scipy.ndimage import gaussian_filter1d as gauss
 from ..geo import smooth
@@ -134,7 +135,7 @@ def loudness(path, rate=120):
 
 def narration(path, line):
     """Words and sound file of one line of a studio narration file (see core/audio)."""
-    d = json.load(open(path, encoding="utf8"))
+    d = json.loads(Path(path).read_text(encoding="utf8"))
     q = next(x for x in d["lines"] if x["id"] == line)
     return q["words"], os.path.join(os.path.dirname(path), os.path.basename(q["file"]))
 

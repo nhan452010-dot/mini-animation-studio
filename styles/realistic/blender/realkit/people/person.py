@@ -8,6 +8,7 @@ p.show(1.5)                             # as at second 1.5; then render"""
 import hashlib
 import os
 import pickle
+from pathlib import Path
 import numpy as np
 from .. import bl
 from . import acting, body, cast, cloth, clothes, data, face, motion, rig
@@ -98,7 +99,7 @@ class Person:
         blow = wind if callable(wind) else lambda t, x: np.asarray(wind) * (1 + 0.5 * np.sin(1.7 * t + x[0]) + 0.3 * np.sin(4.1 * t))
         h = hashlib.sha1()
         for part in (cloth, clothes, body, rig):
-            h.update(open(part.__file__, "rb").read())
+            h.update(Path(part.__file__).read_bytes())
         path = movement.P[::12, 0]
         level = floor(path[:, 0], path[:, 1]) if callable(floor) else floor
         blown = [np.asarray(blow(q, p)) for q, p in zip(movement.t[::12], path)]

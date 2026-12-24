@@ -11,6 +11,7 @@ Everything runs on a clock of HZ steps a second that starts a little before 0. W
 import functools
 import os
 import urllib.request
+from pathlib import Path
 import numpy as np
 from scipy.ndimage import gaussian_filter1d as gauss, label, maximum_filter1d, minimum_filter1d
 from ..geo import norm, smooth
@@ -53,7 +54,7 @@ def recording(name):
 def bvh(name):
     """Clip as hip positions (T, 3) in metres and world rotations {bone: (T, 3, 3)} (z up, zero pose faces -y), plus zero-pose offsets."""
     parent, offset, names, stack = [], [], [], []
-    head, body = open(recording(name)).read().split("MOTION")
+    head, body = Path(recording(name)).read_text().split("MOTION")
     for line in head.split("\n"):
         s = line.split()
         if not s:
@@ -108,21 +109,21 @@ def _onto(sk, name):
 
 # named passages of the recordings: file, first and last second, what happens
 CLIPS = {
-    "listen": ("18_08", 1.8, 9.2, "stands, listens, small shifts"),
-    "shrug": ("18_08", 9.0, 12.4, "throws up both hands"),
-    "talk": ("19_08", 0.6, 12.4, "lively talk with both hands"),
-    "talk-wave": ("19_08", 12.0, 17.0, "talk, one arm up, hand on the hip"),
-    "quarrel": ("19_10", 0.6, 14.4, "arms wide, leans in, walks round the other"),
-    "quarrel-2": ("18_10", 0.6, 14.4, "the other side of that quarrel"),
-    "quarrel-3": ("19_11", 0.6, 15.0, "scolding, hands in front of the chest"),
-    "laugh": ("14_17", 0.6, 20.0, "belly laugh, doubles over, straightens up"),
-    "laugh-soft": ("13_14", 0.4, 8.0, "laughs, a hand on the belly"),
-    "sit-talk": ("19_12", 4.6, 9.6, "seated, elbows on the knees, talks"),
-    "sit-listen": ("18_12", 2.4, 9.4, "seated, hands together, listens"),
-    "sit-down": ("13_01", 2.2, 8.4, "sits down on a high stool, gets up"),
-    "drink": ("13_07", 0.6, 11.8, "opens a bottle and drinks"),
-    "wave": ("14_24", 0.6, 30.0, "directs traffic: points, waves"),
-    "walk": ("104_02", 0.15, 1e9, "calm walk, for gait()"),
+    "listen": ("18_08", 1.8, 9.2, "Stands and listens, small shifts of weight"),
+    "shrug": ("18_08", 9.0, 12.4, "Shrugs and throws up both hands"),
+    "talk": ("19_08", 0.6, 12.4, "Lively talk with both hands"),
+    "talk-wave": ("19_08", 12.0, 17.0, "Talks with one arm up and a hand on the hip"),
+    "quarrel": ("19_10", 0.6, 14.4, "Quarrels: arms wide, leans in, walks round the other"),
+    "quarrel-2": ("18_10", 0.6, 14.4, "The other side of that quarrel"),
+    "quarrel-3": ("19_11", 0.6, 15.0, "Scolds, hands in front of the chest"),
+    "laugh": ("14_17", 0.6, 20.0, "Belly laugh: doubles over, straightens up"),
+    "laugh-soft": ("13_14", 0.4, 8.0, "Laughs, a hand on the belly"),
+    "sit-talk": ("19_12", 4.6, 9.6, "Sits with the elbows on the knees and talks"),
+    "sit-listen": ("18_12", 2.4, 9.4, "Sits with the hands together and listens"),
+    "sit-down": ("13_01", 2.2, 8.4, "Sits down on a high stool and gets up"),
+    "drink": ("13_07", 0.6, 11.8, "Opens a bottle and drinks"),
+    "wave": ("14_24", 0.6, 30.0, "Points and waves like someone directing traffic"),
+    "walk": ("104_02", 0.15, 1e9, "Calm walk; Person.walk repeats it along a path"),
 }
 
 

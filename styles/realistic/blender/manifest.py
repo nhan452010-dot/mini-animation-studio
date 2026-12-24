@@ -1,4 +1,4 @@
-"""Writes the library into ../style.json, so `npm run library:search` finds every house, tree, sky and fire.
+"""Writes the library into ../style.json, so `npm run library:search` finds every house, tree, person, sky and fire.
 
 python manifest.py           after adding, renaming or removing something in realkit
 python manifest.py --check   fails when style.json is out of date
@@ -12,11 +12,12 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from realkit import effects, ground, sky, trees, water
+from realkit.people import cast, motion
 from realkit.scene import BUILDINGS, PROPS
 from sounds import SOUNDS
 
 MANIFEST = os.path.join(HERE, "..", "style.json")
-SINCE = "0.1.0"
+SINCE, NEW = "0.1.0", "0.2.0"
 BUILDING = {
     "cottage": "Thatched timber-framed cottage with a chimney",
     "cottage-small": "Small thatched cottage, one room",
@@ -55,9 +56,9 @@ SOUND = {
 }
 
 
-def entries(prefix, file, about, tags):
+def entries(prefix, file, about, tags, since=SINCE):
     return [
-        dict(id=f"{prefix}-{k}", status="experimental", description=v, file=f"blender/{file}", since=SINCE, tags=["blender", *tags])
+        dict(id=f"{prefix}-{k}", status="experimental", description=v, file=f"blender/{file}", since=since, tags=["blender", *tags])
         for k, v in about.items()
     ]
 
@@ -84,6 +85,10 @@ def library():
             *entries("sky", "realkit/sky.py", about(sky.SKIES), ["sky", "light"]),
             *entries("effect", "realkit/effects.py", about(effects.EFFECTS), ["simulation", "fire", "smoke"]),
             *entries("prop", "realkit/props.py", PROP, ["prop"]),
+            *entries("person", "realkit/people/cast.py", about(cast.CAST), ["person", "character"], NEW),
+        ],
+        "motion": [
+            *entries("acting", "realkit/people/motion.py", {k: v[3] for k, v in motion.CLIPS.items()}, ["person", "motion-capture"], NEW),
         ],
         "audio": [
             dict(

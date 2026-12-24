@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 from .. import bl
@@ -24,7 +25,7 @@ def _similarity(X, Y):
 
 def _join(V, B):
     """Fit of the head V on the body B, kept on disk: (scale, rotation, shift) and where the skin of the head lies on the body."""
-    source = open(register.__file__, "rb").read()
+    source = Path(register.__file__).read_bytes()
     key = hashlib.sha1(np.round(V, 6).tobytes() + np.round(B, 6).tobytes() + source).hexdigest()[:16]
     path = f"{data.ROOT}/joined/{key}.npz"
     if not os.path.exists(path):

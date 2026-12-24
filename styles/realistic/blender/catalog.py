@@ -1,6 +1,6 @@
 """Contact sheets of the library: one small picture per item, to check a change and to choose from.
 
-    python catalog.py buildings trees props waters skies effects --out sheets/
+    python catalog.py buildings trees props waters skies effects people faces hands --out sheets/
 
 Tiles are kept in $REALISTIC_WORK/catalog; delete one, or pass --fresh, to make it again."""
 
@@ -12,6 +12,7 @@ import numpy as np
 from realkit import effects, sky, trees, water
 from realkit.geo import smooth
 from realkit.native import WORK
+from realkit.people import acting, cast, rig
 from realkit.scene import BUILDINGS, PROPS, Scene
 
 TILE = (720, 900)
@@ -101,7 +102,43 @@ def effect(name):
     return s.camera(at=(0, 3, 1.7), to=(0, 18, 1.6), vfov=42)
 
 
+def studio(name, **scene):
+    """Someone on bare earth in soft light, for a picture."""
+    s = Scene(sky="overcast", size=TILE, seconds=0.5, wind=(0.5, 0.2), **scene)
+    s.ground("earth", grass=0, hills=0)
+    s.woods(lambda x, y: y > 40, n=300, area=(-90, 90, 40, 120))
+    s.lamp(at=(-1.4, -0.6, 2.6), to=(0, 3, 1.3), strength=0.8)
+    return s, s.person(name)
+
+
+def person(name):
+    s, p = studio(name)
+    m = p.stand(at=(0, 3.6), yaw=-18).breathe().look((-0.2, 0, 1.4)).plant().fingers()
+    p.act(m, acting.Face(m.t, seed=3).look(m.gaze).feel("friendly", amount=0.6))
+    return s.camera(at=(0, 0, 1.2), to=(0, 3.6, 0.87), vfov=30)
+
+
+def mood(name):
+    s, p = studio("lan" if list(acting.MOODS).index(name) % 2 else "nam")
+    m = p.stand(at=(0, 3)).look((0, 0, 1.5)).plant()
+    e = m.eyes().mean(0)
+    p.act(m, acting.Face(m.t, seed=3, blinks=0).look(m.gaze).feel(name))
+    return s.camera(at=(-0.25, 1.75, e[2] + 0.02), to=(0, 3, e[2] - 0.02), vfov=17)
+
+
+def hand(name):
+    s, p = studio("nam")
+    m = p.stand(at=(0, 3))
+    c = np.array([-0.16, 2.52, s.z(0, 3) + 1.18])
+    m.reach("r", c, palm=(0.5, -0.8, 0.1), fingers=(0.25, 0.1, 1), shape=name).plant()
+    p.act(m)
+    return s.camera(at=c + [0.12, -1.1, 0.12], to=c + [0, 0, 0.06], vfov=17)
+
+
 SHEETS = {
+    "people": (cast.CAST, person, 0.2),
+    "faces": (acting.MOODS, mood, 0.2),
+    "hands": (rig.HANDS, hand, 0.2),
     "buildings": (BUILDINGS, building, 1.0),
     "trees": (trees.CATALOG, tree, 1.0),
     "props": (PROPS, prop, 1.0),
@@ -140,7 +177,7 @@ def main():
                 print(f"{sheet}/{k}: {time.time() - t0:.0f} s", flush=True)
             tiles.append(Image.open(f))
         w, h = tiles[0].size
-        n = 4 if len(tiles) > 3 else len(tiles)
+        n = (6 if len(tiles) == 6 else 5 if len(tiles) > 8 else 4) if len(tiles) > 3 else len(tiles)
         rows = -(-len(tiles) // n)
         o = Image.new("RGB", (n * (w + 8) + 8, rows * (h + 38) + 8), (18, 18, 20))
         d = ImageDraw.Draw(o)

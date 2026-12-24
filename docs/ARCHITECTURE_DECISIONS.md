@@ -206,3 +206,12 @@ Techniques that several styles can use have neutral defaults and take every colo
 the look belongs to the Style Pack. Time is a parameter, sizes are fractions of the picture height, and no effect reads a
 clock or keeps a state between frames, because segments are rendered out of order by several browsers (ADR-025).
 CELESTIAL keeps its own approved shaders: moving them would change an approved look for no gain.
+
+### ADR-028 — People are assembled from open data and posed as arrays, not with Blender rigs · Accepted · 2026-12-24
+
+A person of the REALISTIC style is a scanned-shape head (ICT-FaceKit, MIT) on a MakeHuman body (CC0), moved by CMU motion
+capture (free use) and by our own code: skinning, planted feet, reaching, cloth, hair, lip sync are NumPy and Numba in
+`styles/realistic/blender/realkit/people/`, and Blender only receives finished vertices. Reasons: every step is seeded and testable
+without a Blender window, a performance is a function of time like everything else in the studio, and MakeHuman's GPL add-on is
+not needed, only its CC0 data. Lip sync works from Vietnamese spelling and the word times of `core/audio`, so it needs no
+speech model. Cost: no interactive rig to pose by hand, and about 200 MB of data on each machine (downloaded on first use, not stored in git).
