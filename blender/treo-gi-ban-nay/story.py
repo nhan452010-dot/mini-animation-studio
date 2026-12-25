@@ -19,7 +19,8 @@ from realkit.people import acting
 SHOT = os.environ.get("REALISTIC_SHOT", "1")
 NOW = 1.0  # the second that the storyboard shows
 R = things.R
-CRADLE = ((24, 34, 30), (2, 6, 8), (2, 6, 8), (3, 7, 8), (4, 8, 9), 0.2)  # fingers behind and round a phone
+CRADLE = ((-10, 20, 30), (0, 3, 5), (0, 3, 5), (1, 5, 6), (4, 10, 12), 0.2)  # fingers behind a phone, the thumb on its edge
+PHONE = (0.0035, 0.080, 0.041)  # where it lies in that hand
 
 
 # ---------------------------------------------------------------- helpers
@@ -321,7 +322,7 @@ def scene_7():
     hold = here(-0.22, -0.46, 1.34)
     q.reach("r", hold, palm=out, fingers=way(0.2, 0, 1), shape=CRADLE)
     q.reach("l", here(0.05, -0.15, 1.20), palm=way(0, 1, 0), fingers=way(-1, 0, 0.35), shape="flat")
-    p.hold(things.phone(), "r", at=(0.004, 0.080, 0.040))
+    p.hold(things.phone(), "r", at=PHONE)
     shine = dict(browInnerUp=1.0, mouthSmile=0.55, mouthPress=0.3, eyeWide=0.45, cheekSquint=0.2)
     play(p, q, shine, eye=a.here(cam))
     bay = s.person("anh-bay", on=b)

@@ -580,9 +580,9 @@ def heart(part):
     chest = here(0.05, -0.195, 1.21)
     shine = dict(browInnerUp=1.0, mouthSmile=0.55, eyeWide=0.45, cheekSquint=0.2)
     if part == "b":
-        q.reach("r", here(-0.22, -0.46, 1.34), 0.12, 9, palm=out, fingers=way(0.2, 0, 1), shape=st.CRADLE, ease=0.3)
+        q.reach("r", here(-0.22, -0.46, 1.34), 0.12, 9, palm=out, fingers=way(0.2, 0, 1), ease=0.3).hand("r", st.CRADLE)
         q.reach("l", chest, 1.5, 9, palm=way(0, 1, 0), fingers=way(-1, 0, 0.35), shape="flat", ease=0.3)
-        p.hold(things.phone(), "r", at=(0.004, 0.080, 0.040))
+        p.hold(things.phone(), "r", at=st.PHONE)
         poor = dict(browInnerUp=1.0, mouthSmile=0.45, mouthPress=0.2, cheekSquint=0.3)
         face(p, q, (poor,), says=["s07-2-tam"])
     elif part == "c":  # he sings, and the arm opens on the long last word
