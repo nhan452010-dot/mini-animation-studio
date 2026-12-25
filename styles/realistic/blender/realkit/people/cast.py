@@ -89,9 +89,9 @@ CAST = {
                     colour=(0.62, 0.61, 0.58),
                     hem=-0.03,
                     sleeve=0.40,
-                    ease=0.012,
+                    ease=0.019,  # narrower, it sinks in between his ribs in close pictures
                     sleeve_ease=0.014,
-                    flare=0.008,
+                    flare=0.006,
                     ribbing=True,
                 ),
             ),

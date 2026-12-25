@@ -12,9 +12,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from realkit import effects, ground, sky, trees, water
+from realkit import effects, ground, shots, sky, trees, water
 from realkit.delta import craft, goods, pieces
-from realkit.people import cast, headwear, motion
+from realkit.people import acting, cast, headwear, motion, moves
 from realkit.scene import BUILDINGS, PROPS
 from sounds import SOUNDS
 
@@ -70,6 +70,18 @@ HEADWEAR = {
     "cap": "Baseball cap",
     "khan-ran": "Checked scarf (khan ran) wound round the head",
 }
+SHOT = {
+    "on": "One person: close, chest, waist, body or full, the camera a little below the eyes",
+    "two": "Two people side by side, the camera far enough for both faces",
+    "past": "Two people one behind the other: the near one large, the far one beside them",
+    "wide": "The person in the place, for the end of a joke",
+    "cut-to": "The camera flies from one framing to another",
+    "push": "Slowly closer or away",
+    "rise": "From a thing up to who is there: the reveal",
+    "drift": "Glides sideways and keeps looking at the same place",
+    "follow": "Goes along with somebody",
+    "key": "Film light for a face, from the side of the camera",
+}
 SOUND = {
     "fire": "Crackling camp fire",
     "house-fire": "Large fire: roar, crackle, falling timber snaps",
@@ -98,6 +110,8 @@ def library():
     ):
         if set(items) != set(texts):
             sys.exit(f"{name} in manifest.py does not match the library: {sorted(set(items) ^ set(texts))}")
+    if missing := [k for k in SHOT if not hasattr(shots, k.replace("-", "_"))]:
+        sys.exit(f"SHOT in manifest.py names what shots.py does not have: {missing}")
     about = lambda table: {k: v["about"] for k, v in table.items()}
     piece = lambda table: {k: v.about for k, v in table.items()}
     return {
@@ -122,6 +136,9 @@ def library():
         ],
         "motion": [
             *entries("acting", "realkit/people/motion.py", {k: v[3] for k, v in motion.CLIPS.items()}, ["person", "motion-capture"]),
+            *entries("gesture", "realkit/people/moves.py", {k: v[0] for k, v in moves.GESTURES.items()}, ["person", "gesture"]),
+            *entries("mood", "realkit/people/acting.py", {k: f"Face: {k}" for k in acting.MOODS}, ["person", "face"]),
+            *entries("shot", "realkit/shots.py", SHOT, ["camera"]),
         ],
         "audio": [
             dict(

@@ -95,6 +95,25 @@ class Boats(unittest.TestCase):
         self.assertAlmostEqual(np.hypot(*(M[-1] - M[0])[:2, 3]), 0.5 * 4.9, places=2)
         np.testing.assert_array_equal(M[7], b.pose(t[7]))
 
+    def test_plants_keep_out_of_the_hull(self):
+        s = river()
+        b = s.boat("sampan", (0, 5), 30, load=0.3)
+        r = s.hyacinth((0, 5), 60, 1.5)
+        for t in (0.0, 1.5):
+            b.drift(t), r.drift(t)
+            q = (r.now - b.M[:3, 3]) @ b.M[:3, :3]
+            u = np.clip(-q[:, 1] / b.L + 0.5, 0.01, 0.99)
+            in_length = np.abs(q[:, 1]) < 0.5 * b.L
+            self.assertGreater((np.abs(q[:, 0]) - b.hull.h.half(u))[in_length].min(), 0.3)
+
+    def test_glide_and_knock(self):
+        b = river(3).boat("sampan", (0, 5), 90)
+        calm = b.pose(1.2)
+        b.glide(lambda t: 0.5 * t).knock(1.0)
+        self.assertAlmostEqual(np.hypot(*(b.pose(1.2) - calm)[:2, 3]), 0.6, places=2)
+        roll = [np.degrees(np.arccos(b.pose(t)[2, 2])) for t in (0.9, 1.2)]
+        self.assertGreater(roll[1], roll[0] + 4)
+
     def test_clashes_are_found(self):
         s = river()
         a, b = s.boat("sampan", (0, 0), 90, speed=1.0), s.boat("sampan", (0, 4))

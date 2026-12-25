@@ -136,6 +136,8 @@ class Motion:
         self.hands = {s: [("rest", np.ones(len(t)))] for s in SIDES}
         self.gaze = np.zeros((len(t), 2))  # degrees to the person's left and up, relative to the head
         self.late = []  # functions of this motion that Person.act calls last, for hands that hold on to something
+        self.place = None  # (x, y, height of the floor, yaw in radians) at second 0: the frame of moves.py
+        self.goals = []  # where reach() was told to bring the hands
         self.slide = None
         self.shaped = False  # hand shapes written into the bones
 
@@ -347,7 +349,24 @@ class Motion:
             self.rot(f"hand_{side}", R @ T(self.R[:, h]))
         if shape is not None:
             self.hand(side, shape, a, b)
+        self.goals.append((side, point.copy(), w, along))
         return self
+
+    def misses(self, limit=0.03):
+        """Hands that are not where reach() was told to bring them, because the place is too far or the body moved afterwards:
+        [(side, second, metres)], the worst moment of each hand and goal that is off by more than `limit`."""
+        out = []
+        for i, (side, point, w, along) in enumerate(self.goals):
+            there = (w > 0.995) & (self.t >= 0) & (self.t <= self.t[-1] - LEAD)
+            for other, _, v, _ in self.goals[i + 1 :]:  # a later goal takes the hand away
+                there &= (other != side) | (v < 0.005)
+            if there.any():
+                h = self.sk.index[f"hand_{side}"]
+                palm = self.P[:, h] + mv(self.R[:, h], self.sk.palm[side][:, 1]) * along
+                off = np.where(there, np.linalg.norm(palm - point, axis=1), 0)
+                if off.max() > limit:
+                    out.append((side, round(float(self.t[off.argmax()]), 2), round(float(off.max()), 3)))
+        return out
 
     def _supinate(self, side, R):
         """Turn the forearm about its own axis with a hand that is to stand like R, as far as a forearm can."""
@@ -512,7 +531,9 @@ def play(sk, clip, seconds, at=(0, 0), yaw=0.0, start=0.0, rate=1.0, keep_place=
         q[:, :2] -= gauss(q[:, :2], 1.2 * HZ, axis=0)
     q = mv(Y, q) + [at[0], at[1], 0]
     q[:, 2] += gauss(floor(q[:, 0], q[:, 1]), 14)
-    return Motion(sk, t, q, Y @ G, floor).calm_wrists().level_head()
+    m = Motion(sk, t, q, Y @ G, floor).calm_wrists().level_head()
+    m.place = (at[0], at[1], float(floor(*at)), np.radians(yaw))
+    return m
 
 
 @functools.lru_cache(32)
@@ -569,7 +590,10 @@ def gait(sk, clip, path, seconds, speed=None, phase=0.0, floor=0.0, begin=0.0):
     p[:, :2] += q
     p[:, 2] += gauss(np.asarray(floor(q[:, 0], q[:, 1]), float), 14)
     G = blend(R[i], R[j], np.broadcast_to(f[:, None], (len(t), sk.n)))
-    return Motion(sk, t, p, Y[:, None] @ G, floor).calm_wrists().level_head()
+    m = Motion(sk, t, p, Y[:, None] @ G, floor).calm_wrists().level_head()
+    i = np.argmin(np.abs(t))
+    m.place = (*q[i], float(floor(*q[i])), float(yaw_of(Y[i])))
+    return m
 
 
 def line(p0, p1, bend=0.0):
@@ -586,7 +610,9 @@ def _still(sk, seconds, at, yaw, height, pitch, floor):
     t = clock(seconds)
     n = len(t)
     R = np.tile(turn(Z, yaw) @ turn([1, 0, 0], pitch), (n, sk.n, 1, 1))
-    return Motion(sk, t, np.tile([at[0], at[1], float(floor(*at)) + height], (n, 1)), R, floor)
+    m = Motion(sk, t, np.tile([at[0], at[1], float(floor(*at)) + height], (n, 1)), R, floor)
+    m.place = (at[0], at[1], float(floor(*at)), yaw)
+    return m
 
 
 def feet(m, at, yaw, spots, knees):

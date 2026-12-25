@@ -37,6 +37,21 @@ MOODS = {
         mouthSmile_L=0.55, mouthSmile_R=0.18, cheekSquint_L=0.40, eyeSquint=0.35, browOuterUp_L=0.35, browDown_R=0.20, mouthDimple_L=0.3
     ),
     "embarrassed": dict(mouthSmile=0.35, mouthPress=0.45, browInnerUp=0.60, eyeSquint=0.20, cheekSquint=0.25, mouthStretch=0.20),
+    # for comedy: broader than life, from the clip "Treo gi ban nay"
+    "deadpan": dict(eyeSquint=0.30, mouthPress=0.35, browInnerUp=0.10, mouthFrown=0.15, eyeBlink=0.22),
+    "blissful": dict(eyeBlink=1.0, mouthSmile=0.75, cheekSquint=0.5, browInnerUp=0.55, browOuterUp=0.3),
+    "panicked": dict(eyeWide=1.0, browInnerUp=0.9, browOuterUp=0.9, jawOpen=0.55, mouthStretch=0.5),
+    "caught": dict(eyeWide=0.9, browInnerUp=1.0, browOuterUp=0.6, mouthPress=0.5, mouthFrown=0.3),
+    "enchanted": dict(browInnerUp=0.9, browOuterUp=0.6, eyeWide=0.45, mouthSmile=0.65),
+    "pleading": dict(browInnerUp=1.0, mouthSmile=0.45, mouthPress=0.2, cheekSquint=0.3),
+    "glaring": dict(browDown_L=1.0, browOuterUp_R=0.9, mouthFrown=0.6, mouthPress=0.4, eyeSquint_L=0.4, eyeWide_R=0.5),
+    "bored": dict(browOuterUp_L=0.8, browDown_R=0.3, mouthFrown=0.4, eyeSquint=0.2),
+    "sour": dict(mouthFrown=0.7, browDown=0.5, mouthPress=0.4, eyeSquint=0.3, noseSneer=0.2),
+    "crushed": dict(mouthFrown=0.9, browInnerUp=1.0, mouthShrugLower=0.6, eyeBlink=0.25, jawOpen=0.05),
+    "salesman": dict(mouthSmile=1.0, mouthStretch=0.4, mouthUpperUp=0.5, browInnerUp=0.9, cheekSquint=0.5, jawOpen=0.06),
+    "brave": dict(
+        browInnerUp=1.0, mouthSmile=0.42, mouthPress=0.35, mouthShrugLower=0.45, eyeWide=0.25, mouthFrown=0.25
+    ),  # smiles through tears
 }
 MOUTH = ("jaw", "mouth")
 

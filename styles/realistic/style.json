@@ -4,7 +4,7 @@
   "id": "realistic",
   "displayName": "REALISTIC",
   "description": "Photoreal film look for entertainment clips: pictures rendered with Blender Cycles, people who act and speak, simulated fire, smoke and water, finished with the studio's Vietnamese text, sound and QA.",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "status": "experimental",
   "engine": ">=0.1.0 <1.0.0",
   "requires": {
@@ -17,6 +17,8 @@
   "tokens": "tokens/DESIGN_TOKENS.json",
   "docs": {
     "howTo": "docs/HOW_TO.md",
+    "clips": "docs/CLIPS.md",
+    "checklist": "docs/CHECKLIST.md",
     "people": "docs/PEOPLE.md",
     "floatingMarket": "docs/FLOATING_MARKET.md",
     "artGuide": "docs/ART_GUIDE.md"
@@ -1703,6 +1705,644 @@
           "blender",
           "person",
           "motion-capture"
+        ]
+      },
+      {
+        "id": "gesture-thumb-up",
+        "status": "experimental",
+        "description": "Thumb up",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-point",
+        "status": "experimental",
+        "description": "Points at a place with the nearer arm",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-on-heart",
+        "status": "experimental",
+        "description": "Hand on the heart",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-offer",
+        "status": "experimental",
+        "description": "Open hand held out, palm up",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-present",
+        "status": "experimental",
+        "description": "Open hand shows what stands there",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-count-two",
+        "status": "experimental",
+        "description": "Two fingers beside the face, a price",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-show",
+        "status": "experimental",
+        "description": "Holds a phone or a card up to the camera",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-beckon",
+        "status": "experimental",
+        "description": "Waves somebody over with a stretched arm",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-on-hips",
+        "status": "experimental",
+        "description": "Both hands on the hips",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-arms-wide",
+        "status": "experimental",
+        "description": "Arms spread, chest out",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-flail",
+        "status": "experimental",
+        "description": "Loses the balance, arms like a mill",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-cheer",
+        "status": "experimental",
+        "description": "Jumps up, then claps",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-weigh",
+        "status": "experimental",
+        "description": "Compares two things by weight",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-sing",
+        "status": "experimental",
+        "description": "Sings, the arm opens on the high note",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-hug-knees",
+        "status": "experimental",
+        "description": "Sits low with the arms round the shins",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-recoil",
+        "status": "experimental",
+        "description": "Jerks back",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-lean-in",
+        "status": "experimental",
+        "description": "Bends towards somebody",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "gesture-slump",
+        "status": "experimental",
+        "description": "Head and shoulders sink",
+        "file": "blender/realkit/people/moves.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "gesture"
+        ]
+      },
+      {
+        "id": "mood-neutral",
+        "status": "experimental",
+        "description": "Face: neutral",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-friendly",
+        "status": "experimental",
+        "description": "Face: friendly",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-happy",
+        "status": "experimental",
+        "description": "Face: happy",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-laughing",
+        "status": "experimental",
+        "description": "Face: laughing",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-surprised",
+        "status": "experimental",
+        "description": "Face: surprised",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-worried",
+        "status": "experimental",
+        "description": "Face: worried",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-sad",
+        "status": "experimental",
+        "description": "Face: sad",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-angry",
+        "status": "experimental",
+        "description": "Face: angry",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-shouting",
+        "status": "experimental",
+        "description": "Face: shouting",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-disgusted",
+        "status": "experimental",
+        "description": "Face: disgusted",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-doubtful",
+        "status": "experimental",
+        "description": "Face: doubtful",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-thinking",
+        "status": "experimental",
+        "description": "Face: thinking",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-sly",
+        "status": "experimental",
+        "description": "Face: sly",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-embarrassed",
+        "status": "experimental",
+        "description": "Face: embarrassed",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-deadpan",
+        "status": "experimental",
+        "description": "Face: deadpan",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-blissful",
+        "status": "experimental",
+        "description": "Face: blissful",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-panicked",
+        "status": "experimental",
+        "description": "Face: panicked",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-caught",
+        "status": "experimental",
+        "description": "Face: caught",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-enchanted",
+        "status": "experimental",
+        "description": "Face: enchanted",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-pleading",
+        "status": "experimental",
+        "description": "Face: pleading",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-glaring",
+        "status": "experimental",
+        "description": "Face: glaring",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-bored",
+        "status": "experimental",
+        "description": "Face: bored",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-sour",
+        "status": "experimental",
+        "description": "Face: sour",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-crushed",
+        "status": "experimental",
+        "description": "Face: crushed",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-salesman",
+        "status": "experimental",
+        "description": "Face: salesman",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "mood-brave",
+        "status": "experimental",
+        "description": "Face: brave",
+        "file": "blender/realkit/people/acting.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "person",
+          "face"
+        ]
+      },
+      {
+        "id": "shot-on",
+        "status": "experimental",
+        "description": "One person: close, chest, waist, body or full, the camera a little below the eyes",
+        "file": "blender/realkit/shots.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "camera"
+        ]
+      },
+      {
+        "id": "shot-two",
+        "status": "experimental",
+        "description": "Two people side by side, the camera far enough for both faces",
+        "file": "blender/realkit/shots.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "camera"
+        ]
+      },
+      {
+        "id": "shot-past",
+        "status": "experimental",
+        "description": "Two people one behind the other: the near one large, the far one beside them",
+        "file": "blender/realkit/shots.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "camera"
+        ]
+      },
+      {
+        "id": "shot-wide",
+        "status": "experimental",
+        "description": "The person in the place, for the end of a joke",
+        "file": "blender/realkit/shots.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "camera"
+        ]
+      },
+      {
+        "id": "shot-cut-to",
+        "status": "experimental",
+        "description": "The camera flies from one framing to another",
+        "file": "blender/realkit/shots.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "camera"
+        ]
+      },
+      {
+        "id": "shot-push",
+        "status": "experimental",
+        "description": "Slowly closer or away",
+        "file": "blender/realkit/shots.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "camera"
+        ]
+      },
+      {
+        "id": "shot-rise",
+        "status": "experimental",
+        "description": "From a thing up to who is there: the reveal",
+        "file": "blender/realkit/shots.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "camera"
+        ]
+      },
+      {
+        "id": "shot-drift",
+        "status": "experimental",
+        "description": "Glides sideways and keeps looking at the same place",
+        "file": "blender/realkit/shots.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "camera"
+        ]
+      },
+      {
+        "id": "shot-follow",
+        "status": "experimental",
+        "description": "Goes along with somebody",
+        "file": "blender/realkit/shots.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "camera"
+        ]
+      },
+      {
+        "id": "shot-key",
+        "status": "experimental",
+        "description": "Film light for a face, from the side of the camera",
+        "file": "blender/realkit/shots.py",
+        "since": "0.4.0",
+        "tags": [
+          "blender",
+          "camera"
         ]
       }
     ]

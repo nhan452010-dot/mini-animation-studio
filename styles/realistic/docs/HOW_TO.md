@@ -1,5 +1,7 @@
 # REALISTIC: how to make a clip
 
+A clip with people or at the market: begin with [CLIPS.md](CLIPS.md), the short way, and [CHECKLIST.md](CHECKLIST.md).
+
 The pictures come from Blender (Python, no Blender window), the text, sound and checks from the studio.
 
 ```
@@ -47,12 +49,13 @@ realistic catalog.py river-houses boats goods headwear people portraits faces ha
 ## 3. Render
 
 ```sh
-realistic render.py scenes/lakeside.py --still 1.5 --scale .375 --spp 16 --out ../../../out/realistic/look.png
+realistic render.py scenes/lakeside.py --preset look --still 1.5 --out ../../../out/realistic/look.png
+realistic check.py scenes/sale.py --at 0.2,1.5,2.8 --out ../../../out/realistic/check
 realistic render.py scenes/lakeside.py --clip ../../../public/footage/lakeside.mp4
 ```
 
 Work with stills, then a small draft clip, then full size. Finished frames are kept, so a stopped render continues.
-`--part 1/3` lets several machines share a clip. `public/footage/` is not in git: this repository is public.
+`--part 1/3` lets several machines share a clip, `--jobs 2` two processes of one machine. `public/footage/` is not in git: this repository is public.
 
 ## 4. Text, sound, checks
 

@@ -10,7 +10,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from realkit.people import acting, body, cast, data, face, motion, rig, speech
+from realkit.people import acting, body, cast, data, face, motion, moves, rig, speech
 
 
 def skeleton(name="nam"):
@@ -78,6 +78,28 @@ class Movement(unittest.TestCase):
         m.reach("r", point, along=0.0)
         self.assertLess(np.linalg.norm(m.P[i, sk.index["hand_r"]] - point), 0.02)
 
+    def test_gestures_arrive(self):
+        """The hands of tall and short people get where the gestures send them."""
+        for name in ("tam", "ba-ngoai"):
+            for gesture, (_, make) in moves.GESTURES.items():
+                if gesture == "show":  # needs a person who holds something
+                    continue
+                with self.subTest(gesture, name=name):
+                    low = dict(seat=0.05, forward=0.36, spread=0.10, lean=0.32, hands=None)
+                    sk = skeleton(name)
+                    m = motion.sit(sk, 1, **low) if gesture == "hug-knees" else motion.stand(sk, 1, at=(1, 2), yaw=40, floor=0.5)
+                    before = m.R.copy()
+                    make(None, m)
+                    self.assertGreater(np.abs(m.R - before).max(), 0.1)
+                    self.assertEqual(m.misses(0.045), [])
+
+    def test_missed_goals_are_found(self):
+        m = motion.stand(skeleton(), 1)
+        moves.thumb_up(m)
+        self.assertEqual(m.misses(), [])
+        m.lean(np.ones(len(m.t)), twist=0.8)  # the chest turns afterwards and takes the hand along
+        self.assertEqual([q[0] for q in m.misses()], ["r"])
+
     def test_repeatable(self):
         a, b = (motion.stand(skeleton(), 1).sway(1, 3).breathe().plant() for _ in range(2))
         np.testing.assert_array_equal(a.R, b.R)
@@ -139,6 +161,19 @@ class Performance(unittest.TestCase):
             words = speech.Speech([dict(text="ba", start=0.0, end=0.15)])
             p.act(p.stand(), acting.Face(p.stand().t).say(words))
             self.assertNotEqual(p.signature, silent)
+
+    def test_a_hand_in_the_chest_is_found(self):
+        import check
+        from realkit.people.person import Person
+
+        p, deep = Person("tam", seconds=0.2), []
+        for y in (-0.45, -0.06):  # in front of the chest, in it
+            m = p.stand()
+            here, _ = moves.around(m)
+            p.perform(m.reach("r", here(-0.05, y, -0.15), palm=(0, 1, 0), fingers=(1, 0, 0)))
+            deep.append(check.inside(check.surface(p.show(0.1)), check.hands(p)["r"]))
+        self.assertEqual(deep[0], 0)
+        self.assertGreater(deep[1], 0.02)
 
     def test_people_go_on_while_a_moving_camera_rests(self):
         from realkit.scene import Scene

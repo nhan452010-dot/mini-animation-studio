@@ -37,8 +37,9 @@ Everything is seeded: the same scene gives the same film.
 | Recorded performances | `Person.play(name)`, `motion.CLIPS` | talk, listen, shrug, quarrel, laugh, drink, wave, sit ... or any CMU clip such as `"18_08"` |
 | Layers on a motion | `motion.Motion` | `sway breathe nod lean look reach hand fingers plant` |
 | Things in the hand | `Person.hold(mesh, "r")`, `"l"` or `"both"` | any mesh, such as `s.piece("ladle")` or `s.goods("pumpkin")[0]`; bring the hand there with `reach` |
+| Gestures | `moves.GESTURES`, [CLIPS.md](CLIPS.md) | thumb up, point, offer, cheer, flail, sing ... |
 | Hands | `rig.HANDS` | rest, open, flat, fist, point, grip, pinch, explain, claw, thumb-up, count-two |
-| Moods | `acting.MOODS` | neutral, friendly, happy, laughing, surprised, worried, sad, angry, shouting, disgusted, doubtful, thinking, sly, embarrassed |
+| Moods | `acting.MOODS` | neutral, friendly, happy, laughing, surprised, worried, sad, angry, shouting, disgusted, doubtful, thinking, sly, embarrassed; for comedy see [CLIPS.md](CLIPS.md) |
 
 Picture sheets of all of them: `realistic catalog.py people portraits faces hands --out ../../../out/realistic/sheets`.
 
