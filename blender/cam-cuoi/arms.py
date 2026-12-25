@@ -25,6 +25,7 @@ ANGLES = np.radians(np.arange(-120, 121, 8.0))
 AHEAD = np.array([0.0, 0.03, 0.06, 0.09, 0.12])  # metres
 UPPER, FORE = np.linspace(0.6, 1.0, 5), np.linspace(0.12, 1.0, 9)  # where along the bones it is measured
 NEED = np.r_[0.040, 0.043, 0.047, 0.052, 0.058, np.full(5, 0.062), 0.055, 0.045, 0.035, 0.030]  # from the axis of the arm to the skin
+ENOUGH = 0.03  # an arm that keeps this distance through a whole shot stays as it is: every change lets the clothes fall another way
 CLOSE = np.r_[np.ones(5), np.linspace(1.0, 0.4, 9)]  # a share of it, where the hand lies on the body
 
 
@@ -100,7 +101,7 @@ def solve(m, who, cuts):
     chest = m.bone("spine_03")
     A, H = np.meshgrid(ANGLES, AHEAD, indexing="ij")
     A, H = A.ravel(), H.ravel()
-    cost = {s: np.zeros((len(T), len(A))) for s in "lr"}
+    cost, room = ({s: np.zeros((len(T), n)) for s in "lr"} for n in (len(A), 1))
     ahead = norm_(-chest[:, :, 1] * [1, 1, 0] + [0, -0.6, 0])  # out of the breast, and to the camera
     for i, k in enumerate(K):
         trunk.at(m, k)
@@ -112,6 +113,7 @@ def solve(m, who, cuts):
             bend = mv(turn(n, A), b - a)
             e = elbow(a, wrist, l1, l2, bend)
             rests = resting(who, s, T[i])
+            room[s][i] = trunk.outside(points(a, b, c)).min()
             lack = np.maximum(NEED * (CLOSE if rests else 1) - trunk.outside(points(a, e, wrist)), 0)
             move = (e - b) * [1.0, 0.45, 1.0]
             at_mouth = any(p - 0.3 <= T[i] <= q + 0.3 for p, q in moves.MOUTH[who]) and moves.holds(m, who, s)[k] > 0.5
@@ -131,8 +133,9 @@ def solve(m, who, cuts):
             for y in back[::-1]:
                 path.append(int(y[path[-1]]))
             path = np.array(path[::-1])
-            for c, v in enumerate((A[path], H[path])):
-                out[s][q, c] = gauss(v, 2.5, mode="nearest")
+            if room[s][q].min() < ENOUGH:
+                for c, v in enumerate((A[path], H[path])):
+                    out[s][q, c] = gauss(v, 2.5, mode="nearest")
         hold = np.array([both_hands(who, t) for t in T[q]])
         if hold.any():  # one microphone: the same way forward for both
             w = np.maximum(out["l"][q, 1], out["r"][q, 1])

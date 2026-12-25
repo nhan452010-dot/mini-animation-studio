@@ -549,7 +549,7 @@ class Scene:
             spp,
             passes=("z", "mist", "albedo", "normal") + (("index",) if movers else ()),
             groups=self.groups,
-            aovs=[a for a in ("sway", "water", "wave_x", "wave_y") if a not in names],
+            aovs=[a for a in ("sway", "water", "wave_x", "wave_y", "skin") if a not in names],
             threshold=0.03,
         )
         L = self._cycles(W, H, box, heads)
@@ -590,6 +590,8 @@ class Scene:
         E = {k: v[cut] for k, v in E.items()}
         C, A = bl.denoised_groups(E, self.groups)
         one = lambda k: E[k] if E[k].ndim == 2 else E[k][..., 0]
+        if self.people:
+            C = {g: even_skin(v, E["Denoising Albedo"], one("skin"), max(1.5, 0.008 * H)) for g, v in C.items()}
         A, mist = np.clip(A, 0, 1), one("Mist")
         x0, y0 = box[:2] if box else (0, 0)
         for q in calm:
@@ -734,8 +736,11 @@ class Scene:
         d = cv2.GaussianBlur(b - a, (0, 0), soft) / (cv2.GaussianBlur(a, (0, 0), soft) + 0.02 * float(np.median(a)) + 1e-6)
         shade = smooth(0.03, 0.10, np.abs(d))
         body = (np.abs(np.minimum(z, 1e4) - np.minimum(N["z"], 1e4)) > 0.02 * np.minimum(z, 50) + 0.01).astype(np.float32)
-        body = cv2.GaussianBlur(cv2.dilate(body, np.ones((5, 5), np.uint8)), (0, 0), 1.0)
-        return np.maximum(body, cv2.GaussianBlur(shade.astype(np.float32), (0, 0), 1.0))
+        body = cv2.dilate(body, np.ones((5, 5), np.uint8))
+        # between something bright on the ground (a white slipper) and its shadow the difference passes through zero: close that slit
+        w = 2 * int(round(soft)) + 1
+        k = cv2.morphologyEx(np.maximum(body, shade.astype(np.float32)), cv2.MORPH_CLOSE, np.ones((w, w), np.uint8))
+        return cv2.GaussianBlur(k, (0, 0), 1.0)
 
     def _kept(self, key, t, make):
         """Solid layers of a fixed camera, kept on disk for other processes and for a clip that continues (render.py sets `stamp`)."""
@@ -952,6 +957,23 @@ class Scene:
 
 
 _post = None
+
+
+def even_skin(C, albedo, skin, soft):
+    """Light on skin without coloured dots: with few samples every channel scatters below the surface on its own, and small feet and
+    fingers turn green and pink. The brightness of every pixel stays, the colour of the light comes from the skin around it."""
+    import cv2
+
+    if skin.max() < 0.5:
+        return C
+    white = np.float32([0.2126, 0.7152, 0.0722])
+    paint = np.maximum(albedo[..., :3], 0.02)
+    k = np.clip(skin, 0, 1) * (skin > 0.6)
+    light = C / paint * k[..., None]
+    hue = cv2.GaussianBlur(light, (0, 0), soft)
+    Q = paint * hue
+    Q *= ((C @ white) / np.maximum(Q @ white, 1e-6))[..., None]
+    return np.where(((hue @ white) > 1e-5)[..., None], C + (Q - C) * k[..., None], C).astype(np.float32)
 
 
 def softbox(at, to, watts, size, color):

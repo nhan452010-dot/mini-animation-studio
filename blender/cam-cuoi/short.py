@@ -23,8 +23,9 @@ from realkit import Scene
 from realkit.delta.bank import River
 from realkit.delta.market import WIND, river_front
 from realkit.geo import smooth
-from realkit.people import motion
-from realkit.people.rig import ARM, LEG, T, Z, blend, mv, turn, yaw_of
+from realkit.people import body, motion, rig
+from realkit.people.rig import ARM, LEG, T, Z, blend, mv, norm, turn, yaw_of
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.spatial.transform import Rotation
 
 SECONDS = 26.4
@@ -99,6 +100,8 @@ def performances(skeletons, arms_=True):
         stand_firm(q)
     look_again(m[0])
     collapse(m[1])
+    for q in m:
+        toes_up(q)
     if arms_:
         for who, q in enumerate(m):
             arms.clear(q, who, [x[0] for x in SHOTS] + [SECONDS + 1])
@@ -160,6 +163,43 @@ def stand_firm(m, cut=16.4, until=17.35):
     are in the picture: they stand there from the start."""
     on = ((m.t >= cut - 1e-6) & (m.t < until)).astype(float)
     _keep_feet(m, "lr", _at(m, until), on)
+
+
+def toes_up(m, steps=np.radians(np.arange(0, 41, 1.0))):
+    """No toes under the deck. The lift often points a standing foot down as one stiff piece: bend the toes up at the ball of the foot
+    until they lie on the deck, and raise the ankle by the little that is left. Everything else stays exactly as it is, because the
+    clothes would fall another way."""
+    sk = m.sk
+    W = sk.weights[: body.SKIN]
+    W = np.asarray(W.todense()) if hasattr(W, "todense") else np.asarray(W)
+    A, s = sk.transforms(m.P[0], m.R[0])
+    skin = rig.Skin(sk.V[: body.SKIN], sk.weights[: body.SKIN]).at(A, s)
+    cuts = np.searchsorted(m.t, [q[0] - 1e-6 for q in SHOTS[1:]])
+    each = lambda f, v: np.concatenate([f(x) for x in np.split(v, cuts)])  # nothing is smoothed over a cut
+    wide = lambda v, k: maximum_filter1d(v, int(2 * k * motion.HZ), mode="nearest")
+    soft = lambda v, k: each(lambda x: gaussian_filter1d(wide(x, k), k * motion.HZ, mode="nearest"), v)
+    for side in "lr":
+        foot, ball = (sk.index[b] for b in LEG[side][2:])
+        P = m.P
+        floor = m.floor(P[:, ball, 0], P[:, ball, 1])
+        V = {}
+        for b in (foot, ball):  # the lowest points of the resting foot, turned as its bone is
+            v = skin[W[:, b] > 0.8]
+            v = v[np.argsort(v[:, 2])[:250]]
+            V[b] = np.einsum("tij,vj->tvi", m.R[:, b], (v - P[0, b]) @ m.R[0, b])
+        axis = np.cross(norm((P[:, ball] - P[:, foot]) * [1, 1, 0]), Z)
+        z, x = V[ball][..., 2], np.cross(axis[:, None], V[ball])[..., 2]  # a point turned by a round the axis is z cos a + x sin a high
+        low = lambda a: (z * np.cos(a) + x * np.sin(a)).min(1) + P[:, ball, 2] - floor
+        fine = np.stack([low(a) for a in steps], 1) > -0.002
+        a = soft(np.where(fine.any(1), steps[fine.argmax(1)], steps[-1]), 0.04)
+        sunk = np.maximum(-np.minimum(low(a[:, None]), V[foot][..., 2].min(1) + P[:, foot, 2] - floor), 0)
+        raised = soft(sunk, 0.03)
+        depth = each(lambda x: np.full(len(x), x.max()), -low(0.0))  # the worst of the shot
+        as_it_was = (depth < 0.01) | (a < 1e-3) & (raised < 1e-4)
+        R = m.R[as_it_was].copy()
+        m.rot(LEG[side][3], turn(axis, a))
+        m.ik(LEG[side], P[:, foot] + Z * raised[:, None])
+        m.R[as_it_was] = R
 
 
 def look_again(m, pose=8.42):
