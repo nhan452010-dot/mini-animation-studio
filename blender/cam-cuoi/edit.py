@@ -51,13 +51,14 @@ BREAK = 22.78  # the slipper passes between the two, and the meter gives up
 # from, until, words, place, size, colour, tip of an arrow (all in shares of the picture)
 WORDS = [
     (0.25, 2.55, "LUẬT: CƯỜI LÀ RỚT", (0.50, 0.625), 92, YELLOW, None),
-    (8.45, 9.75, "THIÊN THẦN?", (0.33, 0.702), 80, WHITE, (0.262, 0.630)),
-    (9.85, 11.6, "CÒ?", (0.585, 0.700), 100, YELLOW, (0.585, 0.575)),
-    (21.0, 22.6, "ủa, dép?", (0.0, 0.0), 40, WHITE, "slipper"),
+    (8.30, 8.95, "VÚT!", (0.17, 0.215), 74, WHITE, None),  # the slipper leaves the picture here
+    (8.95, 10.15, "THIÊN THẦN?", (0.33, 0.702), 80, WHITE, (0.262, 0.630)),
+    (10.25, 11.9, "CÒ?", (0.585, 0.700), 100, YELLOW, (0.585, 0.575)),
+    (21.35, 22.7, "ủa, dép?", (0.0, 0.0), 40, WHITE, "slipper"),
     (23.45, 24.55, "RỚT!", (0.74, 0.672), 130, RED, None),
     (25.0, SECONDS, "SONG CÒ", (0.40, 0.690), 130, YELLOW, None),
 ]
-SLIPPER = ((21.0, 0.36), (22.6, 0.56))  # the words go beside it, to its right
+SLIPPER = ((21.35, 0.27), (22.7, 0.60))  # the words go beside it, to its right
 SLIPPER_Y = 0.803
 METER_Y = (0.740, 0.740, 0.782, 0.722)  # in every shot below the feet
 

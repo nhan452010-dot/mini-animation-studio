@@ -158,7 +158,7 @@ class Slipper:
         a, b, p, q, turns = self.path
         if t < self.off:
             return None
-        if t < min(self.off + 1.6, a):
+        if t < min(self.off + 0.9, a):  # by then it is above the picture; its fall would only be a smear
             u = t - self.off
             return rot(self.axis, 2 * np.pi * self.turns * u) @ self.R0, self.p0 + self.v0 * u + 0.5 * GRAVITY * u * u
         if a <= t <= b:
