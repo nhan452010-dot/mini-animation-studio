@@ -32,3 +32,5 @@ and between 20.8 and 23 s Tâm's eyes follow the slipper. A sampan full of pinea
 - After second 23: `collapse()` (Tâm) and `look_again()` (chú Ba takes his own pose of second 8.42 again). `HA` holds the seconds of every
   "ha" in the recording of the laugh; body, head and jaw follow them. The recording: "Male Laughter.wav" by Eneasz, freesound.org/s/119459, CC0.
 - A picture of 405 x 720 at 10 samples takes 16 to 25 s on 4 cores, so 396 pictures for the draft (15 a second) take about 2 hours.
+- For the film itself: `--all --size 1080x1920 --spp 8`. Measured: 60 s a picture on 4 cores (24 samples: about 180 s, with hardly a
+  visible difference), so 792 pictures take about 13 hours on one machine. Split them with `--part k/n`.
