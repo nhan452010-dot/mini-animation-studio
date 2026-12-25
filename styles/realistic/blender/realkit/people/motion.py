@@ -135,6 +135,7 @@ class Motion:
         self.sk, self.t, self.root, self.R = sk, np.asarray(t, float), np.asarray(root, float), np.asarray(R, float)
         self.hands = {s: [("rest", np.ones(len(t)))] for s in SIDES}
         self.gaze = np.zeros((len(t), 2))  # degrees to the person's left and up, relative to the head
+        self.late = []  # functions of this motion that Person.act calls last, for hands that hold on to something
         self.slide = None
         self.shaped = False  # hand shapes written into the bones
 

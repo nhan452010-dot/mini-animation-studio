@@ -272,7 +272,7 @@ def oar(L=3.1):
     return g
 
 
-def crossbar(g, p, L=0.16):
-    """T-shaped oar grip."""
-    V, T, Q = tube(np.array([p - np.array([L / 2, 0, 0]), p + np.array([L / 2, 0, 0])]), 0.014, 8)
+def crossbar(g, p, L=0.21):
+    """T-shaped oar grip, level when the blade stands upright."""
+    V, T, Q = tube(np.array([p - np.array([0, L / 2, 0]), p + np.array([0, L / 2, 0])]), 0.014, 8)
     g.add(V, T, Q, mat=0, uvw=V)

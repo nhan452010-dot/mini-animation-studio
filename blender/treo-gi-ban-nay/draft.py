@@ -4,8 +4,9 @@
     python draft.py 4b --out frames/               a draft of the shot: small, 15 pictures a second
     python draft.py 4b --out film/ --final         as in the film: 1080x1920, 30 a second, then film/4b.mkv
 
-Pictures that are already there are kept, so a run that was stopped goes on where it was. A draft gives faces no extra samples of their
-own, which makes it three times as fast. Two final shots at once need about 12 GB."""
+Pictures that are already there are kept, so a run that was stopped goes on where it was. Faces get no extra samples of their own
+and the noise filter runs at its middle quality: in shot 9c at full size the difference could not be seen, and it saves time. Two final
+shots at once need about 12 GB."""
 
 import argparse
 import os
@@ -15,6 +16,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault("TREO_FPS", "30" if "--final" in sys.argv else "15")
+os.environ.setdefault("OIDN_QUALITY", "5")
 sys.path[:0] = [os.path.join(HERE, "../../styles/realistic/blender"), HERE]
 from PIL import Image
 
@@ -34,8 +36,7 @@ def main():
 
     t0 = time.time()
     s = clip.make(a.shot)
-    if not a.final:
-        s._heads = lambda *_: []
+    s._heads = lambda *_: []
     print(f"{a.shot}: built in {time.time() - t0:.0f} s", flush=True)
     os.makedirs(a.out, exist_ok=True)
     first, last = (round(v * clip.FPS) for v in clip.SHOTS[a.shot])  # numbered through the whole clip, so that nothing drifts
