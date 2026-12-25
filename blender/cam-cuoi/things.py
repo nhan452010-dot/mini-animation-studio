@@ -47,12 +47,18 @@ def banner(s, lines, x0, x1, y, z, height, floor, colours=((176, 16, 18), (255, 
     im = Image.new("RGB", (W, H), colours[0])
     d = ImageDraw.Draw(im)
     d.rectangle([26, 26, W - 27, H - 27], outline=colours[1], width=9)
-    room = (H - 110) / len(lines)
-    for i, q in enumerate(lines):
-        pt = int(room * 1.02)
-        while (F := font("bevietnampro/BeVietnamPro-Black.ttf", pt)).getlength(q) > W - 170:
-            pt -= 6
-        d.text((W / 2, 55 + room * (i + 0.5)), q, font=F, fill=colours[1], anchor="mm")
+    pt = 400
+    while True:  # one size for all lines, and as much room between them as at the edges: a hook on a letter must not touch the line above
+        F = font("bevietnampro/BeVietnamPro-Black.ttf", pt)
+        box = [F.getbbox(q, anchor="ls") for q in lines]
+        gap = (H - 76 - sum(q[3] - q[1] for q in box)) / (len(lines) + 1)
+        if max(q[2] - q[0] for q in box) <= W - 170 and gap >= 34:
+            break
+        pt -= 4
+    y0 = 38 + gap
+    for q, k in zip(lines, box):
+        d.text((W / 2 - (k[0] + k[2]) / 2, y0 - k[1]), q, font=F, fill=colours[1], anchor="ls")
+        y0 += k[3] - k[1] + gap
     n, m = 60, 14
     u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m), indexing="ij")
     sag = 0.10 * 4 * u * (1 - u)

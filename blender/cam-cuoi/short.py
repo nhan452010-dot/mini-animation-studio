@@ -12,6 +12,7 @@ import copy
 import os
 import time
 
+import arms
 import duet
 import egret
 import moves
@@ -75,11 +76,7 @@ def make(size=(1080, 1920)):
 
     ba = s.person("chu-ba", clothes=clothes())
     tam = s.person("tam")
-    m = [moves.perform(p.sk, who, floor=FLOOR, seconds=SECONDS) for who, p in enumerate((ba, tam))]
-    for q in m:
-        stand_firm(q)
-    look_again(m[0])
-    collapse(m[1])
+    m = performances([ba.sk, tam.sk])
     f = [moves.face(m[who], who, m[1 - who]) for who in (0, 1)]
     s.egret = egret.Egret(s, (0.11, 1.62), 24, 1.16).act(bird(m[0]))
     faces(m, f)
@@ -93,6 +90,19 @@ def make(size=(1080, 1920)):
     s.lamp((-2.6, -4.5, 2.6), (-0.6, 0.0, 1.9), 0.38, size=1.6)
     s.duet, s.parts, s.now = (ba, tam), (m, f), None
     return s
+
+
+def performances(skeletons, arms_=True):
+    """The motions of both people for the whole film. arms_: with the arms kept out of the trunk."""
+    m = [moves.perform(sk, who, floor=FLOOR, seconds=SECONDS) for who, sk in enumerate(skeletons)]
+    for q in m:
+        stand_firm(q)
+    look_again(m[0])
+    collapse(m[1])
+    if arms_:
+        for who, q in enumerate(m):
+            arms.clear(q, who, [x[0] for x in SHOTS] + [SECONDS + 1])
+    return m
 
 
 def clothes():
