@@ -27,19 +27,20 @@ REWIND = (4.267, 4.95)
 
 # second, until, how much, where (share of width and height)
 ZOOMS = [
-    (1.95, 4.267, 1.22, (0.46, 0.43)),
+    (1.95, 4.267, 1.14, (0.46, 0.62)),
     (7.746, 8.5, 1.10, (0.55, 0.60)),
     (13.35, 14.70, 1.12, (0.25, 0.55)),
     (16.761, 18.2, 1.25, (0.33, 0.44)),
-    (21.958, 23.099, 1.14, (0.60, 0.38)),
-    (23.099, 23.647, 1.32, (0.60, 0.38)),
-    (23.647, 24.15, 1.60, (0.60, 0.38)),
+    (21.80, 21.958, 1.12, (0.60, 0.38)),
+    (21.958, 23.099, 1.30, (0.60, 0.38)),
+    (23.099, 23.647, 1.48, (0.60, 0.38)),
+    (23.647, 24.15, 1.75, (0.60, 0.38)),
     (28.012, 29.76, 1.22, (0.52, 0.45)),
     (45.60, 46.65, 1.18, (0.45, 0.35)),
     (47.016, 47.467, 1.25, (0.70, 0.45)),
     (54.05, 54.90, 1.75, (0.95, 0.27)),
     (56.45, 57.52, 1.22, (0.50, 0.35)),
-    (61.35, 62.133, 1.25, (0.47, 0.45)),
+    (61.35, 62.133, 1.12, (0.47, 0.68)),
 ]
 # from, until, words, height on the picture, size, colour
 WORDS = [
@@ -53,7 +54,7 @@ WORDS = [
     (55.0, 55.52, "( tiếng dế )", 0.17, 54, "#ffffff"),
 ]
 LOW = 0.735  # of the subtitles; TikTok's own words cover what is below 0.8
-HIGH_SUBS = [(1.95, 4.267), (47.467, 51.233), (58.333, 62.133)]  # the price sign is where they would be
+HIGH_SUBS = [(1.95, 4.267), (8.5, 9.70), (47.467, 51.233), (58.333, 62.133)]  # the price sign is where they would be
 
 
 def font(name, size, cache={}):
@@ -73,23 +74,25 @@ def pop(u):
 
 
 def chunks():
-    """Two to four words at a time, with the second of each word."""
+    """A few words at a time, with the second of each word: up to a comma or full stop, long phrases in even parts."""
     out = []
     for line in TIMING["lines"]:
-        who, cur = line["id"].split("-")[-1], []
-        words = [(q["text"], line["start"] + q["start"], line["start"] + q["end"]) for q in line["words"]]
-        for i, w in enumerate(words):
-            cur.append(w)
-            text = " ".join(q[0] for q in cur)
-            more = len(words[i + 1][0]) if i + 1 < len(words) else 99
-            if w[0][-1] in ".?!,:" or len(text) + more > 17:
-                out.append([who, cur])
-                cur = []
-        if cur:
-            out.append([who, cur])
+        who, phrase = line["id"].split("-")[-1], []
+        for q in line["words"]:
+            phrase.append((q["text"], line["start"] + q["start"], line["start"] + q["end"]))
+            if q["text"][-1] in ".?!,:" or q is line["words"][-1]:
+                long_ = sum(len(w[0]) + 1 for w in phrase)
+                parts, room = [[]], long_ / math.ceil(long_ / 23)
+                for w in phrase:
+                    if sum(len(v[0]) + 1 for v in parts[-1]) + len(w[0]) / 2 > room:
+                        parts.append([])
+                    parts[-1].append(w)
+                out += [[who, p] for p in parts]
+                phrase = []
     for a, b in zip(out, out[1:] + [None]):
-        end = a[1][-1][2] + 0.25
-        a.append(min(end, b[1][0][1]) if b else end)
+        last = a[1][-1][2]
+        end = min([last + 0.25, *(c for c in CUTS if c >= last - 0.05)])  # not into the next shot
+        a.append(min(end, b[1][0][1] - 0.03) if b else end)
     return out
 
 
@@ -146,16 +149,16 @@ def label(im, text, y, size, fill, k, tilt=-3):
 def subtitle(im, who, words, t, y):
     f = font("BeVietnamPro-Black", 56)
     d = ImageDraw.Draw(im)
-    gap = f.getlength(" ")
+    gap = 1.5 * f.getlength(" ")
     wide = [f.getlength(q[0]) for q in words]
     k = min(1, (W - 70) / (sum(wide) + gap * (len(words) - 1)))
     if k < 1:
         f = font("BeVietnamPro-Black", int(56 * k))
-        gap, wide = f.getlength(" "), [f.getlength(q[0]) for q in words]
+        gap, wide = 1.5 * f.getlength(" "), [f.getlength(q[0]) for q in words]
     x = W / 2 - (sum(wide) + gap * (len(words) - 1)) / 2
     for (text, a, b), w in zip(words, wide):
         hot = a <= t < max(b, a + 0.12)
-        g = font("BeVietnamPro-Black", int(f.size * (1.12 if hot else 1)))
+        g = font("BeVietnamPro-Black", int(f.size * (1.08 if hot else 1)))
         d.text((x + w / 2, y * H - (5 if hot else 0)), text, font=g, fill=COLOUR.get(who, "#ffffff"), anchor="mm", stroke_width=7, stroke_fill=INK)
         x += w + gap
 

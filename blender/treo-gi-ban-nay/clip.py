@@ -114,7 +114,8 @@ def flipping(b, o, a, z, half):
         drift(t)
         w = smooth(a, a + half, t) + smooth(z, z + half, t)
         shiver = 0.05 * np.sin(9 * t)
-        o.matrix_basis = things.bl.Matrix((M @ xform(rot((0, 0, 1), np.pi * w + shiver * (1 if 0.02 < w < 1.98 else 0.3)))).tolist())
+        out = np.array([0, -0.30 * abs(np.sin(np.pi * w)) - 0.04 * np.sin(np.pi * w / 2), 0])  # the wind lifts it clear of the basket
+        o.matrix_basis = things.bl.Matrix((M @ xform(np.eye(3), out) @ xform(rot((0, 0, 1), np.pi * w + shiver * (1 if 0.02 < w < 1.98 else 0.3)))).tolist())
         return b
 
     b.drift = turned
