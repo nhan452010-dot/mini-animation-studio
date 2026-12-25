@@ -2,7 +2,7 @@
 
     python join.py frames/ source.mp4 out.mp4 [--fps 15]      # out.mp4 and out-so-sanh.mp4 (source above, ours below)
 
-The source is a screen recording lying on its side; CROP takes the picture of the clip out of it."""
+ffmpeg lays the source, an upright screen recording, on its side; CROP stands it up and takes the picture of the clip out of it."""
 
 import argparse
 import subprocess
@@ -22,7 +22,7 @@ def main():
     if step > 1:
         pictures += ["-i", f"{a.frames}/*[02468].png"]
     code = "-c:v libx264 -crf 17 -preset slow -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -shortest".split()
-    base = ["ffmpeg", "-y", "-loglevel", "error", *pictures, "-noautorotate", "-i", a.source]
+    base = ["ffmpeg", "-y", "-loglevel", "error", *pictures, "-i", a.source]
     subprocess.run([*base, "-map", "0:v", "-map", "1:a", *code, a.out], check=True)
     size = "scale=1040:664:flags=lanczos"
     both = f"[1:v]{CROP},fps={a.fps},{size}[s];[0:v]{size}[o];[s][o]vstack[v]"
