@@ -550,7 +550,8 @@ def denoised_groups(E, groups):
     from . import oidn
 
     alb, nor = oidn.prefilter_aux(E["Denoising Albedo"], E["Denoising Normal"])
-    out = {g: oidn.denoise_clean(E[f"Combined_{g}"], alb, nor) for g in groups}
+    clean = lambda x: oidn.denoise_clean(x, alb, nor) if x[..., :3].any() else np.zeros((*x.shape[:2], 3), np.float32)  # no lamp is lit
+    out = {g: clean(E[f"Combined_{g}"]) for g in groups}
     return out, E["Combined"][..., 3]
 
 

@@ -25,6 +25,8 @@ another camera: `lane` (between the boats, eye height on a deck), `low` (just ov
 `m` holds the boats by name (`m.noodles`, `m.rower`, `m.pumpkin`, `m.rows` ...), `crew` returns the people by name. So a story can
 start from the market and change what it needs: `crew(s, m, far=False)` leaves out the people in the boats behind.
 
+For a story, `stage(s)` gives the market with room in front of the camera: see [CLIPS.md](CLIPS.md).
+
 ## One boat
 
 ```python

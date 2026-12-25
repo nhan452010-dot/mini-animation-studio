@@ -116,6 +116,25 @@ class Boat:
         self.count += 1
         return self.count
 
+    def put(self, name, mesh, at, yaw=0.0):
+        """Any mesh, for example of signs.py. at: (x, y) on the planks or (x, y, z)."""
+        z = at[2] if len(at) == 3 else self.floor(at[0], at[1])
+        return self._own(f"{name}{self._next()}", mesh, xform(rot((0, 0, 1), np.radians(yaw)), (at[0], at[1], z)))
+
+    def without(self, *what):
+        """Take things off again: "pole" (the sales pole with its samples), "anchor" (the rope that crosses the picture in front of a bow),
+        "wash", or any part of the name of an object."""
+        hung = {o.name for o, *_ in self.swinging}
+        for k in what:
+            for o in [o for o in self.objects if k in o.name or (k == "pole" and (o.name in hung or o.name.endswith("_beo")))]:
+                self.objects.remove(o)
+                bpy.data.objects.remove(o)
+            if k == "pole":
+                self.swinging = []
+            if k == "wash":
+                self.wash = None
+        return self
+
     def prop(self, name, at, yaw=0.0, variant=0, scale=1.0):
         """Something from pieces.PROPS. at: (x, y) on the planks or (x, y, z)."""
         if name not in PROPS:
@@ -285,21 +304,61 @@ class Boat:
         def grip(t, s):
             """Where the hand of the port (1) or starboard (-1) oar is: the oars cross in front of the rower."""
             a = 2 * np.pi * np.asarray(t, float) / period
-            return np.stack([0 * a - s * 0.13, -(x + 0.38 + 0.20 * np.sin(a)), zf + 1.02 * k + 0.085 * np.cos(a)], -1)
+            return np.stack([0 * a - s * 0.13, -(x + (0.34 + 0.15 * np.sin(a)) * k), zf + 1.02 * k + 0.085 * np.cos(a)], -1)
 
         mesh = self.scene.mesh("oar", _oar, ["oar"], CODE)
         self.oars.append(({s: self._own(f"oar{s}", mesh) for s in (1, -1)}, pins, grip))
         m = motion.stand(person.sk, person.seconds, at=(0.0, -x), floor=zf)
         push = np.sin(2 * np.pi * m.t / period)
         m.root += np.stack([0 * push, 0.02 - 0.05 * push, -0.03 - 0.012 * np.abs(push)], 1)
-        m.lean(1 + 0 * push, pitch=0.20).lean(push, pitch=0.13)
+        m.lean(1 + 0 * push, pitch=0.20).lean(push, pitch=0.16)
         spots = {"l": (0.10, -0.20, 0.15), "r": (-0.11, 0.16, 0.30)}
         motion.feet(m, (0.0, -x), 0.0, spots, (0.1, -1, 0))
-        for side, s in (("l", -1), ("r", 1)):
-            out = 1.0 if side == "l" else -1.0
-            m.reach(side, grip(m.t, s), palm=(-out * 0.35, -0.35, -1.0), fingers=(-out * 0.45, -1.0, -0.1), pole=(out * 0.6, 0.35, -0.8))
-            m.hand(side, "grip")
+
+        def hold(m):
+            """Each hand lies on the outer half of its crossbar, the fingers over the front."""
+            for side, s in (("l", -1), ("r", 1)):
+                out = 1.0 if side == "l" else -1.0
+                p = grip(m.t, s)
+                d = norm(pins[s] - p)
+                bar = norm(np.cross([0, 0, 1.0], d))
+                ahead = np.cross(bar, [0, 0, 1.0])
+                palm = norm(0.45 * ahead - [0, 0, 1.0])
+                on = p - 0.05 * d + out * 0.052 * bar - 0.030 * palm - [0, 0, person.lift]
+                m.reach(side, on, palm=palm, fingers=norm(ahead - [0, 0, 0.1]), pole=(out * 0.6, 0.35, -0.8), along=0.085)
+
+        m.hand("l", "grip").hand("r", "grip")
+        m.late.append(hold)  # the oars do not follow a chest that turns to look at somebody
         return m
+
+    # ---------------------------------------------------------------- moving
+    def move_to(self, at, yaw, speed=0.0):
+        """Another place, yaw in degrees and speed. Before anybody on board looks at something."""
+        self.at, self.yaw, self.speed = np.asarray(at, float)[:2], np.radians(yaw), speed
+        self.course = np.array([np.sin(self.yaw), -np.cos(self.yaw)])
+        return self.drift(0.0)
+
+    def glide(self, metres):
+        """The boat follows metres(t), a function of the second: how far along its course it is from where it stands."""
+        pose, start = self.pose, self.at.copy()
+
+        def moved(t):
+            self.at, self.speed = start + self.course * metres(t), 0.0
+            return pose(t)
+
+        self.pose = moved
+        return self.drift(0.0)
+
+    def knock(self, at, size=0.17, period=0.75, fade=0.9):
+        """Something hits the boat at second `at`; it rolls until it is calm again. size: radians. See moves.flail."""
+        pose = self.pose
+
+        def rolled(t):
+            u = max(t - at, 0.0)
+            return pose(t) @ xform(rot((0, 1, 0), size * np.sin(2 * np.pi * u / period) * np.exp(-u / fade)))
+
+        self.pose = rolled
+        return self.drift(0.0)
 
     # ---------------------------------------------------------------- time
     def pose(self, t):
@@ -350,6 +409,22 @@ class Boat:
         V[i[inside], 2] = self.level - 0.9
         return V
 
+    def push_aside(self, X, room=0.34):
+        """Move floating plants, (n, 2) in the world and changed in place, out of the way of the hull as it lies now: else their leaves
+        would reach through the planks. room: metres from the side."""
+        q = (np.column_stack([X, np.full(len(X), self.M[2, 3])]) - self.M[:3, 3]) @ self.M[:3, :3]
+        u = -q[:, 1] / self.L + 0.5
+        i = np.flatnonzero((u > -0.08) & (u < 1.08))
+        if len(i):
+            k = np.clip(u[i], 0.01, 0.99)
+            wide = np.asarray(self.hull.h.half(k), float) + room
+            wide *= np.clip(np.minimum(u[i] + 0.08, 1.08 - u[i]) / 0.08, 0, 1)  # plants pass round the ends
+            x = q[i, 0]
+            near = np.abs(x) < wide
+            q[i[near], 0] = np.where(x[near] < 0, -1, 1) * wide[near]
+            X[i[near]] = (q[i[near]] @ self.M[:3, :3].T + self.M[:3, 3])[:, :2]
+        return X
+
     def outline(self):
         """Points that enclose the boat as it lies now, in the world."""
         a, b = self.L / 2, self.width / 2 + 0.5
@@ -385,6 +460,8 @@ class Raft:
 
     def drift(self, t):
         X = np.array([p for _, p, _, _ in self.plants]) + self.current * t
+        for b in self.scene.boats:
+            b.push_aside(X)
         level = self.scene.level or 0.0
         z = self.scene.waves.height(X[:, 0], X[:, 1], t, lmin=0.8) if self.scene.waves is not None else 0 * X[:, 0]
         self.now = np.column_stack([X, level + z + 0.005])

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
-from .. import bl
+from .. import bl, store
 from ..geo import norm, smooth
 from . import body, data, materials, register, rig, skin
 from .head import Head
@@ -33,7 +33,7 @@ def _join(V, B):
         top = V[: len(X), 2] > NECK[0]
         k, R, t = _similarity(V[: len(X)][top], X[top])
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        np.savez(path, X=X, k=k, R=R, t=t)
+        store.savez(path, X=X, k=k, R=R, t=t)
     q = np.load(path)
     return float(q["k"]), q["R"], q["t"], q["X"]
 

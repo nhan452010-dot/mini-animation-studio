@@ -1,6 +1,7 @@
 """Numpy mesh building: everything in the film is modelled in code, so geometry is kept as plain arrays."""
 
 import numpy as np
+from numba import njit, prange
 
 UP = np.array([0.0, 0.0, 1.0])
 
@@ -313,9 +314,35 @@ _P = np.concatenate([_P, _P, _P])
 _G = norm(np.random.default_rng(8).normal(size=(256, 3)))
 
 
+@njit(cache=True, parallel=True)
+def _perlin(p, P, G, out):
+    """The same sum as in perlin(), compiled: water needs it for millions of points a picture."""
+    for m in prange(len(p)):
+        cx, cy, cz = np.floor(p[m, 0]), np.floor(p[m, 1]), np.floor(p[m, 2])
+        fx, fy, fz = p[m, 0] - cx, p[m, 1] - cy, p[m, 2] - cz
+        ix, iy, iz = int(cx) & 255, int(cy) & 255, int(cz) & 255
+        u = fx * fx * fx * (fx * (fx * 6 - 15) + 10)
+        v = fy * fy * fy * (fy * (fy * 6 - 15) + 10)
+        w = fz * fz * fz * (fz * (fz * 6 - 15) + 10)
+        z0 = z1 = 0.0
+        for dz in range(2):
+            y0 = y1 = 0.0
+            for dy in range(2):
+                a, b = P[P[P[ix] + iy + dy] + iz + dz] & 255, P[P[P[ix + 1] + iy + dy] + iz + dz] & 255
+                q = G[a, 0] * fx + G[a, 1] * (fy - dy) + G[a, 2] * (fz - dz)
+                r = G[b, 0] * (fx - 1) + G[b, 1] * (fy - dy) + G[b, 2] * (fz - dz)
+                y0, y1 = y1, q + u * (r - q)
+            z0, z1 = z1, y0 + v * (y1 - y0)
+        out[m] = 1.6 * (z0 + w * (z1 - z0))
+
+
 def perlin(p):
     """Gradient noise at points p (...,3), about [-1, 1]."""
     p = np.asarray(p, float)
+    if p.size > 30000:
+        out = np.empty(p.shape[:-1])
+        _perlin(np.ascontiguousarray(p).reshape(-1, 3), _P, _G, out.reshape(-1))
+        return out
     i = np.floor(p).astype(int)
     f = p - i
     i &= 255

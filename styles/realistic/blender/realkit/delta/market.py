@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import numpy as np
 from ..geo import rot
 from ..people import acting, cast
+from ..people.moves import seen as _seen, wave as _wave
 from .bank import River
 from .pieces import SHED, TOWN
 
@@ -168,16 +169,6 @@ def river_front(s, river, length=330.0, bridge=300.0, seed=3):
 UPRIGHT = np.array([[0, 0, 1.0], [0, -1, 0], [1, 0, 0]])  # a thing in a right fist that points at the person's left stands as it was made
 
 
-def _seen(at, yaw, z):
-    """Places as somebody at `at` sees them: (metres to the left, behind, above the soles), numbers or curves -> places on the boat."""
-    R = rot((0, 0, 1), np.radians(yaw))
-    return lambda x, y, h: np.stack(np.broadcast_arrays(x, y, h), -1) @ R.T + [at[0], at[1], z], lambda *d: R @ np.array(d, float)
-
-
-def _wave(m, period, phase=0.0):
-    return np.sin(2 * np.pi * m.t / period + phase)
-
-
 def passes(p, at, yaw, z=None, period=3.0):
     """Stands and passes things on with both hands. Give it something with p.hold(mesh, "both")."""
     z = p.boat.floor(*at) if z is None else z
@@ -290,3 +281,32 @@ def crew(s, m, far=True, close=("chi-hai",)):
         for j, b in enumerate(m.rowers):
             takes_part(("di-bay", "ut", "chi-hai")[j], b, None, key=f"rower{j}")
     return who
+
+
+# ---------------------------------------------------------------- the market as the place of a story
+SMALL = ("noodles", "buyer", "rower", "canoe")  # boats in the lane between the camera and the large ones
+
+
+def stage(s, keep=(), traders=(0, 1, 2, 3), rowers=(0,)):
+    """The market with room in front for a story: small boats that are not in `keep` lie behind the camera, a few people trade and row in
+    the boats behind. traders, rowers: which of them; each costs memory and a little time. Large boats at the front: m.pineapple (left)
+    and m.pumpkin (right), both without people."""
+    m = floating_market(s)
+    for i, name in enumerate(SMALL):
+        if name not in keep:
+            getattr(m, name).move_to((30.0 * (-1) ** i, -60.0 - 12 * i), 0)
+    names, make = ("chu-ba", "di-tu", "anh-bay", "di-bay", "chi-hai", "ut", "anh-tam"), (shows, sorts, passes, sorts, shows, shows, passes)
+    m.people = []
+    for j in traders:
+        b, way = m.rows[j], (-1) ** j
+        p = s.person(names[j * 3 % 7], on=b, detail=0)
+        m.people.append(p.perform(make[j](p, (-0.15 * way, b.spot("bow")[1]), 29 * way), ("friendly", None, None, 0.7)))
+    for j in rowers:
+        p = s.person(("di-bay", "ut", "chi-hai")[j], on=m.rowers[j], detail=0)
+        m.people.append(p.perform(m.rowers[j].row(p), ("friendly", None, None, 0.7)))
+    return m
+
+
+def skiff(s, at, yaw, speed=0.0, seed=24):
+    """An empty small boat with room for two to stand: where a hero of the story comes along."""
+    return s.boat("sampan", at, yaw, load=0.3, speed=speed, seed=seed)

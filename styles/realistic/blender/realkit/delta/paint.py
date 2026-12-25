@@ -2,6 +2,7 @@
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from .. import store
 
 
 def lettering(path, text, col=(236, 232, 220), size=(1024, 188)):
@@ -12,7 +13,7 @@ def lettering(path, text, col=(236, 232, 220), size=(1024, 188)):
     b = d.textbbox((0, 0), text, font=ImageFont.load_default(142), **bold)
     k = min(1.0, (size[0] - 40) / (b[2] - b[0]))
     d.text((size[0] / 2, size[1] / 2), text, font=ImageFont.load_default(142 * k), fill=(*col, 255), anchor="mm", **bold)
-    im.save(path)
+    store.picture(path, im)
 
 
 def eye(path, style=0):
@@ -42,7 +43,7 @@ def eye(path, style=0):
     e(0.765, 0.41, 0.098, 0.245, (22, 18, 18, 255))
     e(0.765, 0.41, 0.090, 0.220, (236, 230, 208, 255))
     e(0.775, 0.42, 0.048, 0.135, (14, 12, 12, 255))
-    im.resize((1536, 430), Image.LANCZOS).save(path)
+    store.picture(path, im.resize((1536, 430), Image.LANCZOS))
 
 
 def anchor(path):
@@ -57,4 +58,4 @@ def anchor(path):
     for s in (-1, 1):
         x = 400 + s * 268
         d.polygon([(x - 95, 880), (x + 95, 880), (x + s * 20, 700)], fill=c)
-    im.resize((400, 600), Image.LANCZOS).save(path)
+    store.picture(path, im.resize((400, 600), Image.LANCZOS))

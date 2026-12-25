@@ -34,7 +34,7 @@ class Person:
 
     def __init__(self, name, detail=1, seconds=5.0, fps=30, floor=0.0, wind=(0.3, 0.2, 0.0), boat=None, **changes):
         c = {**cast.CAST[name], **changes}
-        self.name, self.spec = name, c
+        self.name, self.spec, self.detail = name, c, detail
         self.seconds, self.fps, self.floor, self.wind = (
             seconds,
             fps,
@@ -150,6 +150,9 @@ class Person:
         """Take a performance: solves the clothes for every picture and keeps the result on disk."""
         fps, floor, wind = fps or self.fps, self.floor if floor is None else floor, self.wind if wind is None else wind
         movement.clear_hips()
+        for hold in movement.late:
+            hold(movement)
+        movement.ease_elbows()
         self.motion, self.fps = movement if movement.shaped else movement.fingers(), fps
         self.face = expression or acting.Face(movement.t, seed=self.spec["head"].get("seed", 0)).look(movement.gaze)
         self.t0 = movement.t[0]
@@ -186,6 +189,28 @@ class Person:
                 pickle.dump(self.draped, q, 4)
             os.replace(part, path)
         return self
+
+    def perform(self, movement, *moods, says=(), blinks=0.25, nods=0.6, ease=0.18, **where):
+        """act() with a face made of moods: names of acting.MOODS or (mood or weights, from, to, amount), None for the start or the end.
+        says: speech.Speech, one or several; the head nods with their stressed words (nods: how much). The eyes follow movement.look()."""
+        lines = [says] if hasattr(says, "accents") else list(says)
+        for line in lines:
+            accents = line.accents(0.3)
+            if nods and accents:
+                movement.nod(*zip(*((t, k * nods) for t, k in accents)))
+        f = acting.Face(movement.t, seed=len(self.name) + 3, blinks=blinks).look(movement.gaze)
+        for q in moods:
+            mood, a, b, amount = (*((q,) if isinstance(q, (str, dict)) else q), None, None, None, None)[:4]
+            f.feel(mood, -9 if a is None else a, b, 1.0 if amount is None else amount, ease=ease)
+        for line in lines:
+            f.say(line)
+        return self.act(movement, f, **where)
+
+    def eyes(self, second=0.0):
+        """Where the eyes are at this second of the performance, in the world: for shots.on(), Scene.lamp or somebody else's look()."""
+        m = self.motion
+        point = m.eyes()[int(np.argmin(np.abs(m.t - second)))] + [0, 0, self.lift]
+        return point if self.boat is None else self.boat.world(point, second)
 
     def show(self, second, blur=False):
         """Put the person into the state of this second (the nearest picture of the performance). blur: prepare motion blur."""

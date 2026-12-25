@@ -95,6 +95,25 @@ class Boats(unittest.TestCase):
         self.assertAlmostEqual(np.hypot(*(M[-1] - M[0])[:2, 3]), 0.5 * 4.9, places=2)
         np.testing.assert_array_equal(M[7], b.pose(t[7]))
 
+    def test_plants_keep_out_of_the_hull(self):
+        s = river()
+        b = s.boat("sampan", (0, 5), 30, load=0.3)
+        r = s.hyacinth((0, 5), 60, 1.5)
+        for t in (0.0, 1.5):
+            b.drift(t), r.drift(t)
+            q = (r.now - b.M[:3, 3]) @ b.M[:3, :3]
+            u = np.clip(-q[:, 1] / b.L + 0.5, 0.01, 0.99)
+            in_length = np.abs(q[:, 1]) < 0.5 * b.L
+            self.assertGreater((np.abs(q[:, 0]) - b.hull.h.half(u))[in_length].min(), 0.3)
+
+    def test_glide_and_knock(self):
+        b = river(3).boat("sampan", (0, 5), 90)
+        calm = b.pose(1.2)
+        b.glide(lambda t: 0.5 * t).knock(1.0)
+        self.assertAlmostEqual(np.hypot(*(b.pose(1.2) - calm)[:2, 3]), 0.6, places=2)
+        roll = [np.degrees(np.arccos(b.pose(t)[2, 2])) for t in (0.9, 1.2)]
+        self.assertGreater(roll[1], roll[0] + 4)
+
     def test_clashes_are_found(self):
         s = river()
         a, b = s.boat("sampan", (0, 0), 90, speed=1.0), s.boat("sampan", (0, 4))
@@ -133,11 +152,16 @@ class People(unittest.TestCase):
         s = river(1.0)
         b = s.boat("sampan", (0, 5))
         p = s.person("ut", on=b, detail=0)
-        m = b.row(p)
-        (oars, _, grip), i = b.oars[0], len(m.t) // 2
+        m = b.row(p).look((2.0, 3.0, 1.6))  # the hands stay on the oars while the chest turns
+        p.act(m)
+        (oars, pins, grip), i = b.oars[0], len(m.t) // 2
         for side, s_ in (("l", -1), ("r", 1)):
-            hand = m.P[i, m.sk.index[f"middle_01_{side}"]]
-            self.assertLess(np.linalg.norm(hand - grip(m.t[i], s_)), 0.09)
+            hand = p.P[i, m.sk.index[f"middle_01_{side}"]]
+            d = pins[s_] - grip(m.t[i], s_)
+            off = hand - (grip(m.t[i], s_) - 0.05 * d / np.linalg.norm(d))  # from the middle of the crossbar
+            bar = np.cross([0, 0, 1.0], d) / np.linalg.norm(np.cross([0, 0, 1.0], d))
+            self.assertLess(abs(off @ bar), 0.10)
+            self.assertLess(np.linalg.norm(off - bar * (off @ bar)), 0.05)
         b.drift(m.t[i])
         for s_, o in oars.items():
             self.assertLess(np.linalg.norm(np.array(o.matrix_basis)[:3, 3] - grip(m.t[i], s_)), 1e-4)
