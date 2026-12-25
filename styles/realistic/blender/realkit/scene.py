@@ -121,6 +121,7 @@ class Scene:
         self.look = dict(expo=self.sky["expo"] * exposure, bloom=bloom, contrast=contrast, grain=grain, sat=self.sky.get("sat", 1.06))
         self.clear = clear or self.sky["clear"]
         self.blur = blur
+        self.fine_heads = True  # heads get samples of their own; without, a draft is a third faster, with dots where hair meets the sky
         self.sc = bl.reset()
         self.meshes = {}
         self.fx = []
@@ -690,6 +691,8 @@ class Scene:
 
     def _heads(self, view, W, H):
         """Boxes (x0, y0, x1, y1) around the heads in the picture."""
+        if not self.fine_heads:
+            return []
         p, _, _, _, R, f = view
         boxes = []
         for q in self.people:

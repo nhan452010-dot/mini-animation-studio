@@ -224,3 +224,11 @@ own: cargo, sales pole and people are placed on it and ride the waves with it, s
 listed in `style.json`. What was checked against photographs and what is a guess is written in `docs/FLOATING_MARKET.md`; the
 photographs themselves are neither stored nor used as textures. The first version of the setting stays outside git as it was shown
 to the owner.
+
+### ADR-030 — What worked in a finished clip goes into the library as named, measured pieces · Accepted · 2026-12-25
+
+Each clip was written with its own gestures, framings and tricks, which cost most of the work and hid in the code of that clip. Now
+gestures (`realkit/people/moves.py`), moods, framings and camera moves (`realkit/shots.py`) and render presets are part of the realistic
+library, taken from the first finished clip and shown on a picture sheet or in the sample scene `sale`. Gestures are placed from the
+shoulders and grow with the arms, so they fit tall and short people. Faults that a small draft hides are looked for before the long render:
+`check.py` measures what can be measured, `docs/CHECKLIST.md` lists the rest. Finished clips keep their own code and are not changed.

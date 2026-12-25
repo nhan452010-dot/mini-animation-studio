@@ -1,5 +1,17 @@
 # REALISTIC changelog
 
+## 0.4.0
+
+What was good in the clip "Treo gì bán nấy", ready to be used again (`docs/CLIPS.md`, sample scene `sale`):
+
+- 18 gestures (`people/moves.py`) that fit every body, 12 moods for comedy, `Person.perform` and `Person.eyes`.
+- Framings, camera moves and light for faces (`shots.py`); price cards and phones with Vietnamese writing (`signs.py`).
+- `market.stage` (the market with room for a story), `skiff`; boats: `move_to`, `glide`, `knock`, `without`, `put`.
+- `render.py --preset look|draft|final`, `--jobs`, `--minutes`. `check.py` finds hands that miss or sink in, dark or hidden faces and boats
+  that collide, and cuts out all faces and hands at full size; the rest is in `docs/CHECKLIST.md`.
+- Water hyacinth keeps out of the hulls. Tâm's shirt no longer sinks in between his ribs.
+- Two processes that start together no longer read each other's half-written files.
+
 ## 0.3.1
 
 Found while making the first clip with the market and its people (`blender/treo-gi-ban-nay`):

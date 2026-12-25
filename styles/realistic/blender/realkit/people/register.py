@@ -5,6 +5,7 @@ import os
 import numpy as np
 from numba import njit
 from scipy.interpolate import RBFInterpolator
+from .. import store
 from ..geo import norm
 from . import body, data, face
 
@@ -156,5 +157,5 @@ def photo_coordinates(size=1024):
             uv = np.full((size, size, 2), np.nan, np.float32)
             uv[on] = (b["uv"][TT[f]] * k[..., None]).sum(1)
             out[part] = uv
-        np.savez(path, **out)
+        store.savez(path, **out)
     return dict(np.load(path))

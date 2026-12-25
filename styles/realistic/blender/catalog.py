@@ -1,7 +1,7 @@
 """Contact sheets of the library: one small picture per item, to check a change and to choose from.
 
     python catalog.py buildings trees props waters skies effects --out sheets/
-    python catalog.py river-houses boats goods headwear people portraits faces hands --out sheets/
+    python catalog.py river-houses boats goods headwear people portraits faces hands gestures --out sheets/
 
 Tiles are kept in $REALISTIC_WORK/catalog; delete one, or pass --fresh, to make it again."""
 
@@ -14,7 +14,7 @@ from realkit import effects, sky, water
 from realkit.delta import craft, goods, pieces
 from realkit.geo import smooth
 from realkit.native import WORK
-from realkit.people import acting, cast, headwear, rig
+from realkit.people import acting, cast, headwear, moves, rig
 from realkit.scene import BUILDINGS, PROPS, TREES, Scene
 
 TILE = (720, 900)
@@ -193,11 +193,28 @@ def hand(name):
     return s.camera(at=c + [0.12, -1.1, 0.12], to=c + [0, 0, 0.06], vfov=17)
 
 
+def gesture(name):
+    s, p = studio("anh-bay" if list(moves.GESTURES).index(name) % 2 else "tam")
+    if name == "hug-knees":
+        m = p.sit(at=(0, 3.4), yaw=-12, seat=0.05, forward=0.36, spread=0.10, lean=0.32, hands=None)
+    else:
+        m = p.stand(at=(0, 3.4), yaw=-12)
+    if name == "weigh":
+        for side, i in (("r", 0), ("l", 1)):
+            p.hold(s.goods("orange")[i], side, at=(0, 0.02, 0.035))
+    moves.GESTURES[name][1](p, m)
+    p.perform(m, "friendly", blinks=0)
+    if off := m.misses():
+        print(f"{name}: hands off their goal {off}", flush=True)
+    return s.camera(at=(0, -0.3, 1.25), to=(0, 3.4, 0.45 if name == "hug-knees" else 0.98), vfov=33)
+
+
 SHEETS = {
     "people": (cast.CAST, person, 0.2),
     "portraits": (cast.CAST, portrait, 0.2),
     "faces": (acting.MOODS, mood, 0.2),
     "hands": (rig.HANDS, hand, 0.2),
+    "gestures": (moves.GESTURES, gesture, 0.2),
     "headwear": (headwear.WEAR, hat, 0.2),
     "buildings": ([k for k in BUILDINGS if k not in pieces.HOUSES], building, 1.0),
     "river-houses": (pieces.HOUSES, river_house, 1.0),
