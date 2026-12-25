@@ -15,3 +15,6 @@ names are those of the library's invented characters. The source clip, its sound
 All seconds are those of the source clip (23 s). Its cuts are at 0.73, 6.93 and 16.4 s; the feet can be seen between 6.93 and 16.4 s only.
 Measured on 2026-12-25 with 4 cores: building 15 s (80 s more for the clothes after a change of the motion), a picture of 520 x 332 at 10 samples
 13 s alone, or 30 s in each of three processes; 11 GB for three.
+
+The lift does not know which of two crossed legs is in front, which tangles the trousers. `CROSSED` and `PRESSED` in `moves.py` say it, read
+from the shoes in the source, and `_apart()` keeps the shins 15 cm apart.

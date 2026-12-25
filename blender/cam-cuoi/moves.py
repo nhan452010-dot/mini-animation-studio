@@ -63,6 +63,9 @@ SHAPES = {
 }
 
 MISREAD = {0: [("r", 21.55, 22.1)], 1: []}  # (hand, first, last second) the tracker took the back of a small hand for its palm
+# which leg of the dancer is in front while they are crossed (-1 the left one), as the shoes show it: (first, last second, sign)
+CROSSED = [(6.6, 7.55, -1), (8.85, 12.75, 1)]
+PRESSED = {0: [("l", 6.93, 7.62)], 1: []}  # foot, first and last second
 NOD = {0: [], 1: [(8.9, 13.6, 17), (14.0, 15.3, 14)]}  # (first, last second, degrees) the head hangs lower than tracked
 
 
@@ -113,6 +116,9 @@ def perform(sk, who, at=(0.0, 0.0), yaw=0.0, floor=0.0):
         face_way[:, 0] -= np.sign(face_way[:, 0]) * 0.4 * over
     for a, b, down in NOD[who]:
         face_way[:, 1] -= down * smooth(a - 0.3, a, src) * (1 - smooth(b, b + 0.3, src))
+    if who == 0:  # the lift cannot tell which shin is in front, and would push one through the other
+        for a, b, sign in CROSSED:
+            _apart(X, sign, smooth(a - 0.25, a, t) * (1 - smooth(b, b + 0.25, t)))
     head, ears, foot = up(face_way), up(get("ears")), norm(up(get("foot")))
     hands, trust = {}, {}
     for i, s in enumerate("lr"):
@@ -162,7 +168,7 @@ def perform(sk, who, at=(0.0, 0.0), yaw=0.0, floor=0.0):
         align = arc(sk.lines[hand], lf)
         R[:, I[hand]] = blend(R[:, I[fore]] @ align, hands[s], trust[s])
     # legs
-    seen = smooth(FULL[0] - 0.55, FULL[0] - 0.05, t) * (1 - smooth(FULL[1] + 0.05, FULL[1] + 0.6, t))
+    seen = smooth(FULL[0] - 0.03, FULL[0] + 0.005, t) * (1 - smooth(FULL[1] + 0.05, FULL[1] + 0.6, t))
     for s, (a, b, c) in (("l", (LHI, LKN, LAN)), ("r", (RHI, RKN, RAN))):
         thigh, calf, ft, ball = LEG[s]
         dt, dc = norm(X[:, b] - X[:, a]), norm(X[:, c] - X[:, b])
@@ -178,10 +184,14 @@ def perform(sk, who, at=(0.0, 0.0), yaw=0.0, floor=0.0):
     low = np.min([sk.fk(root, R)[:, I[f"foot_{s}"], 2] - sk["foot_l"][2] for s in "lr"], 0)
     drop = X[:, [LHI, RHI]].mean(1)[:, 2]
     stand = sk["pelvis"][2] - 0.018
-    root[:, 2] = stand * (1 - seen) + (root[:, 2] - gauss(low, 6)) * seen
+    height = root[:, 2] - gauss(low, 6)
+    first = int(np.searchsorted(t, FULL[0] + 0.03))
+    ready = smooth(FULL[0] - 1.0, FULL[0] - 0.1, t) * (t < 12)  # out of sight they get into the pose of the next shot
+    root[:, 2] = (stand + (height[first] - stand) * ready) * (1 - seen) + height * seen
     m = motion.Motion(sk, t, root, R, 0.0)
     _stance(m, seen, who, X, pelvis)
     m.plant(speed=0.25)
+    _settle(m, who, seen)
     m.seen, m.trust, m.seen_hands = seen, trust, {s: Y @ hands[s] for s in "lr"}
     for b in ("root",):
         m.root = mv(Y, m.root) + [at[0], at[1], 0]
@@ -192,6 +202,49 @@ def perform(sk, who, at=(0.0, 0.0), yaw=0.0, floor=0.0):
     _calm(m)
     _fingers(m, who, get, q, src, trust)
     return m
+
+
+def _settle(m, who, seen):
+    """A shoe a few centimetres above the stage stands on it. PRESSED: the lift has the leg in front too high, the picture shows its sole down."""
+    sk, t = m.sk, m.t
+    for s in "lr":
+        foot, ball = (sk.index[b] for b in LEG[s][2:])
+        P = m.P
+        up = np.minimum(P[:, foot, 2] - sk[f"foot_{s}"][2], P[:, ball, 2] - sk[f"ball_{s}"][2])
+        down = np.maximum(up, 0) * (1 - smooth(0.03, 0.10, up))
+        down = down * seen
+        for side, a, b in PRESSED[who]:
+            if side == s:
+                w = smooth(a - 0.45, a - 0.10, t) * (1 - smooth(b, b + 0.15, t))
+                down = down * (1 - w) + up * w
+        keep = m.R[:, ball].copy()
+        m.ik(LEG[s], P[:, foot] - np.minimum(gauss(down, 5), np.maximum(up, 0))[:, None] * Z)
+        m.R[:, ball] = keep
+
+
+def _apart(X, sign, w, least=0.155):
+    """Move knees and ankles to the front and to the back (y) until the shins and knees of two crossed legs are `least` metres apart."""
+    u = np.linspace(0, 1, 9)[:, None]
+    long = [np.linalg.norm(X[:, b] - X[:, a], axis=-1, keepdims=True) for a, b in ((LHI, LKN), (LKN, LAN), (RHI, RKN), (RKN, RAN))]
+    busy = np.flatnonzero(w > 0)
+    if not len(busy):
+        return
+    n = slice(busy[0], busy[-1] + 1)
+    for _ in range(6):
+        leg = []
+        for hip, knee, ankle in ((LHI, LKN, LAN), (RHI, RKN, RAN)):
+            h, k, a = (X[n, j][:, None] for j in (hip, knee, ankle))
+            leg.append(np.concatenate([k + (h - k) * 0.4 * u[1:], k + (a - k) * u], 1))
+        d = leg[0][:, :, None] - leg[1][:, None]
+        need = np.sqrt(np.maximum(least**2 - d[..., 0] ** 2 - d[..., 2] ** 2, 0))
+        more = np.where(need > 0, need - sign * d[..., 1], 0).max((1, 2)).clip(0) * w[n]
+        more = np.maximum(more, gauss(more, 6)) if _ < 3 else gauss(more, 6)
+        for side, hip, knee, ankle, lt, lc in ((0.5, LHI, LKN, LAN, *long[:2]), (-0.5, RHI, RKN, RAN, *long[2:])):
+            X[n, knee, 1] += side * sign * more
+            X[n, ankle, 1] += side * sign * more
+            k = X[n, hip] + norm(X[n, knee] - X[n, hip]) * lt[n]
+            X[n, ankle] = k + norm(X[n, ankle] - X[n, knee]) * lc[n]
+            X[n, knee] = k
 
 
 def _calm(m, limit=1300.0):
@@ -221,16 +274,24 @@ def camera(t):
 
 
 def _stance(m, seen, who, X, pelvis):
-    """Where the camera shows only the upper body the feet stand still below it."""
+    """Where the camera shows only the upper body the feet stand still below it. Before the full shot they step into its first pose, the
+    right foot behind and then the left one, so that legs that are crossed there have not gone through each other."""
     sk, t = m.sk, m.t
-    if np.all(seen > 0.999):
-        return
     way = rig.yaw_of(gauss(pelvis, 40, axis=0)) * 0.7
     x = gauss(m.root[:, 0], 90)
-    for s, side in (("l", 1), ("r", -1)):
+    first = int(np.searchsorted(t, FULL[0] + 0.03))
+    P = m.P[first]
+    turns = m.R[first].copy()
+    for s, side in (("r", -1), ("l", 1)):
+        step = smooth(*((5.55, 6.05) if s == "r" else (6.05, 6.75)), t) * (t < 12)
         f = turn(Z, way + side * 0.17)
         spot = np.stack([x, 0 * x, 0 * x], -1) + mv(turn(Z, way), np.array([side * 0.115, side * -0.02, sk[f"foot_{s}"][2]]))
-        keep = {b: blend(m.bone(b), f, 1 - seen) for b in LEG[s][2:]}
+        lift = np.sin(np.pi * step)[:, None] * np.array([0, 0.05 if s == "r" else -0.10, 0.07])
+        spot = spot + (P[sk.index[f"foot_{s}"]] - spot) * step[:, None] + lift
+        keep = {}
+        for b in LEG[s][2:]:
+            i = sk.index[b]
+            keep[b] = blend(blend(f, np.tile(turns[i], (len(t), 1, 1)), step), m.R[:, i], seen)
         m.ik(LEG[s], spot, pole=mv(f, np.array([0, -1.0, 0.0])), w=1 - seen)
         for b, R in keep.items():
             m.R[:, sk.index[b]] = R
