@@ -35,12 +35,19 @@ SHOTS = {
     "9a": (51.233, 53.10), "9b": (53.10, 54.90), "9c": (54.90, 57.52), "9d": (57.52, 58.333),
     "10": (58.333, 62.133),
 }  # fmt: skip
-# Bà ngoại of this story: silver bun, rounder face, a flowered suit (đồ bộ) and her scarf round the neck
+# Bà ngoại of this story: silver bun, small round face, a flowered suit (đồ bộ) and her scarf round the neck
 NGOAI = dict(
-    face=dict(cast.WOMAN, face_width=1.5, jaw_width=-1.4, chin_width=-1.2, cheeks_forward=1.3, eye_open=-0.2, lip_lower=0.3, nose_width=1.2),
+    face=dict(
+        cast.WOMAN, face_width=1.2, jaw_width=-1.8, chin_width=-1.6, face_length=-1.2, cheeks_forward=1.4, eye_open=0.2, nose_width=0.8,
+        nose_length=-0.8, lip_upper=0.6, lip_lower=0.6,
+    ),
+    face_seed=3,
     head=dict(style=("tied", dict(knot="bun", volume=0.012, sides=0.10)), grey=0.90, brow=0.3, seed=24, lashes=0.5),
     clothes=[*cast.suit(cast.VIOLET, cast.ROSES, 0.93), cast.scarf(), ("sandals", dict(colour=(0.07, 0.06, 0.05)))],
-)
+)  # fmt: skip
+# Tâm's T-shirt a little wider, so that it does not sink in between his ribs in close pictures
+shirt = cast.CAST["tam"]["clothes"][0][1]
+cast.CAST["tam"]["clothes"][0] = ("shirt", dict(shirt, ease=0.019, flare=0.006))
 T0 = 0.0  # where the shot that is being built starts
 
 
@@ -115,7 +122,9 @@ def flipping(b, o, a, z, half):
         w = smooth(a, a + half, t) + smooth(z, z + half, t)
         shiver = 0.05 * np.sin(9 * t)
         out = np.array([0, -0.30 * abs(np.sin(np.pi * w)) - 0.04 * np.sin(np.pi * w / 2), 0])  # the wind lifts it clear of the basket
-        o.matrix_basis = things.bl.Matrix((M @ xform(np.eye(3), out) @ xform(rot((0, 0, 1), np.pi * w + shiver * (1 if 0.02 < w < 1.98 else 0.3)))).tolist())
+        o.matrix_basis = things.bl.Matrix(
+            (M @ xform(np.eye(3), out) @ xform(rot((0, 0, 1), np.pi * w + shiver * (1 if 0.02 < w < 1.98 else 0.3)))).tolist()
+        )
         return b
 
     b.drift = turned
@@ -373,7 +382,9 @@ def tyre(part):
     q.lean(1 + 0 * q.t, pitch=0.18)
     one, two = wave(q, 1.1), wave(q, 1.1, 1.8)
     q.reach("r", here(-0.10, -0.36, 1.08) + np.outer(one, way(0.02, 0, 0.05)), palm=way(0.5, 0, 1), fingers=way(0.4, -1, 0.1), shape="claw")
-    q.reach("l", here(0.14, -0.36, 1.12) + np.outer(two, way(0.02, 0, 0.05)), palm=way(-0.9, 0, 0.3), fingers=way(-0.3, -1, 0), shape="claw")
+    q.reach(
+        "l", here(0.14, -0.36, 1.12) + np.outer(two, way(0.02, 0, 0.05)), palm=way(-0.9, 0, 0.3), fingers=way(-0.3, -1, 0), shape="claw"
+    )
     tu.hold(s.goods("orange")[0], "r", at=(0, 0.02, 0.035))
     tu.hold(s.goods("orange")[1], "l", at=(0, 0.02, 0.035))
     q.look(here(0.0, -1.3, 1.25))
@@ -409,7 +420,7 @@ def tyre(part):
         q.look(here(0.05, -0.8, 0.5), 0.1, 9, ease=0.5)
         face(p, q, (dict(mouthFrown=0.8, browInnerUp=1.0, eyeBlink=0.4),))
     if part == "b":
-        return s.lamp(head + [-0.6, -2.0, -0.7], head, 1.3).camera(head + [-0.75, -2.5, -0.35], head + [0, 0, -0.05], 32)
+        return s.lamp(head + [-0.7, -1.8, -0.35], head, 3.0).camera(head + [-0.75, -2.5, -0.35], head + [0, 0, -0.05], 32)
     if part == "c":
         to = a.world(here(0, 0, 1.52), 0.0)
         return s.lamp(to + [0.6, -2.0, 0.5], to, 0.4).camera(to + [0.10, -1.9, 0.05], to, 27)
@@ -470,10 +481,12 @@ def s_6b():
     a, p, q, here, way = buyer(s)
     q.sway(1.0, 4).lean(ramp(q, 0.0, 0.8), pitch=-0.12)
     deal = 28.68 - T0
-    q.reach("l", here(0.05, -0.17, 1.22), palm=way(0, 1, 0), fingers=way(-1, 0, 0.3), shape="flat")
+    q.reach("l", here(0.05, -0.20, 1.22), palm=way(0, 1, 0), fingers=way(-1, 0, 0.3), shape="flat")
     q.reach("r", here(-0.30, -0.42, 1.30), deal - 0.05, 9, palm=way(1, 0, 0.1), fingers=way(0.1, -1, 0.3), shape="open", ease=0.22)
     q.look(here(-0.5, -2.0, 3.0)).look(here(-1.3, -1.2, 1.9), deal, 9, ease=0.25)
-    face(p, q, (ENCHANTED, None, deal, 1.0), (dict(mouthSmile=0.8, browOuterUp=0.7, cheekSquint=0.4), deal + 0.1, 9, 1.0), says=["s06-1-tam"])
+    face(
+        p, q, (ENCHANTED, None, deal, 1.0), (dict(mouthSmile=0.8, browOuterUp=0.7, cheekSquint=0.4), deal + 0.1, 9, 1.0), says=["s06-1-tam"]
+    )
     to = a.world(here(0, 0, 1.42), 0.0)
     return s.camera(to + [0.75, -2.5, -0.30], to + [-0.10, 0, 0.08], 38)
 
@@ -513,7 +526,7 @@ def s_6d():
     a, p, r, here, way = buyer(s)
     what = LINES["s06-3-tam"]["start"] - T0
     r.sway(0.6, 4)
-    r.reach("l", here(0.05, -0.17, 1.22), None, None, palm=way(0, 1, 0), fingers=way(-1, 0, 0.3), shape="flat")
+    r.reach("l", here(0.05, -0.20, 1.22), None, None, palm=way(0, 1, 0), fingers=way(-1, 0, 0.3), shape="flat")
     boat = a.here(b.world((0.3, 0.0, 1.8), 0.0))
     r.look(a.here(b.world(b.spot("bow") + [0.3, 0, 1.5], 0.0))).look(here(0.0, -2.0, 1.45), what + 0.45, what + 1.5, ease=0.2)
     r.look(boat, what + 1.7, what + 2.9, ease=0.3).look(here(0, -2, 1.5), what + 3.2, 9, ease=0.25)
@@ -540,7 +553,16 @@ def s_7a():
     q.look(b.here((-0.7, 5.6, 1.6)))
     hip = here(0.20, 0.02, 0.92)
     q.reach("l", hip, palm=way(-1, 0, -0.2), fingers=way(-0.2, -1, -0.5), pole=way(1, 0.4, 0), shape="rest")
-    q.reach("r", here(-0.18, -0.36, 1.28), price - 0.1, how - 0.1, palm=way(0.5, -0.6, 0.3), fingers=way(0.1, -0.2, 1), shape="count-two", ease=0.25)
+    q.reach(
+        "r",
+        here(-0.18, -0.36, 1.28),
+        price - 0.1,
+        how - 0.1,
+        palm=way(0.5, -0.6, 0.3),
+        fingers=way(0.1, -0.2, 1),
+        shape="count-two",
+        ease=0.25,
+    )
     q.reach("r", here(-0.10, -0.46, 1.10), how + 0.15, 9, palm=way(0, 0, 1), fingers=way(0.2, -1, 0), shape="open", ease=0.22)
     face(bay, q, ("happy", None, None, 1.35), says=["s07-1-anh-bay"], nods=0.9)
     to = b.world(here(0, 0, 1.38), 0.0)
@@ -555,7 +577,7 @@ def heart(part):
     lens = a.here(cam)
     out = way(0, -1, 0.08)
     q.sway(0.8, 5).look(lens)
-    chest = here(0.05, -0.15, 1.20)
+    chest = here(0.05, -0.195, 1.21)
     shine = dict(browInnerUp=1.0, mouthSmile=0.55, eyeWide=0.45, cheekSquint=0.2)
     if part == "b":
         q.reach("r", here(-0.22, -0.46, 1.34), 0.12, 9, palm=out, fingers=way(0.2, 0, 1), shape=st.CRADLE, ease=0.3)
@@ -655,7 +677,13 @@ def customer(part):
     elif part == "c":  # looks up at him, thinks, and has made up her mind
         no = LINES["s09-3-ba-ngoai"]["start"] - T0
         r.look(old.here(tam), None, None).look(old.here((0.4, 2.0, 1.6)), no + 0.05, 9, ease=0.25)
-        face(ngoai, r, (dict(browOuterUp_L=0.9, browDown_R=0.5, mouthPress=0.4), None, no - 0.1, 1.0), (sour, no, 99, 1.0), says=["s09-3-ba-ngoai"])
+        face(
+            ngoai,
+            r,
+            (dict(browOuterUp_L=0.9, browDown_R=0.5, mouthPress=0.4), None, no - 0.1, 1.0),
+            (sour, no, 99, 1.0),
+            says=["s09-3-ba-ngoai"],
+        )
     elif part == "d":
         glide(old, lambda t: 2.3 * t)
         r.look(old.here((0.9, 0.0, 1.3)))
@@ -672,7 +700,13 @@ def customer(part):
     else:
         if part == "d":
             k = wave(q, 0.45)
-            q.reach("r", here(-0.42, -0.62, 1.12) + np.outer(k, way(0.12, 0, 0.03)), palm=way(0.3, -0.4, -1), fingers=way(-0.1, -1, 0.35), shape="open")
+            q.reach(
+                "r",
+                here(-0.42, -0.62, 1.12) + np.outer(k, way(0.12, 0, 0.03)),
+                palm=way(0.3, -0.4, -1),
+                fingers=way(-0.1, -1, 0.35),
+                shape="open",
+            )
             q.reach("l", here(0.16, -0.33, 0.47), palm=way(0, 0.3, -1), fingers=way(-0.4, -1, 0), shape="rest")
             q.look(b.here((0.5, 5.0, 1.5)))
             face(p, q, (dict(jawOpen=0.6, browInnerUp=1.0, mouthStretch=0.4, eyeWide=0.5),), floor=c[2] + 0.02, blinks=0)

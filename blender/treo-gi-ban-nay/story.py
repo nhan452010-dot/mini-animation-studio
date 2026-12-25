@@ -12,9 +12,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import things
 from realkit import Scene
-from realkit.delta.market import WIND, floating_market, passes, rests, shows, sorts
+from realkit.delta.market import WIND, floating_market, passes, shows, sorts
 from realkit.geo import rot
-from realkit.people import acting, motion
+from realkit.people import acting
 
 SHOT = os.environ.get("REALISTIC_SHOT", "1")
 NOW = 1.0  # the second that the storyboard shows
@@ -110,8 +110,8 @@ def in_basket(s, b, eye, side=1, arms="hug"):
     at = here(0, 0.14, 0)[:2]
     q = p.sit(at=at, yaw=yaw, floor=c[2] + 0.02, seat=0.05, forward=0.36, spread=0.10, lean=0.32, hands=None)
     if arms == "hug":
-        q.reach("l", here(-0.03, -0.37, 0.40), palm=way(-0.2, 1, 0), fingers=way(-1, 0.1, -0.1), pole=way(1, -0.1, -0.35), shape="rest")
-        q.reach("r", here(0.03, -0.41, 0.36), palm=way(0.2, 1, 0), fingers=way(1, 0.1, -0.1), pole=way(-1, -0.1, -0.35), shape="grip")
+        q.reach("l", here(-0.11, -0.37, 0.41), palm=way(-0.2, 1, 0), fingers=way(-1, 0.25, -0.1), pole=way(1, -0.1, -0.35), shape="rest")
+        q.reach("r", here(0.10, -0.42, 0.35), palm=way(0.2, 1, 0), fingers=way(1, 0.25, -0.1), pole=way(-1, -0.1, -0.35), shape="grip")
     return p, q.breathe(), c, yaw, here, way
 
 
@@ -201,7 +201,12 @@ def scene_4():
     things.shorts(b, top, yaw=-4)
     things.line(b, top + [-1.0, 0.02, 0.03], top + [1.15, 0.35, 0.06], (z, z))
     q.reach("r", nose + way(-0.10, -0.12, -0.24), palm=way(1, -0.3, 0), fingers=way(0.2, -0.6, 1), shape="pinch")
-    play(p, q, dict(eyeBlink=1.0, mouthSmile=0.65, browInnerUp=0.8, browOuterUp=0.5, cheekSquint=0.4, noseSneer=0.2), eye=nose + way(-0.35, -1, 0.10))
+    play(
+        p,
+        q,
+        dict(eyeBlink=1.0, mouthSmile=0.65, browInnerUp=0.8, browOuterUp=0.5, cheekSquint=0.4, noseSneer=0.2),
+        eye=nose + way(-0.35, -1, 0.10),
+    )
     ba = s.person("chu-ba", on=b)
     at = (top[0] + 0.62, top[1] + 0.95)
     turn_ = aim(at, top)
@@ -219,7 +224,19 @@ def scene_5():
     """What about this tyre?"""
     s, m = market("morning")
     put(m.pumpkin, (40, -60), 0)
-    b = s.boat("ghe-open", (4.4, 18.0), -8, ["orange", "potato"], 0.95, ["orange", "orange", "potato"], "VL - 11043", "pale", load=0.55, red=False, seed=5)
+    b = s.boat(
+        "ghe-open",
+        (4.4, 18.0),
+        -8,
+        ["orange", "potato"],
+        0.95,
+        ["orange", "orange", "potato"],
+        "VL - 11043",
+        "pale",
+        load=0.55,
+        red=False,
+        seed=5,
+    )
     bare(b)
     a = skiff(s, (2.2, 9.9), 78)
     crowd(s, m, (0, 1), (0,))

@@ -202,7 +202,9 @@ def line(b, a, c, posts=(0.0, 0.0)):
     a, c = np.array(a, float), np.array(c, float)
     timber.rope(g, timber.sag(a, c, 0.03), 0.004, mat=0)
     for p, z in zip((a, c), posts):
-        timber.bamboo_pole(g, np.array([[p[0], p[1], z - 0.05], [p[0], p[1], (z + p[2]) / 2], [p[0], p[1], p[2] + 0.12]]), 0.02, 0.016, mat=1, seed=2)
+        timber.bamboo_pole(
+            g, np.array([[p[0], p[1], z - 0.05], [p[0], p[1], (z + p[2]) / 2], [p[0], p[1], p[2] + 0.12]]), 0.02, 0.016, mat=1, seed=2
+        )
     return b._own("line", bl.mesh("line", g, b.kit.list(("nylon", "bamboo"))))
 
 
@@ -240,7 +242,6 @@ def frond(b, at, L=2.3, seed=2):
     o = b._own("frond", bl.mesh("frond", g, [leaf]))
     b.swinging.append((o, np.asarray(at, float), np.eye(3), 1.4, 0.5))
     return o
-
 
 
 def frond_pole(b, height=4.6, seed=3):

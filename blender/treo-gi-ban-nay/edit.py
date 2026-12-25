@@ -159,7 +159,15 @@ def subtitle(im, who, words, t, y):
     for (text, a, b), w in zip(words, wide):
         hot = a <= t < max(b, a + 0.12)
         g = font("BeVietnamPro-Black", int(f.size * (1.08 if hot else 1)))
-        d.text((x + w / 2, y * H - (5 if hot else 0)), text, font=g, fill=COLOUR.get(who, "#ffffff"), anchor="mm", stroke_width=7, stroke_fill=INK)
+        d.text(
+            (x + w / 2, y * H - (5 if hot else 0)),
+            text,
+            font=g,
+            fill=COLOUR.get(who, "#ffffff"),
+            anchor="mm",
+            stroke_width=7,
+            stroke_fill=INK,
+        )
         x += w + gap
 
 
@@ -221,7 +229,22 @@ def main():
         return
     n = TIMING["frames"]
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
-    cmd += ["-i", f"{AUDIO}/mix.wav", "-c:v", "libx264", "-crf", "20", "-preset", "medium", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k"]
+    cmd += [
+        "-i",
+        f"{AUDIO}/mix.wav",
+        "-c:v",
+        "libx264",
+        "-crf",
+        "20",
+        "-preset",
+        "medium",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+    ]
     p = subprocess.Popen([*cmd, "-t", f"{n / FPS:.3f}", "-movflags", "+faststart", a.out], stdin=subprocess.PIPE)
     for f in range(n):
         p.stdin.write(frame(a.frames, f / FPS, subs, vignette).tobytes())
