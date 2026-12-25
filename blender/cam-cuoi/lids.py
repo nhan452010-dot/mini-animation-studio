@@ -107,13 +107,15 @@ def paint(I, marks, k):
     x1, y1 = (np.minimum(np.concatenate([L, B])[:, :2].max(0) + 14, I.shape[1::-1])).astype(int)
     if x1 - x0 < 4 or y1 - y0 < 4:
         return I
-    w, h, q, turns = x1 - x0, y1 - y0, 6, np.linspace(-0.25, 0.25, 7)  # the shutter is open for half a picture
+    w, h, q, turns = x1 - x0, y1 - y0, 6, np.linspace(-0.25, 0.25, 13)  # the shutter is open for half a picture
     y, x = np.mgrid[0 : h * q, 0 : w * q].astype(np.float32)
+    # half of the blur while the head moves slowly, because a line of one pixel would dissolve in all of it; all of it in a jerk
+    sharp = 0.5 + 0.5 * float(smooth(3, 8, np.linalg.norm(L[:, 2:4], axis=1).mean() / 2))
     lids = np.zeros((h * q, w * q), np.float32)
     for P, M, dark, wide in _lines(L):
         for u in turns:
             K = np.zeros_like(lids)
-            Q = (P + M * u * 0.5 - (x0, y0)) * q  # half of the blur: a line of one pixel would dissolve in all of it
+            Q = (P + M * u * sharp - (x0, y0)) * q
             for a, b, d, r in zip(Q[:-1], Q[1:], np.minimum(dark[:-1], dark[1:]), (wide[:-1] + wide[1:]) * q / 4):
                 if d < 0.02:
                     continue
@@ -125,7 +127,7 @@ def paint(I, marks, k):
     hairs = np.zeros((h * 3, w * 3), np.float32)
     see = smooth(0.006, 0.0035, B[:, 4])
     for u in turns:
-        c, r = ((B[:, :2] + B[:, 2:4] * u * 0.7 - (x0, y0)) * 3).astype(int).T
+        c, r = ((B[:, :2] + B[:, 2:4] * u * max(sharp, 0.7) - (x0, y0)) * 3).astype(int).T
         ok = (c >= 0) & (r >= 0) & (c < w * 3) & (r < h * 3)
         np.add.at(hairs, (r[ok], c[ok]), see[ok] / len(turns))
     hairs = cv2.resize(cv2.GaussianBlur(hairs, (0, 0), 3.8), (w, h), interpolation=cv2.INTER_AREA)
