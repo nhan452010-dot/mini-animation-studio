@@ -23,8 +23,8 @@ YELLOW, WHITE, INK, RED, GREEN = "#ffe14a", "#ffffff", "#14181f", "#ff4b3e", "#3
 CUTS = (0.0, 0.73, 6.93, 16.4, SECONDS)
 # second, size, middle (share of width and height): eased from one to the next, except over a cut
 ZOOM = [
-    [(0.0, 1.10, 0.50, 0.40), (0.73, 1.12, 0.50, 0.40)],
-    [(0.73, 1.00, 0.50, 0.45), (6.93, 1.05, 0.50, 0.42)],
+    [(0.0, 1.10, 0.50, 0.50), (0.73, 1.12, 0.50, 0.50)],
+    [(0.73, 1.00, 0.50, 0.50), (6.93, 1.05, 0.50, 0.50)],
     [(6.93, 1.00, 0.50, 0.45), (9.2, 1.00, 0.50, 0.45), (13.0, 1.07, 0.55, 0.42), (16.4, 1.10, 0.60, 0.40)],
     [(16.4, 1.02, 0.50, 0.42), (18.7, 1.12, 0.62, 0.36), (20.2, 1.02, 0.50, 0.50), (23.05, 1.02, 0.50, 0.50), (23.25, 1.09, 0.52, 0.44), (24.2, 1.09, 0.52, 0.46),
      (24.7, 1.00, 0.50, 0.50), (SECONDS, 1.03, 0.50, 0.50)],
@@ -50,7 +50,7 @@ METER = [
 BREAK = 22.78  # the slipper passes between the two, and the meter gives up
 # from, until, words, place, size, colour, tip of an arrow (all in shares of the picture)
 WORDS = [
-    (0.25, 2.55, "LUẬT: CƯỜI LÀ RỚT", (0.50, 0.790), 92, YELLOW, None),
+    (0.25, 2.55, "LUẬT: CƯỜI LÀ RỚT", (0.50, 0.800), 92, YELLOW, None),
     (8.30, 8.95, "VÚT!", (0.17, 0.215), 74, WHITE, None),  # the slipper leaves the picture here
     (8.95, 10.15, "THIÊN THẦN?", (0.33, 0.702), 80, WHITE, (0.262, 0.630)),
     (10.25, 11.9, "CÒ?", (0.585, 0.700), 100, YELLOW, (0.585, 0.575)),
@@ -60,7 +60,7 @@ WORDS = [
 ]
 SLIPPER = ((21.35, 0.27), (22.7, 0.60))  # the words go beside it, to its right
 SLIPPER_Y = 0.803
-METER_Y = (0.790, 0.790, 0.782, 0.722)  # in every shot below the feet
+METER_Y = (0.800, 0.800, 0.782, 0.722)  # in every shot below the feet
 METER_FROM = 2.55  # until then the rule of the contest stands there
 
 
