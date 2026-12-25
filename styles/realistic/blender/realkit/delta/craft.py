@@ -285,20 +285,31 @@ class Boat:
         def grip(t, s):
             """Where the hand of the port (1) or starboard (-1) oar is: the oars cross in front of the rower."""
             a = 2 * np.pi * np.asarray(t, float) / period
-            return np.stack([0 * a - s * 0.13, -(x + 0.38 + 0.20 * np.sin(a)), zf + 1.02 * k + 0.085 * np.cos(a)], -1)
+            return np.stack([0 * a - s * 0.13, -(x + (0.34 + 0.15 * np.sin(a)) * k), zf + 1.02 * k + 0.085 * np.cos(a)], -1)
 
         mesh = self.scene.mesh("oar", _oar, ["oar"], CODE)
         self.oars.append(({s: self._own(f"oar{s}", mesh) for s in (1, -1)}, pins, grip))
         m = motion.stand(person.sk, person.seconds, at=(0.0, -x), floor=zf)
         push = np.sin(2 * np.pi * m.t / period)
         m.root += np.stack([0 * push, 0.02 - 0.05 * push, -0.03 - 0.012 * np.abs(push)], 1)
-        m.lean(1 + 0 * push, pitch=0.20).lean(push, pitch=0.13)
+        m.lean(1 + 0 * push, pitch=0.20).lean(push, pitch=0.16)
         spots = {"l": (0.10, -0.20, 0.15), "r": (-0.11, 0.16, 0.30)}
         motion.feet(m, (0.0, -x), 0.0, spots, (0.1, -1, 0))
-        for side, s in (("l", -1), ("r", 1)):
-            out = 1.0 if side == "l" else -1.0
-            m.reach(side, grip(m.t, s), palm=(-out * 0.35, -0.35, -1.0), fingers=(-out * 0.45, -1.0, -0.1), pole=(out * 0.6, 0.35, -0.8))
-            m.hand(side, "grip")
+
+        def hold(m):
+            """Each hand lies on the outer half of its crossbar, the fingers over the front."""
+            for side, s in (("l", -1), ("r", 1)):
+                out = 1.0 if side == "l" else -1.0
+                p = grip(m.t, s)
+                d = norm(pins[s] - p)
+                bar = norm(np.cross([0, 0, 1.0], d))
+                ahead = np.cross(bar, [0, 0, 1.0])
+                palm = norm(0.45 * ahead - [0, 0, 1.0])
+                on = p - 0.05 * d + out * 0.052 * bar - 0.030 * palm - [0, 0, person.lift]
+                m.reach(side, on, palm=palm, fingers=norm(ahead - [0, 0, 0.1]), pole=(out * 0.6, 0.35, -0.8), along=0.085)
+
+        m.hand("l", "grip").hand("r", "grip")
+        m.late.append(hold)  # the oars do not follow a chest that turns to look at somebody
         return m
 
     # ---------------------------------------------------------------- time

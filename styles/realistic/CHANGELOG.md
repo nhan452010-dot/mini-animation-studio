@@ -1,5 +1,14 @@
 # REALISTIC changelog
 
+## 0.3.1
+
+Found while making the first clip with the market and its people (`blender/treo-gi-ban-nay`):
+
+- Rowers keep both hands on the crossbars of the oars, also when they turn to look at somebody (`Boat.row`).
+- The upper arm turns along when a forearm is twisted far, so elbows of raised arms keep their thickness (`Motion.ease_elbows`).
+- `Motion.late`: functions that place hands after everything else has moved.
+- Noise for large meshes such as water is compiled, and lamps that light nothing are not denoised: scenes on the river render faster.
+
 ## 0.3.0
 
 - The floating market of Cai Rang (`docs/FLOATING_MARKET.md`): five boats that ride the waves, 16 kinds of goods, sales poles, gear,
