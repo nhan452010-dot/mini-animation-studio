@@ -1,7 +1,7 @@
 """Puts the pictures of short.py together: slow zooms, the words on the picture, the sound of the source and the laugh after it.
 
     python edit.py frames/ source.mp4 laugh.wav out.mp4            draft, 720x1280, pictures 15 a second
-    python edit.py frames/ source.mp4 laugh.wav out.mp4 --final    1080x1920, pictures 30 a second
+    python edit.py frames/ source.mp4 laugh.wav out.mp4 --final --lids lids.npz    1080x1920, pictures 30 a second
     python edit.py frames/ - - look/ --still 1,8.6,22.8            single pictures
 
 Up to second 23 the sound is that of the source and nothing else. The laugh: "Male Laughter.wav" by Eneasz, freesound.org/s/119459, CC0,
@@ -12,6 +12,7 @@ import math
 import os
 import subprocess
 
+import lids
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
@@ -19,6 +20,7 @@ FONTS = os.environ.get("CAM_CUOI_FONTS", os.path.expanduser("~/fonts"))  # Bange
 SECONDS, FPS, SONG = 26.4, 30, 23.03
 LAUGH = 23.02  # second at which the recording of the laugh starts; short.HA is measured from here
 W, H, S = 720, 1280, 1.0
+LIDS = None
 YELLOW, WHITE, INK, RED, GREEN = "#ffe14a", "#ffffff", "#14181f", "#ff4b3e", "#3fd46b"
 CUTS = (0.0, 0.73, 6.93, 16.4, SECONDS)
 # second, size, middle (share of width and height): eased from one to the next, except over a cut
@@ -233,7 +235,8 @@ def source(folder, t, step):
     i = min(int(t * FPS + 1e-4), int(SECONDS * FPS) - 1) // step * step
     for k in range(0, 60, step):  # while pictures are missing, the last one stands in
         if os.path.exists(p := f"{folder}/{i - k:05d}.png"):
-            return Image.open(p).convert("RGB")
+            im = Image.open(p).convert("RGB")
+            return Image.fromarray(lids.paint(np.asarray(im), LIDS, i - k)) if LIDS else im
     return Image.new("RGB", (W, H), "#556")
 
 
@@ -262,7 +265,7 @@ def frame(folder, t, step, final):
 
 
 def main():
-    global W, H, S
+    global W, H, S, LIDS
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("frames")
     a.add_argument("source")
@@ -270,7 +273,10 @@ def main():
     a.add_argument("out")
     a.add_argument("--still")
     a.add_argument("--final", action="store_true")
+    a.add_argument("--lids", help="file of lids.py: shut eyes and brows of Tâm are drawn over pictures of 1080x1920")
     a = a.parse_args()
+    if a.lids:
+        LIDS = dict(np.load(a.lids))
     if a.final:
         W, H, S = 1080, 1920, 1.5
     step = 1 if a.final else 2
