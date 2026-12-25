@@ -152,11 +152,12 @@ def label(im, text, y, size, fill, k, tilt=-3):
 
 
 def subtitle(im, who, words, t, y):
+    # TikTok puts its buttons over the right 130 of 1080 pixels at this height, so no line reaches them
     f = font("BeVietnamPro-Black", int(56 * S))
     d = ImageDraw.Draw(im)
     gap = 1.5 * f.getlength(" ")
     wide = [f.getlength(q[0]) for q in words]
-    k = min(1, (W - 70 * S) / (sum(wide) + gap * (len(words) - 1)))
+    k = min(1, (W - 176 * S) / (sum(wide) + gap * (len(words) - 1)))
     if k < 1:
         f = font("BeVietnamPro-Black", int(56 * S * k))
         gap, wide = 1.5 * f.getlength(" "), [f.getlength(q[0]) for q in words]
