@@ -255,7 +255,7 @@ def s_3a():
     face(ut, u, (dict(mouthSmile=0.4, browOuterUp=0.5, browInnerUp=0.3),), says=["s03-1-ut"])
     p = s.person("tam", on=b)
     q = p.sit(at=seat, yaw=yaw, floor=z, seat=0.27, forward=0.34, spread=0.15, lean=0.10)
-    q.reach("r", here(-0.27, -0.32, 0.95), 0.62, 9, palm=way(1, 0.2, 0), fingers=way(0.2, -1, 0.1), shape="thumb-up", ease=0.3)
+    q.reach("r", here(-0.37, -0.30, 0.83), 0.62, 9, palm=way(1, 0.2, 0), fingers=way(0.2, -1, 0.1), shape="thumb-up", ease=0.3)
     q.look(b.here((0.6, 1.0, 1.7))).nod([0.45, 0.8, 1.1], 1.5)
     face(p, q, ("sly", None, None, 1.7))
     return s.lamp((-1.0, 3.0, 1.0), (0, 8.6, 1.7), 0.9).camera((-0.45, 3.6, 1.75), (-0.05, 7.9, 1.62), 36)
