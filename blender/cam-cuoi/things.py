@@ -88,10 +88,10 @@ def star(at, r=0.16):
     bl.obj("star", bl.mesh_from_arrays("star", V, T, np.zeros((0, 4), int), mats=[gold], smooth=False))
 
 
-def core(boat, y0, y1, height, inside=0.10):
+def core(boat, y0, y1, height, inside=0.17):
     """The dark leaves in the depth of a heap of Boat.heap(): from near by one could see through between the fruits."""
     h = boat.hull.h
-    w = float(h.width(0.0, h.top - 0.02)) - 0.06
+    w = 0.74 * float(h.width(0.0, h.top - 0.02))
     f = goods.mound(-y1, -y0, -w, w, float(h.top) - 0.12, height + 0.12, boat.seed, 0.4)
     n, m = 60, 24
     x, y = np.meshgrid(np.linspace(-y1 + 0.08, -y0 - 0.08, n), np.linspace(-w, w, m), indexing="ij")
@@ -104,7 +104,7 @@ def core(boat, y0, y1, height, inside=0.10):
     leaves = bl.material(
         "heap-core",
         lambda n: n.out(
-            n.principled(Base_Color=n.mix(n.noise(scale=26.0), (0.012, 0.020, 0.006, 1), (0.055, 0.075, 0.016, 1)), Roughness=0.9)
+            n.principled(Base_Color=n.mix(n.noise(scale=26.0), (0.003, 0.005, 0.002, 1), (0.016, 0.022, 0.006, 1)), Roughness=0.9)
         ),
     )
     boat._own("core", bl.mesh_from_arrays("core", V, np.zeros((0, 3), int), Q, mats=[leaves]), craft.FORE)
@@ -126,7 +126,7 @@ def post(s, at, floor, top, r=0.055):
 class Slipper:
     """The right slipper of a person, once it is off the foot: it flies, and later it drifts by. One of scene.rafts."""
 
-    def __init__(self, scene, person, off, speed, spin, drift, afloat=1.35):
+    def __init__(self, scene, person, motion, off, speed, spin, drift, afloat=1.35):
         """off: second at which it leaves the foot; speed: metres a second then; spin: (axis, turns a second).
         drift: (first, last second, place at the first, place at the last, turns on the way) on the water.
         afloat: how much larger it is there, to be seen on a telephone."""
@@ -134,7 +134,7 @@ class Slipper:
         self.scene, self.off, self.path = scene, off, drift
         self.worn = [r.o for r in person.rigid if "_r" in r.o.name.rsplit(person.name, 1)[-1]]
         self.parts = []
-        sk, m = person.sk, person.motion
+        sk, m = person.sk, motion
         foot = sk.index["foot_r"]
         c = np.array([sk["foot_r"][0], (sk["foot_r"][1] + sk["ball_r"][1]) / 2 - 0.02, 0.0])
         for r in person.rigid:
@@ -148,7 +148,7 @@ class Slipper:
                 self.parts.append((o, V))
         k = int(np.argmin(np.abs(m.t - off)))
         self.R0 = m.R[k, foot]
-        self.p0 = person.P[k, foot] + self.R0 @ (c - sk["foot_r"])
+        self.p0 = m.P[k, foot] + [0, 0, person.lift] + self.R0 @ (c - sk["foot_r"])
         self.v0, self.axis, self.turns = np.asarray(speed, float), np.asarray(spin[0], float), spin[1]
         self.now = None
         scene.rafts.append(self)

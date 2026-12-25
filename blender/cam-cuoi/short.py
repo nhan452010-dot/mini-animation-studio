@@ -8,6 +8,7 @@
 Up to second 23 both people do exactly what they do in the source. Pictures that are already there are kept."""
 
 import argparse
+import copy
 import os
 import time
 
@@ -48,6 +49,7 @@ BREATH = (24.78, 25.08)  # between the two bursts he draws breath
 # first second, camera: place, target, width of the picture in metres at the two people
 SHOTS = [
     (0.0, (0.05, -8.0, 1.50), (-0.12, 0.0, 1.32), 2.08),
+    (0.73, (0.05, -8.0, 1.50), (-0.12, 0.0, 1.32), 2.08),
     (6.93, (-0.15, -8.0, 1.90), (-0.12, 0.0, 0.98), 2.26),
     (16.4, (-0.45, -7.9, 1.80), (-0.10, 0.0, 0.86), 2.16),
 ]
@@ -88,14 +90,12 @@ def make(size=(1080, 1920)):
     for who, p in enumerate((ba, tam)):
         for side in dict.fromkeys(h[2] for h in moves.HOLD[who]):
             p.hold(mic, side, at=(0.0, 0.0, 0.010))
-        p.act(m[who], f[who], floor=FLOOR)
         duet.pass_on(p, who)
-    s.slipper = things.Slipper(s, ba, OFF, (-0.75, -1.5, 7.2), ((0.75, 0.2, 0.6), 2.3), DRIFT)
+    s.slipper = things.Slipper(s, ba, m[0], OFF, (-0.75, -1.5, 7.2), ((0.75, 0.2, 0.6), 2.3), DRIFT)
     duet.hide_when(ba, {o: (lambda t: t >= OFF) for o in s.slipper.worn})
     s.lamp((-2.6, -4.5, 2.6), (-0.6, 0.0, 1.9), 0.38, size=1.6)
-    s.duet = (ba, tam)
+    s.duet, s.parts, s.now = (ba, tam), (m, f), None
     s.afloat = list(s.boats)
-    aim(s, 0.0)
     return s
 
 
@@ -108,14 +108,30 @@ def shot(t):
     return max(k for k, q in enumerate(SHOTS) if t >= q[0] - 1e-6)
 
 
+def from_here(m, second):
+    """This motion as if it began at that second: until then the first pose is held. At a cut both people jump into another pose, and
+    without this their clothes would fly for half a second."""
+    out = copy.copy(m)
+    k = _at(m, second)
+    for name in ("root", "R", "gaze"):
+        x = getattr(m, name).copy()
+        x[:k] = x[k]
+        setattr(out, name, x)
+    return out
+
+
 def aim(s, t):
-    """The camera of the shot at second t; it stands still, so that what does not move is drawn once."""
+    """The camera and the performance of the shot at second t; the camera stands still, so that what does not move is drawn once."""
     k = shot(t)
-    _, at, to, width = SHOTS[k]
+    start, at, to, width = SHOTS[k]
+    if k != s.now:
+        for p, m, f in zip(s.duet, *s.parts):
+            p.act(from_here(m, start + 1 / FPS if k else 0.0), f, floor=FLOOR)
+        s.now = k
     far = np.linalg.norm(np.subtract(to, at))
     s.camera(at, to, float(np.degrees(2 * np.arctan(width * s.size[1] / s.size[0] / 2 / far))))
-    s.boats[:] = [b for b in s.afloat if k == 0 or b is not s.passing]
-    s.passing.visible(k == 0)
+    s.boats[:] = [b for b in s.afloat if k < 2 or b is not s.passing]
+    s.passing.visible(k < 2)
     return k
 
 

@@ -183,7 +183,6 @@ def perform(sk, who, at=(0.0, 0.0), yaw=0.0, floor=0.0, seconds=SECONDS):
     hip = (X[:, [LHI, RHI]].mean(1) - [middle, 0, 0]) * [k, 0, 0]
     root = hip - mv(R[:, 0], 0.5 * (sk["thigh_l"] + sk["thigh_r"]) - sk["pelvis"])
     low = np.min([sk.fk(root, R)[:, I[f"foot_{s}"], 2] - sk["foot_l"][2] for s in "lr"], 0)
-    drop = X[:, [LHI, RHI]].mean(1)[:, 2]
     stand = sk["pelvis"][2] - 0.018
     height = root[:, 2] - gauss(low, 6)
     first = int(np.searchsorted(t, FULL[0] + 0.03))
