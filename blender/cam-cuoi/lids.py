@@ -129,7 +129,7 @@ def paint(I, marks, k):
         ok = (c >= 0) & (r >= 0) & (c < w * 3) & (r < h * 3)
         np.add.at(hairs, (r[ok], c[ok]), see[ok] / len(turns))
     hairs = cv2.resize(cv2.GaussianBlur(hairs, (0, 0), 3.8), (w, h), interpolation=cv2.INTER_AREA)
-    lids, hairs = lids[..., None], BROW * (1 - np.exp(-40 * hairs))[..., None]
+    lids, hairs = lids[..., None], BROW * (1 - np.exp(-22 * hairs))[..., None]
     out = I.copy()
     cut = I[y0:y1, x0:x1].astype(np.float32)
     cut *= (1 - lids + INK * lids) * (1 - hairs + HAIR * hairs)
