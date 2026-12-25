@@ -4,7 +4,7 @@
   "id": "realistic",
   "displayName": "REALISTIC",
   "description": "Photoreal film look for entertainment clips: pictures rendered with Blender Cycles, people who act and speak, simulated fire, smoke and water, finished with the studio's Vietnamese text, sound and QA.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "status": "experimental",
   "engine": ">=0.1.0 <1.0.0",
   "requires": {
