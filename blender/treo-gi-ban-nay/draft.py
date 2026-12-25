@@ -48,7 +48,7 @@ def main():
         out = f"{a.out}/{name}.png"
         if a.at or not os.path.exists(out):
             t0 = time.time()
-            Image.fromarray(s.picture(t, a.scale, a.spp)).save(f"{out}.tmp", "PNG")
+            Image.fromarray(s.picture(t, a.scale, a.spp)).save(f"{out}.tmp", "PNG", compress_level=1)
             os.replace(f"{out}.tmp", out)
             print(f"{out}: {time.time() - t0:.0f} s", flush=True)
     if a.final and not a.at:  # nearly lossless, a tenth of the size of the pictures
