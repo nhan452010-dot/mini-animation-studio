@@ -276,9 +276,11 @@ def main():
         for q in a.still.split(","):
             frame(a.frames, float(q), step, a.final).save(f"{a.out}/{float(q):05.2f}.png", compress_level=1)
         return
-    # the song as it is, a very short fade at its end, then the laugh
-    sound = f"[1:a]atrim=0:{SONG},afade=t=out:st={SONG - 0.03}:d=0.03[s];[2:a]volume=9.5,alimiter=limit=0.9:level=0,aresample=48000,adelay={int(LAUGH * 1000)}:all=1[l];[s]aresample=48000[t];[t][l]amix=2:normalize=0:duration=longest,apad,atrim=0:{SECONDS},afade=t=out:st={SECONDS - 0.25}:d=0.25[a]"
-    code = f"-c:v libx264 -crf {17 if a.final else 20} -preset {'slow' if a.final else 'medium'} -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -t {SECONDS}".split()
+    # the song as it is, a very short fade at its end, then the laugh. Both in stereo: a mix with one
+    # channel would fold the song into it, 1.4 times as loud and clipped. All of it 2 dB down, because the
+    # song reaches 1.27 and the encoder turns down the pieces above 1, each by its own amount
+    sound = f"[1:a]atrim=0:{SONG},afade=t=out:st={SONG - 0.03}:d=0.03[s];[2:a]volume=9.5,alimiter=limit=0.9:level=0,aresample=48000,adelay={int(LAUGH * 1000)}:all=1,pan=stereo|c0=c0|c1=c0[l];[s]aresample=48000,aformat=channel_layouts=stereo[t];[t][l]amix=2:normalize=0:duration=longest,apad,atrim=0:{SECONDS},afade=t=out:st={SECONDS - 0.25}:d=0.25,volume=0.78[a]"
+    code = f"-c:v libx264 -crf {17 if a.final else 20} -preset {'slow' if a.final else 'medium'} -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart -t {SECONDS}".split()
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", a.source, "-i", a.laugh,
                           "-filter_complex", sound, "-map", "0:v", "-map", "[a]", *code, a.out], stdin=subprocess.PIPE)  # fmt: skip
     for i in range(int(round(SECONDS * FPS))):
