@@ -140,8 +140,8 @@ def label(im, text, y, size, fill, k, tilt=-3):
     size = int(size * S)
     while max(font(name, size).getlength(q) for q in rows) > W - 90 * S:
         size -= 2
-    f, step = font(name, size), int(size * 1.12)
-    edge = round(30 * S)
+    f, step = font(name, size), int(size * 1.28)  # room for the two marks of letters like Ố
+    edge = round(30 * S + 0.3 * size)
     pad = Image.new("RGBA", (W, step * len(rows) + 2 * edge))
     d = ImageDraw.Draw(pad)
     for i, q in enumerate(rows):
@@ -245,12 +245,14 @@ def main():
     cmd += [
         "-i",
         f"{AUDIO}/mix.wav",
+        "-vf",  # say which colours the file has: a player that has to guess turns skin and water a little off
+        "scale=out_color_matrix=bt709:out_range=tv,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
         "-c:v",
         "libx264",
         "-crf",
-        "17" if FINAL else "20",
+        "21" if FINAL else "20",
         "-preset",
-        "medium",
+        "slow" if FINAL else "medium",  # about 60 MB a minute
         "-pix_fmt",
         "yuv420p",
         "-c:a",
