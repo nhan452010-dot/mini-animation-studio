@@ -4,7 +4,7 @@
   "id": "realistic",
   "displayName": "REALISTIC",
   "description": "Photoreal film look for entertainment clips: pictures rendered with Blender Cycles, people who act and speak, simulated fire, smoke and water, finished with the studio's Vietnamese text, sound and QA.",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "status": "experimental",
   "engine": ">=0.1.0 <1.0.0",
   "requires": {
@@ -1796,7 +1796,7 @@
         "status": "experimental",
         "description": "Holds a fine fruit out with both hands",
         "file": "blender/realkit/people/moves.py",
-        "since": "0.4.1",
+        "since": "0.4.2",
         "tags": [
           "blender",
           "person",
