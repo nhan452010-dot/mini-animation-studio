@@ -883,7 +883,8 @@ class Scene:
             back = Q
             if L["who"].any():  # people and boats keep their shape in front of leaves and grass that move
                 who = cv2.GaussianBlur(cv2.dilate(L["who"], np.ones((5, 5), np.uint8)), (0, 0), 1.0)
-                stay = np.maximum(stay, who)
+                # held as far as `who` reaches, else its soft rim would show the ground without their shadow
+                stay = np.maximum(stay, cv2.GaussianBlur(cv2.dilate(L["who"], np.ones((15, 15), np.uint8)), (0, 0), 1.0))
                 if still is L:
                     stay = np.maximum(stay, smooth(0.0, 0.1, warp(who)))
                 else:

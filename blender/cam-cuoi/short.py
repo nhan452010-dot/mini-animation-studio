@@ -69,6 +69,7 @@ def make(size=(1080, 1920)):
     s.passing = s.boat("sampan", (-0.12, -2.15), 88, load=0.35, seed=4)  # its load hides the legs, as the source does until 6.93
     s.passing.heap("pineapple", -1.75, 1.75, 0.92)
     things.core(s.passing, -1.75, 1.75, 0.92)
+    things.rim(s.passing, -1.75, 1.75)
     river_front(s, river)
     duet.stage(s)
     top = things.banner(s, ("HỘI THI SONG CA NOEL", "CHỢ NỔI CÁI RĂNG"), -1.36, 1.10, 2.5, 2.38, 0.56, FLOOR)

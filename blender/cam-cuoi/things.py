@@ -123,6 +123,24 @@ def post(s, at, floor, top, r=0.055):
     bl.obj("post", bl.mesh("post", g, s.kit.list(("trim", "rope"))))
 
 
+def rim(boat, y0, y1, rows=3):
+    """Pineapples along both sides of the boat, where Boat.heap() leaves the edge of the hull free."""
+    h, rng = boat.hull.h, np.random.default_rng(11)
+    r, long_ = goods.KINDS["pineapple"]["r"], goods.KINDS["pineapple"]["len"]
+    P, R = [], []
+    for side in (-1, 1):
+        for k in range(rows):
+            for x in np.arange(-y1 + 0.1 + (k % 2) * long_ / 2, -y0 - 0.1, long_ * 0.97):
+                turn = rot((0, 0, 1), rng.normal(0, 0.13) + np.pi * (rng.uniform() < 0.86)) @ rot(
+                    (0, 1, 0), np.pi / 2 + rng.normal(0, 0.08)
+                )
+                y = float(h.width(x, h.top - 0.02)) - r * (0.55 + 0.85 * k)
+                at = np.array([x + rng.normal(0, 0.012), side * y, h.top + r * (0.75 + 1.55 * k) + rng.normal(0, 0.008)])
+                R.append(turn @ rot((0, 0, 1), rng.uniform(0, 6.28)) * rng.uniform(0.92, 1.08))
+                P.append(at - R[-1] @ [0, 0, 0.12])
+    boat._pile("pineapple", np.array(P), rng.integers(0, 4, len(P)), np.array(R), craft.FORE)
+
+
 class Slipper:
     """The right slipper of a person, once it is off the foot: it flies, and later it drifts by. One of scene.rafts."""
 
