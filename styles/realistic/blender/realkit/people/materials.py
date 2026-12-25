@@ -37,7 +37,7 @@ def skin(name, colour, relief, uv="uv", scatter=0.0016, rough=0.52, wet=0.0, fad
             k = n.attr("fade")
             k = n.mixf(seen, n.m("GREATER_THAN", k, 0.995), k)
             surface = n.mixs(k, n.bsdf("transp", (1, 1, 1)), surface)
-        n.out(surface)
+        n.out(surface, aovs=dict(skin=1.0))
 
     return bl.material(name, build)
 

@@ -1,5 +1,14 @@
 # REALISTIC changelog
 
+## 0.4.1
+
+Found while rendering the clip "Cấm cười" (`blender/cam-cuoi`) at full size:
+
+- No slit of the empty scene between a bright slipper and its shadow when only the people are drawn again (`Scene._changed`).
+- Light on skin has no green and pink dots any more on small hands and feet with few samples (`scene.even_skin`).
+- Known: the lashes of a shut eye sink 1.5 mm into the skin, so in full sun a small laughing face looks blank. `blender/cam-cuoi/lids.py`
+  draws the shut lid and the brows over finished pictures; a mend inside the library is still to be made.
+
 ## 0.4.0
 
 What was good in the clip "Treo gì bán nấy", ready to be used again (`docs/CLIPS.md`, sample scene `sale`):
