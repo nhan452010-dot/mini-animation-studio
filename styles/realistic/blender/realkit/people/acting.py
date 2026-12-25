@@ -60,7 +60,8 @@ class Face:
     """Expression weights over the seconds t (the clock of a Motion)."""
 
     def __init__(self, t, seed=0, blinks=0.28, life=1.0):
-        """blinks: how many a second. life: size of the small movements that never stop."""
+        """blinks: how many a second besides those that come with a jump of the eyes; None for only those of blink(), where a joke needs
+        open eyes at the moment they find something. life: size of the small movements that never stop."""
         self.t, self.seed, self.rate, self.life = np.asarray(t, float), seed, blinks, life
         self.rng = np.random.default_rng(seed + 311)
         self.moods, self.speeches, self.extra, self.forced = [], [], [], []
@@ -159,10 +160,11 @@ class Face:
         t = self.t
         times = list(self.forced)
         at = t[0] + rng.uniform(0.3, 1.5)
-        while self.rate > 0 and at < t[-1]:
+        while self.rate and at < t[-1]:
             times.append((at, 1.0))
             at += rng.gamma(4.0, 0.25 / self.rate) + 0.35
         turn = np.abs(np.gradient(gauss(gaze[:, 0], 4))) * 120
+        turn *= self.rate is not None
         for i in np.flatnonzero((turn[1:-1] > 90) & (turn[1:-1] >= turn[:-2]) & (turn[1:-1] > turn[2:])) + 1:
             times.append((t[i] - 0.02, 1.0))  # a big turn of the eyes comes with a blink
         times.sort()

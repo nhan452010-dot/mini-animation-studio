@@ -82,7 +82,7 @@ class Movement(unittest.TestCase):
         """The hands of tall and short people get where the gestures send them."""
         for name in ("tam", "ba-ngoai"):
             for gesture, (_, make) in moves.GESTURES.items():
-                if gesture == "show":  # needs a person who holds something
+                if gesture in ("show", "hold-up"):  # need a person who holds something
                     continue
                 with self.subTest(gesture, name=name):
                     low = dict(seat=0.05, forward=0.36, spread=0.10, lean=0.32, hands=None)
@@ -111,6 +111,13 @@ class Faces(unittest.TestCase):
         for name, mood in acting.MOODS.items():
             for k in mood:
                 self.assertTrue(k in known or f"{k}_L" in known, f"{name}: {k}")
+
+    def test_eyes_stay_open_where_a_joke_needs_them(self):
+        t = np.arange(0, 2, 1 / 60)
+        gaze = np.stack([30.0 * (t > 1), 0 * t], 1)
+        shut = lambda **o: acting.Face(t, **o).look(gaze).curves()[0][:, [str(n) for n in data.head()["names"]].index("eyeBlink_L")].max()
+        self.assertGreater(shut(blinks=0), 0.9)  # a jump of the eyes comes with a blink
+        self.assertLess(shut(blinks=None), 0.05)
 
     def test_cast(self):
         for name, c in cast.CAST.items():
@@ -161,6 +168,35 @@ class Performance(unittest.TestCase):
             words = speech.Speech([dict(text="ba", start=0.0, end=0.15)])
             p.act(p.stand(), acting.Face(p.stand().t).say(words))
             self.assertNotEqual(p.signature, silent)
+
+    def test_a_fruit_between_two_hands(self):
+        """It stands on the right palm, and the left hand lies beside it, also while the person moves."""
+        from realkit.people.person import Person
+
+        p = Person("di-tu", seconds=0.5)
+        m = p.stand().sway()
+        p.perform(moves.GESTURES["hold-up"][1](p, m).lean(moves.ramp(m, 0, 0.4), pitch=0.1))
+        self.assertEqual([q for q in m.misses(0.02) if q[0] == "l"], [])
+        h, k = (m.sk.index[f"hand_{s}"] for s in "lr")
+        apart = np.linalg.norm(m.P[:, h] - m.P[:, k], axis=1)
+        self.assertLess(np.ptp(apart), 0.01)
+
+    def test_tears_well_up(self):
+        """They grow on the lower lid and stay there while the face moves."""
+        from realkit.people import tears
+        from realkit.people.person import Person
+
+        p, wide = Person("tam", seconds=1.0), []
+        p.perform(p.stand(), ("happy", None, 0.4), ("crushed", 0.6))
+        o = tears.well_up(p, 0.2, 0.8).figure.head.root.children[-1]
+        for t in (0.0, 1.0):
+            p.show(t)
+            V = np.array([v.co for v in o.data.vertices])
+            lids = p.figure.head.mesh.at(*p.face.at(p.frames[p.now]))[np.r_[tears.LIDS]]
+            wide.append(max(np.linalg.norm(lids - v, axis=1).min() for v in V))
+        self.assertLess(wide[0], 0.0025)
+        self.assertGreater(wide[1], wide[0])
+        self.assertLess(wide[1], 0.006)
 
     def test_a_hand_in_the_chest_is_found(self):
         import check

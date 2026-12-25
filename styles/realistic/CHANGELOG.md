@@ -1,5 +1,12 @@
 # REALISTIC changelog
 
+## 0.4.2
+
+What two assistants who made the same shot each had to write for themselves (`docs/CLIPS.md`, last section):
+
+- `tears.well_up`, `moves.hold_up` (a fruit in both hands), `moves.on_heart(turned=...)`, lines of different size in `signs.lettering`.
+- `perform(blinks=None)`: the eyes stay open at the moment a joke needs them. `check.py` names hands below the subtitles.
+
 ## 0.4.1
 
 Found while rendering the clip "Cấm cười" (`blender/cam-cuoi`) at full size:
