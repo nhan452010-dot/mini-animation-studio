@@ -11,6 +11,9 @@ names are those of the library's invented characters. The source clip, its sound
 | `moves.py` | Both performances on our own bodies: `perform()` the motion, `face()` the expressions, `camera()` the framing of the source |
 | `duet.py` | The scene, and the renderer of single pictures or of the whole test |
 | `join.py` | Film with the sound of the source, and the same beside the source |
+| `short.py` | Scenes 6 and 7 upright (9:16, 26.4 s): three fixed cameras, egret, slipper, and the seconds after the source |
+| `egret.py`, `things.py` | A white egret that draws up a leg; banner, post, stars, the loose slipper |
+| `edit.py` | Words, the meter "độ nhịn cười", slow zooms, the source's sound and the laugh after it |
 
 All seconds are those of the source clip (23 s). Its cuts are at 0.73, 6.93 and 16.4 s; the feet can be seen between 6.93 and 16.4 s only.
 Measured on 2026-12-25 with 4 cores: building 15 s (80 s more for the clothes after a change of the motion), a picture of 520 x 332 at 10 samples
@@ -18,3 +21,14 @@ Measured on 2026-12-25 with 4 cores: building 15 s (80 s more for the clothes af
 
 The lift does not know which of two crossed legs is in front, which tangles the trousers. `CROSSED` and `PRESSED` in `moves.py` say it, read
 from the shoes in the source, and `_apart()` keeps the shins 15 cm apart.
+
+## The upright film
+
+The owner approved the dance on 2026-12-25 and asked for scenes 6 and 7 as a clip of its own. Up to second 23 nothing in the performances
+changes, with two exceptions that the source does not show: from 16.4 s the feet stand still from the first picture on (`stand_firm()`),
+and between 20.8 and 23 s Tâm's eyes follow the slipper. A sampan full of pineapples hides the legs until 6.93 s, as the framing of the source does.
+
+- The kick throws the slipper at `OFF`; `DRIFT` says when and where it comes back. `duet.hide_when()` hides what is not there at a second.
+- After second 23: `collapse()` (Tâm) and `look_again()` (chú Ba takes his own pose of second 8.42 again). `HA` holds the seconds of every
+  "ha" in the recording of the laugh; body, head and jaw follow them. The recording: "Male Laughter.wav" by Eneasz, freesound.org/s/119459, CC0.
+- A picture of 405 x 720 at 10 samples takes 16 to 25 s on 4 cores, so 396 pictures for the draft (15 a second) take about 2 hours.

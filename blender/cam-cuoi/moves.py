@@ -84,11 +84,12 @@ def _clean(D, ok):
     return nearest_rotation(gauss(x, 1.6, axis=0) / gauss(k, 1.6)[:, None, None]), gauss(w, 2.5)
 
 
-def perform(sk, who, at=(0.0, 0.0), yaw=0.0, floor=0.0):
-    """Motion of this skeleton for the whole clip. at: where the stage point between the two people is; yaw: turn of the stage in degrees."""
+def perform(sk, who, at=(0.0, 0.0), yaw=0.0, floor=0.0, seconds=SECONDS):
+    """Motion of this skeleton for the whole clip. at: where the stage point between the two people is; yaw: turn of the stage in degrees.
+    seconds: after the end of the source the last pose stays."""
     d = track()
     get = lambda k: np.asarray(d[f"{k}{who}"], float)
-    t = motion.clock(SECONDS)
+    t = motion.clock(seconds)
     n = len(t)
     src = np.arange(692) / FPS
     q = np.clip(t, 0, src[-1])
@@ -427,7 +428,10 @@ class Song:
         self.hits = [tuple(q) for q in d[f"accents{who}"]]
 
     def curves(self, t):
-        return self.x
+        """After the source the mouth closes."""
+        k = len(next(iter(self.x.values())))
+        away = np.exp(-np.arange(1, max(len(t) - k, 0) + 1) / 12.0)
+        return {q: np.concatenate([v[: len(t)], v[-1] * away]) for q, v in self.x.items()}
 
     def accents(self, share=0.3):
         return self.hits
@@ -468,7 +472,7 @@ def face(m, who, partner):
         f.feel(mood, a, b, amount=k, ease=0.25)
     if who == 0:  # a few words to the partner, as if to say: go on
         f.moods.append((dict(jawOpen=0.30, mouthLowerDown=0.2, mouthUpperUp=0.1), (0.5 + 0.5 * np.sin(2 * np.pi * 4.1 * t)) * m.span(17.35, 18.15, 0.1)))
-        with_him = Song(1).x  # and sings along without a sound while beating time
+        with_him = Song(1).curves(t)  # and sings along without a sound while beating time
         w = m.span(19.2, 20.95, 0.15)
         f.moods += [({k: 1.0}, with_him[k] * w * 0.8) for k in ("jawOpen", "mouthLowerDown", "mouthUpperUp", "mouthStretch")]
     if who == 1:  # the fit shakes the jaw

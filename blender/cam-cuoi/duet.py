@@ -77,7 +77,9 @@ def make():
     s.ground("mud", height=river.height, grass=0).water("river")
     a = s.boat("ghe-awning", (-1.5, 6.4), 84, "pineapple", 0.62, None, "CT - 03609", "grey", load=0.55, seed=0)
     a.pole(["pineapple"] * 4, height=5.2, lean=(0.07, -0.03))
-    s.boat("ghe-open", (7.6, 15.5), 62, ["pumpkin", "potato"], 0.95, ["pumpkin", "potato", "pumpkin"], "VL - 11043", "pale", load=0.55, seed=1)
+    s.boat(
+        "ghe-open", (7.6, 15.5), 62, ["pumpkin", "potato"], 0.95, ["pumpkin", "potato", "pumpkin"], "VL - 11043", "pale", load=0.55, seed=1
+    )
     s.boat("ghe-house", (-9.5, 20.0), 40, "watermelon", 0.8, ["watermelon"] * 3, "CT - 08827", "dark", seed=2)
     s.boat("ghe-house", (3.0, 34.0), 20, "coconut", 0.8, ["coconut"] * 5, "ST - 03378", "blue", seed=3)
     river_front(s, river)
@@ -109,16 +111,33 @@ def make():
 
 def pass_on(p, who):
     """Only the hand that holds the microphone at the moment shows it."""
-    show = p.show
+    hide_when(
+        p, {o: (lambda t, hand=hand: not any(a <= t < b and side == hand for a, b, side in moves.HOLD[who])) for o, _, hand, *_ in p.held}
+    )
+
+
+def hide_when(p, rules):
+    """Things of a person that are not always there: {object: function second -> gone?}."""
+    show, visible, now = p.show, p.visible, [0.0]
+
+    def hide():
+        for o, gone in rules.items():
+            o.hide_render = o.hide_render or gone(now[0])
 
     def shown(second, blur=False):
+        now[0] = second
+        for o in rules:
+            o.hide_render = False
         out = show(second, blur)
-        for o, _, hand, *_ in p.held:
-            on = any(a <= second < b and side == hand for a, b, side in moves.HOLD[who])
-            o.hide_render = not on
+        hide()
         return out
 
-    p.show = shown
+    def seen(yes):
+        out = visible(yes)
+        hide()
+        return out
+
+    p.show, p.visible = shown, seen
 
 
 def main():
