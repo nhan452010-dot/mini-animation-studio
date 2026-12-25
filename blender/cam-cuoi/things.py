@@ -7,7 +7,7 @@ import bpy
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from realkit import bl
-from realkit.delta import craft, goods, timber
+from realkit.delta import timber
 from realkit.geo import Geo, rot, smooth, xform
 from realkit.native import WORK
 
@@ -88,28 +88,6 @@ def star(at, r=0.16):
     bl.obj("star", bl.mesh_from_arrays("star", V, T, np.zeros((0, 4), int), mats=[gold], smooth=False))
 
 
-def core(boat, y0, y1, height, inside=0.17):
-    """The dark leaves in the depth of a heap of Boat.heap(): from near by one could see through between the fruits."""
-    h = boat.hull.h
-    w = 0.74 * float(h.width(0.0, h.top - 0.02))
-    f = goods.mound(-y1, -y0, -w, w, float(h.top) - 0.12, height + 0.12, boat.seed, 0.4)
-    n, m = 60, 24
-    x, y = np.meshgrid(np.linspace(-y1 + 0.08, -y0 - 0.08, n), np.linspace(-w, w, m), indexing="ij")
-    z = f(x, y) - inside
-    z[:, [0, -1]] = 0.0
-    z[[0, -1]] = 0.0
-    a = (np.arange(n - 1)[:, None] * m + np.arange(m - 1)).ravel()
-    Q = np.stack([a, a + m, a + m + 1, a + 1], 1)
-    V = np.stack([x, y, z], -1).reshape(-1, 3)
-    leaves = bl.material(
-        "heap-core",
-        lambda n: n.out(
-            n.principled(Base_Color=n.mix(n.noise(scale=26.0), (0.003, 0.005, 0.002, 1), (0.016, 0.022, 0.006, 1)), Roughness=0.9)
-        ),
-    )
-    boat._own("core", bl.mesh_from_arrays("core", V, np.zeros((0, 3), int), Q, mats=[leaves]), craft.FORE)
-
-
 def post(s, at, floor, top, r=0.055):
     """A mooring post beside the stage, with a few turns of rope."""
     g = Geo()
@@ -121,24 +99,6 @@ def post(s, at, floor, top, r=0.055):
         ring = np.stack([at[0] + (r + 0.010) * np.cos(u), at[1] + (r + 0.010) * np.sin(u), top - 0.22 + 0.020 * k + 0.003 * u], 1)
         timber.rope(g, ring, 0.010, mat=1)
     bl.obj("post", bl.mesh("post", g, s.kit.list(("trim", "rope"))))
-
-
-def rim(boat, y0, y1, rows=3):
-    """Pineapples along both sides of the boat, where Boat.heap() leaves the edge of the hull free."""
-    h, rng = boat.hull.h, np.random.default_rng(11)
-    r, long_ = goods.KINDS["pineapple"]["r"], goods.KINDS["pineapple"]["len"]
-    P, R = [], []
-    for side in (-1, 1):
-        for k in range(rows):
-            for x in np.arange(-y1 + 0.1 + (k % 2) * long_ / 2, -y0 - 0.1, long_ * 0.97):
-                turn = rot((0, 0, 1), rng.normal(0, 0.13) + np.pi * (rng.uniform() < 0.86)) @ rot(
-                    (0, 1, 0), np.pi / 2 + rng.normal(0, 0.08)
-                )
-                y = float(h.width(x, h.top - 0.02)) - r * (0.55 + 0.85 * k)
-                at = np.array([x + rng.normal(0, 0.012), side * y, h.top + r * (0.75 + 1.55 * k) + rng.normal(0, 0.008)])
-                R.append(turn @ rot((0, 0, 1), rng.uniform(0, 6.28)) * rng.uniform(0.92, 1.08))
-                P.append(at - R[-1] @ [0, 0, 0.12])
-    boat._pile("pineapple", np.array(P), rng.integers(0, 4, len(P)), np.array(R), craft.FORE)
 
 
 class Slipper:

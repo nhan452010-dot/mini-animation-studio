@@ -26,7 +26,7 @@ from the shoes in the source, and `_apart()` keeps the shins 15 cm apart.
 
 The owner approved the dance on 2026-12-25 and asked for scenes 6 and 7 as a clip of its own. Up to second 23 nothing in the performances
 changes, with two exceptions that the source does not show: from 16.4 s the feet stand still from the first picture on (`stand_firm()`),
-and between 20.8 and 23 s Tâm's eyes follow the slipper. A sampan full of pineapples hides the legs until 6.93 s, as the framing of the source does.
+and between 20.8 and 23 s Tâm's eyes follow the slipper.
 
 - The kick throws the slipper at `OFF`; `DRIFT` says when and where it comes back. `duet.hide_when()` hides what is not there at a second.
 - After second 23: `collapse()` (Tâm) and `look_again()` (chú Ba takes his own pose of second 8.42 again). `HA` holds the seconds of every

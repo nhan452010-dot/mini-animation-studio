@@ -66,10 +66,6 @@ def make(size=(1080, 1920)):
     )
     s.boat("ghe-house", (-9.5, 20.0), 40, "watermelon", 0.8, ["watermelon"] * 3, "CT - 08827", "dark", seed=2)
     s.boat("ghe-house", (3.0, 34.0), 20, "coconut", 0.8, ["coconut"] * 5, "ST - 03378", "blue", seed=3)
-    s.passing = s.boat("sampan", (-0.12, -2.15), 88, load=0.35, seed=4)  # its load hides the legs, as the source does until 6.93
-    s.passing.heap("pineapple", -1.75, 1.75, 0.92)
-    things.core(s.passing, -1.75, 1.75, 0.92)
-    things.rim(s.passing, -1.75, 1.75)
     river_front(s, river)
     duet.stage(s)
     top = things.banner(s, ("HỘI THI SONG CA NOEL", "CHỢ NỔI CÁI RĂNG"), -1.36, 1.10, 2.5, 2.38, 0.56, FLOOR)
@@ -96,7 +92,6 @@ def make(size=(1080, 1920)):
     duet.hide_when(ba, {o: (lambda t: t >= OFF) for o in s.slipper.worn})
     s.lamp((-2.6, -4.5, 2.6), (-0.6, 0.0, 1.9), 0.38, size=1.6)
     s.duet, s.parts, s.now = (ba, tam), (m, f), None
-    s.afloat = list(s.boats)
     return s
 
 
@@ -131,8 +126,6 @@ def aim(s, t):
         s.now = k
     far = np.linalg.norm(np.subtract(to, at))
     s.camera(at, to, float(np.degrees(2 * np.arctan(width * s.size[1] / s.size[0] / 2 / far))))
-    s.boats[:] = [b for b in s.afloat if k < 2 or b is not s.passing]
-    s.passing.visible(k < 2)
     return k
 
 

@@ -50,7 +50,7 @@ METER = [
 BREAK = 22.78  # the slipper passes between the two, and the meter gives up
 # from, until, words, place, size, colour, tip of an arrow (all in shares of the picture)
 WORDS = [
-    (0.25, 2.55, "LUẬT: CƯỜI LÀ RỚT", (0.50, 0.625), 92, YELLOW, None),
+    (0.25, 2.55, "LUẬT: CƯỜI LÀ RỚT", (0.50, 0.790), 92, YELLOW, None),
     (8.30, 8.95, "VÚT!", (0.17, 0.215), 74, WHITE, None),  # the slipper leaves the picture here
     (8.95, 10.15, "THIÊN THẦN?", (0.33, 0.702), 80, WHITE, (0.262, 0.630)),
     (10.25, 11.9, "CÒ?", (0.585, 0.700), 100, YELLOW, (0.585, 0.575)),
@@ -60,7 +60,8 @@ WORDS = [
 ]
 SLIPPER = ((21.35, 0.27), (22.7, 0.60))  # the words go beside it, to its right
 SLIPPER_Y = 0.803
-METER_Y = (0.740, 0.740, 0.782, 0.722)  # in every shot below the feet
+METER_Y = (0.790, 0.790, 0.782, 0.722)  # in every shot below the feet
+METER_FROM = 2.55  # until then the rule of the contest stands there
 
 
 def font(name, size, cache={}):
@@ -198,6 +199,8 @@ def meter(im, t):
             min(13 * s, 7 * s if long_ < 26 * s else 13 * s),
             fill=GREEN if v > 60 else YELLOW if v > 20 else RED,
         )
+    k = pop(t - METER_FROM)
+    w, h = int(w * k), int(h * k)
     pad = pad.resize((w, h), Image.LANCZOS)
     x, y = W / 2 - w / 2, METER_Y[max(i for i, c in enumerate(CUTS[:-1]) if t >= c - 1e-6)] * H - h / 2
     if not broken:
@@ -237,7 +240,7 @@ def source(folder, t, step):
 def frame(folder, t, step, final):
     cam = camera(t)
     im = zoomed(source(folder, t, step), *cam)
-    if t < BREAK + 1.1:
+    if METER_FROM <= t < BREAK + 1.1:
         meter(im, t)
     for a, b, text, at, size, fill, tip in WORDS:
         if a <= t < b:
