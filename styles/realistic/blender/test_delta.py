@@ -133,11 +133,16 @@ class People(unittest.TestCase):
         s = river(1.0)
         b = s.boat("sampan", (0, 5))
         p = s.person("ut", on=b, detail=0)
-        m = b.row(p)
-        (oars, _, grip), i = b.oars[0], len(m.t) // 2
+        m = b.row(p).look((2.0, 3.0, 1.6))  # the hands stay on the oars while the chest turns
+        p.act(m)
+        (oars, pins, grip), i = b.oars[0], len(m.t) // 2
         for side, s_ in (("l", -1), ("r", 1)):
-            hand = m.P[i, m.sk.index[f"middle_01_{side}"]]
-            self.assertLess(np.linalg.norm(hand - grip(m.t[i], s_)), 0.09)
+            hand = p.P[i, m.sk.index[f"middle_01_{side}"]]
+            d = pins[s_] - grip(m.t[i], s_)
+            off = hand - (grip(m.t[i], s_) - 0.05 * d / np.linalg.norm(d))  # from the middle of the crossbar
+            bar = np.cross([0, 0, 1.0], d) / np.linalg.norm(np.cross([0, 0, 1.0], d))
+            self.assertLess(abs(off @ bar), 0.10)
+            self.assertLess(np.linalg.norm(off - bar * (off @ bar)), 0.05)
         b.drift(m.t[i])
         for s_, o in oars.items():
             self.assertLess(np.linalg.norm(np.array(o.matrix_basis)[:3, 3] - grip(m.t[i], s_)), 1e-4)
