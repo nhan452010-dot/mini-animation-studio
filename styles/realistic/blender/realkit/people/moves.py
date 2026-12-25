@@ -15,6 +15,8 @@ from .rig import SIDES
 
 CRADLE = ((-10, 20, 30), (0, 3, 5), (0, 3, 5), (1, 5, 6), (4, 10, 12), 0.2)  # fingers behind a flat thing, the thumb on its edge
 FLAT_THING = (0.0035, 0.080, 0.041)  # where a phone or a card lies in that hand
+PALM_UP = ((-4, -8, 8), (-9, 2, 16), (-6, 2, 18), (0, 4, 16), (12, 0, 10), 0.35)  # fingers below a fruit that stands on the palm
+ROUND = ((-12, -4, 2), (17, 2, 4), (17, 5, 6), (19, 3, 3), (12, 2, 2), 0.3)  # fingers round its far side
 EVER = 99.0  # seconds: until the end of any shot
 
 
@@ -33,9 +35,11 @@ def seen(at, yaw, z=0.0):
     return lambda *p: many(p) @ R.T + [at[0], at[1], z], lambda *d: many(d) @ R.T
 
 
-def around(m):
-    """here and way of a motion, up measured from its shoulders, in the measure of its arms."""
+def around(m, turned=0.0):
+    """here and way of a motion, up measured from its shoulders, in the measure of its arms. turned: degrees that the chest has turned to
+    the left by then (Motion.lean(twist=...), look(body=...))."""
     x, y, _, yaw = m.place
+    yaw = yaw + np.radians(turned)
     k = m.sk["upperarm_l"][2] / 1.35
     i = int(np.argmin(np.abs(m.t)))
     z = np.mean([m.P[i, m.sk.index[f"upperarm_{s}"], 2] for s in SIDES])
@@ -87,8 +91,9 @@ def _arm(m):
     return np.linalg.norm(o[m.sk.index["lowerarm_l"]]) + np.linalg.norm(o[m.sk.index["hand_l"]]) + 0.075
 
 
-def on_heart(m, a=None, b=None, side="l"):
-    here, way = around(m)
+def on_heart(m, a=None, b=None, side="l", turned=0.0):
+    """turned: as in around(), for a chest that turns to us while the hand comes."""
+    here, way = around(m, turned)
     x = _x(side)
     return m.reach(side, here(0.05 * x, -0.20, -0.13), *_span(a, b), palm=way(0, 1, 0), fingers=way(-x, 0, 0.35), shape="flat", ease=0.3)
 
@@ -141,6 +146,33 @@ def beckon(m, a=None, b=None, side="r", period=0.45):
 
 
 # ---------------------------------------------------------------- both hands
+def hold_up(p, m, thing, a=None, b=None, at=(-0.10, -0.42, -0.26), radius=0.063, grip=0.105, size=1.0):
+    """Something heavy that stands upright, a pineapple, a pot, held out with pride: its foot on the right palm, the left hand round it. The
+    origin of the mesh is its foot. at: the right palm from the shoulders (left, behind, up). radius: of the thing where the left hand
+    lies, `grip` metres above the foot; both grow with size, by which the mesh is enlarged. The numbers fit a pineapple of the library:
+    moves.hold_up(p, m, s.goods("pineapple")[0], size=1.2). It stays in the hand for the whole shot."""
+    here, way = around(m)
+    foot = (0.004, 0.014, 0.005)
+    out0 = way(np.cos(0.44), -np.sin(0.44), 0)
+
+    def left(q):
+        h = q.sk.index["hand_r"]
+        Q = q.R[:, h] @ q.sk.palm["r"]
+        up = Q[..., 2]
+        out = norm(out0 - (up @ out0)[:, None] * up)
+        ahead = np.cross(up, out)
+        ahead *= np.sign(ahead @ way(0, -1, 0))[:, None]
+        goal = q.P[:, h] + Q @ (np.array([0, 0.075, 0.018]) + foot) + size * grip * up + (size * radius + 0.0225) * out
+        q.reach("l", goal, *_span(a, b), palm=-out, fingers=norm(ahead + 0.55 * up))
+
+    m.reach("r", here(*at), *_span(a, b), palm=way(0.15, -0.12, 1), fingers=way(0.45, -1, 0.12)).hand("r", PALM_UP).hand(
+        "l", ROUND, *_span(a, b)
+    )
+    m.late.append(left)
+    p.hold(thing, "r", at=foot, turned=size * np.eye(3))
+    return m
+
+
 def on_hips(m, a=None, b=None, sides=SIDES):
     """Hands on the hips. One side only leaves the other arm free."""
     here, way = around(m)
@@ -253,6 +285,7 @@ GESTURES = {  # name -> (what it says, how to show it: function of person and mo
     "present": ("Open hand shows what stands there", lambda p, m: present(m)),
     "count-two": ("Two fingers beside the face, a price", lambda p, m: count_two(m)),
     "show": ("Holds a phone or a card up to the camera", lambda p, m: show(p, m, _card())),
+    "hold-up": ("Holds a fine fruit out with both hands", lambda p, m: hold_up(p, m, _pineapple(), size=1.2)),
     "beckon": ("Waves somebody over with a stretched arm", lambda p, m: beckon(m)),
     "on-hips": ("Both hands on the hips", lambda p, m: on_hips(m)),
     "arms-wide": ("Arms spread, chest out", lambda p, m: arms_wide(m)),
@@ -271,3 +304,10 @@ def _card():
     from .. import signs
 
     return signs.phone(signs.lettering("47K", (720, 1480), paper=(16, 122, 96), ink=(255, 255, 255)))
+
+
+def _pineapple():
+    from .. import bl
+    from ..delta import goods, materials
+
+    return bl.mesh("pineapple", goods.pineapple(1), materials.produce("pineapple"))

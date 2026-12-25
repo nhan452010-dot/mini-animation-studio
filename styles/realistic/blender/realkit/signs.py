@@ -31,8 +31,9 @@ def font(name, size):
     return ImageFont.truetype(path, size)
 
 
-def lettering(text, size=(1200, 620), paper=(206, 164, 108), ink=(178, 14, 12), face=BRUSH, seed=3):
-    """Words as large as they fit, on cardboard by default. Lines are divided by a line break."""
+def lettering(text, size=(1200, 620), paper=(206, 164, 108), ink=(178, 14, 12), face=BRUSH, seed=3, lines=()):
+    """Words as large as they fit, on cardboard by default. Lines are divided by a line break. lines: how large each one is beside the
+    others; "500K\\n/TRÁI" with (1, 0.55) shouts the number."""
     from PIL import Image, ImageDraw
 
     W, H = size
@@ -40,16 +41,17 @@ def lettering(text, size=(1200, 620), paper=(206, 164, 108), ink=(178, 14, 12), 
     grain = rng.normal(0, 3.5, (H, W, 1)) + 5 * np.sin(np.arange(W) / 5.5)[None, :, None] + rng.normal(0, 4, (H, 1, 1))
     im = Image.fromarray(np.clip(np.array(paper) + grain, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(im)
-    lines, gap = text.split("\n"), 40
+    words, gap = text.split("\n"), 40
+    lines = [*lines, *[1.0] * (len(words) - len(lines))]
     for pt in range(int(0.75 * H), 20, -10):
-        F = font(face, pt)
-        B = [d.textbbox((0, 0), q, font=F) for q in lines]
+        F = [font(face, max(int(pt * k), 8)) for k in lines]
+        B = [d.textbbox((0, 0), q, font=f) for q, f in zip(words, F)]
         tall = sum(b[3] - b[1] for b in B) + gap * (len(B) - 1)
         if max(b[2] - b[0] for b in B) < W * 0.88 and tall < H * 0.80:
             break
     y = (H - tall) / 2
-    for q, b in zip(lines, B):
-        d.text(((W - b[2] + b[0]) / 2 - b[0], y - b[1]), q, font=F, fill=ink)
+    for q, b, f in zip(words, B, F):
+        d.text(((W - b[2] + b[0]) / 2 - b[0], y - b[1]), q, font=f, fill=ink)
         y += b[3] - b[1] + gap
     return im
 
@@ -75,8 +77,9 @@ def picture(im, rough=0.75):
 UV = np.array([[0, 0], [1, 0], [1, 1], [0, 1.0]])
 
 
-def card(text, back=None, size=(0.60, 0.28), strings=True):
-    """A cardboard sign that faces -y. text, back: words or a PIL image for the front and the other side. strings: to hang it by."""
+def card(text, back=None, size=(0.60, 0.28), strings=True, lines=()):
+    """A cardboard sign that faces -y. text, back: words or a PIL image for the front and the other side. strings: to hang it by. lines: as
+    in lettering()."""
     w, h = size
     pixels = (1200, int(1200 * h / w))
     g = Geo()
@@ -86,7 +89,7 @@ def card(text, back=None, size=(0.60, 0.28), strings=True):
     face = np.array([[-x, -0.0046, -z], [x, -0.0046, -z], [x, -0.0046, z], [-x, -0.0046, z]])
     mats = [bl.material("carton", lambda n: n.out(n.principled(Base_Color=(0.42, 0.27, 0.13, 1), Roughness=0.9)))]
     for i, words in enumerate(q for q in (text, back) if q is not None):
-        mats.append(picture(lettering(words, pixels, seed=3 + 2 * i) if isinstance(words, str) else words))
+        mats.append(picture(lettering(words, pixels, seed=3 + 2 * i, lines=lines) if isinstance(words, str) else words))
         g.add(face * ([-1, -1, 1] if i else 1), quads=[[0, 1, 2, 3]], mat=1 + i, uv2=UV)
     if strings:
         for s in (-1, 1):

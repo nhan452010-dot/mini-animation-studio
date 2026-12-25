@@ -4,7 +4,7 @@
     python check.py SCENE.py --at 0,1.2,3 --out check/    also full-size pictures with every face and hand cut out: check/sheet.jpg
 
 Measured: hands that do not arrive where they were sent, hands in the own body, in somebody else's or in the side of a boat, boats that run
-into each other; in the pictures: faces that are dark, small, cut off by the edge or below the subtitles. What it cannot see, such as
+into each other; in the pictures: faces that are dark, small, cut off by the edge or below the subtitles, hands below the subtitles. What it cannot see, such as
 fingers that go through a phone, a pinched elbow or a leaf in a boat, is for the eye: look at the sheet."""
 
 import argparse
@@ -140,7 +140,10 @@ def cut_outs(s, t, im):
         for side, X in hands(p).items():
             q = box(X, 2.4)
             if q and q[2] > 0 and q[0] < W and q[3] > 0 and q[1] < H and q[2] - q[0] > 24:
-                out.append((f"{p.name} {'left' if side == 'l' else 'right'} hand", q, ""))
+                hidden = WORDS[0] < (q[1] + q[3]) / 2 / H < WORDS[1]
+                out.append(
+                    (f"{p.name} {'left' if side == 'l' else 'right'} hand", q, "below the subtitles, if it matters" if hidden else "")
+                )
     return sorted(out, key=lambda v: v[1][0] - v[1][2])
 
 

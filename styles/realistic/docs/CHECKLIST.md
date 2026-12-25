@@ -11,6 +11,7 @@ realistic check.py scenes/SHOT.py --at 0.2,1.5,2.8 --out check/      # seconds: 
 | Look at | Fault | Found by | What helped |
 |---|---|---|---|
 | **Hands** | do not reach what they hold (oars, a rail) | measured | put gestures after `look` and `lean`; `Motion.late` for a hold that must win |
+| | hidden behind the subtitles at the moment they matter | measured | camera 5 cm lower, hand higher |
 | | sink into the own body, another person or the side of a boat | measured | move the goal 3 to 5 cm out; other `pole` |
 | | fingers go through a phone, a card, a fruit | eye | `moves.show`, `moves.CRADLE`; shift `hold(at=...)` out of the palm |
 | | bent like a claw, twisted wrist | eye | give `reach` both `palm` and `fingers` |

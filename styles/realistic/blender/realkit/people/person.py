@@ -192,7 +192,8 @@ class Person:
 
     def perform(self, movement, *moods, says=(), blinks=0.25, nods=0.6, ease=0.18, **where):
         """act() with a face made of moods: names of acting.MOODS or (mood or weights, from, to, amount), None for the start or the end.
-        says: speech.Speech, one or several; the head nods with their stressed words (nods: how much). The eyes follow movement.look()."""
+        says: speech.Speech, one or several; the head nods with their stressed words (nods: how much). The eyes follow movement.look().
+        blinks: a second; None for none at all but those of p.face.blink(second)."""
         lines = [says] if hasattr(says, "accents") else list(says)
         for line in lines:
             accents = line.accents(0.3)
