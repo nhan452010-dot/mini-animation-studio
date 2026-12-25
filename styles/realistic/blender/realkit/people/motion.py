@@ -356,6 +356,23 @@ class Motion:
         a = np.clip(twist_angle(T(self.R[:, f]) @ R, axis), -1.5, 1.5) * 0.5
         self.R[:, f] = self.R[:, f] @ turn(axis, a)
 
+    def ease_elbows(self, most=88):
+        """Turn the upper arm along where the forearm is twisted against it by more than `most` degrees, as the shoulder does: the skin of
+        an elbow that takes it all alone shrinks to a thin neck. Person.act does this for every motion."""
+        most = np.radians(most)
+        for s in SIDES:
+            up, fore = (self.sk.index[b] for b in ARM[s][:2])
+            own = self.sk.lines[self.sk.names[up]]
+            twist = lambda i: twist_angle(T(self.R[i, up]) @ self.R[i, fore], self.sk.lines[self.sk.names[fore]])
+            i = np.flatnonzero(np.abs(twist(slice(None))) > most)
+            if len(i):
+                a = twist(i)
+                goal = np.sign(a) * most * (np.pi - np.abs(a)) / (np.pi - most)  # no jump where a forearm goes all the way round
+                for _ in range(2):
+                    left = (twist(i) - goal + np.pi) % (2 * np.pi) - np.pi
+                    self.R[i, up] = self.R[i, up] @ turn(own, left)
+        return self
+
     def clear_hips(self, room=0.045):
         """Swing arms outwards where a hand would go through the hips or the clothes on them. Person.act does this for every motion."""
         z, wide, mid, deep = self.sk.girth

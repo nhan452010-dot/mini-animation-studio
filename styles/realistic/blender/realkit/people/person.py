@@ -152,6 +152,7 @@ class Person:
         movement.clear_hips()
         for hold in movement.late:
             hold(movement)
+        movement.ease_elbows()
         self.motion, self.fps = movement if movement.shaped else movement.fingers(), fps
         self.face = expression or acting.Face(movement.t, seed=self.spec["head"].get("seed", 0)).look(movement.gaze)
         self.t0 = movement.t[0]
