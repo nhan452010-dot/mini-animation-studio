@@ -1,6 +1,7 @@
 """Puts the draft pictures of draft.py together: cuts, zooms, the rewind, words on the picture, subtitles, sound.
 
     python edit.py --frames frames/ --out nhap.mp4             (whole clip)
+    python edit.py --frames film/ --final --out film.mp4       (from final pictures, 1080x1920)
     python edit.py --frames frames/ --still 7.3,21.7 --out look/
 
 Reads timing.json and mix.wav of the sound mix from $TREO_AUDIO, fonts from $TREO_FONTS."""
@@ -18,6 +19,7 @@ AUDIO = os.environ.get("TREO_AUDIO", os.path.expanduser("~/treo/audio"))
 FONTS = os.environ.get("TREO_FONTS", os.path.expanduser("~/fonts"))
 TIMING = json.load(open(f"{AUDIO}/timing.json", encoding="utf8"))
 W, H, FPS = 720, 1280, 30
+S, RATE, FINAL = 1.0, 15, False  # size of lettering against 720 x 1280; pictures a second in the folder; see main()
 YELLOW, INK, RED = "#ffe14a", "#14181f", "#ff4b3e"
 COLOUR = dict(mc=YELLOW, tam="#ffffff", ut="#7df0df", ba="#ffb877", tu="#efb0ff", bay="#a5cfff", ngoai="#ffb3c4")
 
@@ -97,36 +99,37 @@ def chunks():
 
 
 def source(folder, t):
-    """The draft picture of second t; its number counts 15 a second through the clip."""
+    """The draft picture of second t; its number counts RATE a second through the clip."""
     a, b = next((a, b) for a, b in zip(CUTS, CUTS[1:]) if a <= t + 1e-6 < b or b == CUTS[-1])
-    f = min(max(int(t * 15 + 1e-6), round(a * 15)), round(b * 15) - 1)
+    f = min(max(int(t * RATE + 1e-4), round(a * RATE)), round(b * RATE) - 1)
     for k in range(40):  # while a shot is not finished, its last picture stands in
         if os.path.exists(p := f"{folder}/{f - k:05d}.png"):
-            return Image.open(p).convert("RGB").resize((W, H), Image.LANCZOS)
+            im = Image.open(p).convert("RGB")
+            return im if im.size == (W, H) else im.resize((W, H), Image.LANCZOS)
     return Image.new("RGB", (W, H), "#556")
 
 
 def zoomed(im, k, c, shift=(0, 0)):
     w, h = W / k, H / k
-    x = min(max(c[0] * W * (1 - 1 / k) + shift[0], 0), W - w)
-    y = min(max(c[1] * H * (1 - 1 / k) + shift[1], 0), H - h)
+    x = min(max(c[0] * W * (1 - 1 / k) + S * shift[0], 0), W - w)
+    y = min(max(c[1] * H * (1 - 1 / k) + S * shift[1], 0), H - h)
     return im.resize((W, H), Image.BICUBIC, (x, y, x + w, y + h))
 
 
 def tape(im, t):
     """Old video cassette, winding back."""
-    rng = np.random.default_rng(int(t * FPS))
+    rng, n = np.random.default_rng(int(t * FPS)), round(3 * S)
     a = np.asarray(im).copy()
     for _ in range(5):
-        y, h = rng.integers(0, H - 90), rng.integers(12, 90)
-        a[y : y + h] = np.roll(a[y : y + h], int(rng.integers(-90, 90)), 1)
-        a[y : y + 3] = 235
-    a[..., 0], a[..., 2] = np.roll(a[..., 0], 9, 1), np.roll(a[..., 2], -9, 1)
-    a[::4] = (a[::4] * 0.72).astype(np.uint8)
+        y, h = rng.integers(0, int(H - 90 * S)), rng.integers(int(12 * S), int(90 * S))
+        a[y : y + h] = np.roll(a[y : y + h], int(rng.integers(-90, 90) * S), 1)
+        a[y : y + n] = 235
+    a[..., 0], a[..., 2] = np.roll(a[..., 0], 3 * n, 1), np.roll(a[..., 2], -3 * n, 1)
+    a[(np.arange(H) / S).astype(int) % 4 == 0] = a[(np.arange(H) / S).astype(int) % 4 == 0] * 0.72
     im = ImageEnhance.Color(Image.fromarray(a)).enhance(0.6)
     d = ImageDraw.Draw(im)
     for x in (250, 340):
-        d.polygon([(x + 86, 560), (x + 86, 700), (x, 630)], fill="white", outline=INK)
+        d.polygon([(S * (x + 86), S * 560), (S * (x + 86), S * 700), (S * x, S * 630)], fill="white", outline=INK)
     label(im, "10 PHÚT TRƯỚC", 0.62, 74, "#ffffff", 1)
     return im
 
@@ -134,38 +137,40 @@ def tape(im, t):
 def label(im, text, y, size, fill, k, tilt=-3):
     rows = text.split("\n")
     name = "Bangers-Regular" if size > 72 else "BeVietnamPro-Black"
-    while max(font(name, size).getlength(q) for q in rows) > W - 90:
+    size = int(size * S)
+    while max(font(name, size).getlength(q) for q in rows) > W - 90 * S:
         size -= 2
     f, step = font(name, size), int(size * 1.12)
-    pad = Image.new("RGBA", (W, step * len(rows) + 60))
+    edge = round(30 * S)
+    pad = Image.new("RGBA", (W, step * len(rows) + 2 * edge))
     d = ImageDraw.Draw(pad)
     for i, q in enumerate(rows):
-        d.text((W / 2, 30 + step * (i + 0.5)), q, font=f, fill=fill, anchor="mm", stroke_width=8, stroke_fill=INK)
+        d.text((W / 2, edge + step * (i + 0.5)), q, font=f, fill=fill, anchor="mm", stroke_width=round(8 * S), stroke_fill=INK)
     pad = pad.rotate(tilt, Image.BICUBIC, expand=True)
     pad = pad.resize((max(int(pad.width * k * 0.95), 1), max(int(pad.height * k * 0.95), 1)), Image.BICUBIC)
     im.paste(pad, (int(W / 2 - pad.width / 2), int(y * H - pad.height / 2)), pad)
 
 
 def subtitle(im, who, words, t, y):
-    f = font("BeVietnamPro-Black", 56)
+    f = font("BeVietnamPro-Black", int(56 * S))
     d = ImageDraw.Draw(im)
     gap = 1.5 * f.getlength(" ")
     wide = [f.getlength(q[0]) for q in words]
-    k = min(1, (W - 70) / (sum(wide) + gap * (len(words) - 1)))
+    k = min(1, (W - 70 * S) / (sum(wide) + gap * (len(words) - 1)))
     if k < 1:
-        f = font("BeVietnamPro-Black", int(56 * k))
+        f = font("BeVietnamPro-Black", int(56 * S * k))
         gap, wide = 1.5 * f.getlength(" "), [f.getlength(q[0]) for q in words]
     x = W / 2 - (sum(wide) + gap * (len(words) - 1)) / 2
     for (text, a, b), w in zip(words, wide):
         hot = a <= t < max(b, a + 0.12)
         g = font("BeVietnamPro-Black", int(f.size * (1.08 if hot else 1)))
         d.text(
-            (x + w / 2, y * H - (5 if hot else 0)),
+            (x + w / 2, y * H - (5 * S if hot else 0)),
             text,
             font=g,
             fill=COLOUR.get(who, "#ffffff"),
             anchor="mm",
-            stroke_width=7,
+            stroke_width=round(7 * S),
             stroke_fill=INK,
         )
         x += w + gap
@@ -198,8 +203,8 @@ def frame(folder, t, subs, vignette):
     if 26.267 <= t < 28.0:
         d = ImageDraw.Draw(im)
         for i in range(9):
-            x, y = (97 * i * 3.7) % W, 260 + (61 * i * 5.3) % 420
-            star(d, x, y, 6 + 30 * max(math.sin((t - 26.267) * 6 + i * 1.9), 0))
+            x, y = (97 * i * 3.7) % 720, 260 + (61 * i * 5.3) % 420
+            star(d, S * x, S * y, S * 6 + S * 30 * max(math.sin((t - 26.267) * 6 + i * 1.9), 0))
     for a, b, text, y, size, fill in WORDS:
         if a <= t < b:
             label(im, text, y, size, fill, pop(t - a))
@@ -207,20 +212,27 @@ def frame(folder, t, subs, vignette):
         if words[0][1] - 0.03 <= t < end:
             up = any(a <= t < b for a, b in HIGH_SUBS)
             subtitle(im, who, words, t, 0.235 if up else LOW)
-    d = ImageDraw.Draw(im)
-    d.text((W - 18, 18), "BẢN NHÁP", font=font("BeVietnamPro-SemiBold", 22), fill="#ffffff", anchor="ra", stroke_width=2, stroke_fill=INK)
+    if not FINAL:
+        d = ImageDraw.Draw(im)
+        d.text(
+            (W - 18, 18), "BẢN NHÁP", font=font("BeVietnamPro-SemiBold", 22), fill="#ffffff", anchor="ra", stroke_width=2, stroke_fill=INK
+        )
     return im
 
 
 def main():
+    global W, H, S, RATE, FINAL
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--frames", required=True)
     a.add_argument("--out", required=True)
     a.add_argument("--still")
+    a.add_argument("--final", action="store_true")
     a = a.parse_args()
+    if a.final:
+        W, H, S, RATE, FINAL = 1080, 1920, 1.5, 30, True
     subs = chunks()
     y, x = np.mgrid[0:H, 0:W]
-    r = np.hypot((x - 400) / 400, (y - 640) / 700)
+    r = np.hypot((x / S - 400) / 400, (y / S - 640) / 700)
     vignette = Image.fromarray((np.clip(1.6 - r * 1.25, 0, 1) * 255).astype(np.uint8))
     if a.still:
         os.makedirs(a.out, exist_ok=True)
@@ -235,7 +247,7 @@ def main():
         "-c:v",
         "libx264",
         "-crf",
-        "20",
+        "17" if FINAL else "20",
         "-preset",
         "medium",
         "-pix_fmt",
