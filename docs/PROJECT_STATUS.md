@@ -23,6 +23,7 @@ exists and for maturity definitions.
 | L | Photoreal clips with Blender | High | Dragon raid | First film finished and accepted by the owner on 2026-12-23 | PR #18, #19 | Stands alone in [`blender/dragon-raid`](../blender/dragon-raid/README.md) |
 | M | REALISTIC Style Pack | High | Realistic style | Blender library with link to text, sound and QA; 14 people who act and speak ([PEOPLE.md](../styles/realistic/docs/PEOPLE.md)); the floating market of Cai Rang ([FLOATING_MARKET.md](../styles/realistic/docs/FLOATING_MARKET.md)) | PR #20, people: PR #22, market: PR #23 | Gestures, framings, presets and fault check for new clips: [CLIPS.md](../styles/realistic/docs/CLIPS.md). Usable; the owner chose realistic faces and has not reviewed the rest of the library |
 | N | Comedy clip "Treo gì bán nấy" | High | TikTok comedy | Final picture (62 s, 1080 × 1920) handed to the owner on 2026-12-25; storyboard and motion draft were approved | PR #24 | First clip made with the REALISTIC library: [`blender/treo-gi-ban-nay`](../blender/treo-gi-ban-nay/README.md) |
+| O | Comedy clip "Cấm cười" (duet) | High | TikTok comedy | Scenes 6 and 7 (26 s, 1080 × 1920) handed to the owner on 2026-12-26, opinion pending; the dance and the draft were approved, the script of 88 s as a whole is not | This branch | Two people move as in a clip of the owner: [`blender/cam-cuoi`](../blender/cam-cuoi/README.md) |
 
 ## Order of work
 
