@@ -9,7 +9,7 @@ from realkit.delta import materials, timber
 from realkit.delta.bank import River
 from realkit.delta.market import steers
 from realkit.geo import Geo, box, fbm, grid_quads, icosphere, rot, tube, xform
-from realkit.people import acting, cast, fabrics, hair, headwear
+from realkit.people import acting, cast, clothes, fabrics, hair, headwear
 from scipy.spatial import cKDTree
 
 G = 9.81
@@ -97,9 +97,9 @@ def hollow(b, V):
     i = np.flatnonzero((np.abs(V[:, :2] - b.M[:2, 3]) < b.L * 0.56).all(1))
     q = (V[i] - b.M[:3, 3]) @ b.M[:3, :3]
     u, side = -q[:, 1] / b.L + 0.5, q[:, 0]
-    c = np.clip(u, 0.03, 0.97)
+    c = np.clip(u, 0.01, 0.99)
     v = np.clip((q[:, 2] - h.keel(c)) / (h.sheer(c) - h.keel(c)), 0, 1)
-    inside = (u == c) & (v > 0) & (np.abs(side) < h.surf(c, v**0.85)[:, 1] - 0.035)
+    inside = (u == c) & (v > 0) & (np.abs(side) < h.surf(c, v**0.85)[:, 1])
     V[i[inside], 2] = b.level - 0.9
     return V
 
@@ -126,23 +126,46 @@ def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0, heel=0.16, slide=
     return b.drift(0.0)
 
 
+def drops(name, colour, roughness):
+    """The white of thrown water. Its own mark in the picture data (sway under zero) tells camera_blur what is a drop."""
+
+    def look(q):
+        clear = q.mixs(0.46, q.bsdf("transp", (1, 1, 1, 1)), q.principled(Base_Color=colour, Roughness=roughness, IOR=1.33))
+        mark = q.new("ShaderNodeValue")
+        mark.outputs[0].default_value = -1.0
+        q.out(clear, aovs=dict(sway=mark.outputs[0]))
+
+    return bl.material(name, look)
+
+
+def eye(s, t):
+    """Place of the camera at second t; far away while the scene has none yet."""
+    return np.asarray(s.path(t)[0], float) if s.path else np.array([0.0, 0.0, 99.0])
+
+
+def eye_speed(s, t, h=1 / 60):
+    """Speed of the camera at second t: what flies past is drawn out by its speed as the camera sees it."""
+    a, b = (eye(s, u) for u in (t - h, t + h))
+    return (b - a) / (2 * h)
+
+
 class Spray:
     """Drops thrown out where the bow cuts the water: closed form, so any second can be rendered."""
 
-    def __init__(self, b, v, n=4200, seed=3, y=(-3.3, -1.0), slow=1.0):
-        r = np.random.default_rng(seed)
-        self.b, self.v, self.slow = b, v, slow  # slow: how much of a second passes in a second
+    def __init__(self, s, b, v, n=4200, seed=3, y=(-3.3, -1.0), slow=1.0):
+        r, n = np.random.default_rng(seed), 4 * n
+        self.s, self.b, self.v, self.slow = s, b, v, slow  # slow: how much of a second passes in a second
         self.phase, self.life = r.uniform(0, 1, n), r.uniform(0.25, 0.55, n)
         self.side = np.where(r.uniform(size=n) < 0.5, -1, 1)
         self.y = r.uniform(*y, n)
         self.out, self.up = r.uniform(0.5, 3.4, n), r.gamma(3.0, 0.6, n) + 0.4
         self.back = r.uniform(0.35, 0.8, n) * v
-        self.size = np.clip(r.lognormal(math.log(0.0045), 0.6, n), 0.002, 0.010)
+        self.size = np.clip(r.lognormal(math.log(0.0021), 0.65, n), 0.0010, 0.0062)
         U, F = icosphere(1)[:2]
         self.U, F = np.asarray(U, float), np.asarray(F)
         g = Geo()
         g.add(np.tile(self.U, (n, 1)), (F[None] + np.arange(n)[:, None, None] * len(self.U)).reshape(-1, 3), mat=0)
-        white = bl.material("spray", lambda q: q.out(q.principled(Base_Color=(0.86, 0.86, 0.82, 1), Roughness=0.25, IOR=1.33)))
+        white = drops("spray", (0.86, 0.86, 0.82, 1), 0.25)
         self.o = bl.obj("spray", bl.mesh("spray", g, [white]), lightgroup="glow")
         drift = b.drift
 
@@ -158,12 +181,13 @@ class Spray:
         half = 0.16 + 0.42 * np.clip((self.y + 4.0) / 2.6, 0, 1) ** 0.6
         P = np.stack([self.side * (half + self.out * u), self.y + self.back * u, -0.02 + self.up * u - G / 2 * u * u], 1)
         X = P @ self.b.M[:3, :3].T + self.b.M[:3, 3]
-        k = self.size * np.clip(u / 0.05, 0, 1) * (X[:, 2] > -0.03)
-        d = np.stack([self.side * self.out, self.back - self.v, self.up - G * u], 1) @ self.b.M[:3, :3].T
+        near = np.linalg.norm(X - eye(self.s, t), axis=1)
+        k = self.size * np.clip(u / 0.05, 0, 1) * (X[:, 2] > -0.03) * np.clip(near - 0.7, 0, 1)  # nothing across the lens
+        d = np.stack([self.side * self.out, self.back - self.v, self.up - G * u], 1) @ self.b.M[:3, :3].T - eye_speed(self.s, t) / self.slow
         speed = np.linalg.norm(d, axis=1)
         d /= speed[:, None]
         W = self.U[None] * k[:, None, None]
-        W = W + (W @ d[:, :, None]) * d[:, None] * (0.005 * speed / self.size)[:, None, None]  # streaks, as the shutter sees them
+        W = W + (W @ d[:, :, None]) * d[:, None] * (0.0085 * speed / self.size)[:, None, None]  # streaks, as the shutter sees them
         self.o.data.vertices.foreach_set("co", (X[:, None] + W).astype(np.float32).ravel())
         self.o.data.update()
 
@@ -185,7 +209,7 @@ class Rooster:
         self.U, F = np.asarray(U, float), np.asarray(F)
         g = Geo()
         g.add(np.tile(self.U, (n, 1)), (F[None] + np.arange(n)[:, None, None] * len(self.U)).reshape(-1, 3), mat=0)
-        water = bl.material("rooster", lambda q: q.out(q.principled(Base_Color=(0.88, 0.89, 0.86, 1), Roughness=0.3, IOR=1.33)))
+        water = drops("rooster", (0.88, 0.89, 0.86, 1), 0.3)
         self.o = bl.obj("rooster", bl.mesh("rooster", g, [water]), lightgroup="glow")
         q = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)], float)
         self.q, g = q, Geo()
@@ -239,9 +263,10 @@ class Rooster:
         v[:, 2] = up
         Y = P + v * age[:, None]
         Y[:, 2] -= G / 2 * age**2
-        now = v - np.array([0, 0, G]) * age[:, None]
+        now = v - np.array([0, 0, G]) * age[:, None] - eye_speed(self.s, t)
         n, _ = self.n, self.m
-        k = self.size * np.clip(age[:n] / 0.04, 0, 1) * (Y[:n, 2] > -0.02) * (t0[:n] > self.since)
+        near = np.linalg.norm(Y[:n] - eye(self.s, t), axis=1)
+        k = self.size * np.clip(age[:n] / 0.04, 0, 1) * (Y[:n, 2] > -0.02) * (t0[:n] > self.since) * np.clip(near - 0.7, 0, 1)
         speed = np.linalg.norm(now[:n], axis=1)
         e = now[:n] / np.maximum(speed, 1e-6)[:, None]
         long = 1 + speed * 0.010 / np.maximum(self.size, 1e-4) * 0.5  # half the shutter: drops are streaks
@@ -335,14 +360,24 @@ def webbing(n, p, C, heights=(0.98, 1.12), colour=(0.015, 0.015, 0.018), silver=
 fabrics.PATTERNS["webbing"] = webbing
 
 
+def jacket(tailor, fabric, **cut):
+    """A top of stiff foam: its rims stay where they were cut, so the armholes do not sink into the sleeves of the shirt."""
+    g = tailor.shirt(fabric, **cut)
+    g.free = np.minimum(g.free, 0.004)
+    return g
+
+
+clothes.Tailor.jacket = jacket
+
+
 def vest(shirt=(0.62, 0.61, 0.58), k=1.0):
     """T-shirt with a thick life jacket over it. k: height of the person over 1.70 m."""
-    under = dict(fabric="jersey", colour=shirt, hem=-0.03, sleeve=0.40, ease=0.012, sleeve_ease=0.014, flare=0.004, ribbing=True,
-                 free=0.3)  # more play and it comes through the jacket  # fmt: skip
+    under = dict(fabric="jersey", colour=shirt, hem=-0.03, sleeve=0.40, ease=0.012, sleeve_ease=0.010, flare=0.004, ribbing=True,
+                 free=0.08)  # more play and it comes through the jacket  # fmt: skip
     belts = ("webbing", dict(heights=(0.98 * k, 1.12 * k)))
-    over = dict(fabric="cotton", colour=ORANGE, pattern=belts, hem=0.05, sleeve=0.03, ease=0.048, flare=0.004, drop=0.07, wide=0.06,
+    over = dict(fabric="cotton", colour=ORANGE, pattern=belts, hem=0.05, sleeve=0.03, ease=0.060, flare=0.004, drop=0.07, wide=0.06, sleeve_ease=0.060,
                 free=0.2, name="vest")  # fmt: skip
-    return [("shirt", under), ("shirt", over)]
+    return [("shirt", under), ("jacket", over)]
 
 
 def racer(s, b, who, colour, mood="deadpan", look=None, amount=1.0, detail=1, turn=0.15, yaw=0, says=(), moods=(), act=None, wind=rush, steer=True, **face):
@@ -509,7 +544,14 @@ def camera_blur(s, me, shutter=0.55, steps=15):
     """Motion blur of the camera from depth. The library blurs only people; here the world rushes by and the own boat stands still."""
     import cv2
 
-    develop = s._develop
+    develop, solid = s._develop, s._solid
+
+    def marked(*a, **k):
+        L = solid(*a, **k)
+        s.wet_drops, L["sway"] = np.clip(-L["sway"], 0, 1), np.maximum(L["sway"], 0)
+        return L
+
+    s._solid = marked
 
     def blurred(C, seed):
         t, (H, W) = seed / s.fps, C.shape[:2]
@@ -545,16 +587,24 @@ def camera_blur(s, me, shutter=0.55, steps=15):
         k = np.minimum(1, 0.22 * W / np.maximum(np.hypot(dx, dy), 1e-3))
         dx, dy = dx * k, dy * k
         C, o = C.astype(np.float32), cv2.GaussianBlur(own.astype(np.float32), (0, 0), 0.7)
+        d = getattr(s, "wet_drops", None)  # drops are drawn as streaks already: the rest is blurred without them and they lie on top
+        d = np.zeros((H, W), np.float32) if d is None or d.shape != (H, W) else d.astype(np.float32)
+        free, m = (d < 0.05).astype(np.float32), max(1.5, W / 130)
+        if d.max() > 0.05:
+            soft = lambda v: cv2.GaussianBlur(v.astype(np.float32), (0, 0), m)
+            n = soft(free) + 1e-4
+            dx, dy, o = (np.where(free > 0, v, soft(v * free) / n) for v in (dx, dy, o))
         S, Q = np.zeros_like(C), np.zeros((H, W), np.float32)
         jitter = np.random.default_rng(seed).uniform(-0.5, 0.5, (H, W)).astype(np.float32)
         take = lambda v, mx, my: cv2.remap(v, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         for i in range(steps):
             u = (i + 0.5 + jitter) / steps - 0.5
             mx, my = x + dx * u, y + dy * u
-            w = 1 - np.abs(take(o, mx, my) - o) + 1e-3  # the boat does not smear over the water, nor the water over the boat
+            w = (1 - np.abs(take(o, mx, my) - o)) * take(free, mx, my) + 1e-3  # the boat does not smear over the water, nor the water over the boat
             S += take(C, mx, my) * w[..., None]
             Q += w
-        return develop(S / Q[..., None], seed)
+        d = np.clip(d / 0.9, 0, 1)[..., None]
+        return develop(S / Q[..., None] * (1 - d) + C * d, seed)
 
     s._develop = blurred
     return s

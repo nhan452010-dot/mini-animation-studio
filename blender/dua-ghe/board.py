@@ -50,7 +50,7 @@ def ours(s, v=V, y0=0.0, tam=True, spray=True, slow=1.0, **how):
     b.heap("pumpkin", -3.25, -2.75, 0.02, 3)
     p = race.passenger(s, b) if tam else None
     if spray:
-        race.Spray(b, v / slow, n=int(4200 * min(1.0, v / slow / 12)), slow=slow)
+        race.Spray(s, b, v / slow, n=int(4200 * min(1.0, v / slow / 12)), slow=slow)
     return b, p
 
 
@@ -63,7 +63,7 @@ def rival(s, me, finish, ahead, side, v=V * 0.55, seed=9):
         race.follow(b, s.track, 0.0, v, side=side, way=lambda t: y + V * (t - NOW) + fore + float(ahead(t)))
     else:
         race.follow(b, s.track, y + fore + ahead - v * NOW, v, side=side)
-    race.Spray(b, max(v, 3), n=int(80 * v), seed=seed)
+    race.Spray(s, b, max(v, 3), n=int(80 * v), seed=seed)
     return b
 
 
@@ -176,7 +176,7 @@ def scene_5():
 
     def aim(u):  # his eyes stay on the man, and give him up at the end
         w = float(smooth(3.7, 4.5, u))
-        return me.world(np.array((-1.9, -2.75, 0.74)) * (1 - w) + np.array((-0.9, -6.0, 0.55)) * w, u)
+        return me.world(np.array((-1.9, -2.75, 0.92)) * (1 - w) + np.array((-0.9, -6.0, 0.55)) * w, u)
 
     return race.through_eyes(s, me, tam, vfov=84, aim=aim)
 
