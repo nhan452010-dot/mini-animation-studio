@@ -22,7 +22,7 @@ cp -r styles/realistic/blender /tmp/kit && cd /tmp/kit && CODE=REPO/blender/dua-
 python $CODE/mix.py VOICES SOUND                     # first: it also writes the single lines that move the lips
 python $CODE/shots.py SHOTS
 export RACE_VOICES=VOICES RACE_MARKS=MARKS
-realistic render.py SHOTS/5.py --preset draft --clip CLIPS/5.mp4 --jobs 2      # 1a 1b 2 3a 3b 3c 4 5 6a 6b 7a 7b 8 9 9b 10 10b 11 12
+realistic render.py SHOTS/5.py --preset draft --clip CLIPS/5.mp4 --jobs 2      # 1a 1b 2 3a 3b 3c 4 5 6 8 9 9b 10 10b 11 12
 python $CODE/film.py CLIPS MARKS look SHEET.jpg 5:3.9,4.3 9:1.6              # some finished pictures side by side
 python $CODE/film.py CLIPS MARKS SOUND/mix.wav FILM.mp4
 ```

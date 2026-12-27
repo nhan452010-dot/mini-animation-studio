@@ -123,11 +123,24 @@ class Wash:
         link(flecks.outputs[0], sum_.inputs[2])
         edge = new("ShaderNodeMapRange")
         edge.interpolation_type = "SMOOTHSTEP"
-        edge.inputs["From Min"].default_value, edge.inputs["From Max"].default_value = 0.74, 0.98
+        edge.inputs["From Min"].default_value, edge.inputs["From Max"].default_value = 0.80, 1.06
         edge.inputs["To Max"].default_value = 0.92
         link(sum_.outputs[0], edge.inputs["Value"])
+        fine = new("ShaderNodeTexNoise")  # lumps and hollows inside the white: thick foam is not a smooth sheet
+        fine.inputs["Scale"].default_value, fine.inputs["Detail"].default_value, fine.inputs["Roughness"].default_value = 9.0, 8.0, 0.72
+        fine.inputs["Distortion"].default_value = 1.4
+        link(flat.outputs[0], fine.inputs["Vector"])
+        tone = new("ShaderNodeValToRGB")
+        tone.color_ramp.elements[0].position, tone.color_ramp.elements[0].color = 0.36, (0.27, 0.20, 0.11, 1)
+        tone.color_ramp.elements[1].position, tone.color_ramp.elements[1].color = 0.62, (0.78, 0.75, 0.67, 1)
+        link(fine.outputs[0], tone.inputs[0])
+        bump = new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.9, 0.10
+        link(fine.outputs[0], bump.inputs["Height"])
         white = new("ShaderNodeBsdfPrincipled")
-        white.inputs["Base Color"].default_value, white.inputs["Roughness"].default_value = (0.74, 0.70, 0.60, 1), 0.7
+        white.inputs["Roughness"].default_value = 0.7
+        link(tone.outputs[0], white.inputs["Base Color"])
+        link(bump.outputs[0], white.inputs["Normal"])
         mix = new("ShaderNodeMixShader")
         link(edge.outputs[0], mix.inputs[0])
         link(water, mix.inputs[1])

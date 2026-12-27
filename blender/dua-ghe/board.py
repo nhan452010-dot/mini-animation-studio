@@ -32,7 +32,7 @@ SHOT = os.environ.get("RACE_SHOT", "1a")
 PARTS = {"9": ("9", 0.0, 1.7), "9b": ("9", 3.2, 4.8), "10": ("10", 0.0, 2.4), "10b": ("10", 2.4, 4.8)}  # shots of two scenes: seconds of the shot
 _of, FROM, TILL = PARTS.get(SHOT, (SHOT, 0.0, timing.length(SHOT)))
 SECONDS = TILL - FROM + 1 / 15
-NOW = {"6b": 1.0, "7a": 1.7, "8": 3.5}.get(SHOT, 1.0)  # the second that the storyboard shows
+NOW = {"8": 3.5}.get(SHOT, 1.0)  # the second that the storyboard shows
 V = 12.0  # metres a second: 43 km/h
 RED, YELLOW, BLUE, WHITE = (0.70, 0.03, 0.02), (0.80, 0.45, 0.02), (0.02, 0.12, 0.55), (0.75, 0.75, 0.72)
 EYE = np.array([0.0, -1.62, 0.90])
@@ -41,6 +41,14 @@ says = lambda who: said(_of, who, FROM)
 
 def canal(track, **options):
     return race.canal(track, **{"seconds": SECONDS, **options})
+
+
+def fast(track, **options):
+    """A canal at racing speed: 60 pictures a second, against the light, so that water and leaves glow."""
+    s = canal(track, **options)
+    s.fps = 60
+    s.sky = dict(s.sky, az=28, el=34, fill=1.7)
+    return s
 
 
 def ours(s, v=V, y0=0.0, tam=True, spray=True, slow=1.0, **how):
@@ -95,20 +103,20 @@ def throw(p0, t0, p1, t1):
 # ---------------------------------------------------------------- the shots
 def scene_1a():
     """In the middle of the race."""
-    s = canal(race.Track())
+    s = fast(race.Track(half=3.7))
     race.green(s, -6, 150)
     race.weeds(s, (9, -1.9, 7), (15, 2.1, 9), (24, -2.3, 10), (33, 2.2, 8), (41, -2.0, 9), (52, 2.4, 10))
-    me, tam = ours(s)
+    me, tam = ours(s, hits=[(0.42, 0.10, 6.5, 2.2), (1.25, 0.08, 5.5, 2.0)], side=lambda t: 0.55 * math.sin(2.6 * t - 0.6))
     return race.through_eyes(s, me, tam)
 
 
 def scene_1b():
     """He turns round: grandmother enjoys the ride and nods to the music."""
-    s = canal(race.Track(start=22.0))
+    s = fast(race.Track(start=22.0))
     s.sky = dict(s.sky, az=20, el=50)
     race.green(s, -90, 30, homes=((-14, 1), (-30, -1), (-50, 1), (-70, -1)))
     race.weeds(s, (2, -2.4, 9), (-8, 2.3, 9))
-    me, _ = ours(s, tam=False, spray=False)
+    me, _ = ours(s, tam=False, spray=False, hits=[(0.70, 0.07, 6.0, 2.2)])
     wash.Wash(s, me, V, near=(-34, 26))
     beat = np.arange(0.2, 3.0, 0.4)
     race.grandmother(
@@ -123,6 +131,7 @@ def scene_4():
     """The start: racers left and right, the crowd, the banner; then she opens the throttle."""
     t = race.Track(half=8.5, bend=1.2, wave=160.0)
     s = canal(t)
+    s.fps = 60
     v = 3.0
     race.green(s, -6, 150, homes=((44, -1), (62, 1), (90, -1)), clear=((1, 26, 1), (1, 26, -1)))
     place = race.jetty(s, 1, 6, 22, off=-2.2)
@@ -160,10 +169,11 @@ def scene_4():
 
 def scene_5():
     """Past anh Bay: she stays beside him to ask after his mother, then leaves him behind."""
-    s = canal(race.Track(half=4.8))
-    race.green(s, -6, 150, homes=((33, -1), (47, 1), (66, -1), (84, 1)), clear=((9, 19, 1),))
+    s = fast(race.Track(half=4.8))
+    s.sky = dict(s.sky, az=-60, el=50)  # on the face of anh Bay
+    race.green(s, -6, 150, homes=((33, -1), (47, 1), (66, -1), (84, 1)), clear=((9, 14, 1),))
     race.weeds(s, (9, -2.1, 7), (24, -2.6, 10), (33, 2.2, 8), (41, -2.0, 9), (52, 2.4, 10))
-    me, tam = ours(s)
+    me, tam = ours(s, hits=[(0.50, 0.05, 6.0, 2.0), (2.75, 0.06, 6.0, 2.2), (4.15, 0.10, 6.5, 2.4)])
     ahead = PchipInterpolator([-1, 0, 0.5, 1.0, 3.5, 3.9, 5.2], [11.0, 4.8, 1.05, 0.65, 0.20, -0.7, -9.5])
     b = rival(s, me, "racered", ahead, 1.6, V * 0.95)
     hers = towards(b, me, (0.0, 2.6, 1.1))
@@ -186,6 +196,7 @@ def scene_8():
     """Slow motion: chu Ba fishes from the monkey bridge, greets, and lifts his feet at the last moment."""
     slow = 0.13
     s = canal(race.Track())
+    s.fps = 60
     race.green(s, -6, 150)
     race.weeds(s, (9, 2.1, 9), (17, -2.3, 10), (26, 2.2, 8))
     v = V * slow
@@ -399,39 +410,6 @@ def scene_3c():
     return s.camera(cam, to, 50)
 
 
-def scene_6a():
-    """From the bank: here she comes."""
-    s = canal(race.Track(half=4.6, bend=1.6, wave=120.0))
-    race.green(s, -34, 60, homes=((-6, 1), (-22, -1), (30, 1)), clear=((8, 26, -1),))
-    me, _ = ours(s, tam=False)
-    crew(s, me)
-    race.Rooster(s, me, V, me.big(engine.PROPELLER))
-    bow = me.world((0, -4.2, 0.4), NOW)
-    cam = np.array([-2.3, bow[1] + 5.0, 0.80])
-    race.weeds(s, (bow[1] + 2.6, -3.4, 5))
-    wash.Wash(s, me, V, near=(-16, 34))
-    s.marks = dict(stern=lambda t: me.world((0, 3.9, 0.3), t), bow=lambda t: me.world((0, -4.2, 0.4), t))
-    s.camera(move=lambda t: (cam, me.world((0.0, 1.6, 1.75), t), 42))
-    return race.camera_blur(s, me)
-
-
-def scene_6b():
-    """And gone: the water comes down, the palms are dragged after her, the waves run into the banks."""
-    s = canal(race.Track(half=4.6, bend=1.6, wave=120.0))
-    race.green(s, -10, 90, homes=((26, 1), (40, -1), (58, 1)), clear=((-4, 12, -1),))
-    me, _ = ours(s, tam=False)
-    crew(s, me)
-    race.Rooster(s, me, V, me.big(engine.PROPELLER))
-    stern = me.world((0, 4.0, 0.4), NOW)
-    cam = np.array([-4.4, stern[1] - 9.6, 1.10])
-    race.weeds(s, (stern[1] - 5.2, -3.3, 6))
-    wash.Wash(s, me, V, near=(-12, 44))
-    s.marks = dict(stern=lambda t: me.world((0, 3.9, 0.3), t))
-    hold = lambda t: min(t, 1.25)  # then the camera lets her go
-    s.camera(move=lambda t: (cam, me.world((0.0, 7.0, 1.75), hold(t)), 54))
-    return race.camera_blur(s, me)
-
-
 def scene_6():
     """The race in one take, see take.py."""
     s = canal(race.Track(half=5.2, bend=7.0, wave=92.0, start=57.0))
@@ -496,42 +474,13 @@ def scene_wash():
 BEND = dict(half=5.0, bend=6.5, wave=64.0, start=-2.0)
 
 
-def scene_7a():
-    """She takes the bend."""
-    s = canal(race.Track(**BEND))
-    race.green(s, -30, 70, homes=((40, 1), (54, -1)), clear=((2, 34, -1), (15, 30, 1)))
-    me, _ = ours(s, tam=False, heel=0.42, slide=0.30, y0=-V * (NOW - 1.0))
-    crew(s, me)
-    race.Rooster(s, me, V, me.big(engine.PROPELLER), high=3.0, share=0.15)
-    wash.Wash(s, me, V, near=(-16, 40))
-    cam = me.world((-0.4, -8.6, 0.0), NOW) * [1, 1, 0] + [0, 0, 1.0]
-    s.marks = dict(stern=lambda t: me.world((0, 3.9, 0.3), t), pipe=lambda t: me.world(engine.FOOT + [0, 0.6, 1.9], t))
-    s.camera(move=lambda t: (cam, me.world((0.0, 0.5 + 2.6 * float(smooth(1.65, 2.15, t)), 1.05), t), 40))  # past him it stays on her
-    return race.camera_blur(s, me)
-
-
-def scene_7b():
-    """The bend through grandmother's eyes: Tam looks back, screams and points at it."""
-    s = canal(race.Track(**BEND))
-    race.green(s, -8, 110)
-    me, _ = ours(s, tam=False, heel=0.30, slide=0.12)
-
-    def shows(q):
-        q.lean(q.span(0.15, 1.35, 0.2), twist=-0.45).look((-0.5, 2.4, 1.3), 0.12, 1.35, body=0.4, ease=0.18)
-        q.reach("r", (-0.62, -2.05, 1.05), 0.32, 1.45, palm=(0, 0, -1), fingers=(-0.25, -1, 0.10), shape="point", ease=0.16)
-        return {"r": (0.05, 1.75)}
-
-    tam, g = crew(s, me, act=shows, tam_says=says("Tâm"))
-    s.marks = dict(head=lambda t: me.world((0.0, -1.55, 0.95), t))
-    return race.through_eyes(s, me, vfov=64, eye=(0.04, 2.10, 1.22), shake=0.8, aim=lambda t: me.world((-0.16, -2.6, 0.30), t))
-
-
 def ditch(y0=0.0):
     """The short cut behind the houses."""
-    s = canal(race.Track(half=2.3, bend=0.8, wave=90.0))
+    s = fast(race.Track(half=2.3, bend=0.8, wave=90.0))
     race.green(s, -6, 110, homes=((8, -1), (38, 1), (50, -1), (66, 1), (80, -1)), clear=((4, 31, 1), (14, 31, -1)))
-    s.exposure = 1.9
-    me, tam = ours(s, y0=y0)
+    s.exposure = 1.75
+    s.sky = dict(s.sky, el=52, fill=2.2)  # the sun falls to the bottom of the narrow ditch
+    me, tam = ours(s, y0=y0, hits=[(0.55, 0.08, 6.0, 2.2), (1.35, 0.05, 5.0, 1.5)])
     things.shorts(me, (0, 0, 0))
     return s, me, tam, me.objects[-1]
 
@@ -559,7 +508,7 @@ def scene_9b():
 
 def finish(back=False):
     """The finish with its crowd. The boat runs over the line at about second 1.5 of the shot."""
-    s = canal(race.Track(half=5.2, bend=1.0, wave=160.0))
+    s = fast(race.Track(half=5.2, bend=1.0, wave=160.0))
     homes = ((46, -1), (64, 1), (92, -1)) if not back else ((44, -1), (2, -1), (-16, 1), (-34, -1))
     race.green(s, -60 if back else -6, 70 if back else 150, homes=homes, clear=((10, 34, 1), (10, 34, -1)))
     y = V + 1.6
@@ -578,7 +527,7 @@ def finish(back=False):
 def scene_10():
     """First over the line, and on."""
     s, y = finish()
-    me, tam = ours(s)
+    me, tam = ours(s, hits=[(0.45, 0.08, 6.0, 2.2), (1.55, 0.10, 6.5, 2.4)])
     s.marks = dict(sign=lambda t: np.array([float(s.track.mid(y + 5.5)), y + 5.5, 3.9]))
     return race.through_eyes(s, me, tam, aim=lambda t: (0.45, me.pose(t)[1, 3] + 14.6, 0.0))
 
@@ -587,7 +536,7 @@ def scene_10b():
     """He looks back: the finish gets small, she wonders what they want."""
     s, y = finish(back=True)
     s.sky = dict(s.sky, az=20, el=50)
-    me, _ = ours(s, y0=V * FROM, tam=False, spray=False)
+    me, _ = ours(s, y0=V * FROM, tam=False, spray=False, hits=[(0.60, 0.05, 6.0, 2.0), (1.75, 0.07, 6.0, 2.2)])
     wash.Wash(s, me, V, near=(-20, 52))
 
     def wonders(q):  # to the loudspeaker on the bank, a shake of the head, and on
