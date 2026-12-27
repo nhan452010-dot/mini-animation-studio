@@ -1,27 +1,45 @@
 """The cut of the moving storyboard: 150 beats a minute, so one beat is 0.4 s and every cut lies on a beat."""
 
 BEAT = 0.4
-SHOTS = [("1a", 0.0), ("1b", 1.6), ("2", 3.2), ("3a", 8.0), ("3b", 9.6), ("3c", 12.8), ("4", 16.0), ("5", 20.8), ("6a", 25.6), ("6b", 27.2), ("7a", 28.8),
-         ("7b", 31.2), ("8", 33.6), ("9", 38.4), ("10", 43.2), ("11", 48.0), ("12", 54.4)]  # fmt: skip
-END = 60.0
+SHOTS = [("1a", 0.0), ("1b", 1.6), ("2", 3.2), ("3a", 8.8), ("3b", 10.4), ("3c", 13.6), ("4", 16.8), ("5", 21.6), ("6a", 26.4), ("6b", 28.0), ("7a", 30.4),
+         ("7b", 32.8), ("8", 35.2), ("9", 40.0), ("10", 44.8), ("11", 49.6), ("12", 56.0)]  # fmt: skip
+END = 61.6
 START = dict(SHOTS)
-LINES = [  # from, to, who, what
-    (0.3, 3.1, "MC", "Khứa này xin quá giang. Quá giang thôi đó."),
-    (3.4, 5.4, "Tâm", "Chậm thôi nghen ngoại, con yếu tim."),
-    (5.6, 7.9, "Ngoại", "Ờ. Ngoại già rồi, chạy chậm lắm."),
-    (8.2, 9.6, "Ngoại", "Chết cha. Nồi cơm!"),
-    (16.3, 18.2, "Bảy", "Ngoại đi đâu đây ngoại?"),
-    (18.4, 20.6, "Ngoại", "Dìa nấu cơm. Tụi bây cũng dìa hả?"),
-    (21.2, 23.0, "Ngoại", "Bảy! Má con khỏe hôn?"),
-    (23.2, 24.3, "Tâm", "Ngoại ơi, chậm lại!"),
-    (24.3, 25.6, "Ngoại", "Ờ, ngoại cũng thấy chậm."),
-    (31.4, 33.4, "Tâm", "Ngoại ơi, cua kìa!"),
-    (34.4, 37.6, "Chú Ba", "Ngoại mới đi chợ dìa hả?"),
-    (40.3, 41.7, "Tâm", "Thơm mùi nắng…"),
-    (41.8, 43.0, "Chú Ba", "Quần tao!"),
-    (43.6, 45.6, "Loa", "Hạng nhất! Ngoại ơi, dừng!"),
-    (45.8, 47.8, "Ngoại", "Nhà ngoại đâu có ở đây."),
-    (49.6, 51.4, "Ngoại", "Ủa. Chưa cắm điện."),
-    (51.6, 54.2, "MC", "Cả giải đua thua một cái phích cắm."),
-    (55.2, 58.2, "Ngoại", "Chết cha. Gạo để quên ngoài chợ."),
+
+
+def length(shot):
+    names = [n for n, _ in SHOTS]
+    i = names.index(shot) if shot in names else 0
+    return ([a for _, a in SHOTS] + [END])[i + 1] - SHOTS[i][1]
+
+
+def at(shot, dt):
+    """Film second of a moment in a shot."""
+    return START[shot] + dt
+
+
+# shot and second in it, who, what, the pieces cut from the recording (from, to), silence between them. The recordings are not in the repository.
+SAID = [
+    ("1a", 0.10, "MC", "Khứa này xin quá giang. Quá giang thôi đó.", [(0.12, 2.13), (2.53, 3.70)], 0.26),
+    ("2", 0.45, "Tâm", "Chậm thôi nghen ngoại, con yếu tim.", [(0.04, 2.05)], 0),
+    ("2", 2.70, "Ngoại", "Ờ. Ngoại già rồi, chạy chậm lắm.", [(0.13, 0.62), (0.92, 1.90), (2.20, 3.08)], 0.24),
+    ("3a", 0.15, "Ngoại", "Chết cha. Nồi cơm!", [(4.50, 5.29), (5.55, 6.18)], 0.16),
+    ("4", 0.40, "Bảy", "Ngoại đi đâu đây ngoại?", [(0.0, 1.23)], 0),
+    ("4", 1.95, "Ngoại", "Dìa nấu cơm. Tụi bây cũng dìa hả?", [(7.16, 7.96), (8.22, 9.23)], 0.24),
+    ("5", 0.30, "Ngoại", "Bảy! Má con khỏe hôn?", [(10.22, 10.68), (10.99, 11.98)], 0.28),
+    ("5", 2.15, "Tâm", "Ngoại ơi, chậm lại!", [(2.80, 4.24)], 0),
+    ("5", 3.65, "Ngoại", "Ờ, ngoại cũng thấy chậm.", [(12.70, 13.29), (13.46, 14.57)], 0.12),
+    ("7b", 0.20, "Tâm", "Ngoại ơi, cua kìa!", [(4.88, 6.45)], 0),
+    ("8", 1.30, "Chú Ba", "Ngoại mới đi chợ dìa hả?", [(0.0, 1.40)], 0),
+    ("9", 1.80, "Tâm", "Thơm mùi nắng…", [(7.07, 8.37)], 0),
+    ("9", 3.45, "Chú Ba", "Quần tao!", [(2.89, 3.76)], 0),
+    ("10", 0.35, "Loa", "Hạng nhất! Ngoại ơi, dừng!", [(0.12, 0.83), (1.0, 2.30)], 0.17),
+    ("10", 2.95, "Ngoại", "Nhà ngoại đâu có ở đây.", [(15.48, 16.79)], 0),
+    ("11", 1.70, "Ngoại", "Ủa. Chưa cắm điện.", [(17.66, 17.98), (18.43, 19.18)], 0.55),
+    ("11", 4.05, "MC", "Cả giải đua thua một cái phích cắm.", [(5.18, 7.10)], 0),
+    ("12", 0.80, "Ngoại", "Chết cha. Gạo để quên ngoài chợ.", [(20.17, 20.77), (21.08, 22.30)], 0.40),
 ]
+SCREAM = ("9", 0.15, "Tâm", (8.99, 10.32))  # his scream before the shorts land on his face
+LINES = []  # from, to, who, what
+for shot, dt, who, text, parts, gap in SAID:
+    LINES.append((at(shot, dt), at(shot, dt) + sum(b - a for a, b in parts) + gap * (len(parts) - 1), who, text))

@@ -91,12 +91,13 @@ def weeds(s, *rafts):
 
 
 # ---------------------------------------------------------------- boats
-def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0, heel=0.16, slide=0.0):
-    """The boat runs along the canal: the hull lifts its bow, leans into bends and hops over the ripples."""
+def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0, heel=0.16, slide=0.0, way=None):
+    """The boat runs along the canal: the hull lifts its bow, leans into bends and hops over the ripples. way: metres along the canal as a
+    function of the second, for a boat that changes its speed; v is then only its usual speed."""
     pose = b.pose
 
     def state(t):
-        y = y0 + v * t
+        y = y0 + v * t if way is None else float(way(t))
         turn = -track.bend * track.k**2 * math.sin(track.k * (y - track.start)) * v * v / G
         b.at, b.speed = np.array([float(track.mid(y)) + side, y]), 0.0
         b.yaw = math.pi - math.atan(float(track.slope(y))) + slide * turn
@@ -112,20 +113,12 @@ def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0, heel=0.16, slide=
     return b.drift(0.0)
 
 
-def trail(s, b, at, v):
-    """The wake as it lies at second `at`, straight along the course of that moment: for shots that look back."""
-    M = b.pose(at)
-    d = np.array([math.sin(b.yaw), -math.cos(b.yaw)])
-    s.waves.wake(M[:2, 3] + d * b.L * 0.40 - d * v * at, d, v, 0.10, 0.9)
-    b.drift(0.0)
-
-
 class Spray:
     """Drops thrown out where the bow cuts the water: closed form, so any second can be rendered."""
 
-    def __init__(self, b, v, n=4200, seed=3, y=(-3.3, -1.0)):
+    def __init__(self, b, v, n=4200, seed=3, y=(-3.3, -1.0), slow=1.0):
         r = np.random.default_rng(seed)
-        self.b, self.v = b, v
+        self.b, self.v, self.slow = b, v, slow  # slow: how much of a second passes in a second
         self.phase, self.life = r.uniform(0, 1, n), r.uniform(0.25, 0.55, n)
         self.side = np.where(r.uniform(size=n) < 0.5, -1, 1)
         self.y = r.uniform(*y, n)
@@ -148,7 +141,7 @@ class Spray:
         b.drift = moved
 
     def at(self, t):
-        u = (t / self.life + self.phase) % 1.0 * self.life
+        u = (t * self.slow / self.life + self.phase) % 1.0 * self.life
         half = 0.16 + 0.42 * np.clip((self.y + 4.0) / 2.6, 0, 1) ** 0.6
         P = np.stack([self.side * (half + self.out * u), self.y + self.back * u, -0.02 + self.up * u - G / 2 * u * u], 1)
         X = P @ self.b.M[:3, :3].T + self.b.M[:3, 3]
@@ -164,10 +157,10 @@ class Spray:
 
 class Rooster:
     """The water that the screw throws up behind the boat, 2 to 3 metres high: drops, drawn out by their speed, and drifting mist. Closed
-    form in time. v: metres a second of the boat; screw: where it turns, in the frame of the boat."""
+    form in time. v: metres a second of the boat; screw: where it turns, in the frame of the boat; since: second at which it starts."""
 
-    def __init__(self, s, b, v, screw, n=52000, puffs=420, high=2.7, seed=5, share=0.42):
-        self.s, self.b, self.v, self.screw, self.share = s, b, v, np.asarray(screw, float), share
+    def __init__(self, s, b, v, screw, n=52000, puffs=420, high=2.7, seed=5, share=0.42, since=-99.0):
+        self.s, self.b, self.v, self.screw, self.share, self.since = s, b, v, np.asarray(screw, float), share, since
         r = np.random.default_rng(seed)
         self.r, self.n, self.m = r, n, puffs
         N = n + puffs
@@ -228,7 +221,7 @@ class Rooster:
         Y[:, 2] -= G / 2 * age**2
         now = v - np.array([0, 0, G]) * age[:, None]
         n, _ = self.n, self.m
-        k = self.size * np.clip(age[:n] / 0.04, 0, 1) * (Y[:n, 2] > -0.02)
+        k = self.size * np.clip(age[:n] / 0.04, 0, 1) * (Y[:n, 2] > -0.02) * (t0[:n] > self.since)
         speed = np.linalg.norm(now[:n], axis=1)
         e = now[:n] / np.maximum(speed, 1e-6)[:, None]
         long = 1 + speed * 0.010 / np.maximum(self.size, 1e-4) * 0.5  # half the shutter: drops are streaks
@@ -239,6 +232,7 @@ class Rooster:
         a, f = age[n:], np.clip(age[n:] / self.life[n:], 0, 1)
         C = P[n:] + v[n:] * a[:, None] * 0.92
         C[:, 2] += -G / 2 * a**2 * 0.86
+        C[t0[n:] < self.since] = (0, 0, -50)  # not one over the other in the picture: light gives up after so many clear layers
         cam = np.asarray(self.s.path(t)[0], float)
         z = C - cam
         z /= np.linalg.norm(z, axis=1)[:, None]
@@ -248,12 +242,39 @@ class Rooster:
         R = (0.16 + 0.75 * f)[:, None, None]
         V = C[:, None] + R * (self.q[None, :, :1] * x[:, None] + self.q[None, :, 1:] * y[:, None])
         self.p.data.vertices.foreach_set("co", V.astype(np.float32).ravel())
-        thin = np.repeat(np.clip(f / 0.10, 0, 1) * (1 - f) ** 0.6 * 0.62, 4)
+        thin = np.repeat(np.clip(f / 0.10, 0, 1) * (1 - f) ** 0.6 * 0.62 * (t0[n:] > self.since), 4)
         self.p.data.attributes["thin"].data.foreach_set("value", thin.astype(np.float32))
         self.p.data.update()
 
 
+def moving(b, o, place):
+    """Something loose on boat b: place(t) is its matrix in the frame of the boat."""
+    drift = b.drift
+
+    def moved(t):
+        out = drift(t)
+        o.matrix_basis = bl.Matrix(np.asarray(place(t), float).tolist())
+        return out
+
+    b.drift = moved
+    moved(0.0)
+    return o
+
+
 # ---------------------------------------------------------------- people
+def rush(t, x):
+    """The air that somebody on a fast boat feels, in the frame of the boat (m/s): from the bow, in gusts."""
+    return np.array([1.3 * math.sin(7.1 * t + x[0]), 7.5 + 2.5 * math.sin(9.3 * t) + 1.5 * math.sin(23 * t), 0.8 + math.sin(12.7 * t)])
+
+
+def jolt(q, size=1.0, seed=0.0):
+    """The boat hops over the ripples and shakes whoever sits on it. Before the hands are put in place."""
+    n = lambda f, k: fbm(np.stack([q.t * f, 0 * q.t + k + seed, 0 * q.t + 0.4], 1), 2)
+    q.root = q.root + np.stack([0.010 * n(3.0, 1.0), 0 * q.t, 0.016 * n(5.0, 2.0)], 1) * size
+    one = np.ones(len(q.t))
+    return q.lean(one * n(3.4, 5.0) * size, pitch=0.10).lean(one * n(2.7, 8.0) * size, side=0.08)
+
+
 def helmet(V, colour=(0.7, 0.05, 0.03), seed=0):
     """Open-faced helmet with a short peak and a stripe."""
     skull = headwear.Skull(V)
@@ -303,15 +324,17 @@ def vest(shirt=(0.62, 0.61, 0.58), k=1.0):
     return [("shirt", under), ("shirt", over)]
 
 
-def racer(s, b, who, colour, mood="deadpan", look=None, amount=1.0, detail=1, turn=0.15, yaw=0, **face):
+def racer(s, b, who, colour, mood="deadpan", look=None, amount=1.0, detail=1, turn=0.15, yaw=0, says=(), moods=(), act=None, wind=rush, **face):
     """Somebody in a life jacket and a helmet at the engine of b."""
     c = cast.CAST[who]
     legs = [q for q in c["clothes"] if q[0] != "shirt" and q[0] != "scarf"]
     p = s.person(who, on=b, detail=detail, clothes=[*vest(tuple(0.5 * c for c in colour)), *legs], head=dict(c["head"], wear=[("helmet", dict(colour=colour))]))
     q = steers(p, (0.02, -b.hull.engine[0] - 0.35), yaw)
     if look is not None:
-        q.look(look, body=turn)
-    return play(p, q, mood, amount, None, **face)
+        q.look(look(q.t) if callable(look) else look, body=turn)
+    if act:
+        act(q)
+    return p.perform(q, (mood, None, None, amount), *([face] if face else []), *moods, says=says, wind=wind)
 
 
 def play(p, m, mood, amount=1.0, eye=None, blinks=0.0, **more):
@@ -325,19 +348,22 @@ def play(p, m, mood, amount=1.0, eye=None, blinks=0.0, **more):
     return p
 
 
-def passenger(s, b, clothes=None, hands=-2.45, head=None, mood="panicked", lean=0.10, yaw_look=None):
-    """Tam on the front seat, holding on to both sides. His eyes are the camera of most shots. yaw_look: a place on the boat to look at."""
+def passenger(s, b, clothes=None, hands=-2.45, head=None, moods=("panicked",), lean=0.10, says=(), shake=1.0, wind=rush, act=None, **face):
+    """Tam on the front seat, holding on to both sides. His eyes are the camera of most shots. act: function of his motion for what he does
+    besides, before the hands grip; it may return the hands that are then busy, as {"r": (from, to)} in seconds."""
     more = {k: v for k, v in dict(clothes=clothes, head=head).items() if v is not None}
     tam = s.person("tam", on=b, detail=1, **more)
     seat, floor = b.hull.seat(1.5) + 0.013, -0.045
     q = tam.sit(at=(0.0, -1.50), yaw=0, floor=floor, seat=seat - floor, forward=0.42, spread=0.15, lean=lean, hands=None)
+    q.breathe()
+    jolt(q, shake)
+    busy = (act(q) if act else None) or {}
     for side, x in (("l", 1), ("r", -1)):
         w, z = b.side(hands), b.hull.h.sheer(np.array(-hands / b.L + 0.5)) + 0.045
-        q.reach(side, (x * (w + 0.02), hands, z), palm=(-x * 0.25, 0, -1), fingers=(x * 0.75, -0.6, -0.35), shape="grip")
-    q.breathe()
-    if yaw_look is not None:
-        q.look(np.asarray(yaw_look, float), body=0.4)
-    tam.perform(q, mood)
+        spot = dict(palm=(-x * 0.25, 0, -1), fingers=(x * 0.75, -0.6, -0.35), shape="grip")
+        for a, e in ((-9, busy[side][0]), (busy[side][1], 99)) if side in busy else ((None, None),):
+            q.reach(side, (x * (w + 0.02), hands, z), a, e, ease=0.2, **spot)
+    tam.perform(q, *moods, says=says, wind=wind, **face)
     return tam
 
 
@@ -414,16 +440,23 @@ def lily(V, seed=0):
 headwear.WEAR["lily"] = lily
 
 
-def grandmother(s, b, mood="friendly", amount=0.8, look=None, grip=None, **face):
-    """Ba ngoai at the engine, as calm as at home. grip: the end of the tiller of the big engine, on the boat; without it the small one."""
+def grandmother(s, b, mood="friendly", amount=0.8, look=None, grip=None, says=(), moods=(), act=None, shake=0.6, wind=rush, blinks=0.25, nods=0.6, **face):
+    """Ba ngoai at the engine, as calm as at home. grip: the end of the tiller of the big engine, on the boat; without it the small one.
+    moods: more of them, as in Person.perform. act: function of her motion, for what she does besides; the right hand steers."""
     p = s.person("ba-ngoai", on=b, detail=1, **NGOAI)
     if grip is None:
         q = steers(p, (0.02, -b.hull.engine[0] - 0.35), 0)
     else:
         at = (0.04, 2.55)
-        q = p.sit(at=at, yaw=0, floor=b.floor(*at), seat=0.26, forward=0.36, spread=0.16, lean=0.05)
+        q = jolt(p.sit(at=at, yaw=0, floor=b.floor(*at), seat=0.26, forward=0.36, spread=0.16, lean=0.05), shake)
+    if look is not None:
+        q.look(look)
+    if act:
+        act(q)
+    if grip is not None:
         q.reach("r", np.asarray(grip) + [0.0, 0.06, 0.03], palm=(0.35, 0, -1), fingers=(-0.45, -0.75, -0.3), shape="grip").breathe()
-    return play(p, q, mood, amount, look, **face)
+    more = [face] if face else []
+    return p.perform(q, (mood, None, None, amount), *more, *moods, says=says, wind=wind, blinks=blinks, nods=nods)
 
 
 # ---------------------------------------------------------------- the eyes of the passenger
