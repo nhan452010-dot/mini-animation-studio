@@ -337,7 +337,8 @@ fabrics.PATTERNS["webbing"] = webbing
 
 def vest(shirt=(0.62, 0.61, 0.58), k=1.0):
     """T-shirt with a thick life jacket over it. k: height of the person over 1.70 m."""
-    under = dict(fabric="jersey", colour=shirt, hem=-0.03, sleeve=0.40, ease=0.012, sleeve_ease=0.014, flare=0.004, ribbing=True)
+    under = dict(fabric="jersey", colour=shirt, hem=-0.03, sleeve=0.40, ease=0.012, sleeve_ease=0.014, flare=0.004, ribbing=True,
+                 free=0.3)  # more play and it comes through the jacket  # fmt: skip
     belts = ("webbing", dict(heights=(0.98 * k, 1.12 * k)))
     over = dict(fabric="cotton", colour=ORANGE, pattern=belts, hem=0.05, sleeve=0.03, ease=0.048, flare=0.004, drop=0.07, wide=0.06,
                 free=0.2, name="vest")  # fmt: skip
