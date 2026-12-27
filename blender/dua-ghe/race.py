@@ -300,14 +300,15 @@ class Rooster:
         C[(t0[n:] < self.since) | ~wet[n:]] = (0, 0, -50)  # not one over the other in the picture: light gives up after so many clear layers
         cam = np.asarray(self.s.path(t)[0], float)
         z = C - cam
-        z /= np.linalg.norm(z, axis=1)[:, None]
+        far = np.linalg.norm(z, axis=1)
+        z /= far[:, None]
         x = np.cross(z, [0, 0, 1.0])
         x /= np.linalg.norm(x, axis=1)[:, None]
         y = np.cross(x, z)
         R = (0.16 + 0.75 * f)[:, None, None]
         V = C[:, None] + R * (self.q[None, :, :1] * x[:, None] + self.q[None, :, 1:] * y[:, None])
         self.p.data.vertices.foreach_set("co", V.astype(np.float32).ravel())
-        thin = np.repeat(np.clip(f / 0.10, 0, 1) * (1 - f) ** 0.6 * 0.62 * (t0[n:] > self.since), 4)
+        thin = np.repeat(np.clip(f / 0.10, 0, 1) * (1 - f) ** 0.6 * 0.62 * (t0[n:] > self.since) * np.clip((far - 2.0) / 3.0, 0, 1), 4)  # a camera in the plume still sees the boat
         self.p.data.attributes["thin"].data.foreach_set("value", thin.astype(np.float32))
         self.p.data.update()
 

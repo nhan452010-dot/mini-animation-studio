@@ -123,12 +123,9 @@ def f5(s, a, m):
 
 def f6(s, a, m):
     """The take: few drawings, so that the flight itself is seen. They follow what moves in every picture."""
-    pipe, stern, face, hers, tip = (m(k, a) for k in ("pipe", "stern", "face", "hers", "tip"))
+    pipe, face, hers, tip = (m(k, a) for k in ("pipe", "face", "hers", "tip"))
     size = lambda q, near, most=2.2: min(near / q[2], most)
     s.at(0.0, 1.0).word("RỒ RỒ RỒ!", (270, 180), 74, YELLOW, -9, grow=0.05, plate=RED)
-    if stern is not None and a < 1.45:
-        z = size(stern, 9, 1.3)
-        s.splash([stern[:2] + [60 * z, 4], stern[:2] + [100 * z, 2], stern[:2] + [140 * z, 0]], 46 * z, WHITE, 6, 0.25)
     s.at(1.35, 2.0).rush((270, 430), 30, (330, 470), (WHITE, WHITE, YELLOW), (5, 18)).at(1.5, 2.15).word("VÚÚÚT!", (285, 205), 108, YELLOW, -10, grow=0.10, plate=RED)
     if pipe is not None and 2.12 < a < 2.6:
         z = size(pipe, 3.0, 1.6)
@@ -263,7 +260,7 @@ def drawing(shot, part, a, pic, places):
         z = 1.004 + math.exp(-((t / BEAT) % 1) * 3.5) * 0.018
         M = cv2.getRotationMatrix2D((W / 2, H * 0.45), 0, z)
         im = Image.fromarray(cv2.warpAffine(np.asarray(im), M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT))
-    if a < 0.05 and shot in ("3a", "3c", "5", "6", "9", "10"):
+    if a < 0.05 and shot in ("3a", "3c", "5", "6", "9", "10") and not os.environ.get("ONLY"):
         im = Image.blend(im, Image.new("RGB", (W, H), WHITE), 0.5)
     for p, q, who, text in LINES:
         if p <= t < q + 0.08 and not (os.environ.get("ONLY") and p < dict(SHOTS)[shot]):

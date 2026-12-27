@@ -22,8 +22,9 @@ PATH = np.array([
     (1.35, 5.6, 1.75, 0.50, 0.0, 0.0, 0.95, 66, 6),
     (1.65, 0.8, 2.05, 0.65, -1.0, 0.0, 0.95, 74, 10),
     (1.95, -4.4, 1.7, 0.85, 0.5, 0.0, 0.95, 74, 5),
-    (2.30, -7.6, 0.1, 1.05, 3.0, 0.0, 0.90, 72, -4),
-    (2.70, -4.4, -3.0, 1.30, 1.2, 0.0, 1.15, 70, -8),
+    (2.22, -8.2, -0.7, 1.10, 2.6, 0.0, 0.90, 72, -3),
+    (2.46, -7.2, -2.7, 1.20, 2.0, 0.0, 1.00, 71, -7),
+    (2.70, -4.4, -3.4, 1.30, 1.2, 0.0, 1.15, 70, -8),
     (3.10, 1.2, -3.4, 1.85, 1.2, 0.0, 1.60, 66, -6),
     (3.65, 4.6, -2.9, 2.30, 0.8, 0.0, 1.95, 60, -4),
     (4.25, 6.8, -2.2, 1.90, 0.6, 0.0, 1.85, 56, 0),
@@ -170,14 +171,22 @@ def far_land(s, y0, y1, n=420, seed=12):
 
 
 def open_sky(s, v, near=9.0):
-    """Palms whose crowns would hang in the way of the camera are not planted. Call it before the banks are planted."""
-    plant, u, clock = s.tree, np.linspace(5.2, 7.0, 90), Clock()
-    y = np.array([v * clock.world(q) for q in u]) + np.interp(u, PATH[:, 0], PATH[:, 1])
-    path = np.stack([[float(s.track.mid(q)) for q in y] + np.interp(u, PATH[:, 0], PATH[:, 2]), y], 1)
+    """Palms whose crowns would hang in the way of the camera are not planted, nor the nipa that would sweep across the lens when time slows
+    down. Call it before the banks are planted."""
+    plant, clock = s.tree, Clock()
+
+    def way(a, b):
+        u = np.linspace(a, b, 90)
+        y = np.array([v * clock.world(q) for q in u]) + np.interp(u, PATH[:, 0], PATH[:, 1])
+        return np.stack([[float(s.track.mid(q)) for q in y] + np.interp(u, PATH[:, 0], PATH[:, 2]), y], 1)
+
+    paths = {"coconut": (way(5.2, 7.0), near), "nipa": (way(2.45, 3.35), 2.3)}
 
     def tree(kind, at, *a, **k):
-        if kind == "coconut" and np.min(np.hypot(*(path - np.asarray(at, float)[:2]).T)) < near:
-            return None
+        if kind in paths:
+            path, room = paths[kind]
+            if np.min(np.hypot(*(path - np.asarray(at, float)[:2]).T)) < room:
+                return None
         return plant(kind, at, *a, **k)
 
     s.tree = tree
@@ -195,9 +204,9 @@ def wide_water():
         pitch, side = math.asin(f[2]), math.tan(hv) * aspect
         ahead = math.cos(pitch) + math.sin(pitch) * math.tan(hv)  # how far the lower edge of the picture reaches forward
         half = min(math.atan2(side, max(ahead, 0.05)) + 0.22, 1.35)
-        if half > math.atan(side) * 1.22 + 0.05:
-            aspect = math.tan((half - 0.05) / 1.22) / math.tan(hv)
-        return plain(waves, cam, fwd, vfov, aspect, *a, **k)
+        low = vfov + 16  # and it reaches nearer to the camera: a wave that rises there would show its edge
+        half = max(half, math.atan(side) * 1.22 + 0.05)
+        return plain(waves, cam, fwd, low, math.tan((half - 0.05) / 1.22) / math.tan(math.radians(low) / 2), *a, **k)
 
     if plain.__name__ == "surface" and plain.__module__ == water.__name__:
         water.surface = surface
