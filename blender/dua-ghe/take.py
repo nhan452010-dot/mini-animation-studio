@@ -183,6 +183,26 @@ def open_sky(s, v, near=9.0):
     s.tree = tree
 
 
+def wide_water():
+    """The water is laid out along the view; the library makes it wide enough for a camera that looks ahead. This one looks down as well, and
+    then the lower corners of the picture see far to the sides."""
+    from realkit import water
+
+    plain = water.surface
+
+    def surface(waves, cam, fwd, vfov, aspect, *a, **k):
+        f, hv = np.asarray(fwd, float) / np.linalg.norm(fwd), math.radians(vfov) / 2
+        pitch, side = math.asin(f[2]), math.tan(hv) * aspect
+        ahead = math.cos(pitch) + math.sin(pitch) * math.tan(hv)  # how far the lower edge of the picture reaches forward
+        half = min(math.atan2(side, max(ahead, 0.05)) + 0.22, 1.35)
+        if half > math.atan(side) * 1.22 + 0.05:
+            aspect = math.tan((half - 0.05) / 1.22) / math.tan(hv)
+        return plain(waves, cam, fwd, vfov, aspect, *a, **k)
+
+    if plain.__name__ == "surface" and plain.__module__ == water.__name__:
+        water.surface = surface
+
+
 def floating(t, a, b, high):
     """How far something loose lifts off while the boat falls away under it: from second a to b, `high` metres at the top."""
     k = np.clip((np.asarray(t, float) - a) / (b - a), 0, 1)

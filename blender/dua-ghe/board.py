@@ -437,6 +437,7 @@ def scene_6():
     s = canal(race.Track(half=5.2, bend=7.0, wave=92.0, start=57.0))
     s.sky = dict(s.sky, az=28, el=34, fill=1.7)  # against the light: water and leaves glow
     take.open_sky(s, V)
+    take.wide_water()
     race.green(s, -14, 190, homes=((20, 1), (31, -1), (62, 1), (74, -1), (104, 1), (118, -1), (140, 1)))
     race.weeds(s, (9, -3.4, 7), (26, 3.5, 8), (52, -3.6, 9), (71, 3.3, 8), (84, -3.2, 9))
     take.far_land(s, -30, 420)
