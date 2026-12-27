@@ -60,7 +60,9 @@ def streaks(s, a, *how, **more):
 # ---------------------------------------------------------------- the drawings of each shot: s the sheet, a second in the shot, m the places
 def f1a(s, a, m):
     s.rush((275, 420), 30, (330, 470), (WHITE, WHITE, YELLOW), (4, 15))
+    calls, s.calls = s.calls, s.calls + 40 * (1 + int(a * 6))  # other splinters six times a second
     s.inked([(20, 830), (130, 680), (232, 520)], 15, CYAN, 4, taper=(0.1, 0.95)).inked([(530, 790), (420, 640), (330, 510)], 15, PINK, 4, taper=(0.1, 0.95))
+    s.calls = calls + 2
     s.at(0.4).word("VÚÚÚT!", (275, 205), 100, YELLOW, -8, grow=0.06, plate=RED)
 
 
@@ -137,8 +139,7 @@ def f6b(s, a, m):
     if q is not None and a > 0.6:
         z = min(14 / q[2], 2.2)
         s.splash([q[:2] + [0, 6], q[:2] + [55 * z, 14], q[:2] + [110 * z, 20]], 56 * z, CYAN, 6, 0.2)
-    s.at(0.0, 1.7).word("ÀOOO!", (185, 190), 108, CYAN, -14, second=PURPLE, grow=0.10, plate=PURPLE)
-    s.at(0.4, 1.8).drops((330, 330), 9, (180, 300), (40, 150), (9, 20))
+    s.at(0.0, 1.7).word("ÀOOO!", (222, 190), 104, CYAN, -14, second=PURPLE, grow=0.10, plate=PURPLE)
 
 
 def f7a(s, a, m):
@@ -165,7 +166,7 @@ def f8(s, a, m):
     s.at(4.0).rush((275, 640), 26, (380, 480), (WHITE, WHITE, YELLOW), (4, 14))
     if f is not None and 2.9 < a < 4.2:
         z = min(3 / f[2], 2)
-        s.at(3.0).shock(f[:2], 62 * z, 92 * z, (190, 350), 6, WHITE, 9)
+        s.at(3.0).shock(f[:2] - [0, 18 * z], 66 * z, 92 * z, (190, 350), 6, WHITE, 9)
     s.at(3.6).word("HÚ HỒN!", (270, 560), 92, YELLOW, -8, plate=RED)
 
 
@@ -209,7 +210,7 @@ def f12(s, a, m):
     f = m("face", a)
     if f is not None and a < 1.9:
         s.at(0.8, 1.9).shock(f[:2], 78, 108, (200, 330), 6, WHITE, 8)
-    s.at(4.0).drops((150, 300), 1, (335, 345), (62, 70), (20, 22))
+    s.at(4.0).drops((162, 296), 1, (335, 345), (62, 70), (20, 22))
 
 
 FX = {k[1:]: v for k, v in globals().items() if k[0] == "f" and k[1:2].isdigit()}
@@ -230,9 +231,9 @@ def subtitle(im, who, text):
 
 def under_shorts(last, a, boil):
     """What Tâm sees while the shorts lie over his face: cloth against the light, near and moving with his breath."""
-    z = 1.9 + 0.05 * math.sin(a * 9)
-    M = cv2.getRotationMatrix2D((W * 0.5, H * 0.45), 4 * math.sin(a * 6.3), z)
-    M[:, 2] += [6 * K * math.sin(a * 13), 9 * K * math.sin(a * 8 + 1)]
+    z = 2.8 + 0.07 * math.sin(a * 9)
+    M = cv2.getRotationMatrix2D((W * 0.5, H * 0.74), 4 * math.sin(a * 6.3), z)
+    M[:, 2] += [6 * K * math.sin(a * 13), 9 * K * math.sin(a * 8 + 1) - 0.24 * H]
     im = cv2.GaussianBlur(cv2.warpAffine(np.asarray(last), M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), (0, 0), 1.6 * K)
     s = Sheet(Image.fromarray((im * 0.62).astype(np.uint8)), boil, 1, t=a)
     if a < SHORTS[0] + 0.75:
@@ -251,7 +252,7 @@ def drawing(shot, part, a, pic, places):
         im = Sheet(impact(pic, (250, 250), boil=boil, negative=a > 2.87), boil, 1).eyes(root, root + [-98, -22], 44).finish()
     elif shot == "9" and 1.56 <= a < SHORTS[0]:
         im = impact(pic, (270, 430), boil=boil, negative=a > 1.63)
-    elif shot == "9" and SHORTS[0] <= a < SHORTS[1]:
+    elif shot == "9" and SHORTS[0] <= a < SHORTS[1] + 0.05:
         im = under_shorts(pic, a, boil)
     elif part in FX:
         s = Sheet(pic, boil, 1)
