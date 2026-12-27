@@ -69,15 +69,15 @@ def f3a(s, a, m):
 
 
 def f3b(s, a, m):
-    h = m("head", a)
-    s.at(1.2).rush((250, 250), 34, (290, 420), (WHITE, YELLOW, YELLOW), (5, 22), (150, 390))
-    s.at(1.2).shock((250, 250), 175, 235, (175, 365), 13, PURPLE, 13)
-    s.at(1.6).bolt((70, 270), 72, 16).at(2.0).bolt((470, 235), 76, -14, CYAN).at(1.2).embers((250, 290), 250, 22)
-    s.at(1.2).word("HÂY DA!", (282, 90), 94, YELLOW, -6, plate=RED)
+    h = m("head", a)  # up to 2.97 the engine is over her head, then it stands on the stern
+    s.at(1.2, 2.97).rush((250, 250), 34, (290, 420), (WHITE, YELLOW, YELLOW), (5, 22), (150, 390))
+    s.at(1.2, 2.97).shock((250, 250), 175, 235, (175, 365), 13, PURPLE, 13)
+    s.at(1.6, 2.97).bolt((70, 270), 72, 16).at(2.0, 2.97).bolt((470, 235), 76, -14, CYAN).at(1.2, 2.97).embers((250, 290), 250, 22)
+    s.at(1.2, 2.97).word("HÂY DA!", (282, 90), 94, YELLOW, -6, plate=RED)
     if h is not None:
         root = h[:2] + [0, -4]
         s.at(1.6).eyes(root, root + [-98, -22], 44)
-        s.at(1.6).drops(root + [-190, -140], 5, (190, 300), (52, 90), (6, 11))
+        s.at(1.6, 2.97).drops(root + [-190, -140], 5, (190, 300), (52, 90), (6, 11))
 
 
 def f3c(s, a, m):
