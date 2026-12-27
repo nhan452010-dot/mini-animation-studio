@@ -2,7 +2,6 @@
 spray, motion blur of the camera, racing gear, gates with banners, a crowd and grandmother's kitchen."""
 
 import math
-import os
 import numpy as np
 import bpy
 from realkit import Scene, bl, signs
@@ -92,7 +91,7 @@ def weeds(s, *rafts):
 
 
 # ---------------------------------------------------------------- boats
-def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0):
+def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0, heel=0.16, slide=0.0):
     """The boat runs along the canal: the hull lifts its bow, leans into bends and hops over the ripples."""
     pose = b.pose
 
@@ -100,11 +99,11 @@ def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0):
         y = y0 + v * t
         turn = -track.bend * track.k**2 * math.sin(track.k * (y - track.start)) * v * v / G
         b.at, b.speed = np.array([float(track.mid(y)) + side, y]), 0.0
-        b.yaw = math.pi - math.atan(float(track.slope(y)))
+        b.yaw = math.pi - math.atan(float(track.slope(y))) + slide * turn
         b.course = np.array([math.sin(b.yaw), -math.cos(b.yaw)])
         M, n = pose(t), lambda f, k: noise(t, f, k + b.seed)
         up = 0.055 * planing + bounce * (0.035 * n(3.1, 1.0) + 0.010 * n(9.0, 2.0))
-        roll = 0.16 * turn + 0.035 * bounce * n(2.3, 3.0)
+        roll = heel * turn + 0.035 * bounce * n(2.3, 3.0)
         lift = 0.05 * planing + 0.05 * bounce * n(3.6, 4.0)
         return xform(None, (0, 0, lift)) @ M @ xform(rot((1, 0, 0), -up) @ rot((0, 1, 0), roll))
 
@@ -126,13 +125,13 @@ class Spray:
 
     def __init__(self, b, v, n=4200, seed=3, y=(-3.3, -1.0)):
         r = np.random.default_rng(seed)
-        self.b = b
+        self.b, self.v = b, v
         self.phase, self.life = r.uniform(0, 1, n), r.uniform(0.25, 0.55, n)
         self.side = np.where(r.uniform(size=n) < 0.5, -1, 1)
         self.y = r.uniform(*y, n)
         self.out, self.up = r.uniform(0.5, 3.4, n), r.gamma(3.0, 0.6, n) + 0.4
         self.back = r.uniform(0.35, 0.8, n) * v
-        self.size = np.clip(r.lognormal(math.log(0.0055), 0.6, n), 0.003, 0.013)
+        self.size = np.clip(r.lognormal(math.log(0.0045), 0.6, n), 0.002, 0.010)
         U, F = icosphere(1)[:2]
         self.U, F = np.asarray(U, float), np.asarray(F)
         g = Geo()
@@ -154,8 +153,104 @@ class Spray:
         P = np.stack([self.side * (half + self.out * u), self.y + self.back * u, -0.02 + self.up * u - G / 2 * u * u], 1)
         X = P @ self.b.M[:3, :3].T + self.b.M[:3, 3]
         k = self.size * np.clip(u / 0.05, 0, 1) * (X[:, 2] > -0.03)
-        self.o.data.vertices.foreach_set("co", (X[:, None] + self.U[None] * k[:, None, None]).astype(np.float32).ravel())
+        d = np.stack([self.side * self.out, self.back - self.v, self.up - G * u], 1) @ self.b.M[:3, :3].T
+        speed = np.linalg.norm(d, axis=1)
+        d /= speed[:, None]
+        W = self.U[None] * k[:, None, None]
+        W = W + (W @ d[:, :, None]) * d[:, None] * (0.005 * speed / self.size)[:, None, None]  # streaks, as the shutter sees them
+        self.o.data.vertices.foreach_set("co", (X[:, None] + W).astype(np.float32).ravel())
         self.o.data.update()
+
+
+class Rooster:
+    """The water that the screw throws up behind the boat, 2 to 3 metres high: drops, drawn out by their speed, and drifting mist. Closed
+    form in time. v: metres a second of the boat; screw: where it turns, in the frame of the boat."""
+
+    def __init__(self, s, b, v, screw, n=52000, puffs=420, high=2.7, seed=5, share=0.42):
+        self.s, self.b, self.v, self.screw, self.share = s, b, v, np.asarray(screw, float), share
+        r = np.random.default_rng(seed)
+        self.r, self.n, self.m = r, n, puffs
+        N = n + puffs
+        self.phase, self.up = r.uniform(0, 1, N), np.sqrt(2 * G * high) * np.clip(r.beta(4, 1.6, N) * 1.12, 0.25, 1.08)
+        self.out, self.fore = r.normal(0, 0.55, N), r.normal(0, 0.9, N)
+        self.size = np.clip(r.lognormal(math.log(0.0052), 0.60, n), 0.002, 0.016)
+        self.life = 2 * self.up / G + 0.10
+        U, F = icosphere(1)[:2]
+        self.U, F = np.asarray(U, float), np.asarray(F)
+        g = Geo()
+        g.add(np.tile(self.U, (n, 1)), (F[None] + np.arange(n)[:, None, None] * len(self.U)).reshape(-1, 3), mat=0)
+        water = bl.material("rooster", lambda q: q.out(q.principled(Base_Color=(0.88, 0.89, 0.86, 1), Roughness=0.3, IOR=1.33)))
+        self.o = bl.obj("rooster", bl.mesh("rooster", g, [water]), lightgroup="glow")
+        q = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)], float)
+        self.q, g = q, Geo()
+        g.add(np.zeros((4 * puffs, 3)), quads=np.arange(4 * puffs).reshape(-1, 4), mat=0, uv2=np.tile(q, (puffs, 1)), rnd=np.repeat(r.uniform(0, 1, puffs), 4))
+
+        def mist(k):
+            uv, rnd = k.attr("uv2", out="Vector"), k.attr("rnd")
+            far = k.v("LENGTH", uv)
+            cloud = k.noise(k.v("ADD", k.v("SCALE", uv, scale=0.9), k.comb(k.mul(rnd, 37.0), k.mul(rnd, 91.0), 0.0)), scale=1.7, detail=5.0, rough=0.62)
+            a = k.mul(k.mr(far, 1.0, 0.15, smooth=True), k.mr(cloud, 0.38, 0.72, smooth=True))
+            white = k.adds(k.bsdf("diffuse", (0.55, 0.56, 0.55, 1)), k.bsdf("trans", (0.40, 0.41, 0.40, 1)))
+            k.out(k.mixs(k.mul(a, k.attr("thin")), k.bsdf("transp", (1, 1, 1, 1)), white))
+
+        g.A["thin"] = [np.zeros(4 * puffs)]
+        self.p = bl.obj("mist", bl.mesh("mist", g, [bl.material("mist", mist)], smooth=False), lightgroup="glow")
+        self.p.visible_shadow = False
+        drift = b.drift
+
+        def moved(t):
+            out = drift(t)
+            self.at(t)
+            return out
+
+        b.drift = moved
+
+    def at(self, t):
+        times = np.linspace(t - 2.2, t, 45)
+        X, D = [], []
+        for u in times:
+            M = self.b.pose(u)
+            X.append(M[:3, :3] @ self.screw + M[:3, 3])
+            D.append(-M[:3, 1])
+        self.b.pose(t)
+        X, D = np.array(X), np.array(D)
+        age = (t / self.life + self.phase) % 1.0 * self.life
+        t0 = t - age
+        at = lambda A: np.stack([np.interp(t0, times, A[:, k]) for k in range(3)], 1)
+        P, d = at(X), at(D)
+        P[:, 2] = -0.02
+        side = np.stack([-d[:, 1], d[:, 0], 0 * t0], 1)
+        ropes = lambda f, k: fbm(np.stack([t0 * f, 0 * t0 + k, self.phase * 1.7], 1), 3)  # the screw throws in gusts
+        up = self.up * (1 + 0.16 * ropes(7.0, 3.1))
+        v = d * (self.share * self.v + self.fore)[:, None] + side * (self.out + 0.9 * ropes(5.0, 9.7))[:, None]
+        v[:, 2] = up
+        Y = P + v * age[:, None]
+        Y[:, 2] -= G / 2 * age**2
+        now = v - np.array([0, 0, G]) * age[:, None]
+        n, _ = self.n, self.m
+        k = self.size * np.clip(age[:n] / 0.04, 0, 1) * (Y[:n, 2] > -0.02)
+        speed = np.linalg.norm(now[:n], axis=1)
+        e = now[:n] / np.maximum(speed, 1e-6)[:, None]
+        long = 1 + speed * 0.010 / np.maximum(self.size, 1e-4) * 0.5  # half the shutter: drops are streaks
+        W = self.U[None] * k[:, None, None]
+        W = W + (W @ e[:, :, None]) * e[:, None] * (long - 1)[:, None, None]
+        self.o.data.vertices.foreach_set("co", (Y[:n, None] + W).astype(np.float32).ravel())
+        self.o.data.update()
+        a, f = age[n:], np.clip(age[n:] / self.life[n:], 0, 1)
+        C = P[n:] + v[n:] * a[:, None] * 0.92
+        C[:, 2] += -G / 2 * a**2 * 0.86
+        cam = np.asarray(self.s.path(t)[0], float)
+        z = C - cam
+        z /= np.linalg.norm(z, axis=1)[:, None]
+        x = np.cross(z, [0, 0, 1.0])
+        x /= np.linalg.norm(x, axis=1)[:, None]
+        y = np.cross(x, z)
+        R = (0.16 + 0.75 * f)[:, None, None]
+        V = C[:, None] + R * (self.q[None, :, :1] * x[:, None] + self.q[None, :, 1:] * y[:, None])
+        self.p.data.vertices.foreach_set("co", V.astype(np.float32).ravel())
+        thin = np.repeat(np.clip(f / 0.10, 0, 1) * (1 - f) ** 0.6 * 0.62, 4)
+        self.p.data.attributes["thin"].data.foreach_set("value", thin.astype(np.float32))
+        self.p.data.update()
 
 
 # ---------------------------------------------------------------- people
@@ -230,16 +325,19 @@ def play(p, m, mood, amount=1.0, eye=None, blinks=0.0, **more):
     return p
 
 
-def passenger(s, b, clothes=None, hands=-2.45):
-    """Tam on the front seat, holding on to both sides. His eyes are the camera of most shots."""
-    tam = s.person("tam", on=b, detail=1)
+def passenger(s, b, clothes=None, hands=-2.45, head=None, mood="panicked", lean=0.10, yaw_look=None):
+    """Tam on the front seat, holding on to both sides. His eyes are the camera of most shots. yaw_look: a place on the boat to look at."""
+    more = {k: v for k, v in dict(clothes=clothes, head=head).items() if v is not None}
+    tam = s.person("tam", on=b, detail=1, **more)
     seat, floor = b.hull.seat(1.5) + 0.013, -0.045
-    q = tam.sit(at=(0.0, -1.50), yaw=0, floor=floor, seat=seat - floor, forward=0.42, spread=0.15, lean=0.10, hands=None)
+    q = tam.sit(at=(0.0, -1.50), yaw=0, floor=floor, seat=seat - floor, forward=0.42, spread=0.15, lean=lean, hands=None)
     for side, x in (("l", 1), ("r", -1)):
         w, z = b.side(hands), b.hull.h.sheer(np.array(-hands / b.L + 0.5)) + 0.045
         q.reach(side, (x * (w + 0.02), hands, z), palm=(-x * 0.25, 0, -1), fingers=(x * 0.75, -0.6, -0.35), shape="grip")
     q.breathe()
-    tam.perform(q, "panicked")
+    if yaw_look is not None:
+        q.look(np.asarray(yaw_look, float), body=0.4)
+    tam.perform(q, mood)
     return tam
 
 
@@ -316,10 +414,16 @@ def lily(V, seed=0):
 headwear.WEAR["lily"] = lily
 
 
-def grandmother(s, b, mood="friendly", amount=0.8, look=None, **face):
-    """Ba ngoai at the engine, as calm as at home."""
+def grandmother(s, b, mood="friendly", amount=0.8, look=None, grip=None, **face):
+    """Ba ngoai at the engine, as calm as at home. grip: the end of the tiller of the big engine, on the boat; without it the small one."""
     p = s.person("ba-ngoai", on=b, detail=1, **NGOAI)
-    return play(p, steers(p, (0.02, -b.hull.engine[0] - 0.35), 0), mood, amount, look, **face)
+    if grip is None:
+        q = steers(p, (0.02, -b.hull.engine[0] - 0.35), 0)
+    else:
+        at = (0.04, 2.55)
+        q = p.sit(at=at, yaw=0, floor=b.floor(*at), seat=0.26, forward=0.36, spread=0.16, lean=0.05)
+        q.reach("r", np.asarray(grip) + [0.0, 0.06, 0.03], palm=(0.35, 0, -1), fingers=(-0.45, -0.75, -0.3), shape="grip").breathe()
+    return play(p, q, mood, amount, look, **face)
 
 
 # ---------------------------------------------------------------- the eyes of the passenger
@@ -454,9 +558,7 @@ def gate(s, y, text, z=3.6, half=None, h=1.05):
             a, b = P[i], P[i + 1] + (P[i + 1] - P[i]) * 0.5
             tip = (a + b) / 2 + [0, 0.10 * math.sin(i * 1.3), -0.34]
             g.add(np.array([a, b, tip]), [[0, 1, 2]], mat=(i // 2 + row) % 5)
-    paint = [
-        bl.material(f"pennant{i}", lambda n, c=c: n.out(n.principled(Base_Color=(*c, 1), Roughness=0.6))) for i, c in enumerate(colours)
-    ]
+    paint = [bl.material(f"pennant{i}", lambda n, c=c: n.out(n.principled(Base_Color=(*c, 1), Roughness=0.6))) for i, c in enumerate(colours)]
     bl.obj("gate", bl.mesh("gate", g, paint, smooth=False), lightgroup="glow")
     bl.obj("banner", banner(text, 2 * half - 0.3, h), xform(None, (c, y, z)), lightgroup="glow")
 
@@ -564,10 +666,11 @@ def rice_cooker(lid=True):
     for y in (-0.260, -0.244):
         V, T, Q = tube(np.array([(-0.022, y, 0.012), (-0.042, y, 0.012)]), 0.0024, 8)
         g.add(V, T, Q, mat=2)
-    look = dict(white=((0.80, 0.79, 0.75), 0.25, 0), red=((0.62, 0.03, 0.03), 0.3, 0), steel=((0.62, 0.62, 0.62), 0.22, 1), black=((0.015, 0.015, 0.016), 0.4, 0))
+    look = dict(
+        white=((0.80, 0.79, 0.75), 0.25, 0), red=((0.62, 0.03, 0.03), 0.3, 0), steel=((0.62, 0.62, 0.62), 0.22, 1), black=((0.015, 0.015, 0.016), 0.4, 0)
+    )
     mats = [
-        bl.material("cooker-" + k, lambda n, c=c, r=r, m=m: n.out(n.principled(Base_Color=(*c, 1), Roughness=r, Metallic=m)))
-        for k, (c, r, m) in look.items()
+        bl.material("cooker-" + k, lambda n, c=c, r=r, m=m: n.out(n.principled(Base_Color=(*c, 1), Roughness=r, Metallic=m))) for k, (c, r, m) in look.items()
     ]
     return bl.mesh("cooker", g, mats)
 

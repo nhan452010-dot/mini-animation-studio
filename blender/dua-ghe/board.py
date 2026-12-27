@@ -1,6 +1,6 @@
 """Clip "Nồi cơm của ngoại": the scenes of the approved script as storyboard stills.
 
-    RACE_SHOT=5 realistic render.py board.py --preset look --still 1 --out look.png       # run from a copy of styles/realistic/blender"""
+RACE_SHOT=5 realistic render.py board.py --preset look --still 1 --out look.png       # run from a copy of styles/realistic/blender"""
 
 import os
 import sys
@@ -11,8 +11,9 @@ import numpy as np
 import race
 import story as first  # the first clip: its market
 import things
+import engine
 from realkit import bl, shots
-from realkit.geo import rot, xform
+from realkit.geo import rot
 from realkit.people import cast, moves
 
 SHOT = os.environ.get("RACE_SHOT", "1a")
@@ -22,10 +23,11 @@ RED, YELLOW, BLUE, WHITE = (0.70, 0.03, 0.02), (0.80, 0.45, 0.02), (0.02, 0.12, 
 EYE = np.array([0.0, -1.62, 0.90])
 
 
-def ours(s, v=V, y0=0.0, tam=True, spray=True):
+def ours(s, v=V, y0=0.0, tam=True, spray=True, **how):
     """Grandmother's canoe with its two pumpkins; Tam on the front seat."""
-    b = s.boat("canoe", (0, 0), 180, finish="green", seed=4)
-    race.follow(b, s.track, y0, v, planing=min(1.0, v / 9), bounce=min(1.0, v / 9))
+    b = s.boat("bare-canoe", (0, 0), 180, finish="green", seed=4)
+    race.follow(b, s.track, y0, v, planing=min(1.0, v / 9), bounce=min(1.0, v / 9), **how)
+    b.big = engine.fit(b)
     b.heap("pumpkin", -3.25, -2.75, 0.02, 3)
     p = race.passenger(s, b) if tam else None
     if spray:
@@ -71,9 +73,9 @@ def scene_1b():
     race.weeds(s, (2, -2.4, 9), (-8, 2.3, 9))
     me, _ = ours(s, tam=False, spray=False)
     race.trail(s, me, NOW, V)
-    p = race.grandmother(s, me, "friendly", 0.9, look=(1.6, -6.0, 2.3), mouthLeft=0.25, cheekPuff=0.25)
+    race.grandmother(s, me, "friendly", 0.9, look=(0.6, -6.0, 1.6), grip=me.big(engine.GRIP), mouthLeft=0.25, cheekPuff=0.25)
     s.lamp(me.world((0.9, -0.6, 2.2), NOW), me.world((0, 2.8, 0.9), NOW), 1.0)
-    return race.through_eyes(s, me, vfov=43, eye=(0.10, -1.0, 1.02), shake=0.6, aim=lambda t: me.world((0.05, 3.0, 0.72), t))
+    return race.through_eyes(s, me, vfov=43, eye=(0.10, -1.0, 1.02), shake=0.6, aim=lambda t: me.world((0.10, 3.0, 0.86), t))
 
 
 def scene_4():
@@ -110,7 +112,7 @@ def scene_5():
     return race.through_eyes(s, me, tam, vfov=84, aim=lambda u: me.world((-1.9, -2.75, 0.74), u))
 
 
-def scene_6():
+def scene_8():
     """Chu Ba fishes from the monkey bridge and lifts his feet."""
     s = race.canal(race.Track())
     race.green(s, -6, 150)
@@ -143,10 +145,10 @@ JEANS = [q for q in cast.CAST["tam"]["clothes"] if q[0] != "shirt"]
 TAM = dict(clothes=[*race.vest(), *JEANS])  # as others see him
 
 
-def at_market():
+def at_market(kind="canoe"):
     """Grandmother's canoe leaves the market."""
     s, m = first.market("hazy")
-    b = s.boat("canoe", (0.35, 9.4), -10, finish="green", seed=4)
+    b = s.boat(kind, (0.35, 9.4), -10, finish="green", seed=4)
     b.heap("pumpkin", -3.25, -2.75, 0.02, 3)
     first.crowd(s, m, (0, 1, 2, 3), (0,))
     return s, m, b
@@ -169,7 +171,7 @@ def scene_2():
     return s.camera(cam, to, 52)
 
 
-def scene_3():
+def scene_3a():
     """The rice cooker comes to her mind."""
     s, m, b = at_market()
     p = s.person("ba-ngoai", on=b, **race.NGOAI)
@@ -184,7 +186,116 @@ def scene_3():
     return s.camera(**f)
 
 
-def scene_7():
+def crew(s, me, mood="panicked", vest=True, lean=0.10):
+    """Both as others see them in the race: Tam holds on at the bow, grandmother steers."""
+    blown = dict(cast.CAST["tam"]["head"], style=("blown", dict(back=1.6)))
+    tam = race.passenger(s, me, clothes=TAM["clothes"], head=blown, mood=mood, lean=lean)
+    return tam, race.grandmother(s, me, "friendly", 1.0, look=(0.1, -9.0, 1.0), grip=me.big(engine.GRIP))
+
+
+def scene_3b():
+    """From under the floor comes the big one, over her head."""
+    s, m, b = at_market("bare-canoe")
+    g = s.person("ba-ngoai", on=b, **race.NGOAI)
+    at = (0.0, 1.55)
+    z = b.floor(*at)
+    q = g.stand(at=at, yaw=0, floor=z, width=0.44)
+    q.lean(moves.ramp(q, -1, 0), -0.10)
+    e = engine.fit(b, np.array([0.0, at[1] + 0.02, z + 1.80]), rot((0, 1, 0), 0.10))
+    for side, x in (("l", 1), ("r", -1)):
+        q.reach(side, e((x * 0.12, -0.05, 0.03)) - [0, 0, 0.02], palm=(0, 0, 1), fingers=(x * 0.5, 0.7, 0.1), pole=(x, -0.2, -0.3), shape="open")
+    race.play(g, q, "brave", 1.0, (0.1, -6.0, 1.7), mouthPress=0.6, browDown=0.7)
+    p = s.person("tam", on=b, **TAM)
+    spot = (0.34, -0.85)
+    r = p.sit(at=spot, yaw=150, floor=b.floor(*spot), seat=0.10, forward=0.50, spread=0.18, lean=-0.10, hands=None)
+    here, way = moves.seen(spot, 150, b.floor(*spot))
+    for side, x in (("l", 1), ("r", -1)):
+        r.reach(side, here(x * 0.24, -0.34, 0.95), palm=way(0, -1, 0.1), fingers=way(0.1 * x, 0.1, 1), shape="open")
+    race.play(p, r, "panicked", 1.0, (0.0, 1.5, 2.2))
+    b._own("old", engine.small(), race.xform(rot((1, 0, 0), 0.9) @ rot((0, 0, 1), 0.7), (-1.15, 2.7, 1.75)))
+    for k, (x, y, h, a) in enumerate(((-0.70, 0.9, 1.05, 0.5), (0.85, 1.35, 0.95, -0.7), (0.62, 0.6, 1.60, 1.2))):
+        d = race.Geo()
+        race.timber.board(d, np.zeros(3), 0.13, 0.62, 0.022, 0)
+        b._own(f"plank{k}", bl.mesh(f"plank{k}", d, [b.kit["deck"]]), race.xform(rot((0.3, 1, 0.2), a) @ rot((0, 0, 1), a * 2), (x, y, h)))
+    cam, to = b.world((-0.75, -3.55, 1.05), NOW), b.world((0.05, 1.5, 1.42), NOW)
+    s.lamp(b.world((-1.6, -2.6, 2.8), NOW), b.world((0, 1.4, 1.3), NOW), 1.2)
+    return s.camera(cam, to, 45)
+
+
+def scene_3c():
+    """One pull at the cord."""
+    s, m, b = at_market("bare-canoe")
+    b.big = engine.fit(b)
+    g = s.person("ba-ngoai", on=b, **race.NGOAI)
+    at, yaw = (-0.12, 2.30), 62
+    z = b.floor(*at)
+    q = g.stand(at=at, yaw=yaw, floor=z, width=0.46)
+    q.lean(moves.ramp(q, -1, 0), 0.12, side=-0.22)
+    here, way = moves.seen(at, yaw, z)
+    hand = np.array([0.12, 1.42, z + 1.12])
+    q.reach("r", hand, palm=(0.2, 0.9, -0.2), fingers=(1, 0, 0.1), shape="grip")
+    q.reach("l", b.big((0.02, -0.22, 0.60)), palm=(0, 0, -1), fingers=(0.2, 1, 0), shape="open")
+    race.play(g, q, "shouting", 0.9, (0.4, -3.0, 1.2))
+    c = race.Geo()
+    race.timber.rope(c, race.timber.sag(b.big((0.0, -0.37, 0.17)), hand + [0, 0.03, 0], 0.015), 0.010, mat=0)
+    b._own("cord", bl.mesh("cord", c, [b.kit["red"]]))
+    cam, to = b.world((1.55, -1.25, 1.25), NOW), b.world((0.10, 2.9, 0.98), NOW)
+    s.lamp(b.world((1.9, -0.6, 2.8), NOW), b.world((0, 2.3, 1.2), NOW), 1.2)
+    return s.camera(cam, to, 50)
+
+
+def scene_6a():
+    """From the bank: here she comes."""
+    s = race.canal(race.Track(half=4.6, bend=1.6, wave=120.0))
+    race.green(s, -34, 60, homes=((-6, 1), (-22, -1), (30, 1)), clear=((8, 26, -1),))
+    me, _ = ours(s, tam=False)
+    crew(s, me)
+    race.Rooster(s, me, V, me.big(engine.PROPELLER))
+    bow = me.world((0, -4.2, 0.4), NOW)
+    cam = np.array([-2.3, bow[1] + 5.0, 0.80])
+    race.weeds(s, (bow[1] + 2.6, -3.4, 5))
+    s.camera(move=lambda t: (cam, me.world((0.0, 1.6, 1.75), t), 42))
+    return race.camera_blur(s, me)
+
+
+def scene_6b():
+    """And gone."""
+    s = race.canal(race.Track(half=4.6, bend=1.6, wave=120.0))
+    race.green(s, -10, 90, homes=((26, 1), (40, -1), (58, 1)), clear=((-4, 12, -1),))
+    me, _ = ours(s, tam=False)
+    crew(s, me)
+    race.Rooster(s, me, V, me.big(engine.PROPELLER))
+    stern = me.world((0, 4.0, 0.4), NOW)
+    cam = np.array([-4.4, stern[1] - 9.6, 1.10])
+    s.camera(move=lambda t: (cam, me.world((0.0, 7.0, 1.75), t), 54))
+    return race.camera_blur(s, me)
+
+
+BEND = dict(half=5.0, bend=6.5, wave=64.0, start=-2.0)
+
+
+def scene_7a():
+    """She takes the bend."""
+    s = race.canal(race.Track(**BEND))
+    race.green(s, -30, 70, homes=((40, 1), (54, -1)), clear=((2, 30, -1), (15, 30, 1)))
+    me, _ = ours(s, tam=False, heel=0.42, slide=0.30)
+    crew(s, me)
+    race.Rooster(s, me, V, me.big(engine.PROPELLER), high=3.0, share=0.15)
+    cam = me.world((1.7, -8.6, 0.0), NOW) * [1, 1, 0] + [0, 0, 1.0]
+    s.camera(move=lambda t: (cam, me.world((0.0, 0.5, 1.05), t), 40))
+    return race.camera_blur(s, me)
+
+
+def scene_7b():
+    """The bend through grandmother's eyes: Tam holds on for his life."""
+    s = race.canal(race.Track(**BEND))
+    race.green(s, -8, 110)
+    me, _ = ours(s, tam=False, heel=0.30, slide=0.12)
+    tam, g = crew(s, me)
+    return race.through_eyes(s, me, vfov=90, eye=(0.04, 2.40, 1.18), shake=0.8, aim=lambda t: me.world((-0.42, -2.6, -0.16), t))
+
+
+def scene_9():
     """The short cut under the washing line."""
     s = race.canal(race.Track(half=2.3, bend=0.8, wave=90.0))
     race.green(s, -6, 110, homes=((22, -1), (36, 1), (50, -1)), clear=((4, 17, 1),))
@@ -197,7 +308,7 @@ def scene_7():
     return race.through_eyes(s, me, tam)
 
 
-def scene_8():
+def scene_10():
     """First over the line, and on."""
     s = race.canal(race.Track(half=5.2, bend=1.0, wave=160.0))
     race.green(s, -6, 150, homes=((46, -1), (64, 1), (92, -1)), clear=((10, 34, 1), (10, 34, -1)))
@@ -233,7 +344,7 @@ def at_home(tam_at, tam_yaw):
     return s, (x, y, floor), (p, q), (g, r), np.array([cx + 0.12, cy, top + 0.12])
 
 
-def scene_9():
+def scene_11():
     """The cooker was never plugged in."""
     s, (x, y, z), (p, q), (g, r), pot = at_home((-0.50, 0.46), 12)
     race.play(p, q, "deadpan", 1.0, (x + 0.1, y - 2.6, z + 1.5), eyeWide=0.6, eyeBlink=0.0, eyeSquint=0.0)
@@ -242,7 +353,7 @@ def scene_9():
     return s.camera((x - 0.02, y - 2.55, z + 1.55), (x - 0.13, y + 1.0, z + 1.12), 50)
 
 
-def scene_10():
+def scene_12():
     """And the rice stayed at the market."""
     s, (x, y, z), (p, q), (g, r), pot = at_home((-0.42, 1.52), 8)
     race.play(p, q, "crushed", 0.9, (x + 0.1, y - 2.6, z + 1.3))
