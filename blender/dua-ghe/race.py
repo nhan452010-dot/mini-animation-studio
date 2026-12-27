@@ -1,0 +1,616 @@
+"""What the boat race comedy needs besides the REALISTIC library: a canal that bends, boats that race along it, the eyes of a passenger,
+spray, motion blur of the camera, racing gear, gates with banners, a crowd and grandmother's kitchen."""
+
+import math
+import os
+import numpy as np
+import bpy
+from realkit import Scene, bl, signs
+from realkit.delta import materials, timber
+from realkit.delta.bank import River
+from realkit.delta.market import steers
+from realkit.geo import Geo, box, fbm, grid_quads, icosphere, rot, tube, xform
+from realkit.people import acting, cast, fabrics, hair, headwear
+from scipy.spatial import cKDTree
+
+G = 9.81
+noise = lambda t, f, k: float(fbm(np.array([[t * f, k, 0.2]]), 2)[0])
+
+# ---------------------------------------------------------------- paint
+PAINT = dict(racered=(0.62, 0.035, 0.025), raceyellow=(0.75, 0.42, 0.02), raceblue=(0.02, 0.13, 0.55), racewhite=(0.70, 0.70, 0.66))
+for _name, _c in PAINT.items():
+    materials.TABLE["small-" + _name] = lambda n, c=_c: materials.painted(n, c, wear=0.05, plank=0.0, rough=0.22, fade=0.05)
+materials.SMALL = (*materials.SMALL, *PAINT)
+# the floor of a hull is close to the eyes here: boards with seams instead of one long grain
+materials.TABLE["inner"] = lambda n: materials.wood(n, (0.085, 0.058, 0.038), (0.24, 0.17, 0.11), 0.35, scale=0.45, plank=0.155)
+
+
+# ---------------------------------------------------------------- the canal
+class Track(River):
+    """A canal along +y. half: metres from the middle to the water's edge. bend: metres it swings to either side, every `wave` metres."""
+
+    def __init__(self, half=4.3, bend=3.2, wave=74.0, start=4.0):
+        super().__init__(left=half, right=half)
+        self.half, self.bend, self.k, self.start = half, bend, 2 * math.pi / wave, start
+        self.boats = []  # those that follow it
+
+    def mid(self, y):
+        return self.bend * np.sin(self.k * (np.asarray(y, float) - self.start))
+
+    def slope(self, y):
+        return self.bend * self.k * np.cos(self.k * (np.asarray(y, float) - self.start))
+
+    def height(self, x, y):
+        x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float))
+        return super().height(x - self.mid(y), y)
+
+    def bank(self, side, y, off=0.0):
+        """A place on the bank, `off` metres behind the water's edge."""
+        return float(self.mid(y)) + side * (float(self.edge(side, y)) + off), y
+
+
+def canal(track, seconds=2.0, sky="morning", **options):
+    s = Scene(sky=sky, seconds=seconds, wind=(0.5, -0.6), size=(1080, 1920), **{"grain": 0.010, "exposure": 1.55, **options})
+    s.sky = dict(s.sky, az=-165, el=58, fill=1.5)  # high sun from behind falls into the canal between the palms
+    s.ground("mud", height=track.height, grass=9000, reach=60.0).water("river")
+    s.track = track
+    return s
+
+
+def green(s, y0, y1, homes=((18, 1), (33, -1), (47, 1), (66, -1), (84, 1), (101, -1), (120, 1)), clear=(), seed=5):
+    """Nipa and coconut palms on both banks. homes: (y, side) of houses on stilts. clear: (y0, y1, side) kept free, for people."""
+    r, track = np.random.default_rng(seed), s.track
+    for i, (y, side) in enumerate(homes):
+        s.house("stilt-house" if i % 3 != 2 else "river-shed", track.bank(side, y, 1.6), yaw=-90 * side, variant=i)
+    for side in (-1, 1):
+
+        def put(name, n, y, off, lo, hi):
+            s.tree(name, track.bank(side, y, off), r.uniform(0, 360), r.uniform(lo, hi), int(r.integers(n)))
+
+        def free(y):
+            return all(abs(y - h) > 4.3 or q != side for h, q in homes) and not any(a < y < b and q == side for a, b, q in clear)
+
+        y = y0
+        while y < y1:
+            y += r.uniform(1.0, 1.9)
+            if free(y):
+                put("nipa", 4, y, r.uniform(-0.5, 0.5), 0.6, 1.05)
+                put("nipa", 4, y + 0.7, r.uniform(1.6, 3.2), 0.8, 1.2)
+        y = y0
+        while y < y1:
+            y += r.uniform(5, 10)
+            if free(y):
+                put("coconut", 4, y, r.uniform(1.5, 4.0), 0.75, 1.1)
+            put("bank-tree", 3, y, r.uniform(9, 20), 0.9, 1.4)
+            put("bank-tree", 3, y + 4, r.uniform(8, 24), 0.9, 1.4)
+
+
+def weeds(s, *rafts):
+    """Water hyacinth. rafts: (y, metres from the middle, plants)."""
+    for y, dx, n in rafts:
+        s.hyacinth((float(s.track.mid(y)) + dx, y), n, 0.45)
+
+
+# ---------------------------------------------------------------- boats
+def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0):
+    """The boat runs along the canal: the hull lifts its bow, leans into bends and hops over the ripples."""
+    pose = b.pose
+
+    def state(t):
+        y = y0 + v * t
+        turn = -track.bend * track.k**2 * math.sin(track.k * (y - track.start)) * v * v / G
+        b.at, b.speed = np.array([float(track.mid(y)) + side, y]), 0.0
+        b.yaw = math.pi - math.atan(float(track.slope(y)))
+        b.course = np.array([math.sin(b.yaw), -math.cos(b.yaw)])
+        M, n = pose(t), lambda f, k: noise(t, f, k + b.seed)
+        up = 0.055 * planing + bounce * (0.035 * n(3.1, 1.0) + 0.010 * n(9.0, 2.0))
+        roll = 0.16 * turn + 0.035 * bounce * n(2.3, 3.0)
+        lift = 0.05 * planing + 0.05 * bounce * n(3.6, 4.0)
+        return xform(None, (0, 0, lift)) @ M @ xform(rot((1, 0, 0), -up) @ rot((0, 1, 0), roll))
+
+    b.pose = state
+    track.boats.append(b)
+    return b.drift(0.0)
+
+
+def trail(s, b, at, v):
+    """The wake as it lies at second `at`, straight along the course of that moment: for shots that look back."""
+    M = b.pose(at)
+    d = np.array([math.sin(b.yaw), -math.cos(b.yaw)])
+    s.waves.wake(M[:2, 3] + d * b.L * 0.40 - d * v * at, d, v, 0.10, 0.9)
+    b.drift(0.0)
+
+
+class Spray:
+    """Drops thrown out where the bow cuts the water: closed form, so any second can be rendered."""
+
+    def __init__(self, b, v, n=4200, seed=3, y=(-3.3, -1.0)):
+        r = np.random.default_rng(seed)
+        self.b = b
+        self.phase, self.life = r.uniform(0, 1, n), r.uniform(0.25, 0.55, n)
+        self.side = np.where(r.uniform(size=n) < 0.5, -1, 1)
+        self.y = r.uniform(*y, n)
+        self.out, self.up = r.uniform(0.5, 3.4, n), r.gamma(3.0, 0.6, n) + 0.4
+        self.back = r.uniform(0.35, 0.8, n) * v
+        self.size = np.clip(r.lognormal(math.log(0.0055), 0.6, n), 0.003, 0.013)
+        U, F = icosphere(1)[:2]
+        self.U, F = np.asarray(U, float), np.asarray(F)
+        g = Geo()
+        g.add(np.tile(self.U, (n, 1)), (F[None] + np.arange(n)[:, None, None] * len(self.U)).reshape(-1, 3), mat=0)
+        white = bl.material("spray", lambda q: q.out(q.principled(Base_Color=(0.86, 0.86, 0.82, 1), Roughness=0.25, IOR=1.33)))
+        self.o = bl.obj("spray", bl.mesh("spray", g, [white]), lightgroup="glow")
+        drift = b.drift
+
+        def moved(t):
+            out = drift(t)
+            self.at(t)
+            return out
+
+        b.drift = moved
+
+    def at(self, t):
+        u = (t / self.life + self.phase) % 1.0 * self.life
+        half = 0.16 + 0.42 * np.clip((self.y + 4.0) / 2.6, 0, 1) ** 0.6
+        P = np.stack([self.side * (half + self.out * u), self.y + self.back * u, -0.02 + self.up * u - G / 2 * u * u], 1)
+        X = P @ self.b.M[:3, :3].T + self.b.M[:3, 3]
+        k = self.size * np.clip(u / 0.05, 0, 1) * (X[:, 2] > -0.03)
+        self.o.data.vertices.foreach_set("co", (X[:, None] + self.U[None] * k[:, None, None]).astype(np.float32).ravel())
+        self.o.data.update()
+
+
+# ---------------------------------------------------------------- people
+def helmet(V, colour=(0.7, 0.05, 0.03), seed=0):
+    """Open-faced helmet with a short peak and a stripe."""
+    skull = headwear.Skull(V)
+    rim = lambda a: 0.36 - 0.86 * headwear.smooth(0.80, 1.25, np.abs(headwear._wrap(a)))
+    X, a, u = headwear._cover(skull, rim, 0.030, points=96, rings=22, top=0.010)
+    P = X.reshape(-1, 3)
+    shell = bl.material(f"helmet{seed}{colour}", lambda n: n.out(n.principled(Base_Color=(*colour, 1), Roughness=0.12, Coat_Weight=0.6)))
+    dark = bl.material("helmet-trim", lambda n: n.out(n.principled(Base_Color=(0.012, 0.012, 0.014, 1), Roughness=0.45)))
+    parts = [("helmet", P, grid_quads(len(u), len(a)), {"rest": P}, shell, 0.004)]
+    edge = np.concatenate([X[0], X[0][:1]])
+    V1, T, Q = tube(edge, 0.0065, 8)
+    parts.append(("helmet-rim", V1, Q, {"rest": V1}, dark, 0.0))
+    th = np.linspace(-0.80, 0.80, 26)
+    root = skull.c + headwear._dir(th, rim(th)) * (skull.radius(headwear._dir(th, rim(th))) + 0.033)[:, None]
+    out = np.stack([0.010 * np.sin(th), -0.060 * np.cos(1.7 * th).clip(0), -0.004 - 0.012 * np.abs(th)], 1)
+    B = np.stack([root + out * k for k in np.linspace(0, 1, 8)]).reshape(-1, 3)
+    parts.append(("helmet-peak", B, grid_quads(8, 26, wrap_b=False), {"rest": B}, dark, 0.004))
+    return headwear.Wear(parts, headwear._press(skull, rim, 0.009))
+
+
+headwear.WEAR["helmet"] = helmet
+ORANGE = (0.80, 0.16, 0.012)
+
+
+def webbing(n, p, C, heights=(0.98, 1.12), colour=(0.015, 0.015, 0.018), silver=(0.62, 0.64, 0.62)):
+    """Life jacket: black belts round the body with a buckle each, foam panels between them, a light band over the chest."""
+    s = n.sep(p)
+    near = lambda x, at, w: n.mr(n.m("ABSOLUTE", n.sub(x, at)), w + 0.0015, w - 0.0015)
+    for z in heights:
+        C = n.mix(near(s[1], z, 0.019), C, (*colour, 1))
+        C = n.mix(n.mul(near(s[1], z, 0.026), near(s[0], 0.0, 0.030)), C, (0.03, 0.03, 0.034, 1))
+    C = n.mix(near(s[1], 1.245, 0.017), C, (*silver, 1))
+    for z in (1.05, 1.19):
+        C = n.mix(n.mul(near(s[1], z, 0.004), 0.55), C, (0.20, 0.03, 0.004, 1))
+    return C
+
+
+fabrics.PATTERNS["webbing"] = webbing
+
+
+def vest(shirt=(0.62, 0.61, 0.58), k=1.0):
+    """T-shirt with a thick life jacket over it. k: height of the person over 1.70 m."""
+    under = dict(fabric="jersey", colour=shirt, hem=-0.03, sleeve=0.40, ease=0.012, sleeve_ease=0.014, flare=0.004, ribbing=True)
+    belts = ("webbing", dict(heights=(0.98 * k, 1.12 * k)))
+    over = dict(fabric="cotton", colour=ORANGE, pattern=belts, hem=0.05, sleeve=0.03, ease=0.048, flare=0.004, drop=0.07, wide=0.06,
+                free=0.2, name="vest")  # fmt: skip
+    return [("shirt", under), ("shirt", over)]
+
+
+def racer(s, b, who, colour, mood="deadpan", look=None, amount=1.0, detail=1, turn=0.15, yaw=0, **face):
+    """Somebody in a life jacket and a helmet at the engine of b."""
+    c = cast.CAST[who]
+    legs = [q for q in c["clothes"] if q[0] != "shirt" and q[0] != "scarf"]
+    p = s.person(who, on=b, detail=detail, clothes=[*vest(tuple(0.5 * c for c in colour)), *legs], head=dict(c["head"], wear=[("helmet", dict(colour=colour))]))
+    q = steers(p, (0.02, -b.hull.engine[0] - 0.35), yaw)
+    if look is not None:
+        q.look(look, body=turn)
+    return play(p, q, mood, amount, None, **face)
+
+
+def play(p, m, mood, amount=1.0, eye=None, blinks=0.0, **more):
+    """Perform m with a face; more: weights on top of the mood. eye: point to look at, in the frame of the boat."""
+    if eye is not None:
+        m.look(eye)
+    f = acting.Face(m.t, seed=len(p.name), blinks=blinks).look(m.gaze).feel(mood, amount=amount)
+    if more:
+        f.feel(more)
+    p.act(m, f)
+    return p
+
+
+def passenger(s, b, clothes=None, hands=-2.45):
+    """Tam on the front seat, holding on to both sides. His eyes are the camera of most shots."""
+    tam = s.person("tam", on=b, detail=1)
+    seat, floor = b.hull.seat(1.5) + 0.013, -0.045
+    q = tam.sit(at=(0.0, -1.50), yaw=0, floor=floor, seat=seat - floor, forward=0.42, spread=0.15, lean=0.10, hands=None)
+    for side, x in (("l", 1), ("r", -1)):
+        w, z = b.side(hands), b.hull.h.sheer(np.array(-hands / b.L + 0.5)) + 0.045
+        q.reach(side, (x * (w + 0.02), hands, z), palm=(-x * 0.25, 0, -1), fingers=(x * 0.75, -0.6, -0.35), shape="grip")
+    q.breathe()
+    tam.perform(q, "panicked")
+    return tam
+
+
+# the grandmother of "Treo gi ban nay": silver bun, small round face, a flowered suit and her scarf round the neck
+NGOAI = dict(
+    face=dict(
+        cast.WOMAN, face_width=1.2, jaw_width=-1.8, chin_width=-1.6, face_length=-1.2, cheeks_forward=1.4, eye_open=0.2, nose_width=0.8,
+        nose_length=-0.8, lip_upper=0.6, lip_lower=0.6,
+    ),
+    face_seed=3,
+    head=dict(style=("tied", dict(knot="bun", volume=0.012, sides=0.10)), grey=0.90, brow=0.3, seed=24, lashes=0.5),
+    clothes=[*cast.suit(cast.VIOLET, cast.ROSES, 0.93), cast.scarf(), ("sandals", dict(colour=(0.07, 0.06, 0.05)))],
+)  # fmt: skip
+
+
+def blown(V, back=1.0, length=0.085, seed=0, **options):
+    """Hair after 43 km/h: it stands up and to the back, in tufts."""
+    out, rng = [], np.random.default_rng(seed)
+    for X, r in hair.short(V, top=length, side=0.022, seed=seed, **options):
+        X = np.array(X)
+        root, k = X[:, 0], X.shape[1]
+        c = root.mean(0)
+        n = root - (c - [0, 0, 0.03])
+        n /= np.linalg.norm(n, axis=1)[:, None]
+        L = np.linalg.norm(np.diff(X, axis=1), axis=2).sum(1)
+        tuft = rng.normal(0, 0.30, (90, 3))[cKDTree(root[rng.integers(len(root), size=90)]).query(root)[1]]
+        d = n + tuft + back * np.array([0, 0.75, 0.55]) + rng.normal(0, 0.07, n.shape)
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        w = np.clip((L - 0.022) / 0.03, 0, 1)[:, None, None]  # the short hair at the sides stays
+        s = np.linspace(0, 1, k)[None, :, None]
+        Y = root[:, None] + d[:, None] * L[:, None, None] * s + np.array([0, 0.018, -0.006]) * s**2
+        out.append((X * (1 - w) + Y * w, r))
+    return out
+
+
+hair.STYLES["blown"] = blown
+
+
+def lily(V, seed=0):
+    """A small water hyacinth that landed on the head."""
+    skull, r = headwear.Skull(V), np.random.default_rng(seed + 2)
+    d = np.array([-0.15, -0.12, 1.0]) / 1.02
+    foot = skull.c + d * (skull.radius(d[None])[0] + 0.045)
+    leaf, stalk, flower = Geo(), Geo(), Geo()
+    for i in range(13):
+        a, tilt, L = i * 2.4 + r.uniform(0, 0.5), r.uniform(0.35, 1.25), r.uniform(0.05, 0.10)
+        way = np.array([math.cos(a) * math.sin(tilt), math.sin(a) * math.sin(tilt), math.cos(tilt)])
+        e = foot + way * L
+        P = np.linspace(foot, e, 7)
+        T, _, Q = tube(P, np.array([4, 7, 8, 6, 4, 3, 2.5]) * 0.001, 8, cap=False)
+        stalk.add(T, quads=Q)
+        n = way * 0.6 + [0, 0, 0.8]
+        n /= np.linalg.norm(n)
+        u = np.cross(n, way + [0.01, 0, 0])
+        u /= np.linalg.norm(u)
+        v, w = np.cross(n, u), r.uniform(0.024, 0.036)
+        q, f = np.meshgrid(np.linspace(0.02, 1, 6), np.arange(18) * 2 * np.pi / 18, indexing="ij")
+        X = e + w * ((q * np.cos(f))[..., None] * u + (q * np.sin(f))[..., None] * v * 0.92 + (0.35 * q**2)[..., None] * n)
+        leaf.add(X.reshape(-1, 3), quads=grid_quads(6, 18))
+    for i in range(9):
+        c = foot + [0.004 * math.cos(i * 2), 0.004 * math.sin(i * 2), 0.055 + 0.009 * i]
+        for k in range(5):
+            f = k * 1.257 + i
+            o = np.array([math.cos(f), math.sin(f), 0.35])
+            t = np.array([-math.sin(f), math.cos(f), 0]) * 0.007
+            flower.add(np.array([c, c + o * 0.011 - t, c + o * 0.024, c + o * 0.011 + t]), quads=[[0, 1, 2, 3]])
+    parts = []
+    for name, g in (("leaf", leaf), ("stalk", stalk), ("flower", flower)):
+        X, _, Q = g.arrays()[:3]
+        parts.append(("lily-" + name, X, Q, {}, materials.TABLE["hyacinth-" + name]("lily-" + name), 0.0))
+    return headwear.Wear(parts, lambda X: X)
+
+
+headwear.WEAR["lily"] = lily
+
+
+def grandmother(s, b, mood="friendly", amount=0.8, look=None, **face):
+    """Ba ngoai at the engine, as calm as at home."""
+    p = s.person("ba-ngoai", on=b, detail=1, **NGOAI)
+    return play(p, steers(p, (0.02, -b.hull.engine[0] - 0.35), 0), mood, amount, look, **face)
+
+
+# ---------------------------------------------------------------- the eyes of the passenger
+def through_eyes(s, b, tam=None, vfov=96.0, ahead=13.0, aim=None, shake=1.0, eye=(0.03, -1.65, 0.82), shutter=0.55):
+    """The camera is where Tam's eyes are. aim: function second -> point of the world; without it he looks along the canal."""
+    track = s.track
+
+    def move(t):
+        M, n = b.pose(t), lambda f, k: noise(t, f, k)
+        e = np.array(eye, float)
+        if tam is not None:
+            e = tam.motion.eyes()[int(np.argmin(np.abs(tam.motion.t - t)))] + [0, -0.07, tam.lift + 0.05]
+        e = e + shake * np.array([0.03 * n(4, 1), 0, 0.04 * n(5, 2) + 0.008 * n(14, 3)])
+        p = M[:3, :3] @ e + M[:3, 3]
+        if aim is None:
+            y = p[1] + ahead
+            q = np.array([float(track.mid(y)) + shake * 0.6 * n(1.3, 5), y, -1.15 + shake * 0.8 * n(2.2, 6)])
+        else:
+            q = np.asarray(aim(t), float)
+        return p, q, vfov
+
+    s.camera(move=move)
+    camera_blur(s, b, shutter)
+    return s
+
+
+def camera_blur(s, me, shutter=0.55, steps=15):
+    """Motion blur of the camera from depth. The library blurs only people; here the world rushes by and the own boat stands still."""
+    import cv2
+
+    develop = s._develop
+
+    def blurred(C, seed):
+        t, (H, W) = seed / s.fps, C.shape[:2]
+        p, _, _, _, R, f = s._view(t, W, H)
+        L = next(iter(s._plate.values()))
+        y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+        z = np.where(L["a"] > 0.5, np.minimum(L["z"], 4000), 4000).astype(np.float32)
+        X = np.stack([(x + 0.5 - W / 2) / f * z, (H / 2 - y - 0.5) / f * z, z], -1) @ R.astype(np.float32) + p.astype(np.float32)
+        thing = (L["water"] < 0.02) & (L["who"] > 0.5)
+        rides, own = [], np.zeros((H, W), bool)
+        for b in (me, *(o for o in s.track.boats if o is not me)):  # what is on a boat moves with it
+            B = b.pose(t)
+            q = (X - B[:3, 3]) @ B[:3, :3]
+            on = thing & ~own & (np.abs(q[..., 0]) < 0.72) & (np.abs(q[..., 1]) < 4.8) & (q[..., 2] < 1.6) & (q[..., 2] > -0.2)
+            own |= on
+            rides.append((b, on, q))
+
+        def seen(u):
+            pu, _, _, _, Ru, fu = s._view(u, W, H)
+            Y = X.copy()
+            for b, on, q in rides:
+                Bu = b.pose(u)
+                Y[on] = q[on] @ Bu[:3, :3].T + Bu[:3, 3]
+            c = (Y - pu) @ Ru.T
+            d = np.maximum(c[..., 2], 0.05)
+            return W / 2 + fu * c[..., 0] / d - 0.5, H / 2 - fu * c[..., 1] / d - 0.5
+
+        h = shutter / s.fps / 2
+        a, b = seen(t - h), seen(t + h)
+        for o, *_ in rides:
+            o.pose(t)
+        dx, dy = (b[0] - a[0]).astype(np.float32), (b[1] - a[1]).astype(np.float32)
+        k = np.minimum(1, 0.22 * W / np.maximum(np.hypot(dx, dy), 1e-3))
+        dx, dy = dx * k, dy * k
+        C, o = C.astype(np.float32), cv2.GaussianBlur(own.astype(np.float32), (0, 0), 0.7)
+        S, Q = np.zeros_like(C), np.zeros((H, W), np.float32)
+        jitter = np.random.default_rng(seed).uniform(-0.5, 0.5, (H, W)).astype(np.float32)
+        take = lambda v, mx, my: cv2.remap(v, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        for i in range(steps):
+            u = (i + 0.5 + jitter) / steps - 0.5
+            mx, my = x + dx * u, y + dy * u
+            w = 1 - np.abs(take(o, mx, my) - o) + 1e-3  # the boat does not smear over the water, nor the water over the boat
+            S += take(C, mx, my) * w[..., None]
+            Q += w
+        return develop(S / Q[..., None], seed)
+
+    s._develop = blurred
+    return s
+
+
+# ---------------------------------------------------------------- things along the canal
+def monkey_bridge(s, y, z=2.75, posts=(-2.6, 2.7)):
+    """Cau khi: a bamboo to walk on, one to hold, on crossed poles. Returns the middle of the bamboo."""
+    g, c, w = Geo(), float(s.track.mid(y)), s.track.half + 2.5
+
+    def pole(a, b, r):
+        a, b = np.array(a, float), np.array(b, float)
+        P = np.linspace(a, b, 14)
+        P[:, 2] += 0.10 * np.sin(np.linspace(0, 3.14, 14)) * (abs(a[0] - b[0]) > 3)
+        V, T, Q = tube(P, np.linspace(r, r * 0.8, 14), 9)
+        g.add(V, T, Q, mat=0, uvw=V)
+
+    for dy in (0.0, 0.09):
+        pole((c - w, y + dy, z - 0.15), (c + w, y + dy, z - 0.15), 0.055)
+    pole((c - w, y + 0.45, z + 0.75), (c + w, y + 0.40, z + 0.85), 0.033)
+    for x in (-w * 0.92, *posts, w * 0.92):
+        pole((c + x - 0.1, y + 0.75, -2.0), (c + x + 0.05, y - 0.25, z + 0.35), 0.05)
+        pole((c + x + 0.1, y - 0.55, -2.0), (c + x - 0.05, y + 0.55, z + 1.0), 0.05)
+    bl.obj("monkey-bridge", bl.mesh("monkey-bridge", g, s.kit.list(["bamboo"])), lightgroup="glow")
+    return np.array([c, y, z - 0.05])
+
+
+def banner(text, w, h, paper=(196, 20, 16), ink=(255, 222, 60), sag=0.10, seed=3):
+    """Cloth with writing that hangs between two posts and faces -y; its middle is the origin."""
+    im = signs.lettering(text, (2000, int(2000 * h / w)), paper, ink, signs.PLAIN, seed)
+    n, m = 60, 10
+    U, V = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m), indexing="ij")
+    X = (U - 0.5) * w
+    Z = (V - 0.5) * h - sag * 4 * U * (1 - U) + 0.02 * np.sin(U * 40) * (1 - V)
+    Y = 0.05 * np.sin(U * 17) + 0.03 * np.sin(U * 31 + V * 2)
+    g = Geo()
+    g.add(np.stack([X, Y, Z], -1).reshape(-1, 3), quads=grid_quads(n, m, wrap_b=False), mat=0, uv2=np.stack([U, V], -1).reshape(-1, 2))
+    return bl.mesh("banner " + text, g, [signs.picture(im, 0.8)])
+
+
+def gate(s, y, text, z=3.6, half=None, h=1.05):
+    """Two painted posts in the water with a banner and pennants between them."""
+    half = half or s.track.half * 0.80
+    c = float(s.track.mid(y))
+    g = Geo()
+    for x in (-half, half):
+        for k in range(8):
+            a, b = -1.5 + k * 0.75, -1.5 + (k + 1) * 0.75
+            V, T, Q = tube(np.array([(c + x, y, a), (c + x, y, b)]), 0.075, 12)
+            g.add(V, T, Q, mat=k % 2, uvw=V)
+    colours = [(0.75, 0.05, 0.03), (0.85, 0.85, 0.80), (0.85, 0.60, 0.03), (0.03, 0.25, 0.65), (0.05, 0.45, 0.12)]
+    for row, (zz, dy) in enumerate(((z + 0.75, 0.0), (z + 0.55, 3.0), (z + 2.1, -3.0))):
+        P = timber.sag((c - half, y + dy, zz), (c + half, y + dy, zz), 0.35, 60)
+        timber.rope(g, P, 0.008, mat=1)
+        for i in range(0, 58, 2):
+            a, b = P[i], P[i + 1] + (P[i + 1] - P[i]) * 0.5
+            tip = (a + b) / 2 + [0, 0.10 * math.sin(i * 1.3), -0.34]
+            g.add(np.array([a, b, tip]), [[0, 1, 2]], mat=(i // 2 + row) % 5)
+    paint = [
+        bl.material(f"pennant{i}", lambda n, c=c: n.out(n.principled(Base_Color=(*c, 1), Roughness=0.6))) for i, c in enumerate(colours)
+    ]
+    bl.obj("gate", bl.mesh("gate", g, paint, smooth=False), lightgroup="glow")
+    bl.obj("banner", banner(text, 2 * half - 0.3, h), xform(None, (c, y, z)), lightgroup="glow")
+
+
+def jetty(s, side, y0, y1, z=0.75, off=-0.6, deep=2.2):
+    """Planks on posts along the bank, for the crowd. Returns a function (metres along, metres back) -> place."""
+    g, track = Geo(), s.track
+    x0, _ = track.bank(side, (y0 + y1) / 2, off)
+    r = np.random.default_rng(3)
+    for y in np.arange(y0, y1, 0.22):
+        V, T, Q = box(deep, 0.20, 0.035, (x0 + side * deep / 2 + r.normal(0, 0.03), y, z - 0.02), 0.004)
+        g.add(V, T, Q, mat=0, uvw=V)
+    for y in np.arange(y0, y1 + 0.1, 1.6):
+        for d in (0.1, deep - 0.1):
+            V, T, Q = tube(np.array([(x0 + side * d, y, -2.0), (x0 + side * d, y, z - 0.03)]), 0.055, 8)
+            g.add(V, T, Q, mat=1, uvw=V)
+    bl.obj("jetty", bl.mesh("jetty", g, s.kit.list(["deck", "bamboo"])), lightgroup="glow")
+    return lambda along, back: (x0 + side * (0.35 + back), y0 + along)
+
+
+def crowd(s, place, side, z, who, toward, seed=1, detail=0, start=0.5):
+    """People who cheer. who: names of the cast, one behind the other along the jetty. toward: point they look at."""
+    from realkit.people import moves
+
+    r = np.random.default_rng(seed)
+    for i, name in enumerate(who):
+        at = place(start + 0.85 * i, 0.55 * (i % 2) + r.uniform(0, 0.1))
+        p = s.person(name, detail=detail)
+        q = p.stand(at=at, yaw=moves.aim(at, toward), floor=z, width=0.14)
+        if i % 3 != 1:
+            moves.arms_wide(q) if i % 3 == 0 else moves.cheer(q, 0.6 + 0.1 * i, jump=0.05)
+        q.look(toward)
+        play(p, q, ("shouting", "surprised", "laughing")[i % 3], 0.9)
+
+
+def confetti(s, middle, size, n=900, seed=4):
+    """Paper in the air, in a box around `middle`."""
+    r = np.random.default_rng(seed)
+    P = np.asarray(middle, float) + (r.uniform(-0.5, 0.5, (n, 3))) * size
+    a, b = r.normal(size=(n, 3)), r.normal(size=(n, 3))
+    a /= np.linalg.norm(a, axis=1)[:, None]
+    b -= (a * b).sum(1)[:, None] * a
+    b /= np.linalg.norm(b, axis=1)[:, None]
+    g = Geo()
+    colours = [(0.85, 0.05, 0.04), (0.90, 0.65, 0.03), (0.05, 0.30, 0.80), (0.08, 0.60, 0.15), (0.85, 0.10, 0.45), (0.9, 0.9, 0.86)]
+    for i in range(n):
+        u, v = a[i] * 0.028, b[i] * 0.018
+        g.add(np.array([P[i] - u - v, P[i] + u - v, P[i] + u + v, P[i] - u + v]), quads=[[0, 1, 2, 3]], mat=i % 6)
+    mats = [bl.material(f"paper{i}", lambda q, c=c: q.out(q.principled(Base_Color=(*c, 1), Roughness=0.6))) for i, c in enumerate(colours)]
+    bl.obj("confetti", bl.mesh("confetti", g, mats, smooth=False), lightgroup="glow")
+
+
+def podium(s, at, z, side):
+    """Three steps with numbers, their front towards the canal. at: middle of the front."""
+    g, white = Geo(), bl.material("podium", lambda n: n.out(n.principled(Base_Color=(0.75, 0.73, 0.68, 1), Roughness=0.5)))
+    for k, (dy, h) in enumerate(((0.0, 0.62), (-0.72, 0.42), (0.72, 0.30))):
+        V, T, Q = box(0.66, 0.70, h, (at[0] + side * 0.33, at[1] + dy, z + h / 2), 0.006)
+        g.add(V, T, Q, mat=0)
+        sign = banner(str(k + 1), 0.30, 0.26, sag=0.0)
+        bl.obj(f"number{k}", sign, xform(rot((0, 0, 1), -side * math.pi / 2), (at[0] - side * 0.05, at[1] + dy, z + h / 2)), lightgroup="glow")
+    bl.obj("podium", bl.mesh("podium", g, [white]), lightgroup="glow")
+
+
+def clothesline(s, y, z=2.15, half=None, items=9, seed=2):
+    """Washing across the canal, low enough to touch."""
+    c, half = float(s.track.mid(y)), half or s.track.half + 0.8
+    g, r = Geo(), np.random.default_rng(seed)
+    P = timber.sag((c - half, y, z + 0.25), (c + half, y, z + 0.25), 0.30, 40)
+    timber.rope(g, P, 0.005, mat=0)
+    for x in (-half, half):
+        V, T, Q = tube(np.array([(c + x, y, -1.5), (c + x, y, z + 0.5)]), 0.045, 9)
+        g.add(V, T, Q, mat=4, uvw=V)
+    for i in range(items):
+        k = (i + 0.6) / (items + 0.2) * 39
+        p = P[int(k)] + (P[min(int(k) + 1, 39)] - P[int(k)]) * (k % 1)
+        timber.laundry(g, p + [0, 0, -0.02], r.uniform(0.2, 0.34), r.uniform(0.5, 0.8), 1 + i % 3, i + seed, yaw=0.0)
+    mats = s.kit.list(("rope", "wash-red", "wash-white", "wash-blue", "bamboo"))
+    bl.obj("clothesline", bl.mesh("clothesline", g, mats), lightgroup="glow")
+
+
+# ---------------------------------------------------------------- the kitchen
+def rice_cooker(lid=True):
+    """Electric cooker, 27 cm wide: slots white, red, steel, black, glass. Its plug lies beside it."""
+    g = Geo()
+    timber.lathe(g, [(0, 0.012), (0.115, 0.012), (0.128, 0.03), (0.135, 0.10), (0.135, 0.19), (0.128, 0.205)], 0, 48)
+    timber.lathe(g, [(0.1355, 0.055), (0.1375, 0.06), (0.1375, 0.085), (0.1355, 0.09)], 1, 48)
+    timber.lathe(g, [(0.140, 0.205), (0.140, 0.211), (0.112, 0.211), (0.110, 0.09), (0.0, 0.085)], 2, 48)
+    if lid:
+        timber.lathe(g, [(0.132, 0.211), (0.128, 0.222), (0.08, 0.245), (0.0, 0.255)], 2, 48)
+        timber.lathe(g, [(0.0, 0.255), (0.014, 0.256), (0.020, 0.275), (0.016, 0.288), (0.0, 0.292)], 3, 24)
+    for x in (-1, 1):
+        V, T, Q = box(0.045, 0.06, 0.018, (x * 0.152, 0, 0.165), 0.005)
+        g.add(V, T, Q, mat=3)
+    V, T, Q = box(0.055, 0.02, 0.075, (0, -0.138, 0.075), 0.006)
+    g.add(V, T, Q, mat=3)
+    V, T, Q = box(0.022, 0.012, 0.012, (0, -0.151, 0.062), 0.003)
+    g.add(V, T, Q, mat=1)
+    cord = np.array([(0.11, 0.05, 0.03), (0.20, 0.0, 0.008), (0.26, -0.13, 0.007), (0.19, -0.22, 0.007), (0.10, -0.235, 0.007), (0.03, -0.25, 0.010)])
+    from realkit.geo import catmull
+
+    V, T, Q = tube(catmull(cord, 60), 0.0045, 8)
+    g.add(V, T, Q, mat=3)
+    V, T, Q = box(0.045, 0.026, 0.020, (0.0, -0.252, 0.012), 0.005)
+    g.add(V, T, Q, mat=3)
+    for y in (-0.260, -0.244):
+        V, T, Q = tube(np.array([(-0.022, y, 0.012), (-0.042, y, 0.012)]), 0.0024, 8)
+        g.add(V, T, Q, mat=2)
+    look = dict(white=((0.80, 0.79, 0.75), 0.25, 0), red=((0.62, 0.03, 0.03), 0.3, 0), steel=((0.62, 0.62, 0.62), 0.22, 1), black=((0.015, 0.015, 0.016), 0.4, 0))
+    mats = [
+        bl.material("cooker-" + k, lambda n, c=c, r=r, m=m: n.out(n.principled(Base_Color=(*c, 1), Roughness=r, Metallic=m)))
+        for k, (c, r, m) in look.items()
+    ]
+    return bl.mesh("cooker", g, mats)
+
+
+def cooker_lid():
+    g = Geo()
+    timber.lathe(g, [(0.132, -0.044), (0.128, -0.033), (0.08, -0.010), (0.0, 0.0)], 0, 48)
+    timber.lathe(g, [(0.0, 0.0), (0.014, 0.001), (0.020, 0.020), (0.016, 0.033), (0.0, 0.037)], 1, 24)
+    return bl.mesh("cooker-lid", g, [bpy.data.materials["cooker-steel"], bpy.data.materials["cooker-black"]])
+
+
+def kitchen(s, at=(0.0, 0.0), z=1.2):
+    """The open kitchen behind the house, on stilts over the canal: floor, board wall, table, stove and pots. Returns the height of the
+    table and its middle. The camera looks along +y."""
+    x0, y0 = at
+    g = Geo()
+    for i, x in enumerate(np.arange(-2.6, 2.6, 0.16)):
+        V, T, Q = box(0.152, 4.6, 0.035, (x0 + x, y0 + 0.4, z - 0.018), 0.004)
+        g.add(V, T, Q, mat=0, uvw=V[:, [1, 0, 2]])
+    for i, x in enumerate(np.arange(-2.6, 2.6, 0.20)):  # the wall behind, with a window
+        for a, b in ((0, 0.95), (1.75, 2.6)) if -0.2 < x < 1.45 else ((0, 2.6),):
+            V, T, Q = box(0.194, 0.025, b - a, (x0 + x, y0 + 2.3 + 0.006 * (i % 2), z + (a + b) / 2), 0.003)
+            g.add(V, T, Q, mat=1, uvw=V[:, [2, 0, 1]])
+    for x in (-2.6, -0.3, 1.5, 2.6):
+        for y in (2.25, -1.8) if abs(x) > 2 else (2.25,):
+            V, T, Q = box(0.09, 0.09, 4.4, (x0 + x, y0 + y, z + 0.5), 0.006)
+            g.add(V, T, Q, mat=2, uvw=V[:, [2, 0, 1]])
+    for zz in (0.95, 1.75):
+        V, T, Q = box(1.8, 0.07, 0.06, (x0 + 0.6, y0 + 2.26, z + zz), 0.004)
+        g.add(V, T, Q, mat=2, uvw=V)
+    top = 0.72
+    for i in range(4):
+        V, T, Q = box(1.5, 0.165, 0.035, (x0, y0 + 0.62 + 0.17 * i, z + top - 0.018), 0.005)
+        g.add(V, T, Q, mat=0, uvw=V)
+    for x in (-0.68, 0.68):
+        for y in (0.62, 1.10):
+            V, T, Q = box(0.06, 0.06, top - 0.03, (x0 + x, y0 + y, z + top / 2 - 0.02), 0.004)
+            g.add(V, T, Q, mat=2, uvw=V[:, [2, 0, 1]])
+    V, T, Q = box(1.7, 0.24, 0.03, (x0 - 1.55, y0 + 2.12, z + 1.45), 0.004)
+    g.add(V, T, Q, mat=2, uvw=V)
+    bl.obj("kitchen", bl.mesh("kitchen", g, s.kit.list(["deck", "boards-teal", "trim"])), lightgroup="glow")
+    for name, x, y, zz, v in (("lidded-pot", -2.05, 2.1, 1.465, 0), ("kettle", -1.55, 2.1, 1.465, 0), ("bowls", -1.1, 2.1, 1.465, 0),
+                              ("stove", 1.9, 1.75, 0, 0), ("noodle-pot", 1.9, 1.75, 0.17, 0), ("plastic-bucket", -1.7, 1.6, 0, 1),
+                              ("bamboo-basket", -2.1, 1.7, 0, 0), ("bowls", 0.52, 1.0, top, 0)):  # fmt: skip
+        s.prop(name, (x0 + x, y0 + y, z + zz), variant=v)
+    return z + top, (x0, y0 + 0.86)
