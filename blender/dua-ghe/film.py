@@ -56,12 +56,19 @@ def streaks(s, a, *how, **more):
     s.calls = calls + 1
 
 
+def blows(s, *seconds):
+    """Splinters from below at every blow of the small waves."""
+    for t0 in seconds:
+        s.at(t0, t0 + 0.2).rush((280, 500), 18, (370, 500), (WHITE, CYAN, WHITE), (4, 13), (20, 160))
+
+
 # ---------------------------------------------------------------- the drawings of each shot: s the sheet, a second in the shot, m the places
 def f1a(s, a, m):
     s.rush((275, 420), 30, (330, 470), (WHITE, WHITE, YELLOW), (4, 15))
     calls, s.calls = s.calls, s.calls + 40 * (1 + int(a * 6))  # other splinters six times a second
     s.inked([(20, 830), (130, 680), (232, 520)], 15, CYAN, 4, taper=(0.1, 0.95)).inked([(530, 790), (420, 640), (330, 510)], 15, PINK, 4, taper=(0.1, 0.95))
     s.calls = calls + 2
+    blows(s, 0.20, 1.54)
     s.at(0.4).word("VÚÚÚT!", (275, 205), 100, YELLOW, -8, grow=0.06, plate=RED)
 
 
@@ -148,8 +155,7 @@ def f6(s, a, m):
     s.at(6.72, 7.22).rush((290, 560), 34, (300, 470), (WHITE, WHITE, CYAN), (4, 15))
     if tip is not None and 7.5 <= a < 8.25:
         s.at(7.5).shock(tip[:2], 34, 56, (180, 360), 6, YELLOW, 8)
-    for t0 in (7.365, 7.925):  # every blow of the small waves
-        s.at(t0, t0 + 0.2).rush((280, 500), 18, (370, 500), (WHITE, CYAN, WHITE), (4, 13), (20, 160))
+    blows(s, 7.365, 7.925)
     s.at(8.0).word("KÉÉÉT!", (285, 175), 104, YELLOW, 8, grow=0.06, plate=RED)
     s.at(8.35).rush((275, 470), 26, (360, 480), (WHITE, YELLOW, WHITE), (4, 14))
 
@@ -177,6 +183,7 @@ def f9b(s, a, m):
 
 def f10(s, a, m):
     s.at(0.0, 1.3).rush((275, 420), 26, (380, 500), (WHITE, YELLOW, CYAN), (4, 14))
+    blows(s, 1.32, 1.94)
     s.at(0.8).star((70, 200), 38, YELLOW).at(1.0).star((478, 330), 30, PINK, 0.4).at(1.2).star((60, 440), 22, CYAN, 0.2)
     s.at(0.8).word("HẠNG NHẤT!", (272, 545), 78, YELLOW, -4, plate=RED)
 

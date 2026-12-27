@@ -51,6 +51,17 @@ def clap():
     return band(rng.normal(0, 1, len(t)), 900, 5200) * e * 1.3
 
 
+# second in the shot and strength of the blows that chop.py works out for the waves in board.py
+SLAMS = {
+    "1a": ((0.20, 0.7), (0.74, 0.5), (1.01, 0.35), (1.54, 0.5)),
+    "1b": ((0.47, 0.45), (0.99, 0.45)),
+    "5": ((0.31, 0.35), (0.73, 0.4), (2.52, 0.4), (3.03, 0.4), (4.00, 0.55), (4.54, 0.6)),
+    "6": ((7.365, 0.75), (7.925, 0.8), (8.728, 0.5)),
+    "9": ((0.32, 0.5), (0.85, 0.55)),
+    "10": ((0.29, 0.45), (0.86, 0.5), (1.32, 0.65), (1.94, 0.65), (2.82, 0.3), (3.24, 0.35), (3.93, 0.45), (4.46, 0.45)),
+}
+
+
 # ---------------------------------------------------------------- engine
 def engine():
     key = [  # shot, second in it, turns a minute, loudness, load
@@ -158,8 +169,9 @@ def hits():
     thud(at("6", 5.2), 1.9), water(at("6", 5.2), 1.5, 1.1), put(x, band(feast_drum(0.42, 1.6), None, 120), at("6", 5.2), 1.8)
     whoosh(at("6", 5.75), 0.9, 0.8, 200, 2400), thud(at("6", 6.0), 0.35), water(at("6", 6.0), 0.6, 0.3)  # up over the palms, down into his eyes
     whoosh(at("6", 7.02), 0.8, 1.2, 250, 4500), thud(at("6", 7.2), 0.7)
-    for t, g in ((7.365, 0.75), (7.925, 0.8), (8.728, 0.5)):  # the small waves under the hull
-        thud(at("6", t), g), water(at("6", t), 0.45, 0.45 * g)
+    for shot, blows in SLAMS.items():  # the small waves under the hull
+        for t, g in blows:
+            thud(at(shot, t), g), water(at(shot, t), 0.45, 0.45 * g)
     thud(at("9", 1.6), 0.9), whoosh(at("9", 1.6), 0.35, 0.9, 200, 1500)
     for t in np.arange(START["10"], START["10"] + 4.4, 0.045):  # the crowd claps
         put(x, clap(), t + rng.uniform(0, 0.04), 0.05 + 0.05 * rng.uniform())
