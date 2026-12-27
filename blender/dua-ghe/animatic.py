@@ -13,13 +13,13 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 from fx import PINK, WHITE, YELLOW, Sheet, impact
-from fx_board import FX
+from fx_board import EYES, FX
 from realkit import signs
 from timing import BEAT, END, LINES, SHOTS
 
 FPS, W, H = 12, 540, 960
 # where the picture pushes in to, how much larger it gets, how hard it shakes
-MOVE = {"1a": ((290, 340), 0.16, 5), "1b": ((250, 480), 0.05, 4), "2": ((300, 480), 0.05, 0), "3a": ((272, 400), 0.22, 0), "3b": ((268, 330), 0.06, 1), "3c": ((330, 470), 0.05, 5),
+MOVE = {"1a": ((290, 340), 0.16, 5), "1b": ((250, 480), 0.05, 4), "2": ((300, 480), 0.05, 0), "3a": ((272, 400), 0.22, 0), "3b": ((235, 330), 0.06, 1), "3c": ((330, 470), 0.05, 5),
         "4": ((385, 480), 0.12, 1), "5": ((350, 480), 0.06, 4), "6a": ((330, 520), 0.16, 5), "6b": ((120, 560), -0.10, 6), "7a": ((230, 480), 0.14, 5), "7b": ((252, 385), 0.10, 6),
         "8": ((290, 360), 0.30, 1), "9": ((180, 400), 0.25, 5), "10": ((280, 480), 0.22, 5), "11": ((270, 480), 0.03, 0), "12": ((330, 430), 0.08, 0)}  # fmt: skip
 COLOUR = dict(MC=(255, 255, 255), Tâm=(120, 225, 255), Ngoại=(255, 225, 70), Bảy=(255, 150, 90), Loa=(255, 120, 180))
@@ -46,7 +46,7 @@ def drawing(i):
     pic = Image.open(f"{SRC}/st_{name}.png").convert("RGB").resize((W, H))
     boil = i // 1
     if name == "3b" and 2.80 <= a < 2.97:
-        im = impact(pic, (268, 290), boil=boil, negative=a > 2.87)
+        im = Sheet(impact(pic, (235, 290), boil=boil, negative=a > 2.87), boil).eyes(*EYES).finish()
     elif name == "9" and 1.60 <= a < 1.77:
         im = impact(pic, (180, 380), boil=boil, negative=a > 1.67)
     elif name == "9" and 1.77 <= a < 3.2:  # the shorts lie over his face

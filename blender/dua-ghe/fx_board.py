@@ -12,14 +12,14 @@ from fx import CYAN, PINK, PURPLE, RED, WHITE, YELLOW, Sheet, impact
 def s1a(s):
     s.rush((290, 340), 30, (330, 470), (WHITE, WHITE, YELLOW), (4, 15))
     s.inked([(20, 800), (130, 640), (232, 470)], 15, CYAN, 4, taper=(0.1, 0.95)).inked([(530, 760), (420, 600), (345, 460)], 15, PINK, 4, taper=(0.1, 0.95))
-    s.at(0.4).word("VÚÚÚT!", (275, 205), 100, YELLOW, -8, grow=0.06)
+    s.at(0.4).word("VÚÚÚT!", (275, 205), 100, YELLOW, -8, grow=0.06, plate=RED)
 
 
 def s1b(s):
     s.rush((270, 440), 26, (400, 500), (WHITE, YELLOW, PURPLE), (5, 18), (180, 360))
     s.flame((360, 200), 84, 165, 34)
     s.shock((385, 545), 62, 96, (-50, 60), 5, CYAN)
-    s.at(0.4).word("BRỪM BRỪM", (175, 268), 62, YELLOW, -9)
+    s.at(0.4).word("BRỪM BRỪM", (175, 268), 62, YELLOW, -9, plate=RED)
     s.at(0.8).crown((250, 402), 21, YELLOW)
 
 
@@ -28,12 +28,16 @@ def s3a(s):
     s.at(0.0).word("!!!", (105, 330), 120, RED, -14, second=YELLOW)
 
 
+EYES = (432, 618), (336, 596), 44  # Tam's, on their strings
+
+
 def s3b(s):
-    s.at(0.8).rush((268, 290), 34, (270, 400), (WHITE, YELLOW, YELLOW), (5, 22), (150, 390))
-    s.at(1.2).shock((268, 290), 175, 235, (175, 365), 13, PURPLE, 13)
-    s.at(1.6).bolt((95, 250), 48, 20).at(2.0).bolt((455, 205), 52, -18, CYAN)
-    s.at(1.2).word("HÂY DA!", (282, 98), 94, YELLOW, -6)
-    s.at(0.8).drops((262, 475), 6, (190, 350), (62, 100), (6, 11))
+    s.at(0.8).eyes(*EYES)
+    s.at(0.8).rush((235, 290), 34, (270, 400), (WHITE, YELLOW, YELLOW), (5, 22), (150, 390))
+    s.at(1.2).shock((235, 290), 175, 235, (175, 365), 13, PURPLE, 13)
+    s.at(1.6).bolt((70, 250), 72, 16).at(2.0).bolt((455, 235), 76, -14, CYAN).at(1.2).embers((240, 330), 250, 22)
+    s.at(1.2).word("HÂY DA!", (282, 98), 94, YELLOW, -6, plate=RED)
+    s.at(0.8).drops((222, 475), 6, (190, 350), (62, 100), (6, 11))
 
 
 def s3c(s):
@@ -43,7 +47,7 @@ def s3c(s):
     s.at(0.4).puff((60, 700), 56).at(0.8).puff((118, 760), 40)
     s.at(1.6).shock((330, 500), 150, 200, (20, 100), 6, YELLOW, 12)
     s.at(0.4, 1.6).word("PẠCH PẠCH", (200, 175), 66, WHITE, -8, second=(120, 120, 130)) if s.t is not None else None
-    s.at(1.6).word("BRỪMMM!", (228, 160), 88, YELLOW, -10, grow=0.05)
+    s.at(1.6).word("BRỪMMM!", (228, 160), 88, YELLOW, -10, grow=0.05, plate=RED)
 
 
 def s4(s):
@@ -53,7 +57,7 @@ def s4(s):
 
 def s5(s):
     s.dashes((600, 900), n=12, slope=0.24)
-    s.at(0.4).word("VÚT!", (150, 190), 120, YELLOW, -10, grow=0.08)
+    s.at(0.4).word("VÚT!", (150, 190), 120, YELLOW, -10, grow=0.08, plate=RED)
     s.at(0.0).inked([(560, 720), (430, 665), (250, 610), (20, 560)], 22, CYAN, 5, taper=(0.05, 0.95))
 
 
@@ -62,7 +66,7 @@ def s6a(s):
     s.flame((440, 482), 66, 190, 32)
     s.splash([(400, 645), (470, 655), (560, 640)], 125, WHITE, 6, 0.10)
     s.at(0.0).inked([(400, 660), (260, 700), (110, 735), (-20, 720)], 20, CYAN, 5, taper=(0.2, 0.6))
-    s.at(0.4).word("RỒ RỒ RỒ!", (235, 225), 74, YELLOW, -11, grow=0.05)
+    s.at(0.4).word("RỒ RỒ RỒ!", (235, 225), 74, YELLOW, -11, grow=0.05, plate=RED)
     s.at(0.8).shock((112, 520), 52, 82, (190, 330), 6, WHITE, 8)
 
 
@@ -71,7 +75,7 @@ def s6b(s):
     s.at(0.0).inked([(236, 640), (285, 440), (390, 250), (548, 120)], 17, WHITE, 5, taper=(0.1, 0.8))
     s.at(0.4).drops((330, 300), 9, (180, 300), (40, 150), (9, 20))
     s.dashes((560, 660), (-60, 40), 6, 0.0, (WHITE, YELLOW), (4, 9), (120, 220))
-    s.at(0.0).word("ÀOOO!", (175, 190), 108, CYAN, -14, second=PURPLE, grow=0.10)
+    s.at(0.0).word("ÀOOO!", (175, 190), 108, CYAN, -14, second=PURPLE, grow=0.10, plate=PURPLE)
 
 
 def s7a(s):
@@ -79,14 +83,14 @@ def s7a(s):
     s.at(0.0).inked([(20, 830), (170, 800), (330, 730), (500, 610), (560, 470)], 30, YELLOW, 6, taper=(0.5, 0.15))
     s.at(0.2).inked([(60, 870), (210, 838), (370, 765), (540, 640)], 14, RED, 5, taper=(0.5, 0.15))
     s.flame((383, 372), 82, 150, 26)
-    s.at(0.4).word("KÉÉÉT!", (335, 160), 112, YELLOW, 10, grow=0.06)
+    s.at(0.4).word("KÉÉÉT!", (335, 160), 112, YELLOW, 10, grow=0.06, plate=RED)
     s.at(0.8).drops((190, 445), 7, (185, 350), (56, 100), (7, 13))
 
 
 def s7b(s):
     s.rush((252, 385), 32, (290, 430), (WHITE, WHITE, YELLOW), (4, 16))
     s.at(0.4).word("Á Á Á!", (150, 275), 86, WHITE, -12, second=RED)
-    s.at(0.4).shock((252, 365), 60, 92, (200, 340), 7, YELLOW, 9)
+    s.at(0.4).shock((262, 372), 56, 84, (255, 365), 6, YELLOW, 9)
 
 
 def s8(s):
@@ -96,14 +100,14 @@ def s8(s):
 
 def s9(s):
     s.rush((180, 400), 34, (270, 400), (WHITE, YELLOW, PINK), (6, 22))
-    s.at(1.6).word("BỘP!", (300, 640), 140, YELLOW, -9)
+    s.at(1.6).word("BỘP!", (300, 640), 140, YELLOW, -9, plate=RED)
     s.at(1.6).star((455, 520), 34, WHITE, 0.2).star((60, 600), 26, PINK, 0.5)
 
 
 def s10(s):
     s.rush((280, 480), 26, (400, 520), (WHITE, YELLOW, CYAN), (4, 14))
     s.at(0.4).star((70, 170), 38, YELLOW).at(0.8).star((478, 330), 30, PINK, 0.4).at(1.2).star((60, 420), 22, CYAN, 0.2)
-    s.at(0.4).word("HẠNG NHẤT!", (275, 385), 78, YELLOW, -4)
+    s.at(0.4).word("HẠNG NHẤT!", (275, 385), 78, YELLOW, -4, plate=RED)
 
 
 def s11(s):
@@ -126,4 +130,4 @@ if __name__ == "__main__":
         sheet.finish().save(f"{folder}/fx_{k}.png")
         print(k, flush=True)
     if not shots or "3b" in shots:
-        impact(Image.open(f"{folder}/st_3b.png"), (268, 290)).save(f"{folder}/fx_impact.png")
+        impact(Image.open(f"{folder}/st_3b.png"), (235, 290)).save(f"{folder}/fx_impact.png")

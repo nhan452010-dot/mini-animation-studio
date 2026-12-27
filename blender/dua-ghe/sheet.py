@@ -11,7 +11,7 @@ ROWS = [
     ("1b", "1,6 s", "Mắt Tâm", "Ngoái lại: ngoại tỉnh bơ, động cơ khổng lồ phun lửa."),
     ("2", "3,2 s", "Máy ngoài", "Tâm: “Chậm thôi nghen ngoại.” Ngoại: “Ờ. Ngoại già rồi, chạy chậm lắm.” Máy còn nhỏ xíu."),
     ("3a", "8 s", "Máy ngoài", "Ngoại khựng lại: “Chết cha. Nồi cơm!”"),
-    ("3b", "9,6 s", "Máy ngoài", "Ngoại quay ra sau, lôi động cơ dưới ghe lên, quăng máy cũ, dằn máy mới xuống."),
+    ("3b", "9,6 s", "Máy ngoài", "Ngoại quay ra sau, lôi động cơ dưới ghe lên, quăng máy cũ. Tâm lòi mắt ra nhìn."),
     ("3c", "12,8 s", "Máy ngoài", "Giật máy: pạch, pạch, BRỪMMM! Nhạc bung ở giây 14,4."),
     ("4", "16 s", "Mắt Tâm", "Vạch xuất phát. Bảy: “Ngoại đi đâu đây ngoại?” Ngoại: “Dìa nấu cơm.”"),
     ("5", "20,8 s", "Mắt Tâm", "Vượt anh Bảy. “Bảy! Má con khỏe hôn?”"),

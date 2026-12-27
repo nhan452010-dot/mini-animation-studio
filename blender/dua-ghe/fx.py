@@ -100,14 +100,54 @@ class Sheet:
         """One pull of the brush. width: at its thickest; dry: how much its hairs part; taper: how long it comes and goes."""
         return self.fills(self.bristles(P, width, dry, taper, wobble), colour, alpha)
 
-    def inked(self, P, width, colour, edge=5, dry=0.8, taper=(0.35, 0.9), wobble=1.5):
-        """A coloured stroke with ink under it."""
-        if self.age < 0.3:
-            P = curve(np.asarray(P, float), 40)[: max(4, int(40 * (0.25 + self.age / 0.3 * 0.75)))][::3]
+    def brush(self, P, width, colour, edge=5, dry=0.8, taper=(0.35, 0.9), wobble=1.5):
+        """A coloured stroke with ink under it, with round, frayed ends."""
         c = self.count
         self.fills(self.bristles(P, width, dry, taper, wobble, edge), INK)
         self.count = c
         return self.stroke(P, width, colour, dry, taper, wobble)
+
+    def spikes(self, S, colour, edge=5, under=RED, core=WHITE, hot=0.30):
+        """Blades from their foot to a needle point: ink, a second colour that hangs under, the colour, a white-hot core.
+        S: (way, width at the thickest, where along the way that is)."""
+
+        def blade(way, w, top, grow=0.0, share=1.0, off=(0, 0)):
+            Q = curve(np.asarray(way, float), 28)
+            d = np.gradient(Q, axis=0)
+            d /= np.maximum(np.linalg.norm(d, axis=1), 1e-6)[:, None]
+            Q = Q + np.linspace(-0.6, 1.6, 28)[:, None] * d * grow + np.array(off)
+            u = np.linspace(0, 1, 28)
+            h = (np.where(u < top, (u / max(top, 1e-3)) ** 0.8, ((1 - u) / (1 - top)) ** 1.15) * w * share / 2 + grow * np.clip(8 * (1 - u), 0, 1) ** 0.7)[
+                :, None
+            ]
+            N = np.stack([-d[:, 1], d[:, 0]], 1)
+            return np.concatenate([Q + N * h, (Q - N * h)[::-1]])
+
+        self.fills([blade(*q, grow=edge) for q in S], INK)
+        if under is not None:
+            self.fills([blade(*q, grow=edge * 0.45, off=(edge * 0.35, edge * 0.55)) for q in S], under)
+        self.fills([blade(*q) for q in S], colour)
+        return self.fills([blade(*q, share=hot) for q in S], core) if core is not None else self
+
+    def inked(self, P, width, colour, edge=5, dry=0.8, taper=(0.35, 0.9), wobble=1.5):
+        """A slash: one long blade along P with splinters that break off beside it."""
+        P = curve(np.asarray(P, float), 40)
+        if self.age < 0.3:
+            P = P[: max(6, int(40 * (0.25 + self.age / 0.3 * 0.75)))]
+        r, s = self.rng(False), self.rng()
+        n, d = len(P), np.gradient(P, axis=0)
+        N = np.stack([-d[:, 1], d[:, 0]], 1) / np.maximum(np.linalg.norm(d, axis=1), 1e-6)[:, None]
+        top = float(np.clip(taper[0], 0.12, 0.6))
+        S = [(P[::3] + s.normal(0, wobble * 0.6, P[::3].shape), width * 1.25, top)]
+        for i in range(5 if width > 9 else 2):
+            a = r.uniform(0.02, 0.62)
+            b = min(a + r.uniform(0.22, 0.45), 1.0)
+            i0, i1 = int(a * (n - 1)), max(int(b * (n - 1)), int(a * (n - 1)) + 3)
+            Q = P[i0 : i1 + 1]
+            side = r.choice([-1, 1]) * width * np.linspace(r.uniform(0.6, 1.1), r.uniform(1.2, 2.2), len(Q))
+            S.append((Q + N[i0 : i1 + 1] * (side + s.normal(0, 1))[:, None], width * r.uniform(0.22, 0.45), 0.25))
+        core = None if colour == WHITE else ORANGE if colour == RED else WHITE
+        return self.spikes(S[::-1], colour, edge, under=RED if colour != RED else (150, 10, 20), core=core, hot=0.16)
 
     def shape(self, P, colour, edge=5, wobble=1.2):
         """A filled shape with an ink line round it whose thickness changes."""
@@ -173,22 +213,71 @@ class Sheet:
         return self.fill(np.array(at) + r * np.stack([np.cos(a), np.sin(a)], 1), colour, alpha, 0.15)
 
     def flame(self, at, angle, long, wide):
-        """Fire out of a pipe: tongues that lick, one colour inside the other. angle: degrees, 0 to the right, 90 up."""
+        """Fire out of a pipe: a bundle of whipping needle tongues, one colour inside the other, and sparks. angle: degrees, 0 to the right, 90 up."""
         a = math.radians(angle)
-        d, q = np.array([math.cos(a), -math.sin(a)]), np.array([math.sin(a), math.cos(a)])
-        r = self.rng()
-        for k, c in ((1.0, RED), (0.74, ORANGE), (0.48, YELLOW), (0.24, WHITE)):
-            j = lambda x: x * (1 + 0.12 * r.normal())
-            way = [(0.0, 0.50), (0.18, j(1.05)), (0.40, j(1.10)), (0.62, j(1.30)), (0.50, j(0.70)), (0.80, j(0.62)), (j(1.05), j(0.18)),
-                   (0.78, j(-0.28)), (0.86, j(-0.80)), (0.55, j(-0.62)), (0.60, j(-1.20)), (0.34, j(-0.98)), (0.15, j(-0.95)), (0.0, -0.50)]  # fmt: skip
-            P = np.array([np.array(at) + d * long * k * u + q * wide * k * v for u, v in way])
-            self.shape(curve(P, 90), c, 6 if k == 1 else 0.1, 0.0)
+        r, s = self.rng(False), self.rng()
+        n = 9
+        plan = []
+        for i, v in enumerate(np.linspace(-1, 1, n)):
+            b = a - v * 0.62 + s.normal(0, 0.05)
+            d, q = np.array([math.cos(b), -math.sin(b)]), np.array([math.sin(b), math.cos(b)])
+            L = long * (1.55 - 0.85 * abs(v)) * (0.78 if i % 2 else 1.0) * (1 + 0.16 * s.normal())
+            o = np.array(at) + np.array([math.sin(a), math.cos(a)]) * v * wide * 0.42
+            plan.append((o, d, q * r.choice([-1, 1]) * L * 0.13 * (1 + 0.5 * s.normal()), L))
+        order = sorted(range(n), key=lambda i: -plan[i][3])
+        for k, c, w in ((1.0, INK, 1.0), (0.97, RED, 0.78), (0.74, ORANGE, 0.62), (0.52, YELLOW, 0.48), (0.30, WHITE, 0.32)):
+            S = [([o - d * wide * 0.1, o + d * L * 0.33 * k + q * k, o + d * L * 0.68 * k - q * 0.8 * k, o + d * L * k * (1.06 if c == INK else 1.0) + q * 0.9 * k], wide * w, 0.26)
+                 for o, d, q, L in (plan[i] for i in order)]  # fmt: skip
+            self.spikes(S, c, 5.0 if c == INK else 0.0, None, None)
+        d = np.array([math.cos(a), -math.sin(a)])
+        return self.embers(np.array(at) + d * long * 1.0, long * 0.9, 12)
+
+    def embers(self, at, far, n=14, size=(3, 9)):
+        """Sparks and splinters of fire flung out round `at`; they fly on from drawing to drawing."""
+        r = self.rng(False)
+        for i in range(n):
+            b, v = r.uniform(0, 2 * np.pi), (r.uniform() + self.boil / 7.0) % 1.0
+            d = np.array([math.cos(b), math.sin(b) * 0.85 - 0.25])
+            p, z = np.array(at) + d * far * (0.25 + 0.95 * v), r.uniform(*size) * (1.15 - 0.6 * v)
+            self.spikes([([p, p + d * z * 2.0, p + d * z * 4.0], z, 0.3)], (YELLOW, ORANGE, RED)[i % 3], 2.0, None, None)
         return self
 
     def bolt(self, at, size, angle=0, colour=YELLOW):
-        P = np.array([(0.1, -1), (-0.45, 0.12), (-0.05, 0.08), (-0.25, 1), (0.5, -0.22), (0.08, -0.16), (0.42, -1)]) * size
+        """Forked lightning that strikes down through `at`: it takes another way in every second drawing."""
+        r = np.random.default_rng([self.count, self.boil // 2])
+        self.count += 1
         a = math.radians(angle)
-        return self.shape(P @ np.array([[math.cos(a), math.sin(a)], [-math.sin(a), math.cos(a)]]) + at, colour, 5)
+        turn = np.array([[math.cos(a), math.sin(a)], [-math.sin(a), math.cos(a)]])
+
+        def zigzag(p, q, wide, m):
+            u = np.linspace(0, 1, m)
+            d = np.array(q, float) - p
+            N = np.array([-d[1], d[0]]) / np.linalg.norm(d)
+            j = np.where(np.arange(m) % 2, 1, -1) * r.uniform(0.6, 1.3, m) * wide
+            j[0] = j[-1] = 0
+            return p + d * u[:, None] + N * j[:, None]
+
+        main = zigzag(np.array([0.25, -1.7]), np.array([-0.2, 1.8]), 0.24, 8)
+        ways = [
+            (main, 0.26),
+            (zigzag(main[3], main[3] + np.array([0.95, 0.75]), 0.13, 5), 0.13),
+            (zigzag(main[5], main[5] + np.array([-0.85, 0.55]), 0.11, 5), 0.11),
+        for c, grow in ((INK, 5.5), (RED if colour != RED else ORANGE, 2.6), (colour, 0.0), (WHITE, None)):
+            out = []
+            for W, w in ways:
+                Q = W * size
+                d = np.gradient(Q, axis=0)
+                N = np.stack([-d[:, 1], d[:, 0]], 1) / np.maximum(np.linalg.norm(d, axis=1), 1e-6)[:, None]
+                h = np.linspace(1, 0.04, len(Q)) * w * size / 2
+                h = (h * 0.35 if grow is None else h + grow * np.linspace(1, 0.5, len(Q)))[:, None]
+                for i in range(len(Q) - 1):  # leg by leg: the corners stay sharp
+                    e = (Q[i + 1] - Q[i]) / np.linalg.norm(Q[i + 1] - Q[i])
+                    f = np.array([-e[1], e[0]])
+                    x = 0.0 if grow is None else grow * 0.6
+                    out.append(np.array([Q[i] - e * (h[i] * 0.5 + x) + f * h[i], Q[i + 1] + e * (h[i + 1] * 0.9 + x) + f * h[i + 1] * 0.6,
+                                         Q[i + 1] + e * (h[i + 1] * 0.9 + x) - f * h[i + 1] * 0.6, Q[i] - e * (h[i] * 0.5 + x) - f * h[i]]) @ turn + at)  # fmt: skip
+            self.fills(out, c)
+        return self
 
     def star(self, at, size, colour=YELLOW, turn=0.0):
         a = np.arange(10) * np.pi / 5 - np.pi / 2 + turn
@@ -201,15 +290,21 @@ class Sheet:
         a = math.radians(tilt)
         P = P @ np.array([[math.cos(a), math.sin(a)], [-math.sin(a), math.cos(a)]]) + at
         for i in range(len(P) - 1):
-            self.inked([P[i], P[i + 1]], size * 0.17, colour, 4, dry=0, taper=(0.02, 0.02))
+            self.brush([P[i], P[i + 1]], size * 0.17, colour, 4, dry=0, taper=(0.02, 0.02))
         return self
 
     def shock(self, at, r1=60, r2=95, sector=(200, 340), n=7, colour=WHITE, width=9):
-        """Short strokes round a head: fright, surprise, a roar."""
-        for a in np.radians(np.linspace(*sector, n)):
-            d = np.array([math.cos(a), math.sin(a)])
-            self.inked([np.array(at) + d * r1, np.array(at) + d * r2], width, colour, 3.5, dry=0.1, taper=(0.08, 0.8))
-        return self
+        """A crown of needles that burst away from `at`, long and short by turns: fright, a roar, a blow."""
+        r, s = self.rng(False), self.rng()
+        n = int(n * 1.7) + 1
+        S = []
+        for i, a in enumerate(np.radians(np.linspace(*sector, n))):
+            a += r.uniform(-0.05, 0.05) + s.normal(0, 0.012)
+            d, q = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+            L = (r2 - r1) * (r.uniform(1.7, 2.5) if i % 2 == 0 else r.uniform(0.8, 1.2)) * (1 + 0.10 * s.normal())
+            o = np.array(at) + d * (r1 + r.uniform(-4, 8) + s.uniform(-3, 3))
+            S.append(([o, o + d * L * 0.5 + q * L * 0.03, o + d * L], width * (1.25 if i % 2 == 0 else 0.85), 0.22))
+        return self.spikes(S, colour, max(2.6, width * 0.30), under=RED if colour != RED else ORANGE, core=WHITE if colour != WHITE else None)
 
     def spiral(self, at, size, colour=INK, turns=2.6, width=5):
         a = np.linspace(0, turns * 2 * np.pi, 36)
@@ -217,54 +312,47 @@ class Sheet:
         return self.stroke(np.array(at) + np.stack([R * np.cos(a), R * np.sin(a)], 1), width, colour, 0, (0.05, 0.1), 0.6)
 
     def drops(self, at, n=9, sector=(200, 340), far=(60, 170), size=(8, 18), colour=CYAN):
-        """Drawn water: tears that fly away from `at`."""
-        r = self.rng(False)
+        """Drawn water: sharp splinters that fly away from `at`."""
+        r, s = self.rng(False), self.rng()
+        S = []
         for a in np.radians(np.linspace(*sector, n) + r.uniform(-6, 6, n)):
-            d, q = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
-            c, s = np.array(at) + d * r.uniform(*far), r.uniform(*size)
-            t = np.linspace(0, np.pi, 9)
-            P = [c - d * s * 1.8, *[c + q * s * 0.62 * math.cos(b) + d * s * 0.75 * math.sin(b) for b in t]]
-            self.shape(P, colour, 4, 0.6)
-            self.stroke([c + q * s * 0.25 - d * s * 0.5, c + q * s * 0.28 + d * s * 0.15], s * 0.22, WHITE, 0, (0.1, 0.3), 0.2)
-        return self
+            d = np.array([math.cos(a), math.sin(a)])
+            c, z = np.array(at) + d * (r.uniform(*far) + s.uniform(-4, 4)), r.uniform(*size)
+            S.append(([c + d * z * 1.2, c, c - d * z * 3.2], z * 1.05, 0.30))
+        return self.spikes(S, colour, 3.4, None, WHITE)
 
     def splash(self, P, high, colour=WHITE, n=11, lean=0.0, spread=0.55):
-        """Drawn water that shoots up from the line P: strokes of the brush that curl over at the top, and drops."""
-        r, s, Q = self.rng(False), self.rng(), curve(P, n)
-        plan = []
-        for i, q in enumerate(Q):
+        """Drawn water that shoots up from the line P: claws that end in needles, and splinters."""
+        r, s, n = self.rng(False), self.rng(), int(n * 1.7)
+        S, tips = [], []
+        for i, q in enumerate(curve(P, n)):
             o = (i / max(n - 1, 1) - 0.5) * 2
-            h = high * r.uniform(0.6, 1.25) * (1 + 0.06 * s.normal())
+            h = high * (r.uniform(1.0, 1.7) if i % 2 == 0 else r.uniform(0.45, 0.8)) * (1 + 0.08 * s.normal())
             x = lean * h + o * spread * h
             tip = q + [x, -h]
-            plan.append(([q, q + [0.22 * x, -0.45 * h], q + [0.62 * x, -0.86 * h], tip], r.uniform(0.22, 0.32) * high, tip))
-        for way in (True, False):
-            for K, w, tip in plan:
-                c = self.count
-                if way:
-                    self.fills(self.bristles(K, w, 0.5, (0.02, 1.0), 0.8, 4.0), INK)
-                else:
-                    self.fills(self.bristles(K, w, 0.5, (0.02, 1.0), 0.8), colour)
-                self.count = c + 1
-            self.count -= len(plan) if way else 0
-        for K, w, tip in plan[::2]:
-            for _ in range(2):
-                at = tip + np.array([r.uniform(-18, 18), r.uniform(-30, 6)])
-                e = r.uniform(2.5, 6.0)
-                self.dot(at, e + 2.6, INK).dot(at, e, colour)
+            S.append(([q + [0, 6], q + [0.18 * x, -0.45 * h], q + [0.55 * x, -0.82 * h], tip], r.uniform(0.20, 0.30) * high, 0.18))
+            tips.append((tip, np.array([x, -h]) / np.hypot(x, h)))
+        self.spikes(sorted(S, key=lambda q: q[0][3][1]), colour, 4.5, None if colour == WHITE else PURPLE, WHITE if colour != WHITE else (190, 235, 245))
+        F = []
+        for tip, d in tips[::2]:
+            c, z = tip + d * r.uniform(10, 34) + r.uniform(-10, 10, 2), r.uniform(4, 8)
+            F.append(([c - d * z, c, c + d * z * 2.6], z, 0.3))
+        return self.spikes(F, colour, 2.8, None, None)
+
+    def puff(self, at, size, colour=(92, 86, 104), n=11):
+        """A cloud of black smoke that bursts: ragged points outside, fire in the middle."""
+        r, s = self.rng(False), self.rng()
+        a = np.linspace(0, 2 * np.pi, 2 * n, endpoint=False) + r.uniform(-0.08, 0.08, 2 * n)
+        R = np.where(np.arange(2 * n) % 2, 0.72, r.choice([1.05, 1.25, 1.6], 2 * n)) * (1 + 0.05 * s.normal(0, 1, 2 * n))
+        E = np.stack([np.cos(a) * R, 0.85 * np.sin(a) * R], 1) * size
+        far = E / np.linalg.norm(E, axis=1)[:, None]
+        for c, k, more in ((INK, 1.0, 6.0), (colour, 1.0, 0.0), (RED, 0.66, 0.0), (YELLOW, 0.36, 0.0)):
+            self.fills([np.array(at) + E * k + far * more], c)
         return self
 
-    def puff(self, at, size, colour=(228, 224, 232), n=8):
-        """A cloud of smoke."""
-        r = self.rng()
-        a = np.linspace(0, 2 * np.pi, 72, endpoint=False)
-        R = size * (0.80 + 0.24 * np.abs(np.sin(a * n / 2 + r.uniform(-0.1, 0.1)))) * (1 + 0.03 * np.sin(2 * a))
-        self.shape(np.array(at) + np.stack([R * np.cos(a), 0.82 * R * np.sin(a)], 1), colour, 5, 0.3)
-        return self.stroke(np.array(at) + size * np.array([(-0.35, 0.05), (-0.1, 0.28), (0.25, 0.1)]), 4, INK, 0, (0.2, 0.4))
-
-    def word(self, text, at, size, colour=YELLOW, angle=-8, edge=9, second=RED, grow=0.0):
+    def word(self, text, at, size, colour=YELLOW, angle=-8, edge=9, second=RED, grow=0.0, plate=None):
         """Letters as if painted, each one a little askew. at: their middle. second: the colour that hangs under them. grow: each letter
-        larger than the one before."""
+        larger than the one before. plate: colour of a burst of needles behind them."""
         r, s, k = self.rng(False), self.rng(), self.k
         glyphs, x = [], 0.0
         for i, ch in enumerate(text):
@@ -273,6 +361,15 @@ class Sheet:
             glyphs.append((ch, f, x, r.uniform(-9, 9) + s.uniform(-1.5, 1.5), r.uniform(-0.06, 0.06) * size, pt))
             x += (f.getlength(ch) / k if ch != " " else 0.3 * pt) + edge * 0.35
         a = math.radians(angle)
+        if plate is not None:
+            m = 34
+            b = np.linspace(0, 2 * np.pi, 2 * m, endpoint=False) + r.uniform(-0.035, 0.035, 2 * m)
+            out = np.where(np.arange(2 * m) % 2, 1.0, r.choice([1.22, 1.38, 1.75], 2 * m)) * (1 + 0.025 * s.normal(0, 1, 2 * m))
+            E = np.stack([np.cos(b) * (x * 0.53 + size * 0.10), np.sin(b) * size * 0.72], 1)
+            far = E / np.linalg.norm(E, axis=1)[:, None]
+            for c, more, scale in ((INK, 7.0, 1.0), (plate, 0.0, 1.0), (ORANGE if plate == RED else RED, 0.0, 0.86)):
+                Q = E * scale + far * ((out - 1) * size * 0.75 * scale + more * (1 + 1.2 * (out > 1)))[:, None]
+                self.fills([Q @ np.array([[math.cos(a), math.sin(a)], [-math.sin(a), math.cos(a)]]) + at], c)
         layers = [Image.new("L", (self.A.shape[1], self.A.shape[0]), 0) for _ in range(3)]
         for ch, f, dx, turn, dy, pt in glyphs:
             if ch == " ":
@@ -298,6 +395,33 @@ class Sheet:
             )
         for q, c in zip(layers, (INK, second, colour)):
             self.lay(np.asarray(q), c)
+        return self
+
+    def eyes(self, root, to, size, look=(-0.5, -0.4), gap=(0.25, 1.0)):
+        """Two eyeballs that shoot out of a head on their strings: the oldest joke of the cartoons. root: the eye in the picture; to: the
+        middle between the balls at rest; size: their radius; look: where the pupils stand, -1 to 1. They overshoot, swing back and tremble."""
+        s, q = self.rng(), self.age
+        out = 1.0 if q > 5 else float(np.clip(1 - math.exp(-q * 9) * math.cos(q * 17), 0, 1.45))
+        big = 0.45 + 0.55 * min(out, 1.15)
+        root, to = np.array(root, float), np.array(to, float)
+        d = to - root
+        g = np.array(gap) * size * 1.02
+        for sign, k in ((-1, 0.90), (1, 1.0)):  # the far one first
+            r = size * k * big
+            c = root + d * out * (1.10 if sign < 0 else 0.96) + sign * g * 0.92 * big + s.normal(0, 1.4, 2)
+            e = root + sign * np.array([0.5, 2.0])
+            m = (c - e) * 0.5 + e + np.array([0, 0.35 * size * sign])
+            way = curve([e, e * 0.6 + m * 0.4 + [0, -4], m + [0, 5], c], 40)
+            self.stroke(way, size * 0.44, INK, 0, (0.01, 0.01), 0.0).stroke(way, size * 0.26, (255, 120, 120), 0, (0.01, 0.01), 0.0)
+            a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+            ring = lambda R, squeeze=1.0: np.stack([np.cos(a) * R * squeeze, np.sin(a) * R], 1)
+            self.fill(c + ring(r + size * 0.13), INK, wobble=0.5).fill(c + ring(r), WHITE, wobble=0.3)
+            for b in np.radians([20, 62, 100, 140, 200, 318, 350]) + 0.4 * sign:  # veins
+                f, n = np.array([math.cos(b), math.sin(b)]), np.array([-math.sin(b), math.cos(b)])
+                V = [c + f * r * 0.97, c + f * r * 0.80 + n * r * 0.07, c + f * r * 0.68 - n * r * 0.05, c + f * r * 0.54 + n * r * 0.04]
+                self.stroke(V, size * 0.085, RED, 0, (0.01, 1.0), 0.4)
+            p = c + np.array(look) * r * 0.55 + s.normal(0, 0.8, 2)
+            self.fill(p + ring(r * 0.33), INK, wobble=0.2).fill(p + r * np.array([-0.10, -0.13]) + ring(r * 0.11), WHITE, wobble=0.1)
         return self
 
     def finish(self):
@@ -338,7 +462,7 @@ def _timed(name, sizes):
 
 
 for _name, _sizes in dict(rush=(), dashes=(), burst=("r1", "r2"), flame=("long", "wide"), bolt=("size",), star=("size",), crown=("size",), shock=("r1", "r2"),
-                          spiral=("size",), drops=("far", "size"), splash=("high",), puff=("size",), word=("size", "edge"), inked=(), stroke=()).items():  # fmt: skip
+                          spiral=("size",), drops=("far", "size"), splash=("high",), puff=("size",), word=("size", "edge"), inked=(), stroke=(), eyes=(), embers=("far",)).items():  # fmt: skip
     _timed(_name, _sizes)
 
 
