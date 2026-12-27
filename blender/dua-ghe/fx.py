@@ -262,12 +262,11 @@ class Sheet:
             (main, 0.26),
             (zigzag(main[3], main[3] + np.array([0.95, 0.75]), 0.13, 5), 0.13),
             (zigzag(main[5], main[5] + np.array([-0.85, 0.55]), 0.11, 5), 0.11),
+        ]
         for c, grow in ((INK, 5.5), (RED if colour != RED else ORANGE, 2.6), (colour, 0.0), (WHITE, None)):
             out = []
             for W, w in ways:
                 Q = W * size
-                d = np.gradient(Q, axis=0)
-                N = np.stack([-d[:, 1], d[:, 0]], 1) / np.maximum(np.linalg.norm(d, axis=1), 1e-6)[:, None]
                 h = np.linspace(1, 0.04, len(Q)) * w * size / 2
                 h = (h * 0.35 if grow is None else h + grow * np.linspace(1, 0.5, len(Q)))[:, None]
                 for i in range(len(Q) - 1):  # leg by leg: the corners stay sharp
