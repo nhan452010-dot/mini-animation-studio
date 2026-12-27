@@ -20,12 +20,11 @@ from fx import CYAN, INK, PINK, PURPLE, RED, WHITE, YELLOW, Sheet, impact
 from realkit import signs
 from timing import BEAT, END, LINES, SHOTS, length
 
-FPS, W, H = 15, 720, 1280
+FPS, W, H = 60, 720, 1280
 K = W / 540
-MARKS_FPS = 30
 COLOUR = dict(MC=(255, 255, 255), Tâm=(120, 225, 255), Ngoại=(255, 225, 70), Bảy=(255, 150, 90), Loa=(255, 120, 180))
 COLOUR["Chú Ba"] = (160, 240, 120)
-PUNCH = ("1a", "1b", "3c", "5", "6a", "6b", "7a", "7b", "9", "10")  # the picture jumps with the kick, and a light drawing lies on the cut
+PUNCH = ("1a", "1b", "3c", "5", "9", "10")  # the picture swells with the kick, and a light drawing lies on the cut
 SHORTS = 1.70, 3.20  # of shot 9: they lie over his face
 LATER = {"9b": SHORTS[1], "10b": 2.4}
 
@@ -42,7 +41,7 @@ class Places:
         rows = self.rows.get(name)
         if not rows:
             return None
-        q = min(max(a * MARKS_FPS, 0), len(rows) - 1)
+        q = min(max(a * self.rows.get("fps", 30), 0), len(rows) - 1)
         i = min(int(q), len(rows) - 2)
         p, r = np.array(rows[i]), np.array(rows[i + 1])
         v = p + (r - p) * (q - i)
@@ -122,43 +121,40 @@ def f5(s, a, m):
         s.at(3.8).word("VÚT!", (285, 215), 124, YELLOW, -10, grow=0.08, plate=RED)
 
 
-def f6a(s, a, m):
-    q = m("stern", a)
-    s.rush((290, 560), 20, (400, 520), (WHITE, WHITE, YELLOW), (5, 16), (180, 360))
-    s.at(0.0, 0.95).word("RỒ RỒ RỒ!", (235, 200), 74, YELLOW, -11, grow=0.05, plate=RED)
-    if q is not None:
-        z = 10 / q[2]
-        s.splash([q[:2] + [55 * z, 4], q[:2] + [95 * z, 2], q[:2] + [135 * z, 0]], 50 * z, WHITE, 6, 0.25)
-        s.inked([q[:2] + [-10, 8], q[:2] + [70 * z, 26 * z], q[:2] + [170 * z, 20 * z]], 11 * z, CYAN, 5, taper=(0.2, 0.6))
-    streaks(s.at(1.2), a, (700, 900), (-60, 300), 8, 0.05, (WHITE, YELLOW, CYAN), (6, 16), (240, 460))
-
-
-def f6b(s, a, m):
-    q = m("stern", a)
-    streaks(s.at(0.0, 0.5), a, (560, 700), (-60, 60), 6, 0.0, (WHITE, YELLOW), (5, 11), (160, 300))
-    if q is not None and a > 0.6:
-        z = min(14 / q[2], 2.2)
-        s.splash([q[:2] + [0, 6], q[:2] + [55 * z, 14], q[:2] + [110 * z, 20]], 56 * z, CYAN, 6, 0.2)
-    s.at(0.0, 1.7).word("ÀOOO!", (222, 190), 104, CYAN, -14, second=PURPLE, grow=0.10, plate=PURPLE)
-
-
-def f7a(s, a, m):
-    q = m("stern", a)
-    if q is not None and a < 1.6:
-        z = min(10 / q[2], 1.6)
-        s.splash([q[:2] + [-5 * z, 4], q[:2] + [45 * z, 0], q[:2] + [95 * z, -6]], 60 * z, WHITE, 6, 0.2)
-        # the way of the bend
-        s.at(0.8).inked([(-20, 850), (150, 810), (300, 730), q[:2] + [40 * z, 45 * z]], 26, YELLOW, 6, taper=(0.4, 0.2))
-        s.at(0.9).inked([(60, 890), (210, 848), (350, 765), q[:2] + [70 * z, 60 * z]], 13, RED, 5, taper=(0.4, 0.2))
-    s.at(0.8).word("KÉÉÉT!", (300, 160), 112, YELLOW, 8, grow=0.06, plate=RED)
-    streaks(s.at(1.7), a, (700, 900), (-60, 300), 9, -0.06, (WHITE, YELLOW, CYAN), (6, 16), (240, 460))
-
-
-def f7b(s, a, m):
-    h = m("head", a)
-    s.rush((262, 385), 30, (310, 450), (WHITE, WHITE, YELLOW), (4, 15))
-    s.at(0.8).word("Á Á Á!", (150, 235), 86, WHITE, -12, second=RED)
-    s.at(0.8).shock(h[:2] + [0, -8], 56, 84, (225, 335), 6, YELLOW, 9)
+def f6(s, a, m):
+    """The take: few drawings, so that the flight itself is seen. They follow what moves in every picture."""
+    pipe, stern, face, hers, tip = (m(k, a) for k in ("pipe", "stern", "face", "hers", "tip"))
+    size = lambda q, near, most=2.2: min(near / q[2], most)
+    s.at(0.0, 1.0).word("RỒ RỒ RỒ!", (270, 180), 74, YELLOW, -9, grow=0.05, plate=RED)
+    if stern is not None and a < 1.45:
+        z = size(stern, 9, 1.3)
+        s.splash([stern[:2] + [60 * z, 4], stern[:2] + [100 * z, 2], stern[:2] + [140 * z, 0]], 46 * z, WHITE, 6, 0.25)
+    s.at(1.35, 2.0).rush((270, 430), 30, (330, 470), (WHITE, WHITE, YELLOW), (5, 18)).at(1.5, 2.15).word("VÚÚÚT!", (285, 205), 108, YELLOW, -10, grow=0.10, plate=RED)
+    if pipe is not None and 2.12 < a < 2.6:
+        z = size(pipe, 3.0, 1.6)
+        s.flame(pipe[:2] - [0, 10 * z], 100, 120 * z, 34 * z)
+    if 2.84 <= a < 3.05:  # off the water
+        s.at(2.84).rush((270, 420), 30, (300, 440), (WHITE, CYAN, WHITE), (4, 16))
+    if face is not None and 3.2 <= a < 5.0:  # nothing but his scream in the slow air
+        z = size(face, 4.2, 1.4)
+        s.at(3.25).shock(face[:2] - [0, 22 * z], 62 * z, 88 * z, (195, 345), 6, YELLOW, 8 * z)
+        s.at(3.45).drops(face[:2] - [0, 20 * z], 5, (200, 340), (95 * z, 140 * z), (6, 11))
+        s.at(3.5).word("Á Á Á Á!", (285, 215), 66 + 20 * (a - 3.5), WHITE, -7, second=RED)
+    if hers is not None and 3.95 <= a < 5.0:  # she wears the crown
+        z = size(hers, 8.3, 1.2)
+        s.at(3.95).crown(hers[:2] - [0, 46 * z], 21 * z, YELLOW)
+    if 5.2 <= a < 5.75:
+        if face is not None and hers is not None and a < 5.6:
+            u = np.linspace(-0.2, 0.9, 5)[:, None]
+            s.at(5.2).splash(face[:2] + (hers[:2] - face[:2]) * u + [0, 130], 105, CYAN, 9, 0.2)
+        s.at(5.2).rush((270, 500), 30, (320, 460), (WHITE, YELLOW, RED), (6, 22)).word("ẦMMM!", (270, 225), 98, YELLOW, -7, grow=0.12, plate=RED)
+    s.at(6.72, 7.22).rush((290, 560), 34, (300, 470), (WHITE, WHITE, CYAN), (4, 15))
+    if tip is not None and 7.5 <= a < 8.25:
+        s.at(7.5).shock(tip[:2], 34, 56, (180, 360), 6, YELLOW, 8)
+    for t0 in (7.365, 7.925):  # every blow of the small waves
+        s.at(t0, t0 + 0.2).rush((280, 500), 18, (370, 500), (WHITE, CYAN, WHITE), (4, 13), (20, 160))
+    s.at(8.0).word("KÉÉÉT!", (285, 175), 104, YELLOW, 8, grow=0.06, plate=RED)
+    s.at(8.35).rush((275, 470), 26, (360, 480), (WHITE, YELLOW, WHITE), (4, 14))
 
 
 def f8(s, a, m):
@@ -254,6 +250,8 @@ def drawing(shot, part, a, pic, places):
         im = impact(pic, (270, 430), boil=boil, negative=a > 1.63)
     elif shot == "9" and SHORTS[0] <= a < SHORTS[1] + 0.05:
         im = under_shorts(pic, a, boil)
+    elif shot == "6" and 5.2 <= a < 5.2 + 5 / 60:  # the hull hits the water
+        im = impact(pic, (290, 520), boil=boil, negative=a > 5.2 + 2.5 / 60)
     elif part in FX:
         s = Sheet(pic, boil, 1)
         s.t = a - LATER.get(part, 0)  # the second half of a shot counts from its own start
@@ -262,15 +260,13 @@ def drawing(shot, part, a, pic, places):
     else:
         im = pic
     if shot in PUNCH and not (shot == "9" and 1.5 <= a < SHORTS[1]):
-        r = np.random.default_rng(int(t * FPS))
-        z = 1.012 + math.exp(-((t / BEAT) % 1) * 3.5) * 0.018
-        M = cv2.getRotationMatrix2D((W / 2, H * 0.45), r.normal(0, 0.12), z)
-        M[:, 2] += r.normal(0, 1.2 * K, 2)
+        z = 1.004 + math.exp(-((t / BEAT) % 1) * 3.5) * 0.018
+        M = cv2.getRotationMatrix2D((W / 2, H * 0.45), 0, z)
         im = Image.fromarray(cv2.warpAffine(np.asarray(im), M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT))
-    if a < 0.05 and shot in ("3a", "3c", "5", "6a", "6b", "7a", "7b", "9", "10"):
+    if a < 0.05 and shot in ("3a", "3c", "5", "6", "9", "10"):
         im = Image.blend(im, Image.new("RGB", (W, H), WHITE), 0.5)
     for p, q, who, text in LINES:
-        if p <= t < q + 0.08:
+        if p <= t < q + 0.08 and not (os.environ.get("ONLY") and p < dict(SHOTS)[shot]):
             im = subtitle(im, who, text)
     return im
 
@@ -287,16 +283,17 @@ def read(folder, part, second):
         if part not in KEPT:
             KEPT.clear()
             v, rows = cv2.VideoCapture(f"{folder}/{part}.mp4"), []
+            RATE[part] = v.get(cv2.CAP_PROP_FPS)
             while (q := v.read())[0]:
                 rows.append(q[1][:, :, ::-1])
             KEPT[part] = rows
         rows = KEPT[part]
-        return Image.fromarray(np.ascontiguousarray(rows[min(round(second * FPS), len(rows) - 1)]))
+        return Image.fromarray(np.ascontiguousarray(rows[min(int(second * RATE[part] + 0.01), len(rows) - 1)]))
     stills = glob.glob(f"{folder}/{part}__*.png")
     return Image.open(min(stills, key=lambda f: abs(float(f.rsplit("__", 1)[1][:-4]) - second)))
 
 
-KEPT = {}
+KEPT, RATE = {}, {}
 
 
 def one(job):
@@ -307,6 +304,7 @@ def one(job):
 
 
 def main(clips, marks, sound, out, *want):
+    only = os.environ.get("ONLY")  # one shot alone, with its piece of the sound
     cv2.setNumThreads(1)
     folder = os.path.splitext(out)[0] + "-pictures"
     os.makedirs(folder, exist_ok=True)
@@ -316,7 +314,9 @@ def main(clips, marks, sound, out, *want):
         jobs = []
         for i in range(round(END * FPS)):
             shot, t0 = [q for q in SHOTS if q[1] <= i / FPS + 1e-6][-1]
-            jobs.append((clips, marks, shot, max(0.0, min(i / FPS - t0, length(shot))), f"{folder}/{i:05d}.jpg"))
+            if only and shot != only:
+                continue
+            jobs.append((clips, marks, shot, max(0.0, min(i / FPS - t0, length(shot))), f"{folder}/{len(jobs):05d}.jpg"))
     with ProcessPoolExecutor(int(os.environ.get("JOBS", "4"))) as pool:
         files = list(pool.map(one, jobs, chunksize=1 if sound == "look" else 12))
     if sound == "look":
@@ -326,8 +326,9 @@ def main(clips, marks, sound, out, *want):
         for i, im in enumerate(ims):
             sheet.paste(im, (i % n * (W // 2 + 4), i // n * (H // 2 + 4)))
         return sheet.save(out, quality=88)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", f"{folder}/%05d.jpg", "-i", sound, "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "20",
-                    "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-t", str(END), "-movflags", "+faststart", out], check=True)  # fmt: skip
+    start = str(dict(SHOTS)[only]) if only else "0"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", f"{folder}/%05d.jpg", "-ss", start, "-i", sound, "-vf", "format=yuv420p", "-c:v", "libx264", "-crf", "20",
+                    "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-t", str(length(only) if only else END), "-movflags", "+faststart", out], check=True)  # fmt: skip
 
 
 if __name__ == "__main__":

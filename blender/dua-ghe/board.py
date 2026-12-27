@@ -29,7 +29,7 @@ from realkit.people import acting, cast, moves
 from realkit.people.motion import turn
 
 SHOT = os.environ.get("RACE_SHOT", "1a")
-PARTS = {"6": ("6a", 0.0, take.LENGTH), "9": ("9", 0.0, 1.7), "9b": ("9", 3.2, 4.8), "10": ("10", 0.0, 2.4), "10b": ("10", 2.4, 4.8)}  # shots of two scenes: seconds of the shot
+PARTS = {"9": ("9", 0.0, 1.7), "9b": ("9", 3.2, 4.8), "10": ("10", 0.0, 2.4), "10b": ("10", 2.4, 4.8)}  # shots of two scenes: seconds of the shot
 _of, FROM, TILL = PARTS.get(SHOT, (SHOT, 0.0, timing.length(SHOT)))
 SECONDS = TILL - FROM + 1 / 15
 NOW = {"6b": 1.0, "7a": 1.7, "8": 3.5}.get(SHOT, 1.0)  # the second that the storyboard shows
@@ -454,7 +454,7 @@ def scene_6():
         q.reach("r", (-0.20, -2.20, 0.84), *there, palm=(0, 0, -1), fingers=(0.12, -1, 0.10), shape="point", ease=0.16)
         return {"r": (there[0] - 0.1, there[1] + 0.1)}
 
-    lines = said("7b", "Tâm", 0.20 - clock.world(6.6))
+    lines = said("6", "Tâm", 6.60 - clock.world(6.6))
     tam, _ = crew(s, me, act=flies, tam_says=lines, moods=("panicked", ("surprised", big + 0.1, big + 1.2, 1.0)))
     s.fps = 60
     lift, heart = np.array(me.loose.matrix_basis), np.array([0, -3.0, 0.15])
@@ -473,6 +473,7 @@ def scene_6():
     s.marks = dict(
         pipe=lambda t: me.world(engine.FOOT + [0, 0.6, 1.9], t), stern=lambda t: me.world((0, 3.9, 0.3), t),
         bow=lambda t: me.world((0, -4.2, 0.4), t), face=lambda t: me.world((0.0, -1.62, 0.95 + float(up(t, 0.26))), t),
+        hers=lambda t: me.world((0.04, 2.45, 1.05), t), tip=lambda t: me.world((-0.2, -2.32, 0.86), t),
     )  # fmt: skip
     return take.on_film(s, clock)
 
@@ -670,7 +671,7 @@ def scene_12():
 
 def mark(s, folder):
     """Write down where the places of s.marks are in every picture."""
-    out = {}
+    out = {"fps": s.fps}
     for name, place in getattr(s, "marks", {}).items():
         rows = []
         for i in range(round(s.seconds * s.fps) + 1):

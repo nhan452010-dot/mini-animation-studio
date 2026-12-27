@@ -4,7 +4,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 from sound import N, R, band, put
-from timing import SAID, SCREAM, at
+from timing import SAID, SCREAM, SLOW_SCREAM, at
 
 FILES = {"MC": "mc", "Tâm": "tam", "Ngoại": "ngoai", "Bảy": "bay", "Chú Ba": "ba", "Loa": "loa"}
 LOUD = {"MC": 1.0, "Tâm": 1.0, "Ngoại": 1.08, "Bảy": 1.0, "Chú Ba": 1.0, "Loa": 0.95}
@@ -62,6 +62,16 @@ def voices(folder):
             t += b - a + gap
     shot, dt, who, (a, b) = SCREAM
     lay(who, a, b, at(shot, dt), 0.8)
+    shot, dt, who, (a, b), stretch = SLOW_SCREAM  # the same scream, as slow and deep as the picture
+    x = raw[who][int(a * R) : int(b * R)]
+    x = resample_poly(x, round(100 * stretch), 100)
+    n = int(0.12 * R)
+    x[:n] *= np.linspace(0, 1, n)
+    x[-3 * n :] *= np.linspace(1, 0, 3 * n)
+    x = np.r_[x, np.zeros(R)]
+    for d, g in ((0.21, 0.35), (0.42, 0.18)):
+        x[int(d * R) :] += g * x[: len(x) - int(d * R)]
+    put(V, x, at(shot, dt), 0.75)
     n = int(0.10 * R)
     S = np.convolve(S[:N], np.ones(n) / n, "same")
     return V[:N], S

@@ -15,7 +15,7 @@ E = E / np.abs(E).max()
 H = H / np.abs(H).max()
 s = START
 # the music as a whole: quiet on the calm river, small while the cord is pulled
-k = [(0, 0.62), (s["2"], 0.60), (s["3a"], 0.62), (s["3c"], 0.6), (at("3c", 1.5), 0.6), (at("3c", 1.6), 0.74), (s["4"], 0.5), (s["5"], 0.62), (s["6a"], 0.74), (s["12"], 0.6)]
+k = [(0, 0.62), (s["2"], 0.60), (s["3a"], 0.62), (s["3c"], 0.6), (at("3c", 1.5), 0.6), (at("3c", 1.6), 0.74), (s["4"], 0.5), (s["5"], 0.62), (s["6"], 0.74), (s["12"], 0.6)]
 music_level = np.interp(T, *zip(*k))
 duck = 1 - 0.68 * S  # the band steps back while somebody speaks, most of all where the voice lives
 speech = band(M.T, 700, 4200).T

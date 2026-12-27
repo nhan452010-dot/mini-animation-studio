@@ -224,11 +224,13 @@ def music():
     band_(BLAST, at("3c", 1.6), s["4"], "double", 1.05)
     band_(GROOVE, s["4"], at("4", 4.0), "half", 0.75)
     fill(at("4", 4.0), s["5"], 0.5, 1.0), take(gl, "0-------", at("4", 4.0), s["5"], -1), take(gr, "0-------", at("4", 4.0), s["5"], 1)
-    band_(GALLOP, s["5"], s["6a"], "thrash")
-    band_(CHASE, s["6a"], s["7a"], "double", 1.05)
-    solo([*run, *[(m - 2 if m not in (77, 65) else m - 1, d) for m, d in run], (69, 2), (70, 2), (72, 2), (74, 2), (77, 8)], s["6a"], g=0.9)
-    band_(BLAST, s["7a"], s["8"] - 0.4, "double", 1.05)
-    solo([(81, 4), (79, 2), (77, 2), (76, 4), (74, 4), (77, 1), (76, 1), (74, 1), (72, 1), (74, 1), (72, 1), (70, 1), (69, 1), (70, 1), (69, 1), (67, 1), (65, 1), (74, 12)], s["7a"], True, 0.9)
+    band_(GALLOP, s["5"], s["6"], "thrash")
+    up, down = at("6", 2.8), at("6", 5.2)  # the boat leaves the water, and falls back into it
+    band_(CHASE, s["6"], up, "double", 1.05)
+    solo([*run, *[(m - 2 if m not in (77, 65) else m - 1, d) for m, d in run], (69, 2), (70, 2), (72, 2), (74, 2), (77, 4)], s["6"], g=0.9)
+    stab(up, 2.3, (0, 7, 12), 1.0), solo([(81, 23)], up, g=0.55), fill(down - 0.4, down, 0.5, 1.1), slide(down - 0.8, down, 0.4)
+    stab(down, 0.4, (0, 7, 12), 1.0), band_(BLAST, down, s["8"] - 0.4, "double", 1.08)
+    solo([(81, 6), (79, 1), (77, 1), (77, 1), (76, 1), (74, 1), (72, 1), (74, 1), (72, 1), (70, 1), (69, 1), (70, 1), (69, 1), (67, 1), (65, 1), (74, 8)], down, True, 0.95)
     stab(s["8"] - 0.4, 3.0, (0, 7, 12), 1.0)  # one chord rings through the slow motion
     solo([(74, 20)], s["8"] - 0.2, g=0.8)
     for t in np.arange(s["8"], s["9"] - 0.8, BEAT * 2):
@@ -261,6 +263,9 @@ def music():
     muffled = band(y.T, None, 300).T * 0.9
     w = (np.clip((T - at("9", 1.6)) / 0.03, 0, 1) * np.clip((at("9", 3.2) - T) / 0.08, 0, 1))[:, None]
     y = y * (1 - w) + muffled * w
+    deep = band(y.T, None, 420).T * 1.1  # while the boat flies the band is under water
+    w = (np.clip((T - up - 0.12) / 0.18, 0, 1) * np.clip((down - 0.06 - T) / 0.25, 0, 1))[:, None] * 0.92
+    y = y * (1 - w) + deep * w
     y *= (~((T > s["11"]) & (T < at("11", 4.85))))[:, None]
     cut = np.ones(N)  # hard stops: nothing rings on into the pull at the cord
     cut[(T > s["3c"]) & (T < at("3c", 1.14))] = 0

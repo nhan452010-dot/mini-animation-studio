@@ -1,8 +1,7 @@
-"""The cut of the moving storyboard: 150 beats a minute, so one beat is 0.4 s and every cut lies on a beat."""
+"""The cut: 150 beats a minute, so one beat is 0.4 s and every cut lies on a beat."""
 
 BEAT = 0.4
-SHOTS = [("1a", 0.0), ("1b", 1.6), ("2", 3.2), ("3a", 8.8), ("3b", 10.4), ("3c", 13.6), ("4", 16.8), ("5", 21.6), ("6a", 26.4), ("6b", 28.0), ("7a", 30.4),
-         ("7b", 32.8), ("8", 35.2), ("9", 40.0), ("10", 44.8), ("11", 49.6), ("12", 56.0)]  # fmt: skip
+SHOTS = [("1a", 0.0), ("1b", 1.6), ("2", 3.2), ("3a", 8.8), ("3b", 10.4), ("3c", 13.6), ("4", 16.8), ("5", 21.6), ("6", 26.4), ("8", 35.2), ("9", 40.0), ("10", 44.8), ("11", 49.6), ("12", 56.0)]  # fmt: skip
 END = 61.6
 START = dict(SHOTS)
 
@@ -29,7 +28,7 @@ SAID = [
     ("5", 0.30, "Ngoại", "Bảy! Má con khỏe hôn?", [(10.22, 10.68), (10.99, 11.98)], 0.28),
     ("5", 2.15, "Tâm", "Ngoại ơi, chậm lại!", [(2.80, 4.24)], 0),
     ("5", 3.65, "Ngoại", "Ờ, ngoại cũng thấy chậm.", [(12.70, 13.29), (13.46, 14.57)], 0.12),
-    ("7b", 0.20, "Tâm", "Ngoại ơi, cua kìa!", [(4.88, 6.45)], 0),
+    ("6", 6.60, "Tâm", "Ngoại ơi, cua kìa!", [(4.88, 6.45)], 0),
     ("8", 1.30, "Chú Ba", "Ngoại mới đi chợ dìa hả?", [(0.0, 1.40)], 0),
     ("9", 1.80, "Tâm", "Thơm mùi nắng…", [(7.07, 8.37)], 0),
     ("9", 3.45, "Chú Ba", "Quần tao!", [(2.89, 3.76)], 0),
@@ -40,6 +39,7 @@ SAID = [
     ("12", 0.80, "Ngoại", "Chết cha. Gạo để quên ngoài chợ.", [(20.17, 20.77), (21.08, 22.30)], 0.40),
 ]
 SCREAM = ("9", 0.15, "Tâm", (8.99, 10.32))  # his scream before the shorts land on his face
+SLOW_SCREAM = ("6", 3.15, "Tâm", (8.99, 10.10), 1.55)  # while the boat flies
 LINES = []  # from, to, who, what
 for shot, dt, who, text, parts, gap in SAID:
     LINES.append((at(shot, dt), at(shot, dt) + sum(b - a for a, b in parts) + gap * (len(parts) - 1), who, text))
