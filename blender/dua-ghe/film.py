@@ -1,0 +1,317 @@
+"""The motion draft: rendered clips, drawn effects that follow what moves, subtitles, sound.
+
+python film.py CLIPS MARKS mix.wav OUT.mp4               # from a copy of styles/realistic/blender
+python film.py CLIPS MARKS look OUT.jpg 5:3.9,4.1 9:1.6  # only some pictures, side by side; CLIPS may hold stills SHOT__03.90.png
+CLIPS holds SHOT.mp4 from render.py, MARKS the SHOT.json that board.py writes (RACE_MARKS), in pixels of a picture 540 x 960."""
+
+import glob
+import json
+import math
+import os
+import subprocess
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.getcwd()]
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw
+from fx import CYAN, INK, PINK, PURPLE, RED, WHITE, YELLOW, Sheet, impact
+from realkit import signs
+from timing import BEAT, END, LINES, SHOTS, length
+
+FPS, W, H = 15, 720, 1280
+K = W / 540
+MARKS_FPS = 30
+COLOUR = dict(MC=(255, 255, 255), Tâm=(120, 225, 255), Ngoại=(255, 225, 70), Bảy=(255, 150, 90), Loa=(255, 120, 180))
+COLOUR["Chú Ba"] = (160, 240, 120)
+PUNCH = ("1a", "1b", "3c", "5", "6a", "6b", "7a", "7b", "9", "10")  # the picture jumps with the kick, and a light drawing lies on the cut
+SHORTS = 1.70, 3.20  # of shot 9: they lie over his face
+LATER = {"9b": SHORTS[1], "10b": 2.4}
+
+
+class Places:
+    """Where the moving things are in the picture at second a."""
+
+    def __init__(self, folder, shot):
+        f = f"{folder}/{shot}.json"
+        self.rows = json.load(open(f)) if os.path.exists(f) else {}
+
+    def __call__(self, name, a):
+        """x, y, metres from the camera; None if it is behind the camera or far outside the picture."""
+        rows = self.rows.get(name)
+        if not rows:
+            return None
+        q = min(max(a * MARKS_FPS, 0), len(rows) - 1)
+        i = min(int(q), len(rows) - 2)
+        p, r = np.array(rows[i]), np.array(rows[i + 1])
+        v = p + (r - p) * (q - i)
+        return v if v[2] > 0.4 and -250 < v[0] < 790 and -250 < v[1] < 1210 else None
+
+
+# ---------------------------------------------------------------- the drawings of each shot: s the sheet, a second in the shot, m the places
+def f1a(s, a, m):
+    s.rush((275, 420), 30, (330, 470), (WHITE, WHITE, YELLOW), (4, 15))
+    s.inked([(20, 830), (130, 680), (232, 520)], 15, CYAN, 4, taper=(0.1, 0.95)).inked([(530, 790), (420, 640), (330, 510)], 15, PINK, 4, taper=(0.1, 0.95))
+    s.at(0.4).word("VÚÚÚT!", (275, 205), 100, YELLOW, -8, grow=0.06, plate=RED)
+
+
+def f1b(s, a, m):
+    s.rush((270, 440), 26, (400, 500), (WHITE, YELLOW, PURPLE), (5, 18), (180, 360))
+    s.flame((358, 200), 84, 150, 32)
+    s.at(0.4).word("BRỪM BRỪM", (175, 240), 60, YELLOW, -9, plate=RED)
+    s.at(0.8).crown((250, 385), 21, YELLOW)
+
+
+def f3a(s, a, m):
+    s.at(0.0).shock((262, 385), 105, 160, (185, 300), 7, WHITE, 11)
+    s.at(0.0).word("!!!", (105, 330), 120, RED, -14, second=YELLOW)
+
+
+def f3b(s, a, m):
+    h = m("head", a)
+    s.at(1.2).rush((250, 250), 34, (290, 420), (WHITE, YELLOW, YELLOW), (5, 22), (150, 390))
+    s.at(1.2).shock((250, 250), 175, 235, (175, 365), 13, PURPLE, 13)
+    s.at(1.6).bolt((70, 270), 72, 16).at(2.0).bolt((470, 235), 76, -14, CYAN).at(1.2).embers((250, 290), 250, 22)
+    s.at(1.2).word("HÂY DA!", (282, 90), 94, YELLOW, -6, plate=RED)
+    if h is not None:
+        root = h[:2] + [0, -4]
+        s.at(1.6).eyes(root, root + [-98, -22], 44)
+        s.at(1.6).drops(root + [-190, -140], 5, (190, 300), (52, 90), (6, 11))
+
+
+def f3c(s, a, m):
+    h = m("hand", a)
+    for t0 in (0.06, 0.56, 1.20):  # the three pulls
+        if h is not None:
+            s.at(t0, t0 + 0.3).shock(h[:2], 40, 74, (150, 330), 5, WHITE, 9)
+        if t0 < 1:
+            s.at(t0 + 0.12, t0 + 0.42).puff((492, 235), 46 + 40 * (a - t0))
+    s.at(0.16, 1.3).word("PẠCH PẠCH", (190, 165), 66, WHITE, -8, second=(120, 120, 130))
+    if a < 2.0:
+        s.at(1.34).flame((np.interp(a, (1.6, 1.9), (440, 440)), np.interp(a, (1.6, 1.9), (250, 180))), 66, 200, 40)
+    s.at(1.6).rush((250, 520), 26, (350, 470), (WHITE, WHITE, YELLOW), (5, 18), (180, 360))
+    s.at(1.6).word("BRỪMMM!", (228, 160), 88, YELLOW, -10, grow=0.05, plate=RED)
+
+
+def f4(s, a, m):
+    f = m("face", a)
+    if f is not None and a < 2.4:
+        s.at(0.4, 1.9).word("?", f[:2] + [98, -120], 120, YELLOW, 10)
+    s.at(4.4).rush((275, 420), 30, (330, 470), (WHITE, WHITE, YELLOW), (4, 15))
+
+
+def f5(s, a, m):
+    f = m("face", a)
+    if a < 3.7:
+        s.dashes((640, 900), n=7, slope=0.24)
+        if f is not None and f[0] < 540:
+            s.at(1.2, 2.1).word("!?", f[:2] + [-105, -90], 84, WHITE, -12, second=RED)
+    else:
+        s.at(3.7).rush((275, 420), 30, (330, 470), (WHITE, WHITE, YELLOW), (4, 15))
+        s.at(3.8).word("VÚT!", (285, 215), 124, YELLOW, -10, grow=0.08, plate=RED)
+
+
+def f6a(s, a, m):
+    q = m("stern", a)
+    s.rush((290, 560), 20, (400, 520), (WHITE, WHITE, YELLOW), (5, 16), (180, 360))
+    s.at(0.0, 0.95).word("RỒ RỒ RỒ!", (235, 200), 74, YELLOW, -11, grow=0.05, plate=RED)
+    if q is not None:
+        z = 10 / q[2]
+        s.splash([q[:2] + [20 * z, 4], q[:2] + [70 * z, 2], q[:2] + [120 * z, 0]], 62 * z, WHITE, 6, 0.25)
+        s.inked([q[:2] + [-10, 8], q[:2] + [70 * z, 26 * z], q[:2] + [170 * z, 20 * z]], 11 * z, CYAN, 5, taper=(0.2, 0.6))
+    s.at(1.2).dashes((560, 860), (-60, 300), 9, 0.10, (WHITE, YELLOW, CYAN), (6, 16), (240, 460))
+
+
+def f6b(s, a, m):
+    q = m("stern", a)
+    s.at(0.0, 0.5).dashes((560, 700), (-60, 60), 6, 0.0, (WHITE, YELLOW), (5, 11), (160, 300))
+    if q is not None and a > 0.6:
+        z = min(14 / q[2], 2.2)
+        s.splash([q[:2] + [0, 6], q[:2] + [55 * z, 14], q[:2] + [110 * z, 20]], 56 * z, CYAN, 6, 0.2)
+    s.at(0.0, 1.7).word("ÀOOO!", (185, 190), 108, CYAN, -14, second=PURPLE, grow=0.10, plate=PURPLE)
+    s.at(0.4, 1.8).drops((330, 330), 9, (180, 300), (40, 150), (9, 20))
+
+
+def f7a(s, a, m):
+    q, p = m("stern", a), m("pipe", a)
+    if q is not None:
+        z = min(10 / q[2], 1.6)
+        s.splash([q[:2] + [-5 * z, 4], q[:2] + [45 * z, 0], q[:2] + [95 * z, -6]], 60 * z, WHITE, 6, 0.2)
+        if a < 1.6:  # the way of the bend
+            s.at(0.8).inked([(-20, 850), (150, 810), (300, 730), q[:2] + [40 * z, 45 * z]], 26, YELLOW, 6, taper=(0.4, 0.2))
+            s.at(0.9).inked([(60, 890), (210, 848), (350, 765), q[:2] + [70 * z, 60 * z]], 13, RED, 5, taper=(0.4, 0.2))
+    s.at(0.8).word("KÉÉÉT!", (300, 160), 112, YELLOW, 8, grow=0.06, plate=RED)
+    s.at(1.7).dashes((560, 880), (-60, 300), 9, -0.06, (WHITE, YELLOW, CYAN), (6, 16), (240, 460))
+
+
+def f7b(s, a, m):
+    h = m("head", a)
+    s.rush((262, 385), 30, (310, 450), (WHITE, WHITE, YELLOW), (4, 15))
+    s.at(0.8).word("Á Á Á!", (150, 235), 86, WHITE, -12, second=RED)
+    s.at(0.8).shock(h[:2] + [0, -8], 56, 84, (225, 335), 6, YELLOW, 9)
+
+
+def f8(s, a, m):
+    f = m("face", a)
+    s.at(4.0).rush((275, 640), 26, (380, 480), (WHITE, WHITE, YELLOW), (4, 14))
+    if f is not None and 2.9 < a < 4.2:
+        z = min(3 / f[2], 2)
+        s.at(3.0).shock(f[:2], 62 * z, 92 * z, (190, 350), 6, WHITE, 9)
+    s.at(3.6).word("HÚ HỒN!", (270, 560), 92, YELLOW, -8, plate=RED)
+
+
+def f9(s, a, m):
+    s.rush((270, 410), 34, (300, 430), (WHITE, YELLOW, PINK), (5, 20))
+    q = m("shorts", a)
+    if q is not None:
+        z = min(6 / q[2], 2.5)
+        s.at(0.8, 1.55).shock(q[:2] + [0, 20], 45 * z, 66 * z, (0, 360), 8, PINK, 8)
+
+
+def f9b(s, a, m):
+    s.at(0.25).rush((270, 440), 34, (300, 430), (WHITE, YELLOW, PINK), (5, 20))
+
+
+def f10(s, a, m):
+    s.at(0.0, 1.3).rush((275, 420), 26, (380, 500), (WHITE, YELLOW, CYAN), (4, 14))
+    s.at(0.8).star((70, 200), 38, YELLOW).at(1.0).star((478, 330), 30, PINK, 0.4).at(1.2).star((60, 440), 22, CYAN, 0.2)
+    s.at(0.8).word("HẠNG NHẤT!", (272, 545), 78, YELLOW, -4, plate=RED)
+
+
+def f10b(s, a, m):
+    s.rush((270, 440), 22, (420, 520), (WHITE, YELLOW, PURPLE), (5, 16), (180, 360))
+    s.flame((np.interp(a, (0, 2.4), (418, 418)), 200), 84, 130, 30)
+
+
+def f11(s, a, m):
+    for i in range(3):
+        s.at(0.4 + 0.4 * i, 1.7).word(".", (190 + 44 * i, 130), 90, WHITE, 0, second=(120, 120, 130))
+
+
+def f12(s, a, m):
+    f = m("face", a)
+    if f is not None and a < 1.9:
+        s.at(0.8, 1.9).shock(f[:2], 78, 108, (200, 330), 6, WHITE, 8)
+    s.at(4.0).drops((150, 300), 1, (335, 345), (62, 70), (20, 22))
+
+
+FX = {k[1:]: v for k, v in globals().items() if k[0] == "f" and k[1:2].isdigit()}
+
+
+# ---------------------------------------------------------------- one picture
+def subtitle(im, who, text):
+    d, f = ImageDraw.Draw(im), signs.font(signs.PLAIN, int(28 * K))
+    words = f"{who}: {text}".split()
+    lines = [" ".join(words)]
+    if d.textlength(lines[0], font=f) > 410 * K:  # two lines of about the same length
+        cuts = [(" ".join(words[:i]), " ".join(words[i:])) for i in range(2, len(words))]
+        lines = min(cuts, key=lambda q: max(d.textlength(x, font=f) for x in q))
+    for i, q in enumerate(lines):
+        d.text((W / 2, (768 + 36 * i) * K), q, font=f, fill=COLOUR[who], anchor="mm", stroke_width=int(4 * K), stroke_fill=INK)
+    return im
+
+
+def under_shorts(last, a, boil):
+    """What Tâm sees while the shorts lie over his face: cloth against the light, near and moving with his breath."""
+    z = 1.9 + 0.05 * math.sin(a * 9)
+    M = cv2.getRotationMatrix2D((W * 0.5, H * 0.45), 4 * math.sin(a * 6.3), z)
+    M[:, 2] += [6 * K * math.sin(a * 13), 9 * K * math.sin(a * 8 + 1)]
+    im = cv2.GaussianBlur(cv2.warpAffine(np.asarray(last), M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), (0, 0), 1.6 * K)
+    s = Sheet(Image.fromarray((im * 0.62).astype(np.uint8)), boil, 1, t=a)
+    if a < SHORTS[0] + 0.75:
+        return s.at(SHORTS[0]).word("BỘP!", (270, 420), 150, YELLOW, -9, plate=RED).finish()
+    return s.at(SHORTS[0] + 0.75).spiral((270, 330), 80, WHITE, 2.6, 9).finish()
+
+
+def drawing(shot, part, a, pic, places):
+    """The finished picture of second a of a shot. part: the scene file it comes from."""
+    t = dict(SHOTS)[shot] + a
+    pic = pic.convert("RGB").resize((W, H), Image.LANCZOS)
+    boil = int(t * 12 + 1e-6)
+    if shot == "3b" and 2.80 <= a < 2.97:
+        h = places("head", a)
+        root = h[:2] + [0, -4]
+        im = Sheet(impact(pic, (250, 250), boil=boil, negative=a > 2.87), boil, 1).eyes(root, root + [-98, -22], 44).finish()
+    elif shot == "9" and 1.56 <= a < SHORTS[0]:
+        im = impact(pic, (270, 430), boil=boil, negative=a > 1.63)
+    elif shot == "9" and SHORTS[0] <= a < SHORTS[1]:
+        im = under_shorts(pic, a, boil)
+    elif part in FX:
+        s = Sheet(pic, boil, 1)
+        s.t = a - LATER.get(part, 0)  # the second half of a shot counts from its own start
+        FX[part](s, s.t, places)
+        im = s.finish()
+    else:
+        im = pic
+    if shot in PUNCH and not (shot == "9" and 1.5 <= a < SHORTS[1]):
+        r = np.random.default_rng(int(t * FPS))
+        z = 1.012 + math.exp(-((t / BEAT) % 1) * 3.5) * 0.018
+        M = cv2.getRotationMatrix2D((W / 2, H * 0.45), r.normal(0, 0.12), z)
+        M[:, 2] += r.normal(0, 1.2 * K, 2)
+        im = Image.fromarray(cv2.warpAffine(np.asarray(im), M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT))
+    if a < 0.05 and shot in ("3a", "3c", "5", "6a", "6b", "7a", "7b", "9", "10"):
+        im = Image.blend(im, Image.new("RGB", (W, H), WHITE), 0.5)
+    for p, q, who, text in LINES:
+        if p <= t < q + 0.08:
+            im = subtitle(im, who, text)
+    return im
+
+
+def part_of(shot, a):
+    """The scene file that shows second a of a shot, and the second in it. Under the shorts the last picture of shot 9 stays."""
+    if shot == "9" and a >= 1.66:
+        return ("9b", a - SHORTS[1]) if a >= SHORTS[1] - 1e-6 else ("9", 1.62)
+    return ("10b", a - 2.4) if shot == "10" and a >= 2.4 - 1e-6 else (shot, a)
+
+
+def read(folder, part, second):
+    if os.path.exists(f"{folder}/{part}.mp4"):
+        if part not in KEPT:
+            KEPT.clear()
+            v, rows = cv2.VideoCapture(f"{folder}/{part}.mp4"), []
+            while (q := v.read())[0]:
+                rows.append(q[1][:, :, ::-1])
+            KEPT[part] = rows
+        rows = KEPT[part]
+        return Image.fromarray(np.ascontiguousarray(rows[min(round(second * FPS), len(rows) - 1)]))
+    stills = glob.glob(f"{folder}/{part}__*.png")
+    return Image.open(min(stills, key=lambda f: abs(float(f.rsplit("__", 1)[1][:-4]) - second)))
+
+
+KEPT = {}
+
+
+def one(job):
+    clips, marks, shot, a, out = job
+    part, second = part_of(shot, a)
+    drawing(shot, part, a, read(clips, part, second), Places(marks, part)).save(out, quality=95)
+    return out
+
+
+def main(clips, marks, sound, out, *want):
+    cv2.setNumThreads(1)
+    folder = os.path.splitext(out)[0] + "-pictures"
+    os.makedirs(folder, exist_ok=True)
+    if sound == "look":
+        jobs = [(clips, marks, w.split(":")[0], float(a), f"{folder}/{w.split(':')[0]}_{float(a):05.2f}.jpg") for w in want for a in w.split(":")[1].split(",")]
+    else:
+        jobs = []
+        for i in range(round(END * FPS)):
+            shot, t0 = [q for q in SHOTS if q[1] <= i / FPS + 1e-6][-1]
+            jobs.append((clips, marks, shot, max(0.0, min(i / FPS - t0, length(shot))), f"{folder}/{i:05d}.jpg"))
+    with ProcessPoolExecutor(int(os.environ.get("JOBS", "4"))) as pool:
+        files = list(pool.map(one, jobs, chunksize=1 if sound == "look" else 12))
+    if sound == "look":
+        ims = [Image.open(f).resize((W // 2, H // 2)) for f in files]
+        n = 7
+        sheet = Image.new("RGB", (n * (W // 2 + 4), -(-len(ims) // n) * (H // 2 + 4)))
+        for i, im in enumerate(ims):
+            sheet.paste(im, (i % n * (W // 2 + 4), i // n * (H // 2 + 4)))
+        return sheet.save(out, quality=88)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", f"{folder}/%05d.jpg", "-i", sound, "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "20",
+                    "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-t", str(END), "-movflags", "+faststart", out], check=True)  # fmt: skip
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

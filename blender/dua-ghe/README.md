@@ -4,24 +4,29 @@
   helmet and life jacket, monkey bridge, start and finish banners, crowd on a jetty, washing line, kitchen with the rice cooker, the camera in the
   eyes of Tam or of grandmother and its motion blur.
 - `engine.py`: grandmother's big four-cylinder long-tail engine, and the small one that it replaces.
-- `board.py`: the 17 shots of the script as storyboard stills. It uses the market and the shorts of `../treo-gi-ban-nay/`.
-- `timing.py`: the cut (150 beats a minute, every cut on a beat, 60 s) and the lines. The three files below read it.
-- `fx.py`, `fx_board.py`: hand-drawn 2D effects (brush strokes, words, flames, splashes, impact frames), redrawn 12 times a second; what appears
-  where in every shot. The places are read off the stills by eye, so a new framing needs new places.
-- `sound.py`: music, engine and hits, all synthesized. Checked by spectrum and loudness only, nobody has listened to it yet.
-- `animatic.py`: stills, effects, subtitles and sound as a moving storyboard. `sheet.py`: the stills with their lines on three sheets.
+- `board.py`: the 17 shots of the script in motion (`RACE_SHOT` names one; shots 9 and 10 have a second half, 9b and 10b). It uses the market and the
+  shorts of `../treo-gi-ban-nay/`. It writes where moving things are in the picture (`RACE_MARKS`), for the drawn effects.
+- `wash.py`: what a passing boat does to the canal: waves that run to both banks and break there, foam, palms that bend after the boat and swing back.
+- `shots.py`: one small scene file for each shot, so that finished pictures are kept until something that this shot uses changes.
+- `timing.py`: the cut (150 beats a minute, every cut on a beat, 61.6 s) and the lines with the pieces of the recordings.
+- `metal.py`, `sound.py`, `voices.py`, `mix.py`: music, engine and hits (all synthesized), voices cut from the recordings, the mix. Checked by spectrum
+  and loudness only, nobody has listened to it here. `words.py`: the times of the words for the lips.
+- `fx.py`: hand-drawn 2D effects (brush strokes, words, flames, splashes, impact frames), redrawn 12 times a second. `film.py`: the film from the
+  clips: effects that follow the marks, subtitles, sound.
+- `fx_board.py`, `animatic.py`, `sheet.py`: the storyboard of stills that came before.
 
 ```sh
-cp -r styles/realistic/blender /tmp/kit && cd /tmp/kit
-RACE_SHOT=5 realistic render.py REPO/blender/dua-ghe/board.py --preset look --scale 0.5 --still 1 --out STILLS/st_5.png    # 1a 1b 2 3a 3b 3c 4 5 6a 6b 7a 7b 8 9 10 11 12
-python REPO/blender/dua-ghe/fx_board.py STILLS 5                      # one still with its effects: STILLS/fx_5.png
-python REPO/blender/dua-ghe/sheet.py STILLS OUT_FOLDER
-python REPO/blender/dua-ghe/sound.py SOUND_FOLDER
-python REPO/blender/dua-ghe/animatic.py STILLS SOUND_FOLDER/mix.wav OUT.mp4
+cp -r styles/realistic/blender /tmp/kit && cd /tmp/kit && CODE=REPO/blender/dua-ghe
+python $CODE/mix.py VOICES SOUND                     # first: it also writes the single lines that move the lips
+python $CODE/shots.py SHOTS
+export RACE_VOICES=VOICES RACE_MARKS=MARKS
+realistic render.py SHOTS/5.py --preset draft --clip CLIPS/5.mp4 --jobs 2      # 1a 1b 2 3a 3b 3c 4 5 6a 6b 7a 7b 8 9 9b 10 10b 11 12
+python $CODE/film.py CLIPS MARKS look SHEET.jpg 5:3.9,4.3 9:1.6              # some finished pictures side by side
+python $CODE/film.py CLIPS MARKS SOUND/mix.wav FILM.mp4
 ```
 
-A still at 540x960 takes about half a minute to one and a half minutes with its scene, two at a time on 4 cores; the animatic about 50 s. The words
-use the font Bangers (OFL), which is not in this repository. Not done yet: motion of the people (every scene is built for second 1) and voices.
+A draft picture (405x720, 10 samples) takes 6 to 15 s with two processes on 4 cores, and there are about 900. Three processes do not fit into 15 GB.
+The recordings and the font Bangers (OFL) are not in this repository.
 
 ## The test of speed
 
