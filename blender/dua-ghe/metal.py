@@ -258,7 +258,7 @@ def music():
     y += (0.62 * B + 0.80 * np.tanh(1.25 * dr))[:, None] + np.stack([room, np.roll(room, 310)], 1)
     y += 0.26 * np.stack([over, np.roll(over, 420)], 1) + 0.55 * np.stack([Q, np.roll(Q, 700)], 1)
     y = y[:N]
-    muffled = band(y.T, None, 420).T * 1.6
+    muffled = band(y.T, None, 300).T * 0.9
     w = (np.clip((T - at("9", 1.6)) / 0.03, 0, 1) * np.clip((at("9", 3.2) - T) / 0.08, 0, 1))[:, None]
     y = y * (1 - w) + muffled * w
     y *= (~((T > s["11"]) & (T < at("11", 4.85))))[:, None]

@@ -45,7 +45,7 @@ def voices(folder):
         if who == "Loa":
             x = horn(x)
         elif kind == "cloth":  # through a pair of shorts
-            x = 1.9 * band(x, None, 620)
+            x = 2.1 * band(x, None, 950)
         elif kind == "far":
             x = band(x, 350, 4200)
             x = np.concatenate([x, np.zeros(R // 3)])
@@ -58,7 +58,7 @@ def voices(folder):
         t = at(shot, dt)
         kind = "cloth" if text.startswith("Thơm") else "far" if text.startswith("Quần") else None
         for a, b in parts:
-            lay(who, a, b, t, 1.0, kind)
+            lay(who, a, b, t, 1.45 if "cũng thấy chậm" in text else 1.0, kind)
             t += b - a + gap
     shot, dt, who, (a, b) = SCREAM
     lay(who, a, b, at(shot, dt), 0.8)
