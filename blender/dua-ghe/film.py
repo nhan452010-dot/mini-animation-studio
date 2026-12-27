@@ -231,9 +231,9 @@ def subtitle(im, who, text):
 
 def under_shorts(last, a, boil):
     """What Tâm sees while the shorts lie over his face: cloth against the light, near and moving with his breath."""
-    z = 2.8 + 0.07 * math.sin(a * 9)
-    M = cv2.getRotationMatrix2D((W * 0.5, H * 0.74), 4 * math.sin(a * 6.3), z)
-    M[:, 2] += [6 * K * math.sin(a * 13), 9 * K * math.sin(a * 8 + 1) - 0.24 * H]
+    z = 2.55 + 0.07 * math.sin(a * 9)
+    M = cv2.getRotationMatrix2D((W * 0.765, H * 0.69), 4 * math.sin(a * 6.3), z)  # one leg of the shorts, no gap
+    M[:, 2] += [6 * K * math.sin(a * 13) - 0.265 * W, 9 * K * math.sin(a * 8 + 1) - 0.19 * H]
     im = cv2.GaussianBlur(cv2.warpAffine(np.asarray(last), M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), (0, 0), 1.6 * K)
     s = Sheet(Image.fromarray((im * 0.62).astype(np.uint8)), boil, 1, t=a)
     if a < SHORTS[0] + 0.75:
