@@ -49,6 +49,14 @@ class Places:
         return v if v[2] > 0.4 and -250 < v[0] < 790 and -250 < v[1] < 1210 else None
 
 
+def streaks(s, a, *how, **more):
+    """Lines of motion that rush by: others in other places six times a second."""
+    calls = s.calls
+    s.calls += 40 * (1 + int(a * 6))
+    s.dashes(*how, **more)
+    s.calls = calls + 1
+
+
 # ---------------------------------------------------------------- the drawings of each shot: s the sheet, a second in the shot, m the places
 def f1a(s, a, m):
     s.rush((275, 420), 30, (330, 470), (WHITE, WHITE, YELLOW), (4, 15))
@@ -104,7 +112,7 @@ def f4(s, a, m):
 def f5(s, a, m):
     f = m("face", a)
     if a < 3.7:
-        s.dashes((640, 900), n=7, slope=0.24)
+        streaks(s, a, (640, 900), n=7, slope=0.24)
         if f is not None and f[0] < 540:
             s.at(1.2, 2.1).word("!?", f[:2] + [-105, -90], 84, WHITE, -12, second=RED)
     else:
@@ -120,12 +128,12 @@ def f6a(s, a, m):
         z = 10 / q[2]
         s.splash([q[:2] + [55 * z, 4], q[:2] + [95 * z, 2], q[:2] + [135 * z, 0]], 50 * z, WHITE, 6, 0.25)
         s.inked([q[:2] + [-10, 8], q[:2] + [70 * z, 26 * z], q[:2] + [170 * z, 20 * z]], 11 * z, CYAN, 5, taper=(0.2, 0.6))
-    s.at(1.2).dashes((700, 900), (-60, 300), 8, 0.05, (WHITE, YELLOW, CYAN), (6, 16), (240, 460))
+    streaks(s.at(1.2), a, (700, 900), (-60, 300), 8, 0.05, (WHITE, YELLOW, CYAN), (6, 16), (240, 460))
 
 
 def f6b(s, a, m):
     q = m("stern", a)
-    s.at(0.0, 0.5).dashes((560, 700), (-60, 60), 6, 0.0, (WHITE, YELLOW), (5, 11), (160, 300))
+    streaks(s.at(0.0, 0.5), a, (560, 700), (-60, 60), 6, 0.0, (WHITE, YELLOW), (5, 11), (160, 300))
     if q is not None and a > 0.6:
         z = min(14 / q[2], 2.2)
         s.splash([q[:2] + [0, 6], q[:2] + [55 * z, 14], q[:2] + [110 * z, 20]], 56 * z, CYAN, 6, 0.2)
@@ -142,7 +150,7 @@ def f7a(s, a, m):
         s.at(0.8).inked([(-20, 850), (150, 810), (300, 730), q[:2] + [40 * z, 45 * z]], 26, YELLOW, 6, taper=(0.4, 0.2))
         s.at(0.9).inked([(60, 890), (210, 848), (350, 765), q[:2] + [70 * z, 60 * z]], 13, RED, 5, taper=(0.4, 0.2))
     s.at(0.8).word("KÉÉÉT!", (300, 160), 112, YELLOW, 8, grow=0.06, plate=RED)
-    s.at(1.7).dashes((700, 900), (-60, 300), 9, -0.06, (WHITE, YELLOW, CYAN), (6, 16), (240, 460))
+    streaks(s.at(1.7), a, (700, 900), (-60, 300), 9, -0.06, (WHITE, YELLOW, CYAN), (6, 16), (240, 460))
 
 
 def f7b(s, a, m):

@@ -132,10 +132,14 @@ def scene_4():
         b = rival(s, me, finish, ahead, side, v, seed=9 if side > 0 else 12)
         if who == "anh-bay":
             tams, hers = towards(b, me, EYE), towards(b, me, (0.0, 2.6, 1.1))
-            act = lambda q: q.look(hers(q.t), 1.9, 9, body=0.45).lean(q.span(0.35, 1.6, 0.25), pitch=0.10, side=0.05).nod([2.6, 3.2], 0.8)
+            here, way = moves.seen((0.02, -b.hull.engine[0] - 0.35), 42, b.floor(0.02, -b.hull.engine[0] - 0.35))
+            asks = dict(palm=way(0.2, -0.3, 1), fingers=way(-0.6, -0.8, 0.1), shape="open", ease=0.25)
+            act = lambda q: (
+                q.look(hers(q.t), 1.9, 9, body=0.45).lean(q.span(0.35, 1.6, 0.25), pitch=0.10, side=0.05).nod([2.6, 3.2], 0.8).reach("r", here(-0.40, -0.36, 0.62), 0.45, 1.75, **asks)
+            )
             puzzled = dict(browInnerUp=0.9, browOuterUp_L=0.9, browDown_R=0.4, eyeWide=0.5, jawOpen=0.16, mouthFrown=0.3)
             race.racer(
-                s, b, who, colour, {}, tams, turn=0.35, yaw=42, says=says("Bảy"), act=act, wind=None,
+                s, b, who, colour, {}, tams, turn=0.35, yaw=42, says=says("Bảy"), act=act, wind=None, steer=False,
                 moods=(("glaring", None, 0.30, 1.0), ("surprised", 0.35, 1.9, 0.6), (puzzled, 2.0, None, 1.0)),
             )  # fmt: skip
             s.marks = dict(face=lambda u, b=b: b.world((0.0, -b.hull.engine[0] - 0.4, 1.15), u))
@@ -164,7 +168,7 @@ def scene_5():
     hers = towards(b, me, (0.0, 2.6, 1.1))
     act = lambda q: q.look(hers(q.t), 0.9, 2.3, body=0.45).lean(q.span(3.7, 9, 0.3), pitch=0.10).nod(1.9, 1.0)
     lost = dict(jawOpen=0.5, browInnerUp=0.9, browOuterUp=0.9, eyeWide=0.8)
-    race.racer(s, b, "anh-bay", RED, "surprised", towards(b, me, EYE), 0.7, turn=0.35, yaw=42, act=act, moods=((lost, 3.4, None, 0.5),))
+    race.racer(s, b, "anh-bay", RED, "surprised", towards(b, me, EYE), 0.7, turn=0.35, yaw=42, act=act, steer=False, moods=((lost, 3.4, None, 0.5),))
     c = rival(s, me, "raceyellow", 13.0, -1.5, seed=12)
     race.racer(s, c, "nam", YELLOW, "angry", (0, -9, 0.7), detail=0)
     s.lamp(eyes(me) + [0.1, 1.3, 1.0], eyes(me) + [1.6, 0.65, 0], 1.8)

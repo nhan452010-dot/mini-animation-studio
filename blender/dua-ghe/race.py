@@ -91,6 +91,19 @@ def weeds(s, *rafts):
 
 
 # ---------------------------------------------------------------- boats
+def hollow(b, V):
+    """Push the water mesh down where it would stand in the hull. The library does it for calm water; here waves reach up the planks."""
+    h = b.hull.h
+    i = np.flatnonzero((np.abs(V[:, :2] - b.M[:2, 3]) < b.L * 0.56).all(1))
+    q = (V[i] - b.M[:3, 3]) @ b.M[:3, :3]
+    u, side = -q[:, 1] / b.L + 0.5, q[:, 0]
+    c = np.clip(u, 0.03, 0.97)
+    v = np.clip((q[:, 2] - h.keel(c)) / (h.sheer(c) - h.keel(c)), 0, 1)
+    inside = (u == c) & (v > 0) & (np.abs(side) < h.surf(c, v**0.85)[:, 1] - 0.035)
+    V[i[inside], 2] = b.level - 0.9
+    return V
+
+
 def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0, heel=0.16, slide=0.0, way=None):
     """The boat runs along the canal: the hull lifts its bow, leans into bends and hops over the ripples. way: metres along the canal as a
     function of the second, for a boat that changes its speed; v is then only its usual speed."""
@@ -108,7 +121,7 @@ def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0, heel=0.16, slide=
         lift = 0.05 * planing + 0.05 * bounce * n(3.6, 4.0)
         return xform(None, (0, 0, lift)) @ M @ xform(rot((1, 0, 0), -up) @ rot((0, 1, 0), roll))
 
-    b.pose = state
+    b.pose, b.hollow = state, lambda V: hollow(b, V)
     track.boats.append(b)
     return b.drift(0.0)
 
@@ -331,12 +344,13 @@ def vest(shirt=(0.62, 0.61, 0.58), k=1.0):
     return [("shirt", under), ("shirt", over)]
 
 
-def racer(s, b, who, colour, mood="deadpan", look=None, amount=1.0, detail=1, turn=0.15, yaw=0, says=(), moods=(), act=None, wind=rush, **face):
-    """Somebody in a life jacket and a helmet at the engine of b."""
+def racer(s, b, who, colour, mood="deadpan", look=None, amount=1.0, detail=1, turn=0.15, yaw=0, says=(), moods=(), act=None, wind=rush, steer=True, **face):
+    """Somebody in a life jacket and a helmet at the engine of b. steer: a hand on the tiller; from the side that arm looks cut off."""
     c = cast.CAST[who]
     legs = [q for q in c["clothes"] if q[0] != "shirt" and q[0] != "scarf"]
     p = s.person(who, on=b, detail=detail, clothes=[*vest(tuple(0.5 * c for c in colour)), *legs], head=dict(c["head"], wear=[("helmet", dict(colour=colour))]))
-    q = steers(p, (0.02, -b.hull.engine[0] - 0.35), yaw)
+    at = (0.02, -b.hull.engine[0] - 0.35)
+    q = steers(p, at, yaw) if steer else p.sit(at=at, yaw=yaw, floor=p.boat.floor(*at), seat=0.26, forward=0.36, spread=0.16, lean=0.05).breathe()
     if look is not None:
         q.look(look(q.t) if callable(look) else look, body=turn)
     if act:
@@ -591,7 +605,7 @@ def gate(s, y, text, z=3.6, half=None, h=1.05):
             V, T, Q = tube(np.array([(c + x, y, a), (c + x, y, b)]), 0.075, 12)
             g.add(V, T, Q, mat=k % 2, uvw=V)
     colours = [(0.75, 0.05, 0.03), (0.85, 0.85, 0.80), (0.85, 0.60, 0.03), (0.03, 0.25, 0.65), (0.05, 0.45, 0.12)]
-    for row, (zz, dy) in enumerate(((z + 0.75, 0.0), (z + 0.55, 3.0), (z + 2.1, -3.0))):
+    for row, (zz, dy) in enumerate(((z + h / 2 + 0.70, 0.0), (z + 0.55, 3.0), (z + 2.1, -3.0))):
         P = timber.sag((c - half, y + dy, zz), (c + half, y + dy, zz), 0.35, 60)
         timber.rope(g, P, 0.008, mat=1)
         for i in range(0, 58, 2):
@@ -600,7 +614,8 @@ def gate(s, y, text, z=3.6, half=None, h=1.05):
             g.add(np.array([a, b, tip]), [[0, 1, 2]], mat=(i // 2 + row) % 5)
     paint = [bl.material(f"pennant{i}", lambda n, c=c: n.out(n.principled(Base_Color=(*c, 1), Roughness=0.6))) for i, c in enumerate(colours)]
     bl.obj("gate", bl.mesh("gate", g, paint, smooth=False), lightgroup="glow")
-    bl.obj("banner", banner(text, 2 * half - 0.3, h), xform(None, (c, y, z)), lightgroup="glow")
+    for turned in (0.0, math.pi):  # painted on both sides
+        bl.obj("banner", banner(text, 2 * half - 0.3, h), xform(rot((0, 0, 1), turned), (c, y + 0.02 * turned, z)), lightgroup="glow")
 
 
 def jetty(s, side, y0, y1, z=0.75, off=-0.6, deep=2.2):
