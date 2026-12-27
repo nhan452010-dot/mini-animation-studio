@@ -118,9 +118,9 @@ def f6a(s, a, m):
     s.at(0.0, 0.95).word("RỒ RỒ RỒ!", (235, 200), 74, YELLOW, -11, grow=0.05, plate=RED)
     if q is not None:
         z = 10 / q[2]
-        s.splash([q[:2] + [20 * z, 4], q[:2] + [70 * z, 2], q[:2] + [120 * z, 0]], 62 * z, WHITE, 6, 0.25)
+        s.splash([q[:2] + [55 * z, 4], q[:2] + [95 * z, 2], q[:2] + [135 * z, 0]], 50 * z, WHITE, 6, 0.25)
         s.inked([q[:2] + [-10, 8], q[:2] + [70 * z, 26 * z], q[:2] + [170 * z, 20 * z]], 11 * z, CYAN, 5, taper=(0.2, 0.6))
-    s.at(1.2).dashes((560, 860), (-60, 300), 9, 0.10, (WHITE, YELLOW, CYAN), (6, 16), (240, 460))
+    s.at(1.2).dashes((700, 900), (-60, 300), 8, 0.05, (WHITE, YELLOW, CYAN), (6, 16), (240, 460))
 
 
 def f6b(s, a, m):
@@ -134,15 +134,15 @@ def f6b(s, a, m):
 
 
 def f7a(s, a, m):
-    q, p = m("stern", a), m("pipe", a)
-    if q is not None:
+    q = m("stern", a)
+    if q is not None and a < 1.6:
         z = min(10 / q[2], 1.6)
         s.splash([q[:2] + [-5 * z, 4], q[:2] + [45 * z, 0], q[:2] + [95 * z, -6]], 60 * z, WHITE, 6, 0.2)
-        if a < 1.6:  # the way of the bend
-            s.at(0.8).inked([(-20, 850), (150, 810), (300, 730), q[:2] + [40 * z, 45 * z]], 26, YELLOW, 6, taper=(0.4, 0.2))
-            s.at(0.9).inked([(60, 890), (210, 848), (350, 765), q[:2] + [70 * z, 60 * z]], 13, RED, 5, taper=(0.4, 0.2))
+        # the way of the bend
+        s.at(0.8).inked([(-20, 850), (150, 810), (300, 730), q[:2] + [40 * z, 45 * z]], 26, YELLOW, 6, taper=(0.4, 0.2))
+        s.at(0.9).inked([(60, 890), (210, 848), (350, 765), q[:2] + [70 * z, 60 * z]], 13, RED, 5, taper=(0.4, 0.2))
     s.at(0.8).word("KÉÉÉT!", (300, 160), 112, YELLOW, 8, grow=0.06, plate=RED)
-    s.at(1.7).dashes((560, 880), (-60, 300), 9, -0.06, (WHITE, YELLOW, CYAN), (6, 16), (240, 460))
+    s.at(1.7).dashes((700, 900), (-60, 300), 9, -0.06, (WHITE, YELLOW, CYAN), (6, 16), (240, 460))
 
 
 def f7b(s, a, m):
@@ -185,8 +185,16 @@ def f10b(s, a, m):
 
 
 def f11(s, a, m):
-    for i in range(3):
-        s.at(0.4 + 0.4 * i, 1.7).word(".", (190 + 44 * i, 130), 90, WHITE, 0, second=(120, 120, 130))
+    for i in range(3):  # the silence
+        if 0.4 + 0.35 * i <= a < 1.7:
+            s.dot((196 + 46 * i, 215), 17, INK).dot((196 + 46 * i, 215), 11, WHITE)
+    if a >= 2.55:  # the plug lies on the table
+        u = np.linspace(0, 2 * np.pi * min((a - 2.5) / 0.25, 1.08), 24)
+        s.brush(np.stack([345 + 34 * np.cos(u - 1), 621 + 21 * np.sin(u - 1)], 1), 7, RED, 3, dry=0.2, taper=(0.05, 0.1))
+    if a >= 2.75:  # an arrow that taps on it
+        tip = np.array([394, 642]) + 9 * abs(math.sin((a - 2.75) * 9)) * np.array([0.72, 0.69])
+        P = np.array([(0, 0), (46, -26), (46, -11), (128, -15), (128, 15), (46, 11), (46, 26)]) @ np.array([[0.72, 0.69], [-0.69, 0.72]])
+        s.shape(tip + P, YELLOW, 6)
 
 
 def f12(s, a, m):
@@ -204,9 +212,9 @@ def subtitle(im, who, text):
     d, f = ImageDraw.Draw(im), signs.font(signs.PLAIN, int(28 * K))
     words = f"{who}: {text}".split()
     lines = [" ".join(words)]
-    if d.textlength(lines[0], font=f) > 410 * K:  # two lines of about the same length
+    if d.textlength(lines[0], font=f) > 410 * K:  # two lines of about the same length, better cut where a sentence ends
         cuts = [(" ".join(words[:i]), " ".join(words[i:])) for i in range(2, len(words))]
-        lines = min(cuts, key=lambda q: max(d.textlength(x, font=f) for x in q))
+        lines = min(cuts, key=lambda q: max(d.textlength(x, font=f) for x in q) - 70 * K * (q[0][-1] in ".!?,"))
     for i, q in enumerate(lines):
         d.text((W / 2, (768 + 36 * i) * K), q, font=f, fill=COLOUR[who], anchor="mm", stroke_width=int(4 * K), stroke_fill=INK)
     return im
