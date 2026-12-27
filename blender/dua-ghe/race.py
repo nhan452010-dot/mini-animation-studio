@@ -197,6 +197,13 @@ class Rooster:
             return out
 
         b.drift = moved
+        cycles = s._cycles
+
+        def deep(*a, **k):  # light goes through every layer of the mist; the library stops after 16, and what lies behind them turns black
+            s.sc.cycles.transparent_max_bounces = 256
+            return cycles(*a, **k)
+
+        s._cycles = deep
 
     def at(self, t):
         times = np.linspace(t - 2.2, t, 45)
