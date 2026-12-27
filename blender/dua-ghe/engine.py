@@ -10,7 +10,7 @@ from realkit.geo import Geo, box, catmull, rot, tube, xform
 SLOTS = ("steel", "silver", "purple", "carb", "black", "temper", "teal", "redhose", "brass", "chrome", "wire")
 STEEL, SILVER, PURPLE, CARB, BLACK, TEMPER, TEAL, REDHOSE, BRASS, CHROME, WIRE = range(len(SLOTS))
 MIDDLE = np.array([0.0, 0.0, 0.32])  # where the weight hangs
-GRIP = np.array([-0.28, -1.10, 0.27])  # the end of the tiller, in the unscaled frame
+GRIP = np.array([-0.225, -0.985, 0.265])  # the end of the tiller, in the unscaled frame
 PROPELLER = np.array([0.0, 1.62, -0.40])
 MOUTH = np.array([0.40, 2.02, 1.32])  # between the two ends of the exhaust
 HEAT = np.array([(0.62, 0.45, 0.20), (0.72, 0.36, 0.10), (0.50, 0.10, 0.30), (0.22, 0.10, 0.60), (0.05, 0.22, 0.72), (0.05, 0.50, 0.58), (0.35, 0.60, 0.30), (0.85, 0.58, 0.12)])  # fmt: skip
