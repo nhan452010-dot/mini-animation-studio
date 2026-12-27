@@ -6,6 +6,8 @@
 - `engine.py`: grandmother's big four-cylinder long-tail engine, and the small one that it replaces.
 - `board.py`: the 17 shots of the script in motion (`RACE_SHOT` names one; shots 9 and 10 have a second half, 9b and 10b). It uses the market and the
   shorts of `../treo-gi-ban-nay/`. It writes where moving things are in the picture (`RACE_MARKS`), for the drawn effects.
+- `take.py`: the heart of the race in one take of 8.8 s at 60 pictures a second (shot 6): path of the camera, slow motion, egrets, far land. `chop.py`: how the
+  hull heaves, flies and slams over waves, and what that does to the head of the rider.
 - `wash.py`: what a passing boat does to the canal: waves that run to both banks and break there, foam, palms that bend after the boat and swing back.
 - `shots.py`: one small scene file for each shot, so that finished pictures are kept until something that this shot uses changes.
 - `timing.py`: the cut (150 beats a minute, every cut on a beat, 61.6 s) and the lines with the pieces of the recordings.

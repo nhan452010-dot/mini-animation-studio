@@ -10,6 +10,7 @@ from realkit.delta.bank import River
 from realkit.delta.market import steers
 from realkit.geo import Geo, box, fbm, grid_quads, icosphere, rot, tube, xform
 from realkit.people import acting, cast, clothes, fabrics, hair, headwear
+from chop import Chop
 from scipy.spatial import cKDTree
 
 G = 9.81
@@ -104,24 +105,38 @@ def hollow(b, V):
     return V
 
 
-def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0, heel=0.16, slide=0.0, way=None):
+def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0, heel=0.16, slide=0.0, way=None, hits=None):
     """The boat runs along the canal: the hull lifts its bow, leans into bends and hops over the ripples. way: metres along the canal as a
-    function of the second, for a boat that changes its speed; v is then only its usual speed."""
-    pose = b.pose
+    function of the second, for a boat that changes its speed; v is then only its usual speed.
+    hits: groups of small waves that it runs into (chop.py), instead of an even trembling."""
+    pose, drift = b.pose, b.drift
+    b.chop = None if hits is None else Chop(way or (lambda t: y0 + v * t), hits, b.scene.seconds)
 
     def state(t):
         y = y0 + v * t if way is None else float(way(t))
         turn = -track.bend * track.k**2 * math.sin(track.k * (y - track.start)) * v * v / G
-        b.at, b.speed = np.array([float(track.mid(y)) + side, y]), 0.0
+        b.at, b.speed = np.array([float(track.mid(y)) + (side(t) if callable(side) else side), y]), 0.0
         b.yaw = math.pi - math.atan(float(track.slope(y))) + slide * turn
         b.course = np.array([math.sin(b.yaw), -math.cos(b.yaw)])
         M, n = pose(t), lambda f, k: noise(t, f, k + b.seed)
         up = 0.055 * planing + bounce * (0.035 * n(3.1, 1.0) + 0.010 * n(9.0, 2.0))
         roll = heel * turn + 0.035 * bounce * n(2.3, 3.0)
         lift = 0.05 * planing + 0.05 * bounce * n(3.6, 4.0)
+        if b.chop:
+            z, pitch, _ = b.chop.at(t)
+            up, lift, roll = 0.055 * planing + pitch, 0.05 * planing + z, heel * turn + 0.022 * n(1.4, 3.0)
         return xform(None, (0, 0, lift)) @ M @ xform(rot((1, 0, 0), -up) @ rot((0, 1, 0), roll))
 
-    b.pose, b.hollow = state, lambda V: hollow(b, V)
+    def water(V):
+        if b.chop:
+            V[:, 2] += b.chop.height(V[:, 0] - track.mid(V[:, 1]), V[:, 1], b.second)
+        return hollow(b, V)
+
+    def moved(t):
+        b.second = t
+        return drift(t)
+
+    b.pose, b.hollow, b.drift = state, water, moved
     track.boats.append(b)
     return b.drift(0.0)
 
@@ -179,15 +194,19 @@ class Spray:
     def at(self, t):
         u = (t * self.slow / self.life + self.phase) % 1.0 * self.life
         half = 0.16 + 0.42 * np.clip((self.y + 4.0) / 2.6, 0, 1) ** 0.6
-        P = np.stack([self.side * (half + self.out * u), self.y + self.back * u, -0.02 + self.up * u - G / 2 * u * u], 1)
+        blow = np.zeros(len(u))  # where the hull slams into a wave it throws more water, and higher
+        for second, g in self.b.chop.slams() if self.b.chop else ():
+            blow += 0.7 * g * np.exp(-(((t - u / self.slow - second) / 0.07) ** 2))
+        up = self.up * (1 + 0.45 * np.minimum(blow, 1.5))
+        P = np.stack([self.side * (half + self.out * u), self.y + self.back * u, -0.02 + up * u - G / 2 * u * u], 1)
         X = P @ self.b.M[:3, :3].T + self.b.M[:3, 3]
         near = np.linalg.norm(X - eye(self.s, t), axis=1)
-        k = self.size * np.clip(u / 0.05, 0, 1) * (X[:, 2] > -0.03) * np.clip(near - 0.7, 0, 1)  # nothing across the lens
-        d = np.stack([self.side * self.out, self.back - self.v, self.up - G * u], 1) @ self.b.M[:3, :3].T - eye_speed(self.s, t) / self.slow
+        k = self.size * np.clip(u / 0.05, 0, 1) * (X[:, 2] > -0.03) * (self.phase * 7 % 1 < (0.55 + blow) * getattr(self.s, "rate", 1.0) ** 0.8) * np.clip(near - 0.7, 0, 1)  # nothing across the lens
+        d = np.stack([self.side * self.out, self.back - self.v, up - G * u], 1) @ self.b.M[:3, :3].T - eye_speed(self.s, t) / self.slow
         speed = np.linalg.norm(d, axis=1)
         d /= speed[:, None]
         W = self.U[None] * k[:, None, None]
-        W = W + (W @ d[:, :, None]) * d[:, None] * (0.0085 * speed / self.size)[:, None, None]  # streaks, as the shutter sees them
+        W = W + (W @ d[:, :, None]) * d[:, None] * (0.0085 * getattr(self.s, "rate", 1.0) ** 2.2 * speed / self.size)[:, None, None]  # streaks, as the shutter sees them
         self.o.data.vertices.foreach_set("co", (X[:, None] + W).astype(np.float32).ravel())
         self.o.data.update()
 
@@ -255,6 +274,7 @@ class Rooster:
         t0 = t - age
         at = lambda A: np.stack([np.interp(t0, times, A[:, k]) for k in range(3)], 1)
         P, d = at(X), at(D)
+        wet = P[:, 2] < 0.12  # out of the water the screw throws nothing
         P[:, 2] = -0.02
         side = np.stack([-d[:, 1], d[:, 0], 0 * t0], 1)
         ropes = lambda f, k: fbm(np.stack([t0 * f, 0 * t0 + k, self.phase * 1.7], 1), 3)  # the screw throws in gusts
@@ -266,10 +286,10 @@ class Rooster:
         now = v - np.array([0, 0, G]) * age[:, None] - eye_speed(self.s, t)
         n, _ = self.n, self.m
         near = np.linalg.norm(Y[:n] - eye(self.s, t), axis=1)
-        k = self.size * np.clip(age[:n] / 0.04, 0, 1) * (Y[:n, 2] > -0.02) * (t0[:n] > self.since) * np.clip(near - 0.7, 0, 1)
+        k = self.size * np.clip(age[:n] / 0.04, 0, 1) * (Y[:n, 2] > -0.02) * wet[:n] * (t0[:n] > self.since) * np.clip(near - 0.7, 0, 1)
         speed = np.linalg.norm(now[:n], axis=1)
         e = now[:n] / np.maximum(speed, 1e-6)[:, None]
-        long = 1 + speed * 0.010 / np.maximum(self.size, 1e-4) * 0.5  # half the shutter: drops are streaks
+        long = 1 + getattr(self.s, "rate", 1.0) ** 2.2 * speed * 0.010 / np.maximum(self.size, 1e-4) * 0.5  # half the shutter: drops are streaks
         W = self.U[None] * k[:, None, None]
         W = W + (W @ e[:, :, None]) * e[:, None] * (long - 1)[:, None, None]
         self.o.data.vertices.foreach_set("co", (Y[:n, None] + W).astype(np.float32).ravel())
@@ -277,7 +297,7 @@ class Rooster:
         a, f = age[n:], np.clip(age[n:] / self.life[n:], 0, 1)
         C = P[n:] + v[n:] * a[:, None] * 0.92
         C[:, 2] += -G / 2 * a**2 * 0.86
-        C[t0[n:] < self.since] = (0, 0, -50)  # not one over the other in the picture: light gives up after so many clear layers
+        C[(t0[n:] < self.since) | ~wet[n:]] = (0, 0, -50)  # not one over the other in the picture: light gives up after so many clear layers
         cam = np.asarray(self.s.path(t)[0], float)
         z = C - cam
         z /= np.linalg.norm(z, axis=1)[:, None]
@@ -290,6 +310,18 @@ class Rooster:
         thin = np.repeat(np.clip(f / 0.10, 0, 1) * (1 - f) ** 0.6 * 0.62 * (t0[n:] > self.since), 4)
         self.p.data.attributes["thin"].data.foreach_set("value", thin.astype(np.float32))
         self.p.data.update()
+
+
+def also(b, do):
+    """Call do(t) whenever boat b is put into the state of second t."""
+    drift = b.drift
+
+    def moved(t):
+        out = drift(t)
+        do(t)
+        return out
+
+    b.drift = moved
 
 
 def moving(b, o, place):
@@ -517,30 +549,38 @@ def grandmother(s, b, mood="friendly", amount=0.8, look=None, grip=None, says=()
 
 
 # ---------------------------------------------------------------- the eyes of the passenger
-def through_eyes(s, b, tam=None, vfov=96.0, ahead=13.0, aim=None, shake=1.0, eye=(0.03, -1.65, 0.82), shutter=0.55):
-    """The camera is where Tam's eyes are. aim: function second -> point of the world; without it he looks along the canal."""
+def look_out(s, b, tam=None, vfov=96.0, ahead=13.0, aim=None, shake=1.0, eye=(0.03, -1.65, 0.82)):
+    """Path of a camera where Tam's eyes are. aim: function second -> point of the world; without it he looks along the canal."""
     track = s.track
+    look = None if tam is None else tam.motion.eyes()
 
     def move(t):
         M, n = b.pose(t), lambda f, k: noise(t, f, k)
         e = np.array(eye, float)
         if tam is not None:
-            e = tam.motion.eyes()[int(np.argmin(np.abs(tam.motion.t - t)))] + [0, -0.07, tam.lift + 0.05]
-        e = e + shake * np.array([0.03 * n(4, 1), 0, 0.04 * n(5, 2) + 0.008 * n(14, 3)])
+            e = np.array([np.interp(t, tam.motion.t, look[:, k]) for k in range(3)]) + [0, -0.07, tam.lift + 0.05]
+        calm = shake * (0.35 if b.chop else 1.0)
+        nod = b.chop.at(t)[1:] if b.chop else (0.0, 0.0)
+        e = e + [0.03 * calm * n(1.7, 1), 0, 0.03 * calm * n(2.1, 2) + nod[1]]
         p = M[:3, :3] @ e + M[:3, 3]
         if aim is None:
             y = p[1] + ahead
-            q = np.array([float(track.mid(y)) + shake * 0.6 * n(1.3, 5), y, -1.15 + shake * 0.8 * n(2.2, 6)])
+            q = np.array([float(track.mid(y)) + shake * 0.6 * n(1.3, 5), y, -1.15 + calm * 0.8 * n(1.6, 6)])
         else:
-            q = np.asarray(aim(t), float)
+            q = np.array(aim(t), float)
+        q[2] += np.hypot(*(q - p)[:2]) * (0.30 * nod[0] + 0.38 * nod[1])  # a blow makes him nod; else his eyes hold on to the canal
         return p, q, vfov
 
-    s.camera(move=move)
-    camera_blur(s, b, shutter)
-    return s
+    return move
 
 
-def camera_blur(s, me, shutter=0.55, steps=15):
+def through_eyes(s, b, tam=None, shutter=0.9, **how):
+    """The camera is where Tam's eyes are, see look_out."""
+    s.camera(move=look_out(s, b, tam, **how))
+    return camera_blur(s, b, shutter)
+
+
+def camera_blur(s, me, shutter=0.9, steps=15):
     """Motion blur of the camera from depth. The library blurs only people; here the world rushes by and the own boat stands still."""
     import cv2
 
@@ -554,7 +594,8 @@ def camera_blur(s, me, shutter=0.55, steps=15):
     s._solid = marked
 
     def blurred(C, seed):
-        t, (H, W) = seed / s.fps, C.shape[:2]
+        t, rate, (H, W) = getattr(s, "now", seed / s.fps), getattr(s, "rate", 1.0), C.shape[:2]
+        seed = getattr(s, "frame", seed)
         p, _, _, _, R, f = s._view(t, W, H)
         L = next(iter(s._plate.values()))
         y, x = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -579,7 +620,7 @@ def camera_blur(s, me, shutter=0.55, steps=15):
             d = np.maximum(c[..., 2], 0.05)
             return W / 2 + fu * c[..., 0] / d - 0.5, H / 2 - fu * c[..., 1] / d - 0.5
 
-        h = shutter / s.fps / 2
+        h = shutter * rate**1.5 / s.fps / 2  # slow motion is filmed with a shorter shutter: drops hang like beads
         a, b = seen(t - h), seen(t + h)
         for o, *_ in rides:
             o.pose(t)

@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "treo-gi-ban-nay")]
 import numpy as np
 import race
+import take
 import timing
 import story as first  # the first clip: its market
 import things
@@ -28,7 +29,7 @@ from realkit.people import acting, cast, moves
 from realkit.people.motion import turn
 
 SHOT = os.environ.get("RACE_SHOT", "1a")
-PARTS = {"9": ("9", 0.0, 1.7), "9b": ("9", 3.2, 4.8), "10": ("10", 0.0, 2.4), "10b": ("10", 2.4, 4.8)}  # shots of two scenes: seconds of the shot
+PARTS = {"6": ("6a", 0.0, take.LENGTH), "9": ("9", 0.0, 1.7), "9b": ("9", 3.2, 4.8), "10": ("10", 0.0, 2.4), "10b": ("10", 2.4, 4.8)}  # shots of two scenes: seconds of the shot
 _of, FROM, TILL = PARTS.get(SHOT, (SHOT, 0.0, timing.length(SHOT)))
 SECONDS = TILL - FROM + 1 / 15
 NOW = {"6b": 1.0, "7a": 1.7, "8": 3.5}.get(SHOT, 1.0)  # the second that the storyboard shows
@@ -47,7 +48,7 @@ def ours(s, v=V, y0=0.0, tam=True, spray=True, slow=1.0, **how):
     b = s.boat("bare-canoe", (0, 0), 180, finish="green", seed=4)
     race.follow(b, s.track, y0, v, **{"planing": min(1.0, v / 9), "bounce": min(1.0, v / 9), **how})
     b.big = engine.fit(b)
-    b.heap("pumpkin", -3.25, -2.75, 0.02, 3)
+    b.loose = b.heap("pumpkin", -3.25, -2.75, 0.02, 3)
     p = race.passenger(s, b) if tam else None
     if spray:
         race.Spray(s, b, v / slow, n=int(4200 * min(1.0, v / slow / 12)), slow=slow)
@@ -431,6 +432,51 @@ def scene_6b():
     return race.camera_blur(s, me)
 
 
+def scene_6():
+    """The race in one take, see take.py."""
+    s = canal(race.Track(half=5.2, bend=7.0, wave=92.0, start=57.0))
+    s.sky = dict(s.sky, az=28, el=34, fill=1.7)  # against the light: water and leaves glow
+    take.open_sky(s, V)
+    race.green(s, -14, 190, homes=((20, 1), (31, -1), (62, 1), (74, -1), (104, 1), (118, -1), (140, 1)))
+    race.weeds(s, (9, -3.4, 7), (26, 3.5, 8), (52, -3.6, 9), (71, 3.3, 8), (84, -3.2, 9))
+    take.far_land(s, -30, 420)
+    clock = take.Clock()
+    big = take.WAVE
+    s.fps = 120  # people for the slow part
+    hits = [(0.95, 0.07, 6.0, 2.0), (big, 0.40, 9.5, 0.8), (clock.world(7.55), 0.10, 6.5, 2.5), (clock.world(8.45), 0.08, 5.5, 2.0)]
+    near = lambda t: -2.3 * float(smooth(clock.world(6.5), clock.world(7.9), t))  # she hugs the inside of the bend
+    me, _ = ours(s, tam=False, hits=hits, side=near)
+    up = lambda t, high: take.floating(t, big + 0.30, big + 1.05, high)
+
+    def flies(q):
+        q.root = q.root + np.stack([0 * q.t, 0 * q.t, up(q.t, 0.26)], 1)
+        there = clock.world(7.30), clock.world(8.30)  # "The bend!"
+        q.reach("r", (-0.20, -2.20, 0.84), *there, palm=(0, 0, -1), fingers=(0.12, -1, 0.10), shape="point", ease=0.16)
+        return {"r": (there[0] - 0.1, there[1] + 0.1)}
+
+    lines = said("7b", "Tâm", 0.20 - clock.world(6.6))
+    tam, _ = crew(s, me, act=flies, tam_says=lines, moods=("panicked", ("surprised", big + 0.1, big + 1.2, 1.0)))
+    s.fps = 60
+    lift, heart = np.array(me.loose.matrix_basis), np.array([0, -3.0, 0.15])
+
+    def tumble(t):  # the pumpkins hang in the air
+        R = rot((1, 0.3, 0), 0.6 * float(up(t, 1.0)))
+        return xform(R, heart - R @ heart + [0, 0, float(up(t, 0.40))]) @ lift
+
+    race.moving(me, me.loose, tumble)
+    race.Rooster(s, me, V, me.big(engine.PROPELLER), high=3.0)
+    wash.Wash(s, me, V, near=(-6, 96))
+    birds = take.Egrets(at=(float(s.track.mid(70)), 70.0, 9.5), since=clock.world(5.45))
+    race.also(me, birds.at)
+    take.flight(s, me, tam, clock, V, near)
+    race.camera_blur(s, me)
+    s.marks = dict(
+        pipe=lambda t: me.world(engine.FOOT + [0, 0.6, 1.9], t), stern=lambda t: me.world((0, 3.9, 0.3), t),
+        bow=lambda t: me.world((0, -4.2, 0.4), t), face=lambda t: me.world((0.0, -1.62, 0.95 + float(up(t, 0.26))), t),
+    )  # fmt: skip
+    return take.on_film(s, clock)
+
+
 def scene_wash():
     """Test in motion, from the bank: the boat tears past, the palms are dragged after it, its waves run into both banks."""
     s = canal(race.Track(half=4.6, bend=1.6, wave=120.0), seconds=4.6)
@@ -628,8 +674,9 @@ def mark(s, folder):
     for name, place in getattr(s, "marks", {}).items():
         rows = []
         for i in range(round(s.seconds * s.fps) + 1):
-            p, _, _, _, R, f = s._view(i / s.fps, 540, 960)
-            c = R @ (np.asarray(place(i / s.fps), float) - p)
+            t = s.clock.world(i / s.fps) if hasattr(s, "clock") else i / s.fps
+            p, _, _, _, R, f = s._view(t, 540, 960)
+            c = R @ (np.asarray(place(t), float) - p)
             d = max(c[2], 0.05)
             rows.append([round(float(v), 2) for v in (270 + f * c[0] / d, 480 - f * c[1] / d, c[2])])
         out[name] = rows
