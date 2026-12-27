@@ -187,7 +187,8 @@ def scene_5():
 
     def aim(u):  # his eyes stay on the man, and give him up at the end
         w = float(smooth(3.7, 4.5, u))
-        return me.world(np.array((-1.9, -2.75, 0.92)) * (1 - w) + np.array((-0.9, -6.0, 0.55)) * w, u)
+        back = 1.25 * (0.65 - float(np.clip(ahead(u), 0.20, 0.65)))  # he falls back a little
+        return me.world(np.array((-1.9, -2.75 + back, 0.92)) * (1 - w) + np.array((-0.9, -6.0, 0.55)) * w, u)
 
     return race.through_eyes(s, me, tam, vfov=84, aim=aim)
 
