@@ -478,7 +478,7 @@ BEND = dict(half=5.0, bend=6.5, wave=64.0, start=-2.0)
 def ditch(y0=0.0):
     """The short cut behind the houses."""
     s = fast(race.Track(half=2.3, bend=0.8, wave=90.0))
-    race.green(s, -6, 110, homes=((8, -1), (38, 1), (50, -1), (66, 1), (80, -1)), clear=((4, 31, 1), (14, 31, -1)))
+    race.green(s, -6, 110, homes=((8, -1), (38, 1), (50, -1), (66, 1), (80, -1)), clear=((4, 31, 1), (14, 31, -1)), skip=((33.5, 1),))
     s.exposure = 1.75
     s.sky = dict(s.sky, el=52, fill=2.2)  # the sun falls to the bottom of the narrow ditch
     me, tam = ours(s, y0=y0, hits=[(0.55, 0.08, 6.0, 2.2), (1.35, 0.05, 5.0, 1.5)])

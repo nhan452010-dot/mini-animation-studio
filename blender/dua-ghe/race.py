@@ -57,15 +57,18 @@ def canal(track, seconds=2.0, sky="morning", **options):
     return s
 
 
-def green(s, y0, y1, homes=((18, 1), (33, -1), (47, 1), (66, -1), (84, 1), (101, -1), (120, 1)), clear=(), seed=5):
-    """Nipa and coconut palms on both banks. homes: (y, side) of houses on stilts. clear: (y0, y1, side) kept free, for people."""
+def green(s, y0, y1, homes=((18, 1), (33, -1), (47, 1), (66, -1), (84, 1), (101, -1), (120, 1)), clear=(), skip=(), seed=5):
+    """Nipa and coconut palms on both banks. homes: (y, side) of houses on stilts. clear: (y0, y1, side) kept free, for people.
+    skip: (y, side) of single plants that would sweep across the lens."""
     r, track = np.random.default_rng(seed), s.track
     for i, (y, side) in enumerate(homes):
         s.house("stilt-house" if i % 3 != 2 else "river-shed", track.bank(side, y, 1.6), yaw=-90 * side, variant=i)
     for side in (-1, 1):
 
         def put(name, n, y, off, lo, hi):
-            s.tree(name, track.bank(side, y, off), r.uniform(0, 360), r.uniform(lo, hi), int(r.integers(n)))
+            how = track.bank(side, y, off), r.uniform(0, 360), r.uniform(lo, hi), int(r.integers(n))
+            if not any(abs(y - h) < 0.2 and q == side for h, q in skip):
+                s.tree(name, *how)
 
         def free(y):
             return all(abs(y - h) > 4.3 or q != side for h, q in homes) and not any(a < y < b and q == side for a, b, q in clear)
