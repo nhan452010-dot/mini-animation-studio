@@ -75,7 +75,7 @@ def f1a(s, a, m):
 def f1b(s, a, m):
     s.rush((270, 440), 26, (400, 500), (WHITE, YELLOW, PURPLE), (5, 18), (180, 360))
     s.flame((358, 200), 84, 150, 32)
-    s.at(0.4).word("BRỪM BRỪM", (175, 240), 60, YELLOW, -9, plate=RED)
+    s.at(0.4).word("BRỪM BRỪM", (196, 240), 58, YELLOW, -9, plate=RED)
     s.at(0.8).crown((250, 385), 21, YELLOW)
 
 
