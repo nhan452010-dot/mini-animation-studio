@@ -28,7 +28,7 @@ from realkit.geo import rot, smooth, tube, xform
 from realkit.people import acting, cast, moves
 from realkit.people.motion import turn
 
-SHOT = os.environ.get("RACE_SHOT", "1a")
+SHOT = os.environ.get("RACE_SHOT", "2")
 PARTS = {"9": ("9", 0.0, 1.7), "9b": ("9", 3.2, 4.8), "10": ("10", 0.0, 2.4), "10b": ("10", 2.4, 4.8)}  # shots of two scenes: seconds of the shot
 _of, FROM, TILL = PARTS.get(SHOT, (SHOT, 0.0, timing.length(SHOT)))
 SECONDS = TILL - FROM + 1 / 15
@@ -101,32 +101,6 @@ def throw(p0, t0, p1, t1):
 
 
 # ---------------------------------------------------------------- the shots
-def scene_1a():
-    """In the middle of the race."""
-    s = fast(race.Track(half=3.7))
-    race.green(s, -6, 150)
-    race.weeds(s, (9, -1.9, 7), (15, 2.1, 9), (24, -2.3, 10), (33, 2.2, 8), (41, -2.0, 9), (52, 2.4, 10))
-    me, tam = ours(s, hits=[(0.42, 0.10, 6.5, 2.2), (1.25, 0.08, 5.5, 2.0)], side=lambda t: 0.55 * math.sin(2.6 * t - 0.6))
-    return race.through_eyes(s, me, tam)
-
-
-def scene_1b():
-    """He turns round: grandmother enjoys the ride and nods to the music."""
-    s = fast(race.Track(start=22.0))
-    s.sky = dict(s.sky, az=20, el=50)
-    race.green(s, -90, 30, homes=((-14, 1), (-30, -1), (-50, 1), (-70, -1)))
-    race.weeds(s, (2, -2.4, 9), (-8, 2.3, 9))
-    me, _ = ours(s, tam=False, spray=False, hits=[(0.70, 0.07, 6.0, 2.2)])
-    wash.Wash(s, me, V, near=(-34, 26))
-    beat = np.arange(0.2, 3.0, 0.4)
-    race.grandmother(
-        s, me, "friendly", 1.0, look=(0.6, -6.0, 1.6), grip=me.big(engine.GRIP), act=lambda q: q.nod(beat, 0.9, length=0.30), mouthLeft=0.25, cheekPuff=0.25
-    )
-    s.lamp(me.world((0.9, -0.6, 2.2), NOW), me.world((0, 2.8, 0.9), NOW), 1.0)
-    s.marks = dict(face=lambda t: me.world((0.04, 2.45, 1.05), t))
-    return race.through_eyes(s, me, vfov=43, eye=(0.10, -1.0, 1.02), shake=0.6, aim=lambda t: me.world((0.10, 3.0, 0.86), t))
-
-
 def scene_4():
     """The start: racers left and right, the crowd, the banner; then she opens the throttle."""
     t = race.Track(half=8.5, bend=1.2, wave=160.0)
@@ -194,8 +168,14 @@ def scene_5():
 
 
 def scene_8():
-    """Slow motion: chu Ba fishes from the monkey bridge, greets, and lifts his feet at the last moment."""
+    """Time brakes to a standstill: chu Ba fishes from the monkey bridge, greets, and lifts his feet at the last moment. Then it runs again."""
     slow = 0.13
+    a0, a1, b0, b1 = timing.FREEZE
+    film = np.arange(-1.0, SECONDS + 1.0, 1 / 240)
+    rate = slow + (1 - slow) * (1 - smooth(a0, a1, film) * (1 - smooth(b0, b1 + 0.1, film)))
+    passed = np.cumsum(rate) / 240
+    passed -= np.interp(NOW, film, passed) - slow * NOW  # in the still part all is where even slow motion would have it
+    clock, pace = lambda t: np.interp(t, film, passed), lambda t: float(np.interp(t, film, rate))
     s = canal(race.Track())
     s.fps = 60
     race.green(s, -6, 150)
@@ -203,7 +183,8 @@ def scene_8():
     v = V * slow
     y = v * NOW + 1.6 + 2.5
     c = race.monkey_bridge(s, y, z=2.15, posts=(-2.7, 2.8))
-    me, tam = ours(s, v, slow=slow, planing=1.0, bounce=0.3)
+    me, tam = ours(s, v, slow=slow, planing=1.0, bounce=0.3, way=lambda t: V * float(clock(t)))
+    race.Beads(s, me, V, clock)
     clothes = [(k, dict(o, hem=0.10, below=0.0, slit=0.0) if k == "shirt" else o) for k, o in cast.CAST["chu-ba"]["clothes"]]
     p = s.person("chu-ba", clothes=clothes)  # a short blouse: the long one hangs out between his legs, seen from below
     at, floor = (c[0] + 0.25, c[1] + 0.05), c[2] - 0.12
@@ -214,7 +195,7 @@ def scene_8():
     eye = np.array([me.world(EYE, u) for u in q.t])
     q.look(eye, body=0.05)
     bob = np.outer(np.sin(2 * np.pi * q.t / 2.3), [0, 0, 0.012])
-    q.reach("r", here(-0.30, -0.34, 0.40) + bob, palm=way(0.6, 0, -0.8), fingers=way(0.5, -0.8, 0), shape="grip")
+    q.reach("r", here(-0.44, -0.36, 0.42) + bob, palm=way(0.6, 0, -0.8), fingers=way(0.5, -0.8, 0), shape="grip")  # the rod passes beside his knee
     q.reach("l", here(0.62, 0.02, 0.20), palm=way(0, 0, -1), fingers=way(0.6, 0.7, -0.2), shape="grip")
     from realkit.geo import Geo
 
@@ -232,10 +213,10 @@ def scene_8():
     def aim(t):  # never steeper than he can bend his neck: from below his eyes go on ahead
         e = me.world(EYE, t)
         d = face - e
-        flat = max(math.hypot(d[0], d[1]), 1.05)
-        return e + [d[0] * 0.8, flat, d[2]]
+        flat, w = max(math.hypot(d[0], d[1]), 1.05), float(smooth(4.46, 4.74, t))  # past him: down again and ahead
+        return e + [d[0] * 0.8 * (1 - w), flat + 5.0 * w, d[2] * (1 - w) - 0.5 * w]
 
-    return race.through_eyes(s, me, tam, vfov=74, shutter=0.12, shake=0.25, aim=aim)
+    return race.through_eyes(s, me, tam, vfov=74, shutter=lambda t: 0.12 + 0.68 * (pace(t) - slow) / (1 - slow), shake=0.25, aim=aim)
 
 
 JEANS = [q for q in cast.CAST["tam"]["clothes"] if q[0] != "shirt"]
@@ -335,10 +316,10 @@ def scene_3b():
     w = 1 - smooth(0.60, 0.88, q.t)
     q.mix(low, w)
     q.lean(smooth(0.85, 1.0, q.t) * smooth(2.9, 2.6, q.t), -0.10).lean(np.exp(-(((q.t - 2.45) / 0.13) ** 2)), 0.16).lean(smooth(2.55, 2.8, q.t), -0.26)
-    e = np.stack([[turn(t) @ (np.array([x * 0.12, -0.05, 0.03]) * engine.SIZE) + path(t) - [0, 0, 0.02] for t in q.t] for x in (1, -1)])
+    e = np.stack([[turn(t) @ (np.array([x * 0.065, -0.05, 0.03]) * engine.SIZE) + path(t) - [0, 0, 0.02] for t in q.t] for x in (1, -1)])
     for side, x, P in (("l", 1, e[0]), ("r", -1, e[1])):
         P = np.where(P[:, 2:] < z + 0.12, np.array([x * 0.17, 0.98, z + 0.12]), P)
-        q.reach(side, P, -9, 2.68, palm=(0, 0, 1), fingers=(x * 0.5, 0.7, 0.1), pole=(x, -0.2, -0.3), shape="open", ease=0.14)
+        q.reach(side, P, -9, 2.86, palm=(0, 0, 1), fingers=(x * 0.5, 0.7, 0.1), pole=(x, -0.2, -0.3), shape="open", ease=0.14)
     q.look((0.1, -6.0, 1.7), 0.8, 99, ease=0.2)
     strain = dict(mouthPress=0.8, browDown=0.9, eyeSquint=0.5, noseSneer=0.3)
     proud = dict(acting.MOODS["brave"], mouthPress=0.6, browDown=0.7)
@@ -405,6 +386,7 @@ def scene_3c():
 
     race.moving(b, b.objects[-1], cord)
     race.Rooster(s, b, 7.0, b.big(engine.PROPELLER), high=2.3, since=fires)
+    race.no_specks(s)
     cam, to = b.world((1.55, -1.25, 1.25), NOW), b.world((0.10, 2.9, 0.98), NOW)
     s.lamp(b.world((1.9, -0.6, 2.8), NOW), b.world((0, 2.3, 1.2), NOW), 1.2)
     s.marks = dict(pipe=lambda t: b.world(engine.FOOT + [-0.2, 0.6, 1.9], t), hand=lambda t: b.world(near + (far - near) * float(pulled(t)), t))

@@ -5,7 +5,7 @@ Every string is a Karplus-Strong loop; a whole take is summed clean and then dri
 import numpy as np
 from scipy.signal import lfilter
 from sound import N, R, T, band, feast_drum, hz, put
-from timing import BEAT, END, START, at
+from timing import BEAT, END, HOOK, START, at
 
 S = BEAT / 4  # a sixteenth
 rng = np.random.default_rng(21)
@@ -208,7 +208,13 @@ def music():
             put(L, band(x, 300, 5000) * np.sin(np.pi * np.minimum(u * 1.1, 1)) ** 0.6, a, g)
 
     run = [(74, 1), (77, 1), (81, 1), (77, 1), (74, 1), (70, 1), (69, 1), (65, 1)]
-    band_(CHASE, 0.0, s["2"], "thrash")
+    # the opening: the flight around the boat, up to the blow; then the market is quiet
+    air, blow = at("0", 2.8 - HOOK), at("0", 5.2 - HOOK)
+    band_(CHASE, 0.0, air, "double", 1.05)
+    stab(air, 2.3, (0, 7, 12), 1.0), solo([(81, 23)], air, g=0.45), fill(blow - 0.4, blow, 0.5, 1.1), slide(blow - 0.8, blow, 0.4)
+    stab(blow, 0.4, (0, 7, 12), 1.2)
+    for L in (dr, over, gl, gr, bs, lead1, lead2):
+        L[int(s["2"] * R) :] = 0
     # calm river: a clean guitar
     for i, m in enumerate((50, 57, 62, 65, 69, 65, 62, 57, 46, 53, 58, 62, 65, 62, 58, 53, 48, 55, 60, 64, 67, 64)):
         put(clean, pick(m, 1.6, hard=0.35), s["2"] + i * BEAT / 2 * 1.2, 0.9 if i % 8 == 0 else 0.6)
@@ -229,12 +235,8 @@ def music():
     band_(CHASE, s["6"], up, "double", 1.05)
     solo([*run, *[(m - 2 if m not in (77, 65) else m - 1, d) for m, d in run], (69, 2), (70, 2), (72, 2), (74, 2), (77, 4)], s["6"], g=0.9)
     stab(up, 2.3, (0, 7, 12), 1.0), solo([(81, 23)], up, g=0.55), fill(down - 0.4, down, 0.5, 1.1), slide(down - 0.8, down, 0.4)
-    stab(down, 0.4, (0, 7, 12), 1.0), band_(BLAST, down, s["8"] - 0.4, "double", 1.08)
+    stab(down, 0.4, (0, 7, 12), 1.0), band_(BLAST, down, at("8", 0.8), "double", 1.08)  # the last bars are braked in mix.py
     solo([(81, 6), (79, 1), (77, 1), (77, 1), (76, 1), (74, 1), (72, 1), (74, 1), (72, 1), (70, 1), (69, 1), (70, 1), (69, 1), (67, 1), (65, 1), (74, 8)], down, True, 0.95)
-    stab(s["8"] - 0.4, 3.0, (0, 7, 12), 1.0)  # one chord rings through the slow motion
-    solo([(74, 20)], s["8"] - 0.2, g=0.8)
-    for t in np.arange(s["8"], s["9"] - 0.8, BEAT * 2):
-        put(dr, band(big, None, 170), t, 1.1), put(dr, band(big, None, 170), t + 0.22, 0.7)
     fill(s["9"] - 0.8, s["9"], 0.4, 1.0, 1), slide(s["9"] - 0.5, s["9"], 0.4)
     band_(CHASE, s["9"], s["10"], "double", 1.05)
     band_(HYMN, s["10"], s["11"], "thrash", 0.95)
@@ -264,7 +266,7 @@ def music():
     w = (np.clip((T - at("9", 1.6)) / 0.03, 0, 1) * np.clip((at("9", 3.2) - T) / 0.08, 0, 1))[:, None]
     y = y * (1 - w) + muffled * w
     deep = band(y.T, None, 420).T * 1.1  # while the boat flies the band is under water
-    w = (np.clip((T - up - 0.12) / 0.18, 0, 1) * np.clip((down - 0.06 - T) / 0.25, 0, 1))[:, None] * 0.92
+    w = sum(np.clip((T - a - 0.12) / 0.18, 0, 1) * np.clip((b - 0.06 - T) / 0.25, 0, 1) for a, b in ((air, blow), (up, down)))[:, None] * 0.92
     y = y * (1 - w) + deep * w
     y *= (~((T > s["11"]) & (T < at("11", 4.85))))[:, None]
     cut = np.ones(N)  # hard stops: nothing rings on into the pull at the cord

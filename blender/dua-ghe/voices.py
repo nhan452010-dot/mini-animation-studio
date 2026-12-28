@@ -4,7 +4,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 from sound import N, R, band, put
-from timing import SAID, SCREAM, SLOW_SCREAM, at
+from timing import HOOK_SCREAM, SAID, SCREAM, SLOW_SCREAM, at
 
 FILES = {"MC": "mc", "Tâm": "tam", "Ngoại": "ngoai", "Bảy": "bay", "Chú Ba": "ba", "Loa": "loa"}
 LOUD = {"MC": 1.0, "Tâm": 1.0, "Ngoại": 1.08, "Bảy": 1.0, "Chú Ba": 1.0, "Loa": 0.95}
@@ -50,28 +50,33 @@ def voices(folder):
             x = band(x, 350, 4200)
             x = np.concatenate([x, np.zeros(R // 3)])
             x[R // 6 :] += 0.30 * x[: -(R // 6)]
+        elif kind == "still":  # alone in air that stands still
+            x = np.concatenate([x, np.zeros(R)])
+            dry = x.copy()
+            for d, v in ((0.27, 0.34), (0.54, 0.20), (0.81, 0.11)):
+                x[int(d * R) :] += v * band(dry[: len(x) - int(d * R)], 250, 2600)
         put(V, x, t, g * LOUD[who])
 
     for i, (shot, dt, who, text, parts, gap) in enumerate(SAID):
         x = [np.r_[raw[who][int(a * R) : int(b * R)], np.zeros(int(gap * R))] for a, b in parts]
         sf.write(f"{folder}/line{i:02d}.wav", np.concatenate(x), R)  # for the lips
         t = at(shot, dt)
-        kind = "cloth" if text.startswith("Thơm") else "far" if text.startswith("Quần") else None
+        kind = "cloth" if text.startswith("Thơm") else "far" if text.startswith("Quần") else "still" if shot == "8" else None
         for a, b in parts:
             lay(who, a, b, t, 1.45 if "cũng thấy chậm" in text else 1.0, kind)
             t += b - a + gap
     shot, dt, who, (a, b) = SCREAM
     lay(who, a, b, at(shot, dt), 0.8)
-    shot, dt, who, (a, b), stretch = SLOW_SCREAM  # the same scream, as slow and deep as the picture
-    x = raw[who][int(a * R) : int(b * R)]
-    x = resample_poly(x, round(100 * stretch), 100)
-    n = int(0.12 * R)
-    x[:n] *= np.linspace(0, 1, n)
-    x[-3 * n :] *= np.linspace(1, 0, 3 * n)
-    x = np.r_[x, np.zeros(R)]
-    for d, g in ((0.21, 0.35), (0.42, 0.18)):
-        x[int(d * R) :] += g * x[: len(x) - int(d * R)]
-    put(V, x, at(shot, dt), 0.75)
+    for shot, dt, who, (a, b), stretch in (SLOW_SCREAM, HOOK_SCREAM):  # the same scream, as slow and deep as the picture
+        x = raw[who][int(a * R) : int(b * R)]
+        x = resample_poly(x, round(100 * stretch), 100)
+        n = int(0.12 * R)
+        x[:n] *= np.linspace(0, 1, n)
+        x[-3 * n :] *= np.linspace(1, 0, 3 * n)
+        x = np.r_[x, np.zeros(R)] if shot == "6" else x
+        for d, g in ((0.21, 0.35), (0.42, 0.18)):
+            x[int(d * R) :] += g * x[: len(x) - int(d * R)]
+        put(V, x, at(shot, dt), 0.75)
     n = int(0.10 * R)
     S = np.convolve(S[:N], np.ones(n) / n, "same")
     return V[:N], S

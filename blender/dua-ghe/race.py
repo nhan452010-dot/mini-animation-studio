@@ -214,6 +214,53 @@ class Spray:
         self.o.data.update()
 
 
+class Beads:
+    """Big drops that the bow throws up and that hang in the air when time slows down. clock(t): seconds of the world that have passed at
+    film second t. burst: film seconds in which most of them are thrown."""
+
+    def __init__(self, s, b, v, clock, burst=(0.0, 0.42), n=1500, seed=11):
+        r = np.random.default_rng(seed)
+        self.s, self.b, self.clock = s, b, clock
+        a, e, last = clock(burst[0]) - 0.10, clock(burst[1]), clock(s.seconds)
+        self.born = np.where(r.uniform(size=n) < 0.7, r.uniform(a, e, n), r.uniform(e, last, n))
+        self.side = np.where(r.uniform(size=n) < 0.5, -1, 1)
+        self.from_ = np.stack([self.side * r.uniform(0.10, 0.45, n), r.uniform(-4.6, -3.2, n), r.uniform(-0.05, 0.25, n)], 1)
+        self.way = np.stack([self.side * r.gamma(2.2, 0.55, n), r.uniform(0.15, 0.55, n) * v, r.gamma(5.0, 0.72, n) + 0.8], 1)
+        self.size = np.clip(r.lognormal(math.log(0.0052), 0.55, n), 0.0022, 0.0150)
+        self.wobble = r.uniform(0, 6.28, (n, 2))
+        U, F = icosphere(2)[:2]
+        self.U, F = np.asarray(U, float), np.asarray(F)
+        g = Geo()
+        g.add(np.tile(self.U, (n, 1)), (F[None] + np.arange(n)[:, None, None] * len(self.U)).reshape(-1, 3), mat=0)
+        self.o = bl.obj("beads", bl.mesh("beads", g, [drops("beads", (0.80, 0.86, 0.88, 1), 0.04)]), lightgroup="glow")
+        drift = b.drift
+
+        def moved(t):
+            out = drift(t)
+            self.at(t)
+            return out
+
+        b.drift = moved
+
+    def at(self, t):
+        h = 1 / 120
+        u, rate = self.clock(t) - self.born, (self.clock(t + h) - self.clock(t - h)) / (2 * h)
+        q = np.maximum(u, 0)[:, None]
+        P = self.from_ + self.way * q - [0, 0, G / 2] * q * q
+        M = self.b.M
+        X = P @ M[:3, :3].T + M[:3, 3]
+        near = np.linalg.norm(X - eye(self.s, t), axis=1)
+        k = self.size * np.clip(u / 0.02, 0, 1) * (X[:, 2] > 0.0) * np.clip((near - 0.55) / 0.35, 0, 1)
+        d = (self.way - [0, 0, G] * q) @ M[:3, :3].T * rate  # metres a second, as the camera sees it
+        speed = np.linalg.norm(d, axis=1) + 1e-6
+        d /= speed[:, None]
+        a, c = 1 + 0.16 * np.sin(self.wobble[:, 0] + 60 * q[:, 0]), 1 + 0.16 * np.sin(self.wobble[:, 1] + 47 * q[:, 0])  # water that swings
+        W = self.U[None] * k[:, None, None] * np.stack([a, c, 1 / (a * c)], 1)[:, None]
+        W = W + (W @ d[:, :, None]) * d[:, None] * (0.004 * speed / self.size)[:, None, None]
+        self.o.data.vertices.foreach_set("co", (X[:, None] + W).astype(np.float32).ravel())
+        self.o.data.update()
+
+
 class Rooster:
     """The water that the screw throws up behind the boat, 2 to 3 metres high: drops, drawn out by their speed, and drifting mist. Closed
     form in time. v: metres a second of the boat; screw: where it turns, in the frame of the boat; since: second at which it starts."""
@@ -611,6 +658,8 @@ def camera_blur(s, me, shutter=0.9, steps=15):
             B = b.pose(t)
             q = (X - B[:3, 3]) @ B[:3, :3]
             on = thing & ~own & (np.abs(q[..., 0]) < 0.72) & (np.abs(q[..., 1]) < 4.8) & (q[..., 2] < 1.6) & (q[..., 2] > -0.2)
+            if b is me:  # an arm that he stretches out over the side
+                on |= thing & ~own & (np.abs(q[..., 0]) < 1.3) & (np.abs(q[..., 1] + 2.1) < 1.3) & (q[..., 2] < 1.6) & (q[..., 2] > 0.35)
             own |= on
             rides.append((b, on, q))
 
@@ -624,7 +673,7 @@ def camera_blur(s, me, shutter=0.9, steps=15):
             d = np.maximum(c[..., 2], 0.05)
             return W / 2 + fu * c[..., 0] / d - 0.5, H / 2 - fu * c[..., 1] / d - 0.5
 
-        h = shutter * rate**1.5 / s.fps / 2  # slow motion is filmed with a shorter shutter: drops hang like beads
+        h = (shutter(t) if callable(shutter) else shutter) * rate**1.5 / s.fps / 2  # slow motion is filmed with a shorter shutter: drops hang like beads
         a, b = seen(t - h), seen(t + h)
         for o, *_ in rides:
             o.pose(t)
@@ -652,6 +701,32 @@ def camera_blur(s, me, shutter=0.9, steps=15):
         return develop(S / Q[..., None] * (1 - d) + C * d, seed)
 
     s._develop = blurred
+    return s
+
+
+def no_specks(s):
+    """Between white drops and the far bank single pixels stay black, where neither layer covers them: they take the colour around them."""
+    import cv2
+
+    develop, solid = s._develop, s._solid
+
+    def marked(*a, **k):
+        L = solid(*a, **k)
+        s.drops_near = cv2.dilate((L["sway"] < -0.02).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+        L["sway"] = np.maximum(L["sway"], 0)
+        return L
+
+    def clean(C, seed):
+        C = C.astype(np.float32)
+        near = getattr(s, "drops_near", None)
+        if near is not None and near.shape == C.shape[:2] and near.any():
+            for _ in range(2):
+                M = np.stack([cv2.medianBlur(np.ascontiguousarray(C[..., k]), 5) for k in range(3)], -1)
+                bad = near & (C.sum(-1) < 0.62 * M.sum(-1))
+                C = np.where(bad[..., None], M, C)
+        return develop(C, seed)
+
+    s._solid, s._develop = marked, clean
     return s
 
 

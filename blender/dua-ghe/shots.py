@@ -9,7 +9,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = ("race.py", "chop.py", "take.py", "wash.py", "engine.py", "timing.py", "words.py")
-FILM = ("1a", "1b", "2", "3a", "3b", "3c", "4", "5", "6", "8", "9", "9b", "10", "10b", "11", "12")
+FILM = ("2", "3a", "3b", "3c", "4", "5", "6", "8", "9", "9b", "10", "10b", "11", "12")
 
 
 def main(folder, *shots):

@@ -18,15 +18,15 @@ import numpy as np
 from PIL import Image, ImageDraw
 from fx import CYAN, INK, PINK, PURPLE, RED, WHITE, YELLOW, Sheet, impact
 from realkit import signs
-from timing import BEAT, END, LINES, SHOTS, length
+from timing import BEAT, END, FREEZE, HOOK, LINES, SHOTS, length
 
 FPS, W, H = 60, 720, 1280
 K = W / 540
 COLOUR = dict(MC=(255, 255, 255), Tâm=(120, 225, 255), Ngoại=(255, 225, 70), Bảy=(255, 150, 90), Loa=(255, 120, 180))
 COLOUR["Chú Ba"] = (160, 240, 120)
-PUNCH = ("1a", "1b", "3c", "5", "9", "10")  # the picture swells with the kick, and a light drawing lies on the cut
+PUNCH = ("3c", "5", "9", "10")  # the picture swells with the kick, and a light drawing lies on the cut
 SHORTS = 1.70, 3.20  # of shot 9: they lie over his face
-LATER = {"9b": SHORTS[1], "10b": 2.4}
+LATER = {"9b": SHORTS[1], "10b": 2.4, "0": -HOOK}  # shot 0 is a piece of shot 6
 
 
 class Places:
@@ -63,22 +63,6 @@ def blows(s, *seconds):
 
 
 # ---------------------------------------------------------------- the drawings of each shot: s the sheet, a second in the shot, m the places
-def f1a(s, a, m):
-    s.rush((275, 420), 30, (330, 470), (WHITE, WHITE, YELLOW), (4, 15))
-    calls, s.calls = s.calls, s.calls + 40 * (1 + int(a * 6))  # other splinters six times a second
-    s.inked([(20, 830), (130, 680), (232, 520)], 15, CYAN, 4, taper=(0.1, 0.95)).inked([(530, 790), (420, 640), (330, 510)], 15, PINK, 4, taper=(0.1, 0.95))
-    s.calls = calls + 2
-    blows(s, 0.20, 1.54)
-    s.at(0.4).word("VÚÚÚT!", (275, 205), 100, YELLOW, -8, grow=0.06, plate=RED)
-
-
-def f1b(s, a, m):
-    s.rush((270, 440), 26, (400, 500), (WHITE, YELLOW, PURPLE), (5, 18), (180, 360))
-    s.flame((358, 200), 84, 150, 32)
-    s.at(0.4).word("BRỪM BRỪM", (196, 240), 58, YELLOW, -9, plate=RED)
-    s.at(0.8).crown((250, 385), 21, YELLOW)
-
-
 def f3a(s, a, m):
     s.at(0.0).shock((262, 385), 105, 160, (185, 300), 7, WHITE, 11)
     s.at(0.0).word("!!!", (105, 330), 120, RED, -14, second=YELLOW)
@@ -132,7 +116,8 @@ def f6(s, a, m):
     """The take: few drawings, so that the flight itself is seen. They follow what moves in every picture."""
     pipe, face, hers, tip = (m(k, a) for k in ("pipe", "face", "hers", "tip"))
     size = lambda q, near, most=2.2: min(near / q[2], most)
-    s.at(0.0, 1.0).word("RỒ RỒ RỒ!", (270, 180), 74, YELLOW, -9, grow=0.05, plate=RED)
+    if not s.opening:
+        s.at(0.0, 1.0).word("RỒ RỒ RỒ!", (270, 180), 74, YELLOW, -9, grow=0.05, plate=RED)
     s.at(1.35, 2.0).rush((270, 430), 30, (330, 470), (WHITE, WHITE, YELLOW), (5, 18)).at(1.5, 2.15).word("VÚÚÚT!", (285, 205), 108, YELLOW, -10, grow=0.10, plate=RED)
     if pipe is not None and 2.12 < a < 2.6:
         z = size(pipe, 3.0, 1.6)
@@ -241,11 +226,25 @@ def under_shorts(last, a, boil):
     return s.at(SHORTS[0] + 0.75).spiral((270, 330), 80, WHITE, 2.6, 9).finish()
 
 
+def standstill(im, w):
+    """Shot 8 while time stands still: the colours pale, the edges sink into shade. w: how much, 0 to 1."""
+    x = np.asarray(im).astype(np.float32)
+    grey = x @ np.float32([0.299, 0.587, 0.114])
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    shade = 1 - 0.42 * w * np.clip(np.hypot((xx / W - 0.5) * 1.5, (yy / H - 0.42) * 1.25) - 0.35, 0, 1) ** 1.3 * 1.6
+    x += (grey[..., None] * np.float32([0.96, 1.0, 1.05]) - x) * 0.42 * w
+    return Image.fromarray(np.clip(x * shade[..., None], 0, 255).astype(np.uint8))
+
+
 def drawing(shot, part, a, pic, places):
     """The finished picture of second a of a shot. part: the scene file it comes from."""
     t = dict(SHOTS)[shot] + a
     pic = pic.convert("RGB").resize((W, H), Image.LANCZOS)
     boil = int(t * 12 + 1e-6)
+    if shot == "8":
+        p, q, r, z = FREEZE
+        w = float(np.clip((a - p) / (q - p), 0, 1) * np.clip((z - a) / (z - r), 0, 1))
+        pic = standstill(pic, w * w * (3 - 2 * w)) if w > 0 else pic
     if shot == "3b" and 2.80 <= a < 2.97:
         h = places("head", a)
         root = h[:2] + [0, -4]
@@ -254,11 +253,11 @@ def drawing(shot, part, a, pic, places):
         im = impact(pic, (270, 430), boil=boil, negative=a > 1.63)
     elif shot == "9" and SHORTS[0] <= a < SHORTS[1] + 0.05:
         im = under_shorts(pic, a, boil)
-    elif shot == "6" and 5.2 <= a < 5.2 + 5 / 60:  # the hull hits the water
-        im = impact(pic, (290, 520), boil=boil, negative=a > 5.2 + 2.5 / 60)
+    elif shot in "06" and 5.2 <= a - LATER.get(shot, 0) + 1e-6 < 5.2 + 5 / 60:  # the hull hits the water
+        im = impact(pic, (290, 520), boil=boil, negative=a - LATER.get(shot, 0) > 5.2 + 2.5 / 60)
     elif part in FX:
         s = Sheet(pic, boil, 1)
-        s.t = a - LATER.get(part, 0)  # the second half of a shot counts from its own start
+        s.t, s.opening = a - LATER.get(shot if shot == "0" else part, 0), shot == "0"  # the second half of a shot counts from its own start
         FX[part](s, s.t, places)
         im = s.finish()
     else:
@@ -279,6 +278,8 @@ def part_of(shot, a):
     """The scene file that shows second a of a shot, and the second in it. Under the shorts the last picture of shot 9 stays."""
     if shot == "9" and a >= 1.66:
         return ("9b", a - SHORTS[1]) if a >= SHORTS[1] - 1e-6 else ("9", 1.62)
+    if shot == "0":
+        return "6", a + HOOK
     return ("10b", a - 2.4) if shot == "10" and a >= 2.4 - 1e-6 else (shot, a)
 
 

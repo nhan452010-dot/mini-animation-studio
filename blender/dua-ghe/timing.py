@@ -1,8 +1,9 @@
 """The cut: 150 beats a minute, so one beat is 0.4 s and every cut lies on a beat."""
 
 BEAT = 0.4
-SHOTS = [("1a", 0.0), ("1b", 1.6), ("2", 3.2), ("3a", 8.8), ("3b", 10.4), ("3c", 13.6), ("4", 16.8), ("5", 21.6), ("6", 26.4), ("8", 35.2), ("9", 40.0), ("10", 44.8), ("11", 49.6), ("12", 56.0)]  # fmt: skip
-END = 61.6
+SHOTS = [("0", 0.0), ("2", 4.8), ("3a", 10.4), ("3b", 12.0), ("3c", 15.2), ("4", 18.4), ("5", 23.2), ("6", 28.0), ("8", 36.8), ("9", 41.6), ("10", 46.4), ("11", 51.2), ("12", 57.6)]  # fmt: skip
+END = 63.2
+HOOK = 0.6  # shot 0 opens the film with the flight around the boat: shot 6 from this second on, up to the blow on the water
 START = dict(SHOTS)
 
 
@@ -19,7 +20,7 @@ def at(shot, dt):
 
 # shot and second in it, who, what, the pieces cut from the recording (from, to), silence between them. The recordings are not in the repository.
 SAID = [
-    ("1a", 0.10, "MC", "Khứa này xin quá giang. Quá giang thôi đó.", [(0.12, 2.13), (2.53, 3.70)], 0.26),
+    ("0", 0.10, "MC", "Khứa này xin quá giang. Quá giang thôi đó.", [(0.12, 2.13), (2.53, 3.70)], 0.26),
     ("2", 0.45, "Tâm", "Chậm thôi nghen ngoại, con yếu tim.", [(0.04, 2.05)], 0),
     ("2", 2.70, "Ngoại", "Ờ. Ngoại già rồi, chạy chậm lắm.", [(0.13, 0.62), (0.92, 1.90), (2.20, 3.08)], 0.24),
     ("3a", 0.15, "Ngoại", "Chết cha. Nồi cơm!", [(4.50, 5.29), (5.55, 6.18)], 0.16),
@@ -40,6 +41,8 @@ SAID = [
 ]
 SCREAM = ("9", 0.15, "Tâm", (8.99, 10.32))  # his scream before the shorts land on his face
 SLOW_SCREAM = ("6", 3.15, "Tâm", (8.99, 10.10), 1.55)  # while the boat flies
+HOOK_SCREAM = ("0", 3.50, "Tâm", (8.99, 9.85), 1.30)  # the same in the opening, after the narrator
+FREEZE = 0.10, 0.50, 4.40, 4.78  # shot 8: time brakes from .. to, and runs again from .. to
 LINES = []  # from, to, who, what
 for shot, dt, who, text, parts, gap in SAID:
     LINES.append((at(shot, dt), at(shot, dt) + sum(b - a for a, b in parts) + gap * (len(parts) - 1), who, text))
