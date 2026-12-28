@@ -853,7 +853,7 @@ def gate(s, y, text, z=3.6, half=None, h=1.05):
     paint = [bl.material(f"pennant{i}", lambda n, c=c: n.out(n.principled(Base_Color=(*c, 1), Roughness=0.6))) for i, c in enumerate(colours)]
     bl.obj("gate", bl.mesh("gate", g, paint, smooth=False), lightgroup="glow")
     for turned in (0.0, math.pi):  # painted on both sides
-        bl.obj("banner", banner(text, 2 * half - 0.3, h), xform(rot((0, 0, 1), turned), (c, y + 0.02 * turned, z)), lightgroup="glow")
+        bl.obj("banner", banner(text, 2 * half - 0.3, h), xform(rot((0, 0, 1), turned), (c, y + 0.06 * turned, z)), lightgroup="glow")  # the two cloths wave: closer, one comes through the letters of the other
 
 
 def jetty(s, side, y0, y1, z=0.75, off=-0.6, deep=2.2):
