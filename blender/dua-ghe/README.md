@@ -4,14 +4,14 @@
   helmet and life jacket, monkey bridge, start and finish banners, crowd on a jetty, washing line, kitchen with the rice cooker, the camera in the
   eyes of Tam or of grandmother and its motion blur.
 - `engine.py`: grandmother's big four-cylinder long-tail engine, and the small one that it replaces.
-- `board.py`: the 17 shots of the script in motion (`RACE_SHOT` names one; shots 9 and 10 have a second half, 9b and 10b). It uses the market and the
+- `board.py`: the shots of the script in motion (`RACE_SHOT` names one; shots 9 and 10 have a second half, 9b and 10b). It uses the market and the
   shorts of `../treo-gi-ban-nay/`. It writes where moving things are in the picture (`RACE_MARKS`), for the drawn effects.
-- `take.py`: the heart of the race in one take of 8.8 s at 60 pictures a second (shot 6): path of the camera, slow motion, egrets, far land. `chop.py`: how the
+- `take.py`: the heart of the race in one take of 8.8 s at 60 pictures a second (shot 6): path of the camera, slow motion, egrets, far land. Shot 0, the opening, is a piece of it (`HOOK`). `chop.py`: how the
   hull heaves, flies and slams over waves, and what that does to the head of the rider.
 - `wash.py`: what a passing boat does to the canal: waves that run to both banks and break there, foam, palms that bend after the boat and swing back.
 - `shots.py`: one small scene file for each shot, so that finished pictures are kept until something that this shot uses changes.
-- `timing.py`: the cut (150 beats a minute, every cut on a beat, 61.6 s) and the lines with the pieces of the recordings.
-- `metal.py`, `sound.py`, `voices.py`, `mix.py`: music, engine and hits (all synthesized), voices cut from the recordings, the mix. Checked by spectrum
+- `timing.py`: the cut (150 beats a minute, every cut on a beat, 63.2 s) and the lines with the pieces of the recordings.
+- `metal.py`, `sound.py` (`brake` and `stillness`: time stops at the bridge), `voices.py`, `mix.py`: music, engine and hits (all synthesized), voices cut from the recordings, the mix. Checked by spectrum
   and loudness only, nobody has listened to it here. `words.py`: the times of the words for the lips.
 - `fx.py`: hand-drawn 2D effects (brush strokes, words, flames, splashes, impact frames), redrawn 12 times a second. `film.py`: the film from the
   clips: effects that follow the marks, subtitles, sound.
@@ -25,6 +25,7 @@ export RACE_VOICES=VOICES RACE_MARKS=MARKS
 realistic render.py SHOTS/5.py --preset draft --clip CLIPS/5.mp4 --jobs 2      # 2 3a 3b 3c 4 5 6 8 9 9b 10 10b 11 12
 python $CODE/film.py CLIPS MARKS look SHEET.jpg 5:3.9,4.3 9:1.6              # some finished pictures side by side
 python $CODE/film.py CLIPS MARKS SOUND/mix.wav FILM.mp4
+FILM_WIDTH=1080 python $CODE/film.py CLIPS MARKS SOUND/mix.wav FILM.mp4      # from the sharp clips: --scale 1 --spp 8 --crf 16 --minutes 110
 ```
 
 A draft picture (405x720, 10 samples) takes 6 to 15 s with two processes on 4 cores, and there are about 900. Three processes do not fit into 15 GB.
