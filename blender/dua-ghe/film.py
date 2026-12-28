@@ -20,7 +20,8 @@ from fx import CYAN, INK, PINK, PURPLE, RED, WHITE, YELLOW, Sheet, impact
 from realkit import signs
 from timing import BEAT, END, FREEZE, HOOK, LINES, SHOTS, length
 
-FPS, W, H = 60, 720, 1280
+FPS, W = 60, int(os.environ.get("FILM_WIDTH", "720"))  # 1080 for the sharp film
+H = W * 16 // 9
 K = W / 540
 COLOUR = dict(MC=(255, 255, 255), Tâm=(120, 225, 255), Ngoại=(255, 225, 70), Bảy=(255, 150, 90), Loa=(255, 120, 180))
 COLOUR["Chú Ba"] = (160, 240, 120)
@@ -284,21 +285,27 @@ def part_of(shot, a):
 
 
 def read(folder, part, second):
-    if os.path.exists(f"{folder}/{part}.mp4"):
-        if part not in KEPT:
-            KEPT.clear()
-            v, rows = cv2.VideoCapture(f"{folder}/{part}.mp4"), []
-            RATE[part] = v.get(cv2.CAP_PROP_FPS)
-            while (q := v.read())[0]:
-                rows.append(q[1][:, :, ::-1])
-            KEPT[part] = rows
-        rows = KEPT[part]
-        return Image.fromarray(np.ascontiguousarray(rows[min(int(second * RATE[part] + 0.01), len(rows) - 1)]))
+    """One picture of a clip. The reader stays open: the pictures are asked for one after the other."""
+    f = f"{folder}/{part}.mp4"
+    if os.path.exists(f):
+        if OPEN.get("file") != f:
+            v = cv2.VideoCapture(f)
+            OPEN.update(file=f, video=v, at=-1, rate=v.get(cv2.CAP_PROP_FPS), n=int(v.get(cv2.CAP_PROP_FRAME_COUNT)), last=None)
+        v, i = OPEN["video"], min(int(second * OPEN["rate"] + 0.01), OPEN["n"] - 1)
+        if not OPEN["at"] <= i <= OPEN["at"] + 90 or OPEN["last"] is None and i == OPEN["at"]:
+            v.set(cv2.CAP_PROP_POS_FRAMES, i)
+            OPEN["at"] = i - 1
+        while OPEN["at"] < i:
+            good, row = v.read()
+            if not good:
+                raise RuntimeError(f"{f}: no picture {i}")
+            OPEN.update(at=OPEN["at"] + 1, last=row[:, :, ::-1])
+        return Image.fromarray(np.ascontiguousarray(OPEN["last"]))
     stills = glob.glob(f"{folder}/{part}__*.png")
     return Image.open(min(stills, key=lambda f: abs(float(f.rsplit("__", 1)[1][:-4]) - second)))
 
 
-KEPT, RATE = {}, {}
+OPEN = {}
 
 
 def one(job):
@@ -332,8 +339,8 @@ def main(clips, marks, sound, out, *want):
             sheet.paste(im, (i % n * (W // 2 + 4), i // n * (H // 2 + 4)))
         return sheet.save(out, quality=88)
     start = str(dict(SHOTS)[only]) if only else "0"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", f"{folder}/%05d.jpg", "-ss", start, "-i", sound, "-vf", "format=yuv420p", "-c:v", "libx264", "-crf", "20",
-                    "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-t", str(length(only) if only else END), "-movflags", "+faststart", out], check=True)  # fmt: skip
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", f"{folder}/%05d.jpg", "-ss", start, "-i", sound, "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+                    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:v", "libx264", "-crf", "20", "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-t", str(length(only) if only else END), "-movflags", "+faststart", out], check=True)  # fmt: skip
 
 
 if __name__ == "__main__":
