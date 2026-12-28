@@ -59,7 +59,7 @@ def ours(s, v=V, y0=0.0, tam=True, spray=True, slow=1.0, **how):
     b.loose = b.heap("pumpkin", -3.25, -2.75, 0.02, 3)
     p = race.passenger(s, b) if tam else None
     if spray:
-        race.Spray(s, b, v / slow, n=int(4200 * min(1.0, v / slow / 12)), slow=slow)
+        race.Spray(s, b, v / slow, n=int(4200 * min(1.0, v / slow / 12)), slow=slow, clear=slow < 1)
     return b, p
 
 
@@ -302,7 +302,7 @@ def scene_3b():
     b.knock(0.92, size=0.07, period=0.9).knock(2.92, size=0.10, period=0.8)
     at = (0.0, 1.55)
     z = b.floor(*at)
-    top = np.array([0.0, at[1] + 0.02, z + 1.80])
+    top = np.array([0.0, at[1] + 0.02, z + 1.78])
     # the engine: below the river, up in front of her, over the head, and in a bow to the stern
     K = [(-1, (0, 0.95, -1.75)), (0.42, (0, 0.95, -1.75)), (0.66, (0, 0.92, z + 0.25)), (0.82, (0, 1.12, z + 1.30)), (0.98, top + [0, 0, 0.06]), (1.12, top),
          (2.45, top + [0, 0, 0.0]), (2.62, top + [0, -0.10, 0.05]), (2.80, (0, 2.60, 1.75)), (2.93, engine.FOOT), (9, engine.FOOT)]  # fmt: skip
@@ -316,10 +316,10 @@ def scene_3b():
     w = 1 - smooth(0.60, 0.88, q.t)
     q.mix(low, w)
     q.lean(smooth(0.85, 1.0, q.t) * smooth(2.9, 2.6, q.t), -0.10).lean(np.exp(-(((q.t - 2.45) / 0.13) ** 2)), 0.16).lean(smooth(2.55, 2.8, q.t), -0.26)
-    e = np.stack([[turn(t) @ (np.array([x * 0.065, -0.05, 0.03]) * engine.SIZE) + path(t) - [0, 0, 0.02] for t in q.t] for x in (1, -1)])
-    for side, x, P in (("l", 1, e[0]), ("r", -1, e[1])):
+    e = np.stack([[turn(t) @ (np.array([x * 0.050, 0.02, -0.075 - 0.02 * x]) * engine.SIZE) + path(t) for t in q.t] for x in (1, -1)])
+    for side, x, P in (("l", 1, e[0]), ("r", -1, e[1])):  # her fists hold the steel foot under the engine
         P = np.where(P[:, 2:] < z + 0.12, np.array([x * 0.17, 0.98, z + 0.12]), P)
-        q.reach(side, P, -9, 2.86, palm=(0, 0, 1), fingers=(x * 0.5, 0.7, 0.1), pole=(x, -0.2, -0.3), shape="open", ease=0.14)
+        q.reach(side, P, -9, 2.86, palm=(-x, 0, 0.1), fingers=(0, -0.75, 0.65), pole=(x, -0.2, -0.3), shape="grip", ease=0.14)
     q.look((0.1, -6.0, 1.7), 0.8, 99, ease=0.2)
     strain = dict(mouthPress=0.8, browDown=0.9, eyeSquint=0.5, noseSneer=0.3)
     proud = dict(acting.MOODS["brave"], mouthPress=0.6, browDown=0.7)
@@ -385,7 +385,7 @@ def scene_3c():
         return xform(np.stack([x, np.cross(n, x), d], -1), a)
 
     race.moving(b, b.objects[-1], cord)
-    race.Rooster(s, b, 7.0, b.big(engine.PROPELLER), high=2.3, since=fires)
+    race.Rooster(s, b, 7.0, b.big(engine.PROPELLER), high=2.3, since=fires, fine=0.36, trail=2.6, solid=1.0)
     race.no_specks(s)
     cam, to = b.world((1.55, -1.25, 1.25), NOW), b.world((0.10, 2.9, 0.98), NOW)
     s.lamp(b.world((1.9, -0.6, 2.8), NOW), b.world((0, 2.3, 1.2), NOW), 1.2)

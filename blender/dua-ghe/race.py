@@ -144,11 +144,13 @@ def follow(b, track, y0, v, side=0.0, planing=1.0, bounce=1.0, heel=0.16, slide=
     return b.drift(0.0)
 
 
-def drops(name, colour, roughness):
+def drops(name, colour, roughness, solid=0.46):
     """The white of thrown water. Its own mark in the picture data (sway under zero) tells camera_blur what is a drop."""
 
     def look(q):
-        clear = q.mixs(0.46, q.bsdf("transp", (1, 1, 1, 1)), q.principled(Base_Color=colour, Roughness=roughness, IOR=1.33))
+        clear = q.principled(Base_Color=colour, Roughness=roughness, IOR=1.33)
+        if solid < 1:  # light that has to go through hundreds of them makes a picture several times dearer
+            clear = q.mixs(solid, q.bsdf("transp", (1, 1, 1, 1)), clear)
         mark = q.new("ShaderNodeValue")
         mark.outputs[0].default_value = -1.0
         q.out(clear, aovs=dict(sway=mark.outputs[0]))
@@ -168,9 +170,10 @@ def eye_speed(s, t, h=1 / 60):
 
 
 class Spray:
-    """Drops thrown out where the bow cuts the water: closed form, so any second can be rendered."""
+    """Drops thrown out where the bow cuts the water: closed form, so any second can be rendered. clear: seen so slowly that they are not
+    white streaks but water that one looks through, see draw_glass."""
 
-    def __init__(self, s, b, v, n=4200, seed=3, y=(-3.3, -1.0), slow=1.0):
+    def __init__(self, s, b, v, n=4200, seed=3, y=(-3.3, -1.0), slow=1.0, clear=False):
         r, n = np.random.default_rng(seed), 4 * n
         self.s, self.b, self.v, self.slow = s, b, v, slow  # slow: how much of a second passes in a second
         self.phase, self.life = r.uniform(0, 1, n), r.uniform(0.25, 0.55, n)
@@ -179,12 +182,16 @@ class Spray:
         self.out, self.up = r.uniform(0.5, 3.4, n), r.gamma(3.0, 0.6, n) + 0.4
         self.back = r.uniform(0.35, 0.8, n) * v
         self.size = np.clip(r.lognormal(math.log(0.0021), 0.65, n), 0.0010, 0.0062)
-        U, F = icosphere(1)[:2]
-        self.U, F = np.asarray(U, float), np.asarray(F)
-        g = Geo()
-        g.add(np.tile(self.U, (n, 1)), (F[None] + np.arange(n)[:, None, None] * len(self.U)).reshape(-1, 3), mat=0)
-        white = drops("spray", (0.86, 0.86, 0.82, 1), 0.25)
-        self.o = bl.obj("spray", bl.mesh("spray", g, [white]), lightgroup="glow")
+        self.clear = clear
+        if clear:
+            glassy(s, self)
+        else:
+            U, F = icosphere(1)[:2]
+            self.U, F = np.asarray(U, float), np.asarray(F)
+            g = Geo()
+            g.add(np.tile(self.U, (n, 1)), (F[None] + np.arange(n)[:, None, None] * len(self.U)).reshape(-1, 3), mat=0)
+            white = drops("spray", (0.86, 0.86, 0.82, 1), 0.25)
+            self.o = bl.obj("spray", bl.mesh("spray", g, [white]), lightgroup="glow")
         drift = b.drift
 
         def moved(t):
@@ -208,17 +215,81 @@ class Spray:
         d = np.stack([self.side * self.out, self.back - self.v, up - G * u], 1) @ self.b.M[:3, :3].T - eye_speed(self.s, t) / self.slow
         speed = np.linalg.norm(d, axis=1)
         d /= speed[:, None]
+        if self.clear:
+            self.glass = X, k, d * (0.004 * speed * self.slow)[:, None], np.ones(len(k))
+            return
         W = self.U[None] * k[:, None, None]
         W = W + (W @ d[:, :, None]) * d[:, None] * (0.0085 * getattr(self.s, "rate", 1.0) ** 2.2 * speed / self.size)[:, None, None]  # streaks, as the shutter sees them
         self.o.data.vertices.foreach_set("co", (X[:, None] + W).astype(np.float32).ravel())
         self.o.data.update()
 
 
+def glassy(s, thrower):
+    """The drops of this thrower are drawn into the finished picture by draw_glass."""
+    s.glass = [*getattr(s, "glass", ()), thrower]
+
+
+def draw_glass(s, C, z, t):
+    """Drops of clear water in the linear picture C (z: depth of its pixels). A drop is a small ball lens: it shows what is behind it upside
+    down, is dark at its rim, mirrors the sky at a flat angle, and has the spark of the sun on one side and its light gathered on the other."""
+    import cv2
+
+    H, W = z.shape
+    p, _, _, _, R, f = s._view(t, W, H)
+    behind = {b: cv2.GaussianBlur(C, (0, 0), b * W / 1080) for b in (4, 9, 18)}  # small drops see it smaller, so softer
+    sun = R @ np.asarray(s.sun_dir, float)
+    h = (sun + [0, 0, -1]) / np.linalg.norm(sun + [0, 0, -1])
+    spark = float(np.percentile(C, 99.5)) * 3.0
+    out, todo = C.copy(), []
+    for g in s.glass:
+        g.at(t)
+        X, k, streak, swing = g.glass
+        c, e = (X - p) @ R.T, streak @ R.T
+        ok = (k > 1e-5) & (c[:, 2] > 0.25)
+        c, e, k, swing = c[ok], e[ok], k[ok], swing[ok]
+        q = np.stack([W / 2 + f * c[:, 0] / c[:, 2], H / 2 - f * c[:, 1] / c[:, 2]], 1)
+        d = np.stack([f * e[:, 0] / c[:, 2], -f * e[:, 1] / c[:, 2]], 1)  # half the way it flies while the shutter is open, in pixels
+        r = f * k / c[:, 2]
+        reach = r * 1.2 + np.linalg.norm(d, axis=1) + 2
+        ok = (r > 0.35) & (q[:, 0] > -reach) & (q[:, 0] < W + reach) & (q[:, 1] > -reach) & (q[:, 1] < H + reach)
+        todo += [v for v in zip(q[ok], d[ok], r[ok], c[ok, 2], swing[ok], reach[ok])]
+    for q, d, r, far, swing, reach in sorted(todo, key=lambda v: -v[3]):
+        x0, x1 = max(int(q[0] - reach), 0), min(int(q[0] + reach) + 2, W)
+        y0, y1 = max(int(q[1] - reach), 0), min(int(q[1] + reach) + 2, H)
+        if x1 - x0 < 1 or y1 - y0 < 1:
+            continue
+        y, x = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+        x, y, way = x + 0.5 - q[0], y + 0.5 - q[1], float(np.hypot(*d))
+        n = d / way if way > 1e-3 else np.array([0.0, 1.0])
+        along, across = x * n[0] + y * n[1], -x * n[1] + y * n[0]
+        long, wide = r * swing + way, r / swing
+        m = np.sqrt((along / long) ** 2 + (across / wide) ** 2)
+        cover = np.clip((1 - m) * min(wide, long) + 0.5, 0, 1) * (z[y0:y1, x0:x1] > far) * min(1.0, r / 0.8) * (r / (r + 0.6 * way)) ** 0.6
+        if not cover.any():
+            continue
+        m = np.minimum(m, 0.995)
+        u, v = along / long * n[0] - across / wide * n[1], along / long * n[1] + across / wide * n[0]  # place on the ball, -1 to 1
+        depth = np.sqrt(1 - m * m)
+        wideness, back = 0.17 * H * (1 + 0.9 * m**3), behind[4 if r > 22 * W / 1080 else 9 if r > 9 * W / 1080 else 18]
+        look = lambda sx, sy: cv2.remap(back, sx.astype(np.float32), sy.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        through = look(q[0] - u * wideness, q[1] - v * wideness) * (1.04 - 0.66 * np.clip((m - 0.66) / 0.34, 0, 1) ** 2)[..., None]
+        mirror = look(q[0] + u * 0.3 * W, np.minimum(q[1], 0.45 * H) + v * 0.3 * H)
+        flat = (0.03 + 0.97 * (1 - depth) ** 4)[..., None] * 0.75
+        body = through * (1 - flat) + mirror * flat
+        gathered = np.exp(-(((u + 0.62 * h[0]) ** 2 + (v - 0.62 * h[1]) ** 2) / 0.10))[..., None]
+        body = body * (1 + 1.0 * gathered) + 0.10 * spark * gathered
+        shine = np.exp(-(((u - h[0]) ** 2 + (v + h[1]) ** 2) / max(0.012, (0.55 / max(r, 0.6)) ** 2)))[..., None]
+        body = body + spark * shine * min(1.0, r / 3)
+        a = cover[..., None].astype(np.float32)
+        out[y0:y1, x0:x1] = out[y0:y1, x0:x1] * (1 - a) + body.astype(np.float32) * a
+    return out
+
+
 class Beads:
     """Big drops that the bow throws up and that hang in the air when time slows down. clock(t): seconds of the world that have passed at
     film second t. burst: film seconds in which most of them are thrown."""
 
-    def __init__(self, s, b, v, clock, burst=(0.0, 0.42), n=1500, seed=11):
+    def __init__(self, s, b, v, clock, burst=(0.0, 0.42), n=3000, seed=11):
         r = np.random.default_rng(seed)
         self.s, self.b, self.clock = s, b, clock
         a, e, last = clock(burst[0]) - 0.10, clock(burst[1]), clock(s.seconds)
@@ -228,11 +299,7 @@ class Beads:
         self.way = np.stack([self.side * r.gamma(2.2, 0.55, n), r.uniform(0.15, 0.55, n) * v, r.gamma(5.0, 0.72, n) + 0.8], 1)
         self.size = np.clip(r.lognormal(math.log(0.0052), 0.55, n), 0.0022, 0.0150)
         self.wobble = r.uniform(0, 6.28, (n, 2))
-        U, F = icosphere(2)[:2]
-        self.U, F = np.asarray(U, float), np.asarray(F)
-        g = Geo()
-        g.add(np.tile(self.U, (n, 1)), (F[None] + np.arange(n)[:, None, None] * len(self.U)).reshape(-1, 3), mat=0)
-        self.o = bl.obj("beads", bl.mesh("beads", g, [drops("beads", (0.80, 0.86, 0.88, 1), 0.04)]), lightgroup="glow")
+        glassy(s, self)
         drift = b.drift
 
         def moved(t):
@@ -254,31 +321,28 @@ class Beads:
         d = (self.way - [0, 0, G] * q) @ M[:3, :3].T * rate  # metres a second, as the camera sees it
         speed = np.linalg.norm(d, axis=1) + 1e-6
         d /= speed[:, None]
-        a, c = 1 + 0.16 * np.sin(self.wobble[:, 0] + 60 * q[:, 0]), 1 + 0.16 * np.sin(self.wobble[:, 1] + 47 * q[:, 0])  # water that swings
-        W = self.U[None] * k[:, None, None] * np.stack([a, c, 1 / (a * c)], 1)[:, None]
-        W = W + (W @ d[:, :, None]) * d[:, None] * (0.004 * speed / self.size)[:, None, None]
-        self.o.data.vertices.foreach_set("co", (X[:, None] + W).astype(np.float32).ravel())
-        self.o.data.update()
+        self.glass = X, k, d * (0.004 * speed)[:, None], 1 + 0.10 * np.sin(self.wobble[:, 0] + 60 * q[:, 0])  # the last: water that swings
 
 
 class Rooster:
     """The water that the screw throws up behind the boat, 2 to 3 metres high: drops, drawn out by their speed, and drifting mist. Closed
-    form in time. v: metres a second of the boat; screw: where it turns, in the frame of the boat; since: second at which it starts."""
+    form in time. v: metres a second of the boat; screw: where it turns, in the frame of the boat; since: second at which it starts;
+    fine: size of the drops, trail: how long they are drawn out (near a slow camera thick short drops look like grains of rice)."""
 
-    def __init__(self, s, b, v, screw, n=52000, puffs=420, high=2.7, seed=5, share=0.42, since=-99.0):
-        self.s, self.b, self.v, self.screw, self.share, self.since = s, b, v, np.asarray(screw, float), share, since
+    def __init__(self, s, b, v, screw, n=52000, puffs=420, high=2.7, seed=5, share=0.42, since=-99.0, fine=1.0, trail=1.0, solid=0.46):
+        self.s, self.b, self.v, self.screw, self.share, self.since, self.trail = s, b, v, np.asarray(screw, float), share, since, trail
         r = np.random.default_rng(seed)
         self.r, self.n, self.m = r, n, puffs
         N = n + puffs
         self.phase, self.up = r.uniform(0, 1, N), np.sqrt(2 * G * high) * np.clip(r.beta(4, 1.6, N) * 1.12, 0.25, 1.08)
         self.out, self.fore = r.normal(0, 0.55, N), r.normal(0, 0.9, N)
-        self.size = np.clip(r.lognormal(math.log(0.0052), 0.60, n), 0.002, 0.016)
+        self.size = np.clip(r.lognormal(math.log(0.0052), 0.60, n), 0.002, 0.016) * fine
         self.life = 2 * self.up / G + 0.10
         U, F = icosphere(1)[:2]
         self.U, F = np.asarray(U, float), np.asarray(F)
         g = Geo()
         g.add(np.tile(self.U, (n, 1)), (F[None] + np.arange(n)[:, None, None] * len(self.U)).reshape(-1, 3), mat=0)
-        water = drops("rooster", (0.88, 0.89, 0.86, 1), 0.3)
+        water = drops("rooster", (0.88, 0.89, 0.86, 1), 0.3, solid)
         self.o = bl.obj("rooster", bl.mesh("rooster", g, [water]), lightgroup="glow")
         q = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)], float)
         self.q, g = q, Geo()
@@ -295,6 +359,8 @@ class Rooster:
         g.A["thin"] = [np.zeros(4 * puffs)]
         self.p = bl.obj("mist", bl.mesh("mist", g, [bl.material("mist", mist)], smooth=False), lightgroup="glow")
         self.p.visible_shadow = False
+        if solid >= 1:  # seen by the eye alone: light that wanders through the mist costs a third of the picture
+            self.p.visible_diffuse = self.p.visible_glossy = self.p.visible_transmission = self.o.visible_diffuse = False
         drift = b.drift
 
         def moved(t):
@@ -339,7 +405,7 @@ class Rooster:
         k = self.size * np.clip(age[:n] / 0.04, 0, 1) * (Y[:n, 2] > -0.02) * wet[:n] * (t0[:n] > self.since) * np.clip(near - 0.7, 0, 1)
         speed = np.linalg.norm(now[:n], axis=1)
         e = now[:n] / np.maximum(speed, 1e-6)[:, None]
-        long = 1 + getattr(self.s, "rate", 1.0) ** 2.2 * speed * 0.010 / np.maximum(self.size, 1e-4) * 0.5  # half the shutter: drops are streaks
+        long = 1 + getattr(self.s, "rate", 1.0) ** 2.2 * speed * 0.010 / np.maximum(self.size, 1e-4) * 0.5 * self.trail  # half the shutter: drops are streaks
         W = self.U[None] * k[:, None, None]
         W = W + (W @ e[:, :, None]) * e[:, None] * (long - 1)[:, None, None]
         self.o.data.vertices.foreach_set("co", (Y[:n, None] + W).astype(np.float32).ravel())
@@ -698,7 +764,8 @@ def camera_blur(s, me, shutter=0.9, steps=15):
             S += take(C, mx, my) * w[..., None]
             Q += w
         d = np.clip(d / 0.9, 0, 1)[..., None]
-        return develop(S / Q[..., None] * (1 - d) + C * d, seed)
+        C = S / Q[..., None] * (1 - d) + C * d
+        return develop(draw_glass(s, C, z, t) if getattr(s, "glass", None) else C, seed)
 
     s._develop = blurred
     return s

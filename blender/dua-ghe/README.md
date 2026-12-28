@@ -1,6 +1,7 @@
 # Boat race comedy, seen through the passenger's eyes
 
-- `race.py`: the kit of this clip: bent canal, canoe that follows it, spray, wake, the water that the propeller throws up (`Rooster`), racers with
+- `race.py`: the kit of this clip: bent canal, canoe that follows it, spray, wake, the water that the propeller throws up (`Rooster`), clear drops for slow motion drawn as
+  small ball lenses into the finished picture (`draw_glass`), racers with
   helmet and life jacket, monkey bridge, start and finish banners, crowd on a jetty, washing line, kitchen with the rice cooker, the camera in the
   eyes of Tam or of grandmother and its motion blur.
 - `engine.py`: grandmother's big four-cylinder long-tail engine, and the small one that it replaces.
