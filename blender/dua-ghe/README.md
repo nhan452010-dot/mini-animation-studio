@@ -16,7 +16,7 @@
   and loudness only, nobody has listened to it here. `words.py`: the times of the words for the lips.
 - `fx.py`: hand-drawn 2D effects (brush strokes, words, flames, splashes, impact frames), redrawn 12 times a second. `film.py`: the film from the
   clips: effects that follow the marks, subtitles, sound.
-- `fx_board.py`, `animatic.py`, `sheet.py`: the storyboard of stills that came before.
+- `fx_board.py`, `sheet.py`: the storyboard of stills that came before.
 
 ```sh
 cp -r styles/realistic/blender /tmp/kit && cd /tmp/kit && CODE=REPO/blender/dua-ghe

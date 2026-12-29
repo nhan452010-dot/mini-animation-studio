@@ -151,7 +151,7 @@ def scene():
             q.reach(side, (x * (w + 0.02), y, me.hull.h.sheer(np.array(-y / me.L + 0.5)) + 0.045), palm=(-x * 0.25, 0, -1), fingers=(x * 0.75, -0.6, -0.35), shape="grip")
         q.breathe()
         tam.perform(q, "panicked")
-    spray = Spray(s, me, V)
+    spray = Spray(me, V)
     drift = me.drift
     def moved(t):
         out = drift(t); spray.at(t); return out

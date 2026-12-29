@@ -618,6 +618,7 @@ def mark(s, folder):
             d = max(c[2], 0.05)
             rows.append([round(float(v), 2) for v in (270 + f * c[0] / d, 480 - f * c[1] / d, c[2])])
         out[name] = rows
+    os.makedirs(folder, exist_ok=True)
     with open(f"{folder}/{SHOT}.json", "w") as q:
         json.dump(out, q)
 
