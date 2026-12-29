@@ -218,8 +218,9 @@ class Spray:
         if self.clear:
             self.glass = X, k, d * (0.004 * speed * self.slow)[:, None], np.ones(len(k))
             return
-        W = self.U[None] * k[:, None, None]
-        W = W + (W @ d[:, :, None]) * d[:, None] * (0.0085 * getattr(self.s, "rate", 1.0) ** 2.2 * speed / self.size)[:, None, None]  # streaks, as the shutter sees them
+        slim = 1 / (1 + k / (0.0019 * near + 1e-6))  # so near the lens a drop is a thin line: thick and white it looks like a grain of rice
+        W = self.U[None] * (k * slim)[:, None, None]
+        W = W + (W @ d[:, :, None]) * d[:, None] * (0.0085 * getattr(self.s, "rate", 1.0) ** 2.2 * speed / self.size / slim)[:, None, None]  # streaks, as the shutter sees them
         self.o.data.vertices.foreach_set("co", (X[:, None] + W).astype(np.float32).ravel())
         self.o.data.update()
 
@@ -754,13 +755,18 @@ def camera_blur(s, me, shutter=0.9, steps=15):
             soft = lambda v: cv2.GaussianBlur(v.astype(np.float32), (0, 0), m)
             n = soft(free) + 1e-4
             dx, dy, o = (np.where(free > 0, v, soft(v * free) / n) for v in (dx, dy, o))
+        e = 2 * round(W / 360) + 1
+        round_it = cv2.GaussianBlur(cv2.dilate((o > 0.5).astype(np.float32), np.ones((e, e), np.uint8)), (0, 0), 0.7)
+        round_it = np.maximum(round_it, o)  # the soft edge of a sleeve reaches past its mask: that rim must not smear over a dark bank
         S, Q = np.zeros_like(C), np.zeros((H, W), np.float32)
         jitter = np.random.default_rng(seed).uniform(-0.5, 0.5, (H, W)).astype(np.float32)
         take = lambda v, mx, my: cv2.remap(v, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         for i in range(steps):
             u = (i + 0.5 + jitter) / steps - 0.5
             mx, my = x + dx * u, y + dy * u
-            w = (1 - np.abs(take(o, mx, my) - o)) * take(free, mx, my) + 1e-3  # the boat does not smear over the water, nor the water over the boat
+            on = take(o, mx, my)  # the boat does not smear over the water, nor the water over the boat
+            w = o * on + (1 - round_it) * (1 - take(round_it, mx, my)) + (round_it - o) * (1 - np.abs(on - o))
+            w = w * take(free, mx, my) + 1e-6
             S += take(C, mx, my) * w[..., None]
             Q += w
         d = np.clip(d / 0.9, 0, 1)[..., None]
