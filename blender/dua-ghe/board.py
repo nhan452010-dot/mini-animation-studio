@@ -376,9 +376,13 @@ def scene_3c():
     c.add(V, T, Q, mat=0, uvw=V)
     b._own("cord", bl.mesh("cord", c, [b.kit["red"]]))
 
-    def cord(t):  # from the wheel to her hand; after the last pull it hangs
-        a, e = b.big((0.0, -0.37, 0.17)), near + (far - near) * float(pulled(t))
-        d = e + [0, 0.03, 0] - a
+    arm = q.sk.index["hand_r"]
+    fist = q.P[:, arm] + q.R[:, arm] @ q.sk.palm["r"][:, 1] * 0.075  # where the hand really is: a full pull goes further than her arm
+
+    def cord(t):  # from the wheel to her hand
+        a, e = b.big((0.0, -0.37, 0.17)), np.array([np.interp(t, q.t, v) for v in fist.T])
+        d = e - a
+        d *= 1 + 0.03 / np.linalg.norm(d)  # through the fist
         n = d / np.linalg.norm(d)
         x = np.cross([0, 0, 1.0], n)
         x /= max(np.linalg.norm(x), 1e-6)
