@@ -205,7 +205,8 @@ def s25(t, s):
     lon = np.radians(mid["from"] + width * (k + .5) / n)
     lat = np.radians(-6 + 62 * rnd.uniform(97, k, 1))
     seg = []
-    pal = [colour(c) for c in ("red", "gold", "teal", "pink", "green", "violet", "blue")]
+    wave = [TINTS["gold"], TINTS["rose"], (1.10, 1.0, .92), (.78, .58, 1.25), LIVING, (.45, 1.10, .95)]   # pale colours, east to west; the salts wait for S26
+    at, off = np.linspace(-.5, n - .5, len(wave)), 3 * (rnd.uniform(99, k, 1) - .5)
     for j in k:
         age = (front - lon[j]) / np.radians(width) * (mid["t1"] - mid["t0"])
         if age <= 0:
@@ -221,7 +222,7 @@ def s25(t, s):
         v = d[:, 0:1, None] * a + d[:, 1:2, None] * b + np.abs(d[:, 2:3, None]) * up * .8
         p = up * R25 * 1.004 + (v * u) * size
         fade = np.exp(-age / 1.1) * np.linspace(.3, 1, 4)[None, :, None]
-        seg.append(lines(p, np.broadcast_to(pal[j % 7] * fade * 1.0, (m, 4, 3)) * .17, .006))
+        seg.append(lines(p, np.broadcast_to(sample(at, wave, j + off[j]) * fade, (m, 4, 3)) * .17, .006))
         seg.append(dots([up * R25 * 1.01], np.array([1, .95, .85]) * (30 * np.exp(-age / .10) + .5 * np.exp(-age / .8)), .03))
     return Scene(Mesh.of(np.zeros((0, 3, 3))), Segments.join(seg), sky=sky)
 

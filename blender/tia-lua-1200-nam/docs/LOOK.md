@@ -20,7 +20,7 @@ One film, one eye. Whatever a card builds has to sit between its neighbours with
 | S11, S12 | black | strontium red, barium green, copper blue, then all | first pure colours of the film: nothing before may spoil them |
 | S13 to S18 | blue dusk, then night | gold 2,450 K, white only in the first tenth of a second of the great bloom | the emotional centre, softest contrast |
 | S19 to S21 | cool city night, glass, water | all colours, silver | hardest contrast, fastest |
-| S22 to S25 | deep blue, air you can see | blue-white, pearl, rose, pale gold: colours no salt can make | no smoke at all |
+| S22 to S25 | deep blue, air you can see | blue-white, pearl, rose, pale gold: colours no salt can make (only the meteors of S24 burn in the colours of metals, thin and far) | no smoke at all |
 | S26 | black | copper blue inside, barium green, strontium red outside | the salts of S11 again |
 | S27, S28 | warm home, stars, no moon | iron sparks 2,300 K | back to the first palette |
 

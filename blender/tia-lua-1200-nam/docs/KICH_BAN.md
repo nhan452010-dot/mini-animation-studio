@@ -312,7 +312,7 @@ Phim dài **1 phút 56 giây**, **28 cảnh**, khung dọc 1080×1920, 30 hình 
 
 ### Cảnh 25 · Giao thừa quanh Trái Đất (99,0 – 103,0)
 
-- **Hình:** nửa đêm của Trái Đất, mạng đèn vàng của các thành phố. Từ phía đông một làn sóng hoa lửa chạy qua các lục địa, hết nơi này tới nơi khác, đúng lúc giao thừa đi qua. Mỗi đóa rộng hàng trăm cây số, mềm như bồ công anh.
+- **Hình:** nửa đêm của Trái Đất, mạng đèn vàng của các thành phố. Từ phía đông một làn sóng hoa lửa chạy qua các lục địa, hết nơi này tới nơi khác, đúng lúc giao thừa đi qua. Mỗi đóa rộng hàng trăm cây số, mềm như bồ công anh. Màu đổi dần theo kinh độ: vàng nhạt ở phía đông, rồi hồng, ngọc trai, tím oải hương, xanh băng ở phía tây; đỏ, lục, lam rực rỡ được để dành cho cảnh sau.
 - **Máy quay:** ống 45 mm từ quỹ đạo, lướt và xoay chậm.
 - **Ánh sáng:** không có mặt trời. Chỉ thành phố, hoa lửa và ánh khí quyển.
 - **Tiếng:** một tiếng chuông truyền từ thành phố này sang thành phố khác, mỗi lần cao hơn một bậc hòa âm (quãng ba). 102,3: tắt hết. Ta đã ra ngoài không gian.

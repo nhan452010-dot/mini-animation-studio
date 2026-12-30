@@ -13,7 +13,7 @@
     {"t": 103.0, "pos": [1.318, -9.92, 4.7], "r": 0.02, "kelvin": 6500, "tint": [0.7, 1, 1.2], "power": 60}
   ],
   "pyro": [],
-  "midnight": {"t0": 99.0, "t1": 103.0, "count": 40, "from": -76, "to": -138},
+  "midnight": {"t0": 99.0, "t1": 102.6, "count": 32, "from": -75, "to": -113},
   "look": {"exposure": 1.0, "lightGain": 1.0, "bloom": 0.2, "ambient": [0.01, 0.012, 0.02], "haze": [0, 0, 0, 1000000000.0]},
   "fstop": 8.0,
   "events": [
