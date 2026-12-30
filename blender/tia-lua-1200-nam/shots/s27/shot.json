@@ -1,0 +1,33 @@
+{
+  "id": "S27",
+  "camera": [
+    {"t": 109.5, "pos": [0, -0.36, 0.58], "look": [0, 0, 0.58], "vfov": 40, "roll": 6},
+    {"t": 110.4, "pos": [0.02, -0.62, 0.62], "look": [0, 0, 0.605], "vfov": 42, "roll": 3},
+    {"t": 112.2, "pos": [0.1, -2.35, 0.98], "look": [0.05, 0.3, 0.74], "vfov": 46},
+    {"t": 113.5, "pos": [0.08, -2.1, 0.94], "look": [0, 0, 0.7], "vfov": 44}
+  ],
+  "spark": [
+    {"t": 109.5, "pos": [0, 0, 0.58], "r": 0.003, "kelvin": 2600, "power": 3},
+    {"t": 112.6, "pos": [0, 0, 0.63], "r": 0.0028, "kelvin": 2300, "power": 2},
+    {"t": 113.5, "pos": [0, 0, 0.64], "r": 0.0026, "kelvin": 2000, "power": 1.2}
+  ],
+  "pyro": [
+    {"kind": "fountain", "t": 108.9, "t1": 112.9, "path": "spark", "dir": [0, 0, 1], "cone": 175, "speed": 1.9, "rate": 1500, "life": 0.24, "drag": 5, "power": 0.0016, "size": 0.0004, "kelvin": 2800, "windy": 0, "seed": 401}
+  ],
+  "look": {
+    "exposure": 1.0,
+    "lightGain": 1.0,
+    "bloom": 0.18,
+    "stars": 0.8,
+    "ambient": [0.01, 0.012, 0.021],
+    "horizon": [0.022, 0.024, 0.04],
+    "zenith": [0.003, 0.004, 0.01],
+    "haze": [0.012, 0.013, 0.021, 80.0],
+    "key": {"dir": [0.2, 0.5, 0.84], "rgb": [0.006, 0.008, 0.015]}
+  },
+  "fstop": 1.4,
+  "events": [
+    {"t": 109.5, "what": "the threads of the cloud are the sparks of a sparkler, same centre"},
+    {"t": 112.9, "what": "the sparkler dies down"}
+  ]
+}

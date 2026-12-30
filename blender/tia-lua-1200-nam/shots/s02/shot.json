@@ -1,0 +1,33 @@
+{
+  "id": "S02",
+  "camera": [
+    {"t": 11.0, "pos": [0, -0.015, 0.0185], "look": [0, 0.003, 0.0], "vfov": 40},
+    {"t": 12.5, "pos": [0, -0.0128, 0.017], "look": [0, 0.0024, 0.0], "vfov": 40}
+  ],
+  "spark": [
+    {"t": 11.0, "pos": [0, 0.0004, 0.0012], "r": 0.0012, "kelvin": 1900},
+    {"t": 11.4, "pos": [0, 0.0004, 0.0011], "r": 0.0013, "kelvin": 2300, "power": 2}
+  ],
+  "pyro": [
+    {"kind": "fountain", "t": 11.12, "t1": 12.5, "pos": [0, 0, 0.0005], "dir": [0, 0, 1], "cone": 60, "speed": 0.055, "rate": 700, "life": 0.45, "drag": 6, "power": 1e-06, "size": 0.0001, "kelvin": 2700, "windy": 0, "seed": 5}
+  ],
+  "front": {"t": 11.1, "seconds": 1.25, "radius": 0.011},
+  "white": [
+    {"t": 12.5, "seconds": 0.28, "amount": 1.0}
+  ],
+  "look": {
+    "exposure": 1.0,
+    "lightGain": 1.0,
+    "sparkLight": 1.6,
+    "bloom": 0.2,
+    "ambient": [0.05, 0.044, 0.046],
+    "horizon": [0.004, 0.002, 0.001],
+    "zenith": [0.002, 0.001, 0.001],
+    "haze": [0, 0, 0, 50]
+  },
+  "fstop": 4.0,
+  "events": [
+    {"t": 11.1, "what": "the first grain takes fire"},
+    {"t": 12.5, "what": "white"}
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "S10",
+  "camera": [
+    {"t": 36.0, "pos": [0, -262, 1.7], "look": [0, -162, 48.0], "vfov": 73.7},
+    {"t": 40.0, "pos": [0, -262, 2.6], "look": [0, -162, 44.0], "vfov": 73.7}
+  ],
+  "spark": [
+    {"t": 36.0, "pos": [2, 0, 108], "r": 0.5},
+    {"t": 36.35, "pos": [-3, 0, 152], "r": 0.5},
+    {"t": 38.3, "pos": [6, -80, 150], "r": 0.8, "power": 2},
+    {"t": 39.2, "pos": [2, -200, 62], "r": 0.5, "power": 6},
+    {"t": 40.0, "pos": [0.0, -258.4, 5.79], "r": 0.012, "power": 14}
+  ],
+  "pyro": [
+    {"kind": "shell", "t": 36.35, "pos": [-3, 0, 152], "radius": 66, "stars": 170, "colour": "gold", "life": 3.6, "tail": 1.7, "sink": 17, "settle": 1.1, "nodes": 16, "drag": 1.15, "power": 22, "seed": 71},
+    {"kind": "shell", "t": 37.0, "pos": [50, 12, 124], "radius": 52, "stars": 140, "colour": "gold", "life": 3.2, "tail": 1.4, "sink": 17, "settle": 1.1, "nodes": 14, "drag": 1.2, "power": 20, "seed": 72},
+    {"kind": "shell", "t": 37.65, "pos": [-44, -8, 200], "radius": 80, "stars": 210, "colour": "gold", "life": 3.8, "tail": 1.9, "sink": 17, "settle": 1.1, "nodes": 16, "drag": 1.05, "power": 24, "seed": 73},
+    {"kind": "shell", "t": 38.4, "pos": [-62, 22, 108], "radius": 46, "stars": 120, "colour": "amber", "life": 3.0, "tail": 1.4, "sink": 17, "settle": 1.1, "nodes": 14, "drag": 1.2, "power": 19, "seed": 74},
+    {"kind": "shell", "t": 39.0, "pos": [40, 0, 206], "radius": 62, "stars": 160, "colour": "gold", "life": 3.4, "tail": 1.6, "sink": 17, "settle": 1.1, "nodes": 16, "drag": 1.1, "power": 22, "seed": 75}
+  ],
+  "look": {
+    "exposure": 1.0,
+    "lightGain": 10.0,
+    "bloom": 0.2,
+    "stars": 0.3,
+    "ambient": [0.01, 0.011, 0.017],
+    "horizon": [0.012, 0.014, 0.024],
+    "zenith": [0.0012, 0.0016, 0.004],
+    "haze": [0.012, 0.013, 0.02, 1500.0]
+  },
+  "fstop": 4.0,
+  "focus": [
+    {"t": 38.6, "metres": 110},
+    {"t": 39.2, "metres": 75},
+    {"t": 39.6, "metres": 40},
+    {"t": 40.0, "metres": 4.6}
+  ],
+  "water": {"calm": 0.5},
+  "crowds": [37.0, 37.65, 38.4],
+  "events": [
+    {"t": 36.35, "what": "the first gold willow, where the rising spark ends"},
+    {"t": 39.2, "what": "one ember sinks straight towards the lens"}
+  ]
+}

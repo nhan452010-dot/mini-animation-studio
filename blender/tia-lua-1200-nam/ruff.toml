@@ -1,0 +1,2 @@
+# The rules of the realistic library, so that `ruff check .` says the same here and in CI.
+extend = "../../styles/realistic/blender/ruff.toml"

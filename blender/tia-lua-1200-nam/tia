@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# One door to the film.   ./tia sheet|still|clip|film|loop …  pictures      ./tia check  the film's data and cuts      ./tia scope A2  only my files changed?
+#    ./tia brief s08   all about one shot        ./tia status   who has done what        ./tia sound out/temp.wav        ./tia flash film.mp4   flashing light
+#    ./tia share a2 out/sheet-look.png   shows files to the owner in the private repository
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+cd "$here" || exit 1
+py=${TIA_PYTHON:-$here/.venv/bin/python}
+[ -x "$py" ] || { echo "run: bash $here/setup.sh" >&2; exit 1; }
+what=${1:-help}
+[ $# -gt 0 ] && shift
+case "$what" in
+  check | scope | brief | flash | status | share) exec "$py" "tools/$what.py" "$@" ;;
+  sound) exec "$py" -m kits.sound "$@" ;;
+  help | -h | --help) sed -n '2,4p' "$here/tia" | cut -c3- ; exec "$py" run.py --help ;;
+  *) exec "$py" run.py "$what" "$@" ;;
+esac
