@@ -1,0 +1,47 @@
+name: Fireworks film
+
+# Data, cuts and kits of blender/tia-lua-1200-nam, and: did a card change only its own files? No Blender, no renders.
+on:
+  pull_request:
+    paths: ["blender/tia-lua-1200-nam/**", "projects/tia-lua-1200-nam/**", ".github/workflows/tia-lua.yml"]
+  push:
+    branches: [main]
+    paths: ["blender/tia-lua-1200-nam/**", ".github/workflows/tia-lua.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tia-lua-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  film:
+    name: Film data and file ownership
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: blender/tia-lua-1200-nam
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Only the files of the card
+        if: github.event_name == 'pull_request'
+        env:
+          BRANCH: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: python3 tools/scope.py --branch "$BRANCH" --title "$TITLE"
+      - name: Python packages without Blender
+        run: |
+          python3 -m venv "$RUNNER_TEMP/py"
+          grep -v '^bpy' ../../styles/realistic/blender/requirements.txt > "$RUNNER_TEMP/packages.txt"
+          "$RUNNER_TEMP/py/bin/pip" install --quiet -r "$RUNNER_TEMP/packages.txt" ruff
+      - name: Code style
+        run: '"$RUNNER_TEMP/py/bin/ruff" check .'
+      - name: The film is whole
+        env:
+          TIA_WORK: ${{ runner.temp }}/work
+        run: |
+          "$RUNNER_TEMP/py/bin/python" tools/check.py --loop

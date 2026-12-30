@@ -1,0 +1,56 @@
+{
+  "id": "S21",
+  "camera": [
+    {"t": 78.0, "pos": [0, -430, 3.0], "look": [0, -330, 40], "vfov": 73.7},
+    {"t": 82.5, "pos": [0, -412, 3.4], "look": [0, -312, 43], "vfov": 73.7}
+  ],
+  "pyro": [
+    {"kind": "shell", "t": 80.4, "pos": [159, 139, 204], "radius": 66, "stars": 200, "colour": "red", "sparks": false, "to": "gold", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 27, "smoke": 6, "seed": 300},
+    {"kind": "shell", "t": 80.59, "pos": [-156, 160, 273], "radius": 74, "stars": 200, "colour": "teal", "sparks": false, "to": "teal", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 28, "smoke": 6, "seed": 301},
+    {"kind": "shell", "t": 80.72, "pos": [-38, 110, 97], "radius": 66, "stars": 200, "colour": "green", "sparks": false, "to": "pink", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 21, "smoke": 6, "seed": 302},
+    {"kind": "shell", "t": 80.82, "pos": [-151, 91, 112], "radius": 57, "stars": 200, "colour": "white", "sparks": false, "to": "red", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 21, "smoke": 6, "seed": 303},
+    {"kind": "shell", "t": 80.91, "pos": [-175, 85, 96], "radius": 58, "stars": 200, "colour": "blue", "sparks": false, "to": "blue", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 20, "smoke": 6, "seed": 304},
+    {"kind": "shell", "t": 81.0, "pos": [131, 131, 109], "radius": 54, "stars": 200, "colour": "pink", "sparks": false, "to": "violet", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 23, "smoke": 6, "seed": 305},
+    {"kind": "shell", "t": 81.08, "pos": [-48, 82, 291], "radius": 78, "stars": 200, "colour": "gold", "sparks": false, "to": "white", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 25, "smoke": 6, "seed": 306},
+    {"kind": "shell", "t": 81.16, "pos": [-6, 79, 97], "radius": 57, "stars": 200, "colour": "yellow", "sparks": false, "to": "yellow", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 23, "smoke": 6, "seed": 307},
+    {"kind": "shell", "t": 81.23, "pos": [115, 86, 76], "radius": 76, "stars": 200, "colour": "violet", "sparks": false, "to": "green", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 25, "smoke": 6, "seed": 308},
+    {"kind": "shell", "t": 81.3, "pos": [-124, 124, 77], "radius": 63, "stars": 200, "colour": "red", "sparks": false, "to": "gold", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 30, "smoke": 6, "seed": 309},
+    {"kind": "shell", "t": 81.37, "pos": [127, 140, 138], "radius": 58, "stars": 200, "colour": "teal", "sparks": false, "to": "teal", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 22, "smoke": 6, "seed": 310},
+    {"kind": "shell", "t": 81.44, "pos": [95, 123, 273], "radius": 57, "stars": 200, "colour": "green", "sparks": false, "to": "pink", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 22, "smoke": 6, "seed": 311},
+    {"kind": "shell", "t": 81.51, "pos": [109, 168, 292], "radius": 72, "stars": 200, "colour": "white", "sparks": false, "to": "red", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 28, "smoke": 6, "seed": 312},
+    {"kind": "shell", "t": 81.57, "pos": [84, 93, 205], "radius": 57, "stars": 200, "colour": "blue", "sparks": false, "to": "blue", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 20, "smoke": 6, "seed": 313},
+    {"kind": "shell", "t": 81.63, "pos": [-165, 98, 137], "radius": 68, "stars": 200, "colour": "pink", "sparks": false, "to": "violet", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 30, "smoke": 6, "seed": 314},
+    {"kind": "shell", "t": 81.69, "pos": [-18, 164, 327], "radius": 77, "stars": 200, "colour": "gold", "sparks": false, "to": "white", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 24, "smoke": 6, "seed": 315},
+    {"kind": "shell", "t": 81.75, "pos": [-98, 93, 121], "radius": 53, "stars": 200, "colour": "yellow", "sparks": false, "to": "yellow", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 26, "smoke": 6, "seed": 316},
+    {"kind": "shell", "t": 81.81, "pos": [140, 154, 195], "radius": 67, "stars": 200, "colour": "violet", "sparks": false, "to": "green", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 28, "smoke": 6, "seed": 317},
+    {"kind": "shell", "t": 81.87, "pos": [-145, 136, 307], "radius": 71, "stars": 200, "colour": "red", "sparks": false, "to": "gold", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 28, "smoke": 6, "seed": 318},
+    {"kind": "shell", "t": 81.93, "pos": [-8, 88, 275], "radius": 57, "stars": 200, "colour": "teal", "sparks": false, "to": "teal", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 28, "smoke": 6, "seed": 319},
+    {"kind": "shell", "t": 81.98, "pos": [165, 110, 174], "radius": 76, "stars": 200, "colour": "green", "sparks": false, "to": "pink", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 27, "smoke": 6, "seed": 320},
+    {"kind": "shell", "t": 82.04, "pos": [-115, 83, 109], "radius": 75, "stars": 200, "colour": "white", "sparks": false, "to": "red", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 28, "smoke": 6, "seed": 321},
+    {"kind": "shell", "t": 82.09, "pos": [-124, 153, 325], "radius": 67, "stars": 200, "colour": "blue", "sparks": false, "to": "blue", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 24, "smoke": 6, "seed": 322},
+    {"kind": "shell", "t": 82.14, "pos": [17, 83, 74], "radius": 77, "stars": 200, "colour": "pink", "sparks": false, "to": "violet", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 26, "smoke": 6, "seed": 323},
+    {"kind": "shell", "t": 82.2, "pos": [9, 163, 183], "radius": 74, "stars": 200, "colour": "gold", "sparks": false, "to": "white", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 28, "smoke": 6, "seed": 324},
+    {"kind": "shell", "t": 82.25, "pos": [-101, 95, 146], "radius": 54, "stars": 200, "colour": "yellow", "sparks": false, "to": "yellow", "life": 2.0, "tail": 0.4, "drag": 1.7, "power": 26, "smoke": 6, "seed": 325}
+  ],
+  "drones": {"count": 33615, "centre": [0, 0, 186], "width": 330, "t0": 78.0, "form": 79.0, "open": 81.3, "opened": 82.4, "t1": 82.5, "power": 1.3},
+  "white": [
+    {"t": 82.5, "seconds": 0.55, "amount": 1.0}
+  ],
+  "look": {
+    "exposure": 1.0,
+    "lightGain": 9.0,
+    "bloom": 0.16,
+    "stars": 0.2,
+    "ambient": [0.012, 0.013, 0.021],
+    "horizon": [0.04, 0.032, 0.04],
+    "zenith": [0.003, 0.004, 0.011],
+    "haze": [0.028, 0.024, 0.032, 1500.0]
+  },
+  "fstop": 5.6,
+  "water": {"calm": 0.5},
+  "events": [
+    {"t": 79.0, "what": "33,615 points have become the Lạc bird"},
+    {"t": 80.4, "what": "the finale starts behind it"},
+    {"t": 82.5, "what": "white, then silence"}
+  ]
+}

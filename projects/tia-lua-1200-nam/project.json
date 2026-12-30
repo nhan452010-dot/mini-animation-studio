@@ -1,0 +1,20 @@
+{
+  "specVersion": 1,
+  "projectId": "tia-lua-1200-nam",
+  "title": "Tia lửa 1.200 năm",
+  "primaryStyle": "realistic",
+  "styleVersion": "0.4.2",
+  "secondaryStyles": [],
+  "language": "vi",
+  "durationSeconds": 116,
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "purpose": "production",
+  "safeArea": {
+    "top": 160,
+    "right": 132,
+    "bottom": 480,
+    "left": 132
+  }
+}

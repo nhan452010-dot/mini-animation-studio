@@ -1,0 +1,30 @@
+{
+  "id": "S26",
+  "camera": [
+    {"t": 103.0, "pos": [0, -10.5, 0], "look": [0, 0, 0], "vfov": 46},
+    {"t": 107.4, "pos": [0, -8.6, 0.1], "look": [0, 0, 0.1], "vfov": 44, "roll": 4},
+    {"t": 109.5, "pos": [0, -13.0, 0.2], "look": [0, 0, 0.2], "vfov": 52, "roll": 10}
+  ],
+  "spark": [
+    {"t": 103.0, "pos": [0, -7.2, 0], "r": 0.02, "kelvin": 6500, "tint": [0.6, 0.97, 1.25], "power": 60},
+    {"t": 105.5, "pos": [0.04, -3.0, 0.1], "r": 0.02, "kelvin": 6500, "tint": [0.8, 1, 1.15], "power": 60},
+    {"t": 107.2, "pos": [0, 0, 0.1], "r": 0.02, "kelvin": 6500, "tint": [0.8, 1, 1.15], "power": 36},
+    {"t": 107.45, "pos": [0, 0, 0.1], "r": 0.004, "kelvin": 6500, "power": 0}
+  ],
+  "pyro": [],
+  "ignite": {"t": 107.5, "pos": [0, 0, 0.1]},
+  "glows": [
+    {"t": 103.8, "pos": [-0.52, -6.2, 0.42], "r": 0.62, "colour": "red", "rim": "pink"},
+    {"t": 104.75, "pos": [0.66, -4.4, -0.42], "r": 0.8, "colour": "green", "rim": "blue"},
+    {"t": 106.0, "pos": [-0.72, -2.2, -1.0], "r": 0.8, "colour": "gold", "rim": "violet"}
+  ],
+  "white": [
+    {"t": 107.5, "seconds": 0.12, "amount": 0.85}
+  ],
+  "look": {"exposure": 1.0, "lightGain": 1.0, "bloom": 0.24, "ambient": [0.004, 0.004, 0.008], "haze": [0, 0, 0, 1000000000.0]},
+  "fstop": 8.0,
+  "events": [
+    {"t": 103.0, "what": "no sound at all"},
+    {"t": 107.5, "what": "the cloud takes fire: copper blue inside, barium green, strontium red outside"}
+  ]
+}

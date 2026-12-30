@@ -1,0 +1,29 @@
+{
+  "id": "S17",
+  "camera": [
+    {"t": 64.5, "pos": [0, -1960, 112], "look": [0, -960, 404], "vfov": 54.4},
+    {"t": 67.0, "pos": [0, -1900, 112], "look": [0, -900, 404], "vfov": 54.4}
+  ],
+  "pyro": [
+    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 400, "stars": 900, "colour": "white", "to": "gold", "change": 0.1, "life": 8.8, "tail": 3.4, "nodes": 22, "drag": 0.95, "sink": 62, "settle": 1.7, "power": 1100, "tailPower": 1.1, "kelvin": 2450, "size": 1.6, "disorder": 0.18, "smoke": 26, "smokiness": 0.4, "wind": [2, 0, 0], "seed": 121}
+  ],
+  "white": [
+    {"t": 64.5, "seconds": 0.1, "amount": 0.75}
+  ],
+  "look": {
+    "exposure": 1.0,
+    "lightGain": 7.0,
+    "bloom": 0.22,
+    "stars": 0.35,
+    "ambient": [0.007, 0.009, 0.016],
+    "horizon": [0.022, 0.022, 0.034],
+    "zenith": [0.0015, 0.002, 0.006],
+    "haze": [0.016, 0.017, 0.026, 7000.0]
+  },
+  "fstop": 4.0,
+  "water": {"calm": 0.1},
+  "events": [
+    {"t": 64.5, "what": "it opens, without a sound"},
+    {"t": 66.9, "what": "the shock wave reaches the grass on the far bank"}
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "S11",
+  "camera": [
+    {"t": 40.0, "pos": [0, -0.5, 0.1], "look": [0, 0, 0.062], "vfov": 43},
+    {"t": 43.0, "pos": [0, -0.5, 0.1], "look": [0, 0, 0.062], "vfov": 40},
+    {"t": 45.0, "pos": [0, -0.5, 0.1], "look": [0, 0, 0.062], "vfov": 37.5}
+  ],
+  "spark": [
+    {"t": 40.0, "pos": [0, -0.02, 0.15], "r": 0.0012},
+    {"t": 40.55, "pos": [0, 0, 0.015], "r": 0.0012}
+  ],
+  "pyro": [
+    {"kind": "flame", "t": 40.55, "t1": 43.0, "pos": [0, 0, 0.014], "width": 0.036, "height": 0.105, "power": 0.03, "rate": 170, "life": 0.42, "grow": 0.35, "snuff": true, "seed": 82},
+    {"kind": "flame", "t": 43.0, "t1": 43.75, "whole": true, "pos": [0, 0, 0.014], "width": 0.038, "height": 0.115, "power": 0.05, "rate": 170, "life": 0.42, "colour": "red", "seed": 82},
+    {"kind": "flame", "t": 43.75, "t1": 44.5, "whole": true, "pos": [0, 0, 0.014], "width": 0.038, "height": 0.115, "power": 0.05, "rate": 170, "life": 0.42, "colour": "green", "seed": 82},
+    {"kind": "flame", "t": 44.5, "t1": 44.78, "whole": true, "pos": [0, 0, 0.014], "width": 0.038, "height": 0.115, "power": 0.05, "rate": 170, "life": 0.42, "colour": "blue", "seed": 82},
+    {"kind": "blast", "t": 43.0, "pos": [0, 0, 0.055], "count": 70, "speed": 0.55, "power": 0.0006, "life": 0.45, "size": 0.0006, "drag": 3, "radius": 0.03, "push": [0, 0, 0.9], "wind": [0, 0, 0], "colour": "red", "seed": 85},
+    {"kind": "blast", "t": 43.75, "pos": [0, 0, 0.055], "count": 70, "speed": 0.55, "power": 0.0006, "life": 0.45, "size": 0.0006, "drag": 3, "radius": 0.03, "push": [0, 0, 0.9], "wind": [0, 0, 0], "colour": "green", "seed": 86},
+    {"kind": "blast", "t": 44.5, "pos": [0, 0, 0.055], "count": 70, "speed": 0.55, "power": 0.0006, "life": 0.45, "size": 0.0006, "drag": 3, "radius": 0.03, "push": [0, 0, 0.9], "wind": [0, 0, 0], "colour": "blue", "seed": 87}
+  ],
+  "black": [[44.78, 45.0]],
+  "look": {
+    "exposure": 1.0,
+    "lightGain": 1.0,
+    "bloom": 0.2,
+    "ambient": [0.0015, 0.0015, 0.002],
+    "horizon": [0.0008, 0.0008, 0.001],
+    "zenith": [0.0004, 0.0004, 0.0006],
+    "haze": [0, 0, 0, 50.0]
+  },
+  "fstop": 2.8,
+  "events": [
+    {"t": 40.55, "what": "the wick takes fire"},
+    {"t": 43.0, "what": "red"},
+    {"t": 43.75, "what": "green"},
+    {"t": 44.5, "what": "blue"},
+    {"t": 44.78, "what": "black"}
+  ]
+}

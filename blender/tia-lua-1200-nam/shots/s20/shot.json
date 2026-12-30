@@ -1,0 +1,62 @@
+{
+  "id": "S20",
+  "camera": [
+    {"t": 73.5, "pos": [-96, -96, 206], "look": [-70, 0, 128], "vfov": 90},
+    {"t": 74.2, "pos": [-88, -26, 146], "look": [-46, 34, 66], "vfov": 92, "roll": 10},
+    {"t": 74.9, "pos": [-52, -26, 78], "look": [6, 14, 34], "vfov": 96, "roll": 22},
+    {"t": 75.5, "pos": [-6, -40, 40], "look": [40, 22, 21], "vfov": 98, "roll": 26},
+    {"t": 76.0, "pos": [28, -28, 17], "look": [34, 36, 17], "vfov": 100, "roll": 8},
+    {"t": 76.5, "pos": [33, 6, 13], "look": [24, 90, 24], "vfov": 100, "roll": -6},
+    {"t": 77.2, "pos": [24, 62, 24], "look": [6, 180, 80], "vfov": 94, "roll": -4},
+    {"t": 78.0, "pos": [4, 128, 40], "look": [0, 300, 128], "vfov": 84}
+  ],
+  "pyro": [
+    {"kind": "shell", "t": 73.55, "pos": [88, 84, 228], "radius": 40, "stars": 190, "colour": "red", "sparks": false, "to": "blue", "life": 2.1, "tail": 0.45, "drag": 1.7, "power": 21, "smoke": 8, "seed": 200},
+    {"kind": "shell", "t": 73.75, "pos": [-96, 57, 211], "radius": 39, "stars": 190, "colour": "green", "sparks": false, "to": "white", "life": 2.1, "tail": 0.45, "drag": 1.7, "power": 20, "smoke": 8, "seed": 201},
+    {"kind": "shell", "t": 73.95, "pos": [43, 66, 201], "radius": 61, "stars": 190, "colour": "blue", "sparks": false, "to": "green", "life": 2.1, "tail": 0.45, "drag": 1.7, "power": 18, "smoke": 8, "seed": 202},
+    {"kind": "shell", "t": 74.15, "pos": [-70, 222, 264], "radius": 54, "stars": 190, "colour": "gold", "sparks": false, "to": "teal", "life": 2.1, "tail": 0.45, "drag": 1.7, "power": 20, "smoke": 8, "seed": 203},
+    {"kind": "shell", "t": 74.35, "pos": [206, 54, 253], "radius": 46, "stars": 190, "colour": "violet", "sparks": false, "to": "red", "life": 2.1, "tail": 0.45, "drag": 1.7, "power": 18, "smoke": 8, "seed": 204},
+    {"kind": "shell", "t": 74.55, "pos": [-51, 129, 248], "radius": 43, "stars": 190, "colour": "teal", "sparks": false, "to": "violet", "life": 2.1, "tail": 0.45, "drag": 1.7, "power": 21, "smoke": 8, "seed": 205},
+    {"kind": "shell", "t": 74.75, "pos": [145, 148, 216], "radius": 40, "stars": 190, "colour": "white", "sparks": false, "to": "yellow", "life": 2.1, "tail": 0.45, "drag": 1.7, "power": 17, "smoke": 8, "seed": 206},
+    {"kind": "shell", "t": 74.95, "pos": [-67, 237, 201], "radius": 47, "stars": 190, "colour": "pink", "sparks": false, "to": "gold", "life": 2.1, "tail": 0.45, "drag": 1.7, "power": 21, "smoke": 8, "seed": 207},
+    {"kind": "shell", "t": 75.15, "pos": [112, 127, 245], "radius": 58, "stars": 190, "colour": "yellow", "sparks": false, "to": "pink", "life": 2.1, "tail": 0.45, "drag": 1.7, "power": 19, "smoke": 8, "seed": 208},
+    {"kind": "shell", "t": 75.35, "pos": [-133, 192, 255], "radius": 58, "stars": 190, "colour": "red", "sparks": false, "to": "blue", "life": 2.1, "tail": 0.45, "drag": 1.7, "power": 19, "smoke": 8, "seed": 209},
+    {"kind": "shell", "t": 75.55, "pos": [206, 74, 200], "radius": 59, "stars": 190, "colour": "green", "sparks": false, "to": "white", "life": 2.0, "tail": 0.45, "drag": 1.7, "power": 18, "smoke": 8, "seed": 210},
+    {"kind": "shell", "t": 75.75, "pos": [-118, 51, 230], "radius": 59, "stars": 190, "colour": "blue", "sparks": false, "to": "green", "life": 1.8, "tail": 0.45, "drag": 1.7, "power": 21, "smoke": 8, "seed": 211},
+    {"kind": "shell", "t": 75.95, "pos": [188, 131, 233], "radius": 55, "stars": 190, "colour": "gold", "sparks": false, "to": "teal", "life": 1.6, "tail": 0.45, "drag": 1.7, "power": 21, "smoke": 8, "seed": 212},
+    {"kind": "shell", "t": 76.15, "pos": [-112, 284, 263], "radius": 51, "stars": 190, "colour": "violet", "sparks": false, "to": "red", "life": 1.4, "tail": 0.45, "drag": 1.7, "power": 22, "smoke": 8, "seed": 213},
+    {"kind": "shell", "t": 76.35, "pos": [41, 243, 228], "radius": 66, "stars": 190, "colour": "teal", "sparks": false, "to": "violet", "life": 1.2, "tail": 0.45, "drag": 1.7, "power": 23, "smoke": 8, "seed": 214},
+    {"kind": "shell", "t": 76.55, "pos": [-81, 152, 230], "radius": 39, "stars": 190, "colour": "white", "sparks": false, "to": "yellow", "life": 1.0, "tail": 0.45, "drag": 1.7, "power": 20, "smoke": 8, "seed": 215},
+    {"kind": "comet", "t": 73.4, "pos": [-70, -20, 4], "to": [-74, -14, 150], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 240},
+    {"kind": "comet", "t": 73.62, "pos": [-59, -11, 4], "to": [-62, -5, 158], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 241},
+    {"kind": "comet", "t": 73.84, "pos": [-48, -2, 4], "to": [-49, 4, 166], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 242},
+    {"kind": "comet", "t": 74.06, "pos": [-37, 7, 4], "to": [-36, 13, 174], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 243},
+    {"kind": "comet", "t": 74.28, "pos": [-26, 16, 4], "to": [-24, 22, 150], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 244},
+    {"kind": "comet", "t": 74.5, "pos": [-15, 25, 4], "to": [-12, 31, 158], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 245},
+    {"kind": "comet", "t": 74.72, "pos": [-4, 34, 4], "to": [1, 40, 166], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 246},
+    {"kind": "comet", "t": 74.94, "pos": [7, 43, 4], "to": [14, 49, 174], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 247},
+    {"kind": "comet", "t": 75.16, "pos": [18, 52, 4], "to": [26, 58, 150], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 248},
+    {"kind": "comet", "t": 75.38, "pos": [29, 61, 4], "to": [38, 67, 158], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 249},
+    {"kind": "comet", "t": 75.6, "pos": [40, 70, 4], "to": [51, 76, 166], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 250},
+    {"kind": "comet", "t": 75.82, "pos": [51, 79, 4], "to": [64, 85, 174], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 251},
+    {"kind": "comet", "t": 76.04, "pos": [62, 88, 4], "to": [76, 94, 150], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 252},
+    {"kind": "comet", "t": 76.26, "pos": [73, 97, 4], "to": [88, 103, 158], "seconds": 1.5, "tail": 0.9, "power": 26, "size": 0.35, "colour": "gold", "seed": 253},
+    {"kind": "fountain", "t": 73.0, "t1": 78.2, "pos": [-88, 13, 30], "along": [88, 13, 30], "dir": [0, 0.1, -1], "cone": 16, "speed": 3, "rate": 1500, "life": 2.1, "drag": 1.1, "power": 5.0, "size": 0.09, "colour": "silver", "windy": 0.6, "seed": 260}
+  ],
+  "look": {
+    "exposure": 1.0,
+    "lightGain": 5.0,
+    "bloom": 0.18,
+    "stars": 0.2,
+    "ambient": [0.014, 0.015, 0.024],
+    "horizon": [0.05, 0.036, 0.042],
+    "zenith": [0.004, 0.005, 0.013],
+    "haze": [0.034, 0.026, 0.034, 1100.0]
+  },
+  "fstop": 5.6,
+  "water": {"calm": 0.3},
+  "events": [
+    {"t": 74.9, "what": "between two fans of cables"},
+    {"t": 76.15, "what": "under the deck and through the fire waterfall"}
+  ]
+}

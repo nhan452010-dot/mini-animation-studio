@@ -1,0 +1,28 @@
+{
+  "id": "S18",
+  "camera": [
+    {"t": 67.0, "pos": [0, -300, 1.5], "look": [0, -200, 84], "vfov": 96.7},
+    {"t": 72.0, "pos": [0, -296, 1.7], "look": [0, -196, 70], "vfov": 96.7}
+  ],
+  "shake": [
+    {"t": 67.0, "seconds": 1.2, "degrees": 2.2}
+  ],
+  "pyro": [
+    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 400, "stars": 900, "colour": "white", "to": "gold", "change": 0.1, "life": 8.8, "tail": 3.4, "nodes": 22, "drag": 0.95, "sink": 62, "settle": 1.7, "power": 1100, "tailPower": 1.1, "kelvin": 2450, "size": 1.6, "disorder": 0.18, "smoke": 26, "smokiness": 0.4, "wind": [2, 0, 0], "seed": 121}
+  ],
+  "look": {
+    "exposure": 1.0,
+    "lightGain": 16.0,
+    "bloom": 0.2,
+    "ambient": [0.008, 0.009, 0.015],
+    "horizon": [0.022, 0.02, 0.028],
+    "zenith": [0.002, 0.0025, 0.006],
+    "haze": [0.018, 0.016, 0.02, 3500.0]
+  },
+  "fstop": 4.0,
+  "water": {"calm": 0.5},
+  "events": [
+    {"t": 67.0, "what": "BOOM: grass, lanterns and clothes are pushed away from the burst"},
+    {"t": 68.0, "what": "the gold curtain starts to fall"}
+  ]
+}

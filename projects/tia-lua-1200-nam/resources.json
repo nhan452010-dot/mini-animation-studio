@@ -1,0 +1,107 @@
+{
+  "needs": [
+    {
+      "id": "subtitles",
+      "need": "The spoken lines, two rows at most, in time with the voice",
+      "category": "engine",
+      "searched": ["subtitle"],
+      "decision": "reuse",
+      "ref": "core:typography.subtitles",
+      "reason": "Builds cues from word times and checks the reading speed."
+    },
+    {
+      "id": "labels",
+      "need": "Places, years, metals and the title, with complete Vietnamese marks inside the safe area",
+      "category": "engine",
+      "searched": ["text layout"],
+      "decision": "reuse",
+      "ref": "core:typography.layout",
+      "reason": "Measured layout; the kinds of labels are listed in film.json."
+    },
+    {
+      "id": "year-counter",
+      "need": "A counter from 1110 to 1830 in four seconds",
+      "category": "engine",
+      "scenes": ["s10-s11"],
+      "searched": ["counting number"],
+      "decision": "reuse",
+      "ref": "core:typography.numbers",
+      "reason": "Digits do not jitter."
+    },
+    {
+      "id": "assembly",
+      "need": "28 finished clips, words, voice and sound become one film",
+      "category": "engine",
+      "searched": ["video clip footage"],
+      "decision": "reuse",
+      "ref": "core:workflow.video",
+      "reason": "One composition for the film and one per scene."
+    },
+    {
+      "id": "mix",
+      "need": "Music, effects and voice at one loudness, the voice always on top",
+      "category": "engine",
+      "searched": ["audio mix"],
+      "decision": "reuse",
+      "ref": "core:audio.mixdown",
+      "reason": "Loudness target and limiter; ducking comes from known word times."
+    },
+    {
+      "id": "word-times",
+      "need": "Word times of the recorded voice",
+      "category": "engine",
+      "searched": ["voice narration"],
+      "decision": "reuse",
+      "ref": "core:audio.narration-timing",
+      "reason": "Matches the recording to the script."
+    },
+    {
+      "id": "people",
+      "need": "People of six centuries, from behind and against the light, up to some hundred at once",
+      "category": "environments",
+      "scenes": ["s03-s04", "s06", "s08", "s10-s11", "s12", "s13", "s17", "s18", "s26-s27-s28"],
+      "searched": ["people character body", "crowd people"],
+      "considered": [
+        { "ref": "style:realistic/environments/person-ba-ngoai", "why": "A finished person with a face and Mekong clothes; the film needs dark shapes in other clothes, and many of them." }
+      ],
+      "decision": "create",
+      "reason": "Uses the bodies of the realistic library but has its own robes, hats and poses, light enough for a crowd.",
+      "output": "README.md"
+    },
+    {
+      "id": "fire",
+      "need": "Fireworks of eight centuries: rockets, willows, shells, fountains, crackers, ground rat, waterfall",
+      "category": "components",
+      "searched": ["fireworks sparks explosion", "smoke fire", "particles"],
+      "considered": [
+        { "ref": "core:animation.fields-particles", "why": "Works in the browser and knows no light that falls on a place." },
+        { "ref": "style:realistic/environments/effect-roof-fire", "why": "Simulated fire of a burning cottage: for the house in s03, not for fireworks." },
+        { "ref": "style:realistic/environments/effect-campfire", "why": "A fire that stands on the ground; fireworks are thousands of stars with their own paths." },
+        { "ref": "style:realistic/environments/effect-chimney-smoke", "why": "Smoke that is not lit by coloured stars." },
+        { "ref": "style:realistic/environments/effect-dust-burst", "why": "One ring of dust; may serve the launch in s15, not the fireworks." }
+      ],
+      "decision": "create",
+      "reason": "Nothing in the library draws fireworks. The same numbers give streaks, smoke and the light on the ground.",
+      "output": "README.md"
+    },
+    {
+      "id": "light-of-fire",
+      "need": "A place lit by thousands of moving coloured stars, without tracing every picture",
+      "category": "components",
+      "searched": ["camera lens bloom grain", "river water plane"],
+      "decision": "create",
+      "reason": "The place is rendered once for each lamp and mixed for every picture; this makes the film affordable without a graphics card.",
+      "output": "README.md"
+    },
+    {
+      "id": "ember",
+      "need": "One ember, from a burning planet to a pea and back",
+      "category": "components",
+      "scenes": ["s01", "s22-s23", "s26-s27-s28"],
+      "searched": ["fireworks sparks explosion"],
+      "decision": "create",
+      "reason": "The main character of the film.",
+      "output": "README.md"
+    }
+  ]
+}

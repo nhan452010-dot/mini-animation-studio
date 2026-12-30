@@ -1,0 +1,42 @@
+"""Fireworks kit. Version 0 is a reference; lane A replaces the inside. The three functions keep their names, arguments and meaning.
+
+    segments(cues, t, shutter)  what glows, as streaks in the world
+    lights(cues, t)             the same fire as a few lamps, to light the world, the smoke and the people
+    puffs(cues, t)              the smoke it leaves
+
+`cues` are the "pyro" entries of a shot, t is the film second, shutter the open time in seconds. Every state is a closed formula of t and the seed of the cue:
+nothing is kept between frames, so frames can be rendered in any order, on any machine.
+
+Keys of a cue. All kinds: kind, t (starts), pos [x, y, z] or path (the keys of a spark, or "spark" for the one spark), power (light), size (radius of a streak, m), colour (name of
+palette.SALTS or [r, g, b]; without it the fire is hot metal of `kelvin`), wind [1.2, .3, 0] (m/s; indoors write [0, 0, 0]), seed. In brackets: the value if the key is missing.
+    shell      radius (m), stars [220], life [2.6 s], drag [1.7], sink and settle (how heavy stars rain down), disorder [.25], spread [.05], ring (flat ring, 0 to 1), to and change [.5] (second colour
+               and when), glitter (0 to 1), pistil {radius, colour, stars …} (a small shell in its heart), tail [.35 s], nodes [12], tailPower [.55], sparks and speckle [true], smoke [16 puffs], smokiness [1]
+    comet      to [x, y, z], seconds, tail [.8 s], wobble [0]            one body that climbs and leaves sparks
+    girandola  t1, count, width, height, fan [55 degrees], waves [1], grow (size of the first wave, the last one is 1) [1], seconds [1.7], tail [.9]            hundreds of rockets from one line
+    fountain   t1, rate (sparks a second), life [.8], speed [6 m/s], dir [0, 0, 1], cone [25 degrees], spin (turns a second), along [x, y, z] (a curtain from pos to there), drag [1.8], windy [1],
+               floor (height where sparks bounce), streak (s, longer lines)
+    blast      count [400], speed, life [1.6], drag [1.4], push [0, 0, .6], flash [.09 s], radius of the flash [.6 m], smoke [0]
+    crackers   t1, count, along, sparks [26], speed [9]
+    flame      t1, width, height, rate [90], life [.5], grow [.3 s], snuff (goes out within .03 s), whole (is there complete at t and gone at t1: for a change of colour within one picture)
+"""
+import numpy as np
+
+from film.types import Light, Puffs, Segments
+
+from .kinds import KINDS
+
+
+def segments(cues: list[dict], t: float, shutter: float = 1 / 60) -> Segments:
+    return Segments.join([KINDS[c["kind"]].segments(c, t, shutter) for c in cues])
+
+
+def lights(cues: list[dict], t: float) -> list[Light]:
+    out = [light for c in cues for light in KINDS[c["kind"]].lights(c, t)]
+    return [light for light in out if float(np.max(light.rgb)) > 1e-9]
+
+
+def puffs(cues: list[dict], t: float) -> Puffs:
+    parts = [p for c in cues if (p := KINDS[c["kind"]].puffs(c, t)) is not None and len(p.r)]
+    if not parts:
+        return Puffs(np.zeros((0, 3)), np.zeros(0), np.zeros(0), np.zeros(0))
+    return Puffs(*(np.concatenate([getattr(p, k) for p in parts]) for k in ("pos", "r", "density", "seed")))
