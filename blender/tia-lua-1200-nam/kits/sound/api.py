@@ -16,7 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "styles" / "realist
 from realkit import synth  # noqa: E402
 
 SR, N = synth.SR, int(round(FILM["seconds"] * synth.SR))
-QUIET = [(10.35, 11.0), (25.34, 25.75), (44.78, 45.0), (59.0, 59.5), (63.25, 67.0), (82.5, 83.2), (103.0, 107.5)]   # nothing may sound here but what is named "through"
+QUIET = [(10.35, 11.0), (25.34, 25.75), (44.78, 45.0), (59.0, 59.5), (63.25, 67.0), (82.5, 83.2), (103.0, 107.5)]   # hits, texture and music are shut here; the heart (beat) goes on
+DEAD = [(25.34, 25.75), (44.78, 45.0), (59.0, 59.5)]                      # and here not even the room: zero
 C = {n: 440 * 2 ** ((i - 9) / 12) for i, n in enumerate("C Db D Eb E F Gb G Ab A Bb B".split())}
 
 
@@ -203,20 +204,22 @@ def _music(track):
     track += dry + 0.5 * wet
 
 
+def _gate(windows, close=0.05):
+    """1 outside the windows, 0 inside; shut when a window begins, open again within 4 ms at its end."""
+    gate, t = np.ones(N), np.arange(N) / SR
+    for a, b in windows:
+        gate *= 1 - np.clip((t - a) / close + 1, 0, 1) * np.clip((b - t) / 0.004, 0, 1)
+    return gate
+
+
 def stems() -> dict[str, np.ndarray]:
-    out = {}
+    out, gate = {}, _gate(QUIET)
     for name, make in (("hits", _hits), ("texture", _texture), ("beat", _beat), ("music", _music)):
         track = np.zeros((2, N))
         make(track)
-        if name in ("hits", "music", "texture"):
-            gate = np.ones(N)
-            t = np.arange(N) / SR
-            for a, b in QUIET:
-                gate *= 1 - np.clip((t - a) / 0.05 + 1, 0, 1) * np.clip((b - t) / 0.004, 0, 1)
-            track *= gate
-        out[name] = track
+        out[name] = track if name == "beat" else track * gate
     room = synth.impulse_response("air", 1.9, 0.25, 0.05, [(0.11, 0.3), (0.19, 0.22)], 0.5)
-    out["hits"] += 0.35 * synth.convolve(out["hits"], room)
+    out["hits"] = (out["hits"] + 0.35 * synth.convolve(out["hits"], room)) * gate           # no echo hangs into a written silence
     return out
 
 
@@ -224,6 +227,7 @@ def mix(stem: dict[str, np.ndarray], voice: np.ndarray | None = None) -> np.ndar
     x = 0.95 * stem["hits"] + 0.8 * stem["texture"] + 0.9 * stem["beat"] + 0.62 * stem["music"]
     g = synth.rng("room")
     x = x + 0.0011 * synth.wide(g, lambda q: synth.bp(synth.coloured(q, N, 1.2), 90, 2500))          # a room, so that silence does not sound like a broken file
+    x = x * _gate(DEAD)
     if voice is not None:
         level = np.sqrt(synth.lp(np.maximum(voice ** 2, 0).sum(0), 4, 1).clip(0))
         x = x / (1 + 1.6 * np.clip(level / 0.05, 0, 1)) + voice
