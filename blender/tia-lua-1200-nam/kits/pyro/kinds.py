@@ -153,8 +153,12 @@ def _fountain_segments(c, t, shutter):
         e = _embers(age, own, c.get("kelvin", 2500) * (0.8 + 0.2 * scale))
     else:
         e = colour(c["colour"]) * (1 - u)[:, None] ** (0.8 if curtain else 1.4)
-    # Rate sets sampling density. Calibrate to a steady jet so doubling the samples adds no light.
-    e *= (scale * c.get("power", 1.0) * 400 / c["rate"])[:, None]
+    # Calibrate against a full jet, fading with kinetic energy for a dying sparkler.
+    # A falling curtain has many outlets along its length. Sampling rate adds no fuel.
+    flow = np.clip((c.get("speed", 6.0) / 2) ** 2, 0.05, 1.0)
+    if curtain:
+        flow *= max(1, np.linalg.norm(np.subtract(c["along"], c["pos"])) / 50)
+    e *= (scale * c.get("power", 1.0) * 400 * flow / c["rate"])[:, None]
     on = age < own
     return Segments(x[on], y[on], e[on], c.get("size", 0.004) * scale[on] * (1 - 0.4 * u[on]))
 
@@ -177,11 +181,13 @@ def _blast_segments(c, t, shutter):
     hue = c.get("colour")
     e = _embers(age, own, c.get("kelvin", 2600)) if hue is None else colour(hue) * (1 - np.clip(age / own, 0, 1))[:, None] ** 1.4
     scale = 0.67 + 0.66 * rnd.uniform(seed, i, 6)
-    e *= (power * scale * 400 / max(n, 1))[:, None]
+    # A pinch of salt flashes in a much smaller volume than a mine.
+    charge = power * 400 * min(1, c.get("radius", 0.6) / 0.6)
+    e *= (charge * scale / max(n, 1))[:, None]
     parts = [Segments(x[on], (x - vel * min(age, shutter))[on], e[on], size * scale[on])]
     if age < flash:
         hot = colour("white" if hue is None else hue)
-        peak = 5 * power * 400 * (1 - age / flash) ** 2
+        peak = 5 * charge * (1 - age / flash) ** 2
         parts.append(Segments(pos[None], pos[None], hot[None] * peak, np.array([c.get("radius", 0.6)])))
     return Segments.join(parts)
 

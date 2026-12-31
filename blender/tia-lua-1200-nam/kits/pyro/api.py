@@ -14,7 +14,8 @@ palette.SALTS or [r, g, b]; without it the fire is hot metal of `kelvin`), wind 
                tailPower [.55], sparks and speckle [true], smoke [16 puffs], smokiness [1]
                Optional style selects a shell pattern. Choose peony (no tail), chrysanthemum, willow, kamuro, palm, crossette (four-way split), strobe, pistil.
                Explicit keys override style defaults. A shell's charge scales with radius and power. Stars and nodes distribute that charge.
-    A blast distributes its power over count (reference 400), a fountain over rate (400 per second), a cracker over sparks (26).
+    Sampling references are 400 sparks per blast, 400 per second for jets, 26 per cracker. A small flash scales with radius, a weak jet with speed squared.
+    A downward curtain scales with span above 50 m. Increasing count, rate or sparks redistributes this charge.
     comet      to [x, y, z], seconds, tail [.8 s], wobble [0]            one body that climbs and leaves sparks
     girandola  t1, count, width, height, fan [55 degrees], waves [1], grow (size of the first wave, the last one is 1) [1], seconds [1.7], tail [.9]
     fountain   t1, rate (sparks a second), life [.8], speed [6 m/s], dir [0, 0, 1], cone [25 degrees], spin (turns a second), along [x, y, z] (a curtain from pos to there),

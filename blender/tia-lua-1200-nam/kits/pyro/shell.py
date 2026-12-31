@@ -82,7 +82,7 @@ def _layer(c, age, shutter):
     draw = rnd.uniform(seed, i, 4)
     lives = life * (0.88 + 0.24 * rnd.uniform(seed, i, 5)) * np.where(draw < 0.08, 0.45, 1)
     size = c.get("size", max(0.12, radius * 0.004)) * (0.67 + 0.66 * rnd.uniform(seed, i, 6))
-    power = (0.016 + rnd.uniform(seed, i, 7) ** 3.2) * (draw >= 0.03)
+    power = (0.003 + rnd.uniform(seed, i, 7) ** 3.8) * (draw >= 0.03)
     power *= _charge(c) / max(power.sum(), 1e-9)
     sink = c.get("sink", 9.81 / k) * (0.78 + 0.44 * rnd.uniform(seed, i, 8))
     # Upper stars lose more height than lower ones: a slightly compressed sphere as it falls.
@@ -99,7 +99,7 @@ def _layer(c, age, shutter):
         size *= np.sqrt(factor)
     origin = np.asarray(c["pos"], float)
     # Small eddies bend the falling ends independently. The bulk still follows the cue wind.
-    breeze = wind(c) + rnd.directions(seed, i, 28)[:, None] * (0.062 * radius / life)
+    breeze = wind(c) + rnd.directions(seed, i, 28)[:, None] * (0.09 * radius / life)
 
     def at(s):
         p, v = fly(origin, v0[:, None], k, s[..., None], breeze, sink[:, None, None], c.get("settle"))
@@ -140,7 +140,7 @@ def _layer(c, age, shutter):
     # Pin the emission times to each star. Only the partial first and last intervals change length as the shutter advances.
     m = c.get("nodes", 12)
     phase = rnd.uniform(seed, i, 12)[:, None]
-    duration = tail * (0.72 + 0.28 * rnd.uniform(seed, i, 18))[:, None]
+    duration = tail * (0.58 + 0.42 * rnd.uniform(seed, i, 18))[:, None]
     step = duration / m
     lag = np.clip(np.arange(m + 2) - 1 + (age / step - phase) % 1, 0, m) * step
     born = np.clip(age - lag, 0, lives[:, None])
@@ -163,11 +163,11 @@ def _layer(c, age, shutter):
     amount = power[:, None] * c.get("tailPower", 0.55) * dt * (1.30 if ember else 2.05) * fraction
     if c.get("speckle", True):
         cell = i[:, None] * 65537 + np.rint(born[:, 1:] / step - phase).astype(int)
-        amount *= 0.82 + 0.36 * rnd.uniform(seed, cell, 13)
+        amount *= 0.74 + 0.78 * rnd.uniform(seed, cell, 13) ** 2
     e = warm * amount[..., None]
     keep = amount > 0
     a, b = p[:, :-1][keep], p[:, 1:][keep]
-    r = (size[:, None] * (0.52 - 0.30 * u))[keep]
+    r = (size[:, None] * (0.42 - 0.24 * u))[keep]
     t = c["t"] + age
     cam = camera_at(shot_at(t), t)
     width = np.broadcast_to(size[:, None], amount.shape)[keep]
@@ -176,16 +176,16 @@ def _layer(c, age, shutter):
     # Split the light between a continuous strand and detached, short-lived glints.
     shear = rnd.directions(seed, i, 15)[:, None]
     drift = shear * (size[:, None] * (old / duration) * 5.0)[..., None]
-    # A lighter ribbon separates gradually and fragments only at its cool end.
+    # A lighter ribbon breaks into cooling grains in the wake.
     waviness = np.sin(5.0 * born + phase * 19) + 0.45 * np.sin(10.0 * born + phase * 53)
     q = p + drift * (1 + 0.17 * waviness[..., None])
     j = rnd.uniform(seed, cell[keep], 17)
-    share = (0.09 + 0.13 * j)[:, None]
-    loose = smooth(0.46, 0.9, u[keep]) * j
+    share = (0.045 + 0.23 * j)[:, None]
+    loose = smooth(0.035, 0.31, u[keep]) * j ** 0.35
     start, end = q[:, :-1][keep], q[:, 1:][keep]
     # Cold grains move apart as drag takes hold, not in evenly spaced dashes.
     delta = end - start
-    drift = rnd.directions(seed, cell[keep], 36) * (width * loose * 2.4)[:, None]
+    drift = rnd.directions(seed, cell[keep], 36) * (width * loose * 4.8)[:, None]
     start += drift + delta * (loose * j)[:, None]
     end += drift - delta * (loose * (1 - j))[:, None]
     return Segments.join([head, strand(a, b, e[keep] * (1 - share), r, cam),
