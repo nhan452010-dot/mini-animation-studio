@@ -7,7 +7,7 @@ Every hit is read from the fireworks cues and beats in the shot files, so sound 
 """
 import numpy as np
 
-from film import shot
+from film import FILM, shot
 
 from ._common import C as C, N, SR, note, put, synth
 from ._hits import boom as boom, hits as _hits
@@ -61,12 +61,44 @@ def stems() -> dict[str, np.ndarray]:
     return out
 
 
-def mix(stem: dict[str, np.ndarray], voice: np.ndarray | None = None) -> np.ndarray:
-    x = 0.95 * stem["hits"] + 0.8 * stem["texture"] + 0.9 * stem["beat"] + 0.62 * stem["music"]
+def _speech():
+    """Reserve the line even without a recording. Overlapping ramps never double the cut."""
+    key = np.zeros(N)
+    for line in FILM["lines"]:
+        a, b = round(SR * line["t0"]), round(SR * line["t1"])
+        i, j = max(0, a - synth.ns(0.09)), min(N, b + synth.ns(0.25))
+        key[i:a] = np.maximum(key[i:a], np.linspace(0, 1, a - i))
+        key[a:b] = 1
+        key[b:j] = np.maximum(key[b:j], np.linspace(1, 0, j - b))
+    return key
+
+
+def _balance(stem, voice):
+    key = _speech()
+    bed = stem["music"] * synth.db(-1.5 - 5.5 * key) + stem["texture"] * synth.db(-1 - 3 * key)
+    front = stem["hits"] + 0.87 * stem["beat"]
     if voice is not None:
-        level = np.sqrt(synth.lp(np.maximum(voice ** 2, 0).sum(0), 4, 1).clip(0))
-        x = x / (1 + 1.6 * np.clip(level / 0.05, 0, 1)) + voice
-    for _ in range(3):                                                        # the limiter lowers the loudness, so correct it a few times
-        x = x * synth.db(-14.0 - synth.loudness(x))
-        x = x * synth.limiter_gain(x)
+        if voice.shape != (2, N) or not np.isfinite(voice).all():
+            raise ValueError(f"Expected a finite stereo voice (2, {N}) at {SR} Hz")
+        voice = np.asarray(voice, dtype=float) * _gate(DEAD)
+        if np.max(np.abs(voice)) > 0.001:
+            voice *= synth.db(-17 - synth.loudness(voice))
+            # A real take can spill outside its line. Measure speech and accompaniment
+            # together in 300 ms windows and make extra room for soft words.
+            v = synth.short_loudness(voice, 0.3, 0.05)
+            b = synth.short_loudness(bed, 0.3, 0.05)
+            attenuation = np.where(v > -40, np.clip(b - v + 10.5, 0, 24), 0)
+            centres = np.arange(len(v)) * synth.ns(0.05) + synth.ns(0.15)
+            bed *= np.interp(np.arange(N), centres, synth.db(-attenuation))
+            front *= np.interp(np.arange(N), centres, synth.db(-4 * np.clip((v + 40) / 13, 0, 1)))
+            return front + bed + voice
+    return front + bed
+
+
+def mix(stem: dict[str, np.ndarray], voice: np.ndarray | None = None) -> np.ndarray:
+    """Master a copy, so the same stems can also be used with the private narration."""
+    x = _balance(stem, voice)
+    for _ in range(3):
+        x *= synth.db(-14 - synth.loudness(x))
+        x *= synth.limiter_gain(x)
     return x
