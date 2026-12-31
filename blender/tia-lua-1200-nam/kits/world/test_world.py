@@ -61,6 +61,7 @@ class WorldTest(unittest.TestCase):
         # Exclude the 13-pixel strip revealed by the turn and the reconstruction filter.
         crop = np.s_[18:-18, 18:-18]
         np.testing.assert_allclose(a.hdr[crop], b.hdr[crop], rtol=0.02)
+        np.testing.assert_allclose(a.z[crop], b.z[crop], rtol=0.001)
 
     def test_disk(self):
         with patch.object(world, "_render", side_effect=AssertionError("cache miss")), patch.object(world.np, "load", wraps=np.load) as read:
@@ -82,3 +83,27 @@ class WorldTest(unittest.TestCase):
         self.assertLess(ys[0], line)
         self.assertAlmostEqual(line - ys[0], ys[1] - line, delta=0.1)
         self.assertTrue(view.wet[int(ys[1]), SIZE[0] // 2])
+
+    def test_slide(self):
+        # A red post at two metres hides a different strip of a blue wall in each plate.
+        from .api import Plates, slide
+        w, h = SIZE
+        f = CAM.focal(h)
+
+        def plate(x, blue):
+            cam = Camera.looking([x, -1, 1], [x, 3, 1], CAM.vfov)
+            post = np.abs((np.arange(w) + 0.5 - w / 2) * 2 / f + x) < 0.10
+            z = np.tile(np.where(post, 2, 4), (h, 1)).astype(np.float32)
+            blank = np.zeros_like(z)
+            own = np.stack([z == 2, blank, blue * (z == 4)], -1).astype(np.float32)
+            black = np.zeros_like(own)
+            return Plates(cam, [], cam.pos, np.empty((0, h, w, 3), np.float32), black, black, own, z, blank, blank)
+
+        a, b, c = (plate(i / f, val) for i, val in [(-80, 1), (80, 1), (48, 0.5)])
+        target = plate(0, 1)
+        pair = slide(a, b, [], CAM, DARK)
+        np.testing.assert_allclose(pair.hdr[:, 22:-22], target.own[:, 22:-22], atol=1e-5)
+        np.testing.assert_allclose(pair.z[:, 22:-22], target.z[:, 22:-22])
+        three = slide(a, b, [], CAM, DARK, plates_c=c)
+        self.assertTrue(0.5 < three.hdr[100, 30, 2] < 1)
+        np.testing.assert_array_equal(slide(a, b, [], a.cam, DARK).hdr, a.own)

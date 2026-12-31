@@ -1,10 +1,11 @@
 """World kit: real places under the light of fire, path traced with Cycles through styles/realistic/blender/realkit.
 
-Version 0 works and is a reference; card B1 replaces the inside. These names keep their arguments and meaning:
+World coordinates are in metres. Camera depth is measured along the view axis.
 
     lamps(cues, t0, t1, n)                        where the light of a shot comes from: n places, found from the fire itself
     plates(name, build, cam, size, lamps, ...)    a place rendered once in white light, one picture per lamp; kept on disk
     relit(plates, lights, cam, look)              that place under the lights of this moment, for any camera that only turned or zoomed
+    slide(a, b, lights, cam, look, plates_c=...)  move between two or three sets of plates, with occlusion
     traced(name, build, cam, size, lights, ...)   one path traced picture, for a camera that travels or things that move
     finish(shot, t, cam, view, ...)               sky, haze, water, smoke, sparks and lens on top -> film.Frame
     lake(cam, size)                               nothing but water under the sky: the empty View for painted shots
@@ -34,8 +35,9 @@ from kits.pyro.palette import black_body
 from .burn import burn
 from .paint import cover, ripple, smoke_over
 from .sky import directions, halo, mirror
+from .slide import slide
 
-__all__ = ["Plates", "View", "burn", "finish", "lake", "lamps", "over", "plates", "relit", "river", "traced"]
+__all__ = ["Plates", "View", "burn", "finish", "lake", "lamps", "over", "plates", "relit", "river", "slide", "traced"]
 
 WORK = Path(os.environ.get("TIA_WORK", HERE / "out" / "work"))
 WATTS = 4 * np.pi                                                    # a Blender point light of this many watts has the intensity 1 of film/types.py (measured)
@@ -242,7 +244,11 @@ def _turned(a: Camera, b: Camera, hdr, z, sky, wet):
         return hdr, z, sky, wet
     bend = lambda x, how: cv2.warpPerspective(x, m, (w, h), flags=how, borderMode=cv2.BORDER_REPLICATE)
     out = bend(np.where(np.isfinite(z), z, 1e9).astype(np.float32), cv2.INTER_NEAREST)
-    return bend(hdr, cv2.INTER_CUBIC).clip(0), np.where(out > 1e8, np.inf, out).astype(np.float32), bend(sky, cv2.INTER_LINEAR), bend(wet, cv2.INTER_LINEAR)
+    # The z pass is axial. A ray one metre deep in b is not one metre deep in a.
+    inv = np.linalg.inv(m)[2]
+    ratio = inv[0] * np.arange(w, dtype=np.float32) + inv[1] * np.arange(h, dtype=np.float32)[:, None] + inv[2]
+    depth = np.where(out > 1e8, np.inf, out / np.maximum(ratio, 1e-6))
+    return bend(hdr, cv2.INTER_CUBIC).clip(0), depth.astype(np.float32), bend(sky, cv2.INTER_LINEAR), bend(wet, cv2.INTER_LINEAR)
 
 
 def traced(name: str, build, cam: Camera, size, lights: list[Light], look: dict, t: float = 0.0, spp: int = 24, own=1.0, most: int = 12, shine: bool = False) -> View:
