@@ -6,6 +6,7 @@ import numpy as np
 from film import Camera, Segments
 
 from . import api as look
+from .sweep import sweep
 
 CAM = Camera.looking([0, 0, 0], [0, 1, 0], 60)
 RGB = np.array([[1., 0.3, 0.05]])
@@ -41,6 +42,25 @@ class Sparks(unittest.TestCase):
         hidden = stroke(-9.5, 9.5, wall=True)
         self.assertFalse(hidden[:, :32].any())
         np.testing.assert_array_equal(hidden[:, 32:], img[:, 32:])
+
+
+class Sweep(unittest.TestCase):
+    """A camera that moves one metre to the right while a spark climbs one metre, both 10 m in front of the lens."""
+    def swept(self, one):
+        before, after = (Camera(np.array([x, 0., 0.]), CAM.right, CAM.up, CAM.forward, CAM.vfov) for x in (-.5, .5))
+        seg = Segments(np.array([[0., 10., .5]]), np.array([[0., 10., -.5]]), RGB, np.array([1e-3]), None if one is None else np.array([one], np.uint8))
+        hdr = np.zeros((256, 256, 3), np.float32)
+        look.sparks(hdr, np.full((256, 256), np.inf, np.float32), CAM, sweep(seg, CAM, before, after, (256, 256)))
+        return hdr[..., 0]
+
+    def test_single_spark_draws_one_needle(self):
+        line, area = self.swept(1), self.swept(None)
+        np.testing.assert_allclose(line.sum(), area.sum(), rtol=.02)             # the same light
+        self.assertLess((line > .02 * line.max()).sum(), .35 * (area > .02 * area.max()).sum())
+        y, x = np.nonzero(line > .02 * line.max())
+        self.assertLess(np.corrcoef(x, y)[0, 1] * -1, -.95)                      # the camera goes right, so the spark goes left while it climbs: a falling diagonal in pixels
+        middle, tip = line[118:138].max(), max(line[y.min()].max(), line[y.max()].max())
+        self.assertLess(tip, .5 * middle)
 
 
 class Defocus(unittest.TestCase):

@@ -33,10 +33,10 @@
   "valley": [
     {"t": 64.5, "is": 1.0},
     {"t": 66.4, "is": 1.3},
-    {"t": 67.3, "is": 2.2},
-    {"t": 69.0, "is": 1.8},
-    {"t": 69.7, "is": 1.1},
-    {"t": 70.3, "is": 0.9}
+    {"t": 67.3, "is": 3.0},
+    {"t": 68.4, "is": 2.2},
+    {"t": 69.2, "is": 1.2},
+    {"t": 70.3, "is": 1.1}
   ],
   "lanterns": [
     {"t": 64.5, "is": 1.2},
@@ -53,15 +53,15 @@
     {"t": 70.5, "is": 0.0075}
   ],
   "pyro": [
-    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 400, "stars": 520, "colour": "white", "to": "red", "change": 0.03, "life": 8.6, "tail": 5.2, "nodes": 26, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 560, "tailPower": 1.5, "sparks": false, "size": 0.36, "disorder": 0.12, "smoke": 7, "smokiness": 0.1, "wind": [2, 0, 0], "seed": 121},
-    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 346, "stars": 390, "colour": "white", "to": "amber", "change": 0.03, "life": 8.6, "tail": 5.2, "nodes": 26, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 470, "tailPower": 1.5, "sparks": false, "size": 0.36, "disorder": 0.12, "smoke": 7, "smokiness": 0.1, "wind": [2, 0, 0], "seed": 122},
-    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 292, "stars": 290, "colour": "white", "to": "yellow", "change": 0.03, "life": 8.6, "tail": 5.2, "nodes": 26, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 380, "tailPower": 1.5, "sparks": false, "size": 0.36, "disorder": 0.12, "smoke": 7, "smokiness": 0.1, "wind": [2, 0, 0], "seed": 123},
-    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 238, "stars": 210, "colour": "white", "to": "green", "change": 0.03, "life": 8.6, "tail": 5.2, "nodes": 26, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 330, "tailPower": 1.5, "sparks": false, "size": 0.36, "disorder": 0.12, "smoke": 7, "smokiness": 0.1, "wind": [2, 0, 0], "seed": 124},
-    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 184, "stars": 150, "colour": "white", "to": "teal", "change": 0.03, "life": 8.6, "tail": 5.2, "nodes": 26, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 330, "tailPower": 1.5, "sparks": false, "size": 0.36, "disorder": 0.12, "smoke": 7, "smokiness": 0.1, "wind": [2, 0, 0], "seed": 125},
-    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 130, "stars": 100, "colour": "white", "to": "blue", "change": 0.03, "life": 8.6, "tail": 5.2, "nodes": 26, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 420, "tailPower": 1.5, "sparks": false, "size": 0.36, "disorder": 0.12, "smoke": 7, "smokiness": 0.1, "wind": [2, 0, 0], "seed": 126},
-    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 78, "stars": 60, "colour": "white", "to": "violet", "change": 0.03, "life": 8.6, "tail": 5.2, "nodes": 26, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 420, "tailPower": 1.5, "sparks": false, "size": 0.36, "disorder": 0.12, "smoke": 7, "smokiness": 0.1, "wind": [2, 0, 0], "seed": 127},
-    {"kind": "flowers", "t": 68.5, "seconds": 0.9, "pos": [0, 0, 745], "radius": 350, "count": 46, "each": 112, "stars": 84, "life": 2.4, "tail": 0.8, "nodes": 9, "drag": 1.9, "sink": 7, "size": 0.3, "sparks": false, "power": 75, "colours": ["red", "amber", "yellow", "green", "teal", "blue", "violet"], "wind": [2, 0, 0], "seed": 131},
-    {"kind": "dust", "t": 66.3, "t1": 72.0, "pos": [0, 0, 780], "radius": 430, "spacing": 6.5, "range": 95, "power": 5.0, "sink": 7, "glints": 0.28, "size": 0.07, "colours": ["red", "amber", "yellow", "green", "teal", "blue", "violet"], "wind": [2, 0, 0], "seed": 132}
+    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 400, "stars": 520, "colour": "white", "to": "red", "change": 0.03, "life": 8.6, "tail": 3.8, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 560, "tailPower": 1.8, "grains": {"near": 10000, "scatter": 2.0, "grain": 0.022, "short": 1.3}, "sparks": false, "size": 0.16, "disorder": 0.12, "smoke": 7, "smokiness": 0.14, "wind": [2, 0, 0], "seed": 121},
+    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 346, "stars": 390, "colour": "white", "to": "amber", "change": 0.03, "life": 8.6, "tail": 3.8, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 470, "tailPower": 1.8, "grains": {"near": 10000, "scatter": 2.0, "grain": 0.022, "short": 1.3}, "sparks": false, "size": 0.16, "disorder": 0.12, "smoke": 7, "smokiness": 0.14, "wind": [2, 0, 0], "seed": 122},
+    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 292, "stars": 290, "colour": "white", "to": "yellow", "change": 0.03, "life": 8.6, "tail": 3.8, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 380, "tailPower": 1.8, "grains": {"near": 10000, "scatter": 2.0, "grain": 0.022, "short": 1.3}, "sparks": false, "size": 0.16, "disorder": 0.12, "smoke": 7, "smokiness": 0.14, "wind": [2, 0, 0], "seed": 123},
+    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 238, "stars": 210, "colour": "white", "to": "green", "change": 0.03, "life": 8.6, "tail": 3.8, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 330, "tailPower": 1.8, "grains": {"near": 10000, "scatter": 2.0, "grain": 0.022, "short": 1.3}, "sparks": false, "size": 0.16, "disorder": 0.12, "smoke": 7, "smokiness": 0.14, "wind": [2, 0, 0], "seed": 124},
+    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 184, "stars": 150, "colour": "white", "to": "teal", "change": 0.03, "life": 8.6, "tail": 3.8, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 330, "tailPower": 1.8, "grains": {"near": 10000, "scatter": 2.0, "grain": 0.022, "short": 1.3}, "sparks": false, "size": 0.16, "disorder": 0.12, "smoke": 7, "smokiness": 0.14, "wind": [2, 0, 0], "seed": 125},
+    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 130, "stars": 100, "colour": "white", "to": "blue", "change": 0.03, "life": 8.6, "tail": 3.8, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 420, "tailPower": 1.8, "grains": {"near": 10000, "scatter": 2.0, "grain": 0.022, "short": 1.3}, "sparks": false, "size": 0.16, "disorder": 0.12, "smoke": 7, "smokiness": 0.14, "wind": [2, 0, 0], "seed": 126},
+    {"kind": "shell", "t": 64.5, "pos": [0, 0, 800], "radius": 78, "stars": 60, "colour": "white", "to": "violet", "change": 0.03, "life": 8.6, "tail": 3.8, "drag": 1.2, "sink": 44, "settle": 3.4, "power": 420, "tailPower": 1.8, "grains": {"near": 10000, "scatter": 2.0, "grain": 0.022, "short": 1.3}, "sparks": false, "size": 0.16, "disorder": 0.12, "smoke": 7, "smokiness": 0.14, "wind": [2, 0, 0], "seed": 127},
+    {"kind": "flowers", "t": 68.5, "seconds": 0.9, "pos": [0, 0, 745], "radius": 350, "count": 46, "each": 112, "stars": 84, "life": 2.4, "tail": 0.8, "tailPower": 0.9, "grains": {"near": 3500, "scatter": 2.2, "grain": 0.022}, "drag": 1.9, "sink": 7, "size": 0.12, "sparks": false, "power": 75, "colours": ["red", "amber", "yellow", "green", "teal", "blue", "violet"], "wind": [2, 0, 0], "seed": 131},
+    {"kind": "dust", "t": 66.3, "t1": 72.0, "pos": [0, 0, 780], "radius": 430, "spacing": 6.5, "range": 95, "power": 4.0, "sink": 7, "glints": 0.28, "size": 0.012, "colours": ["red", "amber", "yellow", "green", "teal", "blue", "violet"], "wind": [2, 0, 0], "seed": 132}
   ],
   "white": [
     {"t": 64.5, "seconds": 0.1, "amount": 0.5}
@@ -70,7 +70,9 @@
     {"t": 67.0, "seconds": 0.9, "degrees": 1.6}
   ],
   "look": {
-    "exposure": 1.1,
+    "exposure": 1.2,
+    "crisp": 1,
+    "whiteAt": 3,
     "lightGain": 9.0,
     "bloom": 0.26,
     "stars": 0.35,
@@ -78,10 +80,10 @@
     "horizon": [0.022, 0.022, 0.034],
     "zenith": [0.0015, 0.002, 0.006],
     "haze": [0.016, 0.017, 0.026, 7000.0],
-    "haloGain": 0.5,
+    "haloGain": 0.8,
     "smokeReach": 180
   },
-  "fstop": 4.0,
+  "fstop": 16,
   "water": {"calm": 0.4},
   "events": [
     {"t": 64.5, "what": "it opens, without a sound; we fly low over the river towards it"},

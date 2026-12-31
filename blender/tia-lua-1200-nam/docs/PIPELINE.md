@@ -55,7 +55,9 @@ Render with `--jobs 1`: Blender uses all cores by itself, and two of them fill t
 
 **Flight** (the full example is `shots/s17/shot.py`): `world.plates` with the camera of this very second and one lamp that stands for the whole shell, then `relit`. Four things make speed look like speed:
 `"flight": true` in `shot.json` (one curve through all camera keys, no jerk), `world.finish(..., move=(camera before, camera after))` (fire and land smear along the way the camera moves while the shutter is open; give both cameras `jolt=t`, else a shake that starts in between smears the picture),
-`dust` cues (single sparks at arm's length: they show how fast we are) and something of known size that races by below. Slow down once, in the most beautiful place, or nobody sees it.
+`dust` cues (single sparks at arm's length: they show how fast we are; `size` .012, else they become bars) and something of known size that races by below. Slow down once, in the most beautiful place, or nobody sees it.
+A shell that the camera comes near to gets `grains` (head of `kits/pyro/api.py`): its trails are then thousands of single sparks. Give `pyro.segments` the same shutter as the camera has, and keep the field `one` when you make new
+`Segments` from old ones (it says "a single spark": the flight draws it as one needle). About 10 s a picture at full size inside a shell of 1,000 stars, on top of the land.
 
 **Painted**: make `hdr` (h, w, 3) and `z` (h, w) yourself and return `film.Frame(hdr, z)`. With sky and water around it: `view = world.lake(cam, size)`, then `world.finish(...)`.
 
@@ -77,7 +79,7 @@ Render with `--jobs 1`: Blender uses all cores by itself, and two of them fill t
 | `realkit` (`styles/realistic/blender`) | `ground`, `trees`, `houses`, `water`, `effects` (fire and smoke that were simulated), `people`: read `styles/realistic/docs/HOW_TO.md`, then the head of the module |
 
 `S["look"]`: `exposure` · `lightGain` (light of the fire on the world) · `ambient` (sky light) · `key` (moon: direction, colour) · `horizon` `zenith` `stars` · `haze` (r, g, b, metres until a third is left) ·
-`haloGain` (glow of bursts in the haze) · `bloom` · `sparkLight`. Your own `shot.json` is yours: change these when the real picture needs it, and keep camera, spark and events.
+`haloGain` (glow of bursts in the haze) · `bloom` · `sparkLight` · `crisp` (1: no softening at full size, for fires of thousands of thin sparks) · `whiteAt` [12] (light at which a spark starts to bleach to white; 3 gives white-hot stars). Your own `shot.json` is yours: change these when the real picture needs it, and keep camera, spark and events.
 `"black": [[44.78, 45.0]]` and `"white": [...]` in a `shot.json` are written darkness and flashes: `run.py` makes them, whatever `frame` returns.
 
 ## Small answers to questions that came up

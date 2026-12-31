@@ -46,7 +46,9 @@ def sweep(seg: Segments, cam: Camera, before: Camera, after: Camera, size, most:
     f = cam.focal(h)
     a0, a1, b0, b1 = before.view(seg.a), after.view(seg.a), before.view(seg.b), after.view(seg.b)
     seen = np.maximum(np.maximum(a0[:, 2], a1[:, 2]), np.maximum(b0[:, 2], b1[:, 2])) > CLOSEST
-    a0, a1, b0, b1, rgb, r = (x[seen] for x in (a0, a1, b0, b1, seg.rgb, seg.r))
+    one = np.zeros(len(seen), bool) if seg.one is None else seg.one > 0
+    a0, a1, b0, b1, rgb, r, one = (x[seen] for x in (a0, a1, b0, b1, seg.rgb, seg.r, one))
+    a0[one], b1[one] = b0[one], a1[one]                                               # a single spark draws one line: from where it was at the start to where it is at the end
     depth = np.maximum(0.25 * (a0[:, 2] + a1[:, 2] + b0[:, 2] + b1[:, 2]), CLOSEST)
     flat = lambda p: p[:, :2] / np.maximum(p[:, 2:], 0.5 * depth[:, None])
     long = lambda p, q: f * np.linalg.norm(flat(p) - flat(q), axis=1)
@@ -67,7 +69,8 @@ def sweep(seg: Segments, cam: Camera, before: Camera, after: Camera, size, most:
     mean = 0.5 * (p[:, 2] + q[:, 2])
     share = (hi - lo)[:, 0] / n[i] * mean ** 2 / np.maximum(p[:, 2] * q[:, 2], 1e-9)   # the light that arrives grows as the spark comes nearer: integral of 1 / z^2
     axes = np.stack([cam.right, cam.up, cam.forward])
-    return Segments(cam.pos + p @ axes, cam.pos + q @ axes, rgb[i] * share[:, None], r[i])
+    needle = one[i] & (moved[i] * (hi - lo)[:, 0] > 5)
+    return Segments(cam.pos + p @ axes, cam.pos + q @ axes, rgb[i] * share[:, None], r[i], np.where(needle, 2, 0).astype(np.uint8))
 
 
 @nb.njit(cache=True, parallel=True, fastmath=True)

@@ -3,7 +3,7 @@ import numpy as np
 
 from film import Light, Puffs, Segments, camera_at, shot_at
 
-from . import rnd
+from . import grains, rnd
 from .flight import fly, smooth, strand, wind
 from .palette import colour
 
@@ -83,6 +83,8 @@ def _layer(c, age, shutter):
     lives = life * (0.88 + 0.24 * rnd.uniform(seed, i, 5)) * np.where(draw < 0.08, 0.45, 1)
     size = c.get("size", max(0.12, radius * 0.004)) * (0.67 + 0.66 * rnd.uniform(seed, i, 6))
     power = (0.003 + rnd.uniform(seed, i, 7) ** 3.8) * (draw >= 0.03)
+    if c.get("grains"):                                                       # seen from inside, stars of one kind burn alike
+        power = (0.35 + rnd.uniform(seed, i, 7) ** 2) * (draw >= 0.03)
     power *= _charge(c) / max(power.sum(), 1e-9)
     sink = c.get("sink", 9.81 / k) * (0.78 + 0.44 * rnd.uniform(seed, i, 8))
     # Upper stars lose more height than lower ones: a slightly compressed sphere as it falls.
@@ -133,9 +135,17 @@ def _layer(c, age, shutter):
     glow *= 1 + 0.22 * np.sin(phase + age * (4 + 9 * rnd.uniform(seed, i, 32)))
     rgb = tint(age) * (power * glow)[:, None, None]
     on = (power * glow) > 0
-    head = Segments(x[on, 0], (x - v * min(age, shutter))[on, 0], rgb[on, 0], size[on])
+    head = Segments(x[on, 0], (x - v * min(age, shutter))[on, 0], rgb[on, 0], size[on], np.ones(on.sum(), np.uint8))
     if tail <= 0 or not age:
         return head
+
+    if c.get("grains"):
+        eye = camera_at(shot_at(c["t"] + age), c["t"] + age).pos
+        second = colour(c["to"]) if "to" in c else first
+        turn = c.get("change", 0.5) * np.clip(1 - 0.14 * spread, 0.55, 1.45)
+        steady = smooth(0, 0.055, age) * (1 - smooth(1.0 * life, 1.0 * life + tail, age))
+        return Segments.join([head, grains.shed(origin, v0, k, breeze[:, 0], sink, c.get("settle", 1 / k), lives, power * c.get("tailPower", 0.55) * steady, first, second, turn, age, tail,
+                                                min(shutter, age), eye, seed, **c["grains"])])
 
     # Pin the emission times to each star. Only the partial first and last intervals change length as the shutter advances.
     m = c.get("nodes", 12)
@@ -208,7 +218,8 @@ def segments(c, t, shutter):
 
 
 def lights(c, t):
-    fire = segments(c, t, 1 / 60)
+    grains_ = c.get("grains")
+    fire = segments({**c, "grains": {**grains_, "most": 200}} if grains_ else c, t, 1 / 60)          # as a lamp a trail needs few grains, and the same number from everywhere
     if fire is None or not len(fire.a):
         return []
     rgb = fire.rgb.sum(0)

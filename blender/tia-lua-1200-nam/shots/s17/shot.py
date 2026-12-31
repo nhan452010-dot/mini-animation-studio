@@ -12,7 +12,7 @@ from kits.pyro import api as pyro
 from kits.world import valley
 
 S = shot("S17")
-SAMPLES = {"look": 12, "draft": 16, "final": 32}
+SAMPLES = {"look": 12, "draft": 16, "final": 16}
 BALL = S["pyro"][0]                                                              # the outermost of the seven layers
 LAMP = Light(np.array([0.0, 0.0, 740.0]), np.ones(3), 130.0)                     # for the land the whole shell is one lamp, 130 m thick
 
@@ -37,8 +37,8 @@ def veil(seg: Segments, eye, t) -> Segments:
     q = b * b - ((eye - heart) @ (eye - heart) - r * r)
     root = np.sqrt(np.maximum(q, 0))
     inside = np.where(q > 0, np.clip(np.minimum(d, root - b) - np.maximum(0, -b - root), 0, None), 0)
-    near = np.clip((d - 15) / 130, 0.05, 1) ** 1.6                                      # a thread that the lens touches would be a flat band across the picture: single sparks ("dust") do that job
-    return Segments(seg.a, seg.b, seg.rgb * (1.6 * near * np.exp(-inside / S["look"]["smokeReach"]))[:, None], seg.r)
+    near = np.clip((d - 2) / 40, 0.0, 1)                                      # a thread that the lens touches would be a flat band across the picture: single sparks ("dust") do that job
+    return Segments(seg.a, seg.b, seg.rgb * (1.6 * near * np.exp(-inside / S["look"]["smokeReach"]))[:, None], seg.r, seg.one)
 
 
 def key(name, t):
@@ -56,8 +56,11 @@ def frame(t, size, quality):
     puffs = pyro.puffs(S["pyro"], t)
     puffs.density = puffs.density * np.clip(np.linalg.norm(puffs.pos - cam.pos, axis=1) / np.maximum(puffs.r, 1e-6) - 0.4, 0, 1)      # smoke that we enter opens, it does not pop
     shells, dust = ([c for c in S["pyro"] if (c["kind"] == "dust") == k] for k in (False, True))
-    fire = Segments.join([veil(pyro.segments(shells, t), cam.pos, t), pyro.segments(dust, t), valley.lanterns(t, key("lanterns", t))])
-    half = 0.5 * key("shutter", t)                                               # seconds. Long on the way in: threads of light. Short in the turn, else the sparks smear to ribbons
+    shut = key("shutter", t)
+    lamps = valley.lanterns(t, key("lanterns", t))
+    lamps.one = np.ones(len(lamps.r), np.uint8)                                  # small flames: from this fast a camera each one is a needle of light
+    fire = Segments.join([veil(pyro.segments(shells, t, shut), cam.pos, t), pyro.segments(dust, t, shut), lamps])
+    half = 0.5 * shut                                               # seconds. Long on the way in: threads of light. Short in the turn, else the sparks smear to ribbons
     out = world.finish(S, t, cam, view, fire, lights, puffs, move=(lens(t - half), lens(t + half)))
     out.hdr *= iris
     return out

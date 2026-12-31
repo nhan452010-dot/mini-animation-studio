@@ -26,6 +26,15 @@ The owner's words about the first version: the pictures are not beautiful enough
 **The benchmark is S17** (31 December): the owner found a great bloom seen from far away "not overwhelming at all" and asked to fly into it, through the single sparks, and out in an arc. So, for every shot with fireworks after S11, ask first:
 can the camera be inside, or can sparks pass on both sides of it? Fire between us and the subject, fire behind us, something that rushes by close to the lens. A firework far away on a black sky is the last choice, not the first.
 
+**Near fire is made of grains** (1 January: the owner liked the flight of S17, but "the sparks do not look real yet"). Pictures from inside real shells show no lines and no tubes:
+
+- The star is a small white-hot point with a coloured glow, not a coloured ball.
+- Its trail is a crowd of single sparks: so dense behind the star that they melt together, then loose, cooler, darker, gone. Every one flickers, a few burn white or gold.
+- What rushes by the lens is a needle: thin, brightest in the middle, dark at both ends. A bar with straight ends, a square or a ribbon is a mistake.
+- Close to the lens nearly everything is sharp (a flying camera has a small, wide lens): `fstop` 16 in the fire, no soft flat bands.
+
+So a shell nearer than about 200 m gets `grains`, and the picture is judged at 1920×1080, at 100 %, never at half size: half size hides exactly these faults.
+
 More fire never means more flashing: stagger the bursts and run `./tia flash` again.
 The storyboard shows place, size, number and time. It is the floor, not the goal: put your picture beside it, yours has to be better in every point above.
 

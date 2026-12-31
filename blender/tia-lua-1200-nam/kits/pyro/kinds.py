@@ -319,7 +319,7 @@ def flowers(c):
     away = c["radius"] * (0.28 + 0.72 * rnd.uniform(seed, i, 71) ** 0.6)
     size = c.get("each", 0.12 * c["radius"]) * (0.7 + 0.6 * rnd.uniform(seed, i, 72))
     when = c["t"] + c.get("seconds", 0.8) * rnd.uniform(seed, i, 73)
-    own = {k: c[k] for k in ("wind", "drag", "nodes", "tail", "sparks", "size", "life", "sink", "settle", "kelvin", "speckle") if k in c}
+    own = {k: c[k] for k in ("wind", "drag", "nodes", "tail", "sparks", "size", "life", "sink", "settle", "kelvin", "speckle", "grains", "tailPower") if k in c}
     return [{**own, "kind": "shell", "t": float(when[k]), "pos": (np.array(c["pos"], float) + d[k] * away[k]).tolist(), "radius": float(size[k]), "stars": c.get("stars", 46),
              "colour": c["colours"][k % len(c["colours"])], "power": c.get("power", 1.0), "smoke": 0, "seed": seed * 1000 + k} for k in range(n)]
 
@@ -350,9 +350,9 @@ def _dust_segments(c, t, shutter):
     glint = rnd.uniform(seed, key, 86) < c.get("glints", 0.15)
     rgb[glint] = colour("white")
     beat = 0.35 + 1.3 * (0.5 + 0.5 * np.sin(2 * np.pi * (rnd.uniform(seed, key, 87) + (t - c["t"]) * (2 + 5 * rnd.uniform(seed, key, 88))))) ** 3
-    light = c.get("power", 1.0) * (0.05 + rnd.uniform(seed, key, 89) ** 5) * beat * (1 - near ** 2) ** 2 * smooth(0, c.get("grow", 0.3), t - c["t"]) * (1 - smooth(c["t1"] - 0.8, c["t1"], t)) * (1 - smooth(0.85, 1, out))
+    light = c.get("power", 1.0) * (0.05 + rnd.uniform(seed, key, 89) ** 5) * beat * (1 - near ** 2) ** 2 * smooth(2.5, 14, near * far) * smooth(0, c.get("grow", 0.3), t - c["t"]) * (1 - smooth(c["t1"] - 0.8, c["t1"], t)) * (1 - smooth(0.85, 1, out))
     size = c.get("size", 0.06) * (0.6 + 0.8 * rnd.uniform(seed, key, 90))
-    return Segments(p, p + (wind(c) - [0, 0, c.get("sink", 6.0)]) * min(shutter, 0.02), rgb * light[:, None], size)
+    return Segments(p, p + (wind(c) - [0, 0, c.get("sink", 6.0)]) * min(shutter, 0.02), rgb * light[:, None], size, np.ones(len(p), np.uint8))
 
 
 KINDS = {
