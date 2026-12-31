@@ -19,21 +19,20 @@ def bloom(hdr: np.ndarray, strength: float) -> np.ndarray:
         return hdr
     h, w = hdr.shape[:2]
     # Keep a tight core at the working resolution. Use the same sensor grid in all three presets for the skirt.
-    core = _blur(hdr, max(.5, w / 480))
+    core = _blur(hdr, max(.5, w / 660))
     small = cv2.resize(hdr, (270, 480), interpolation=cv2.INTER_AREA) if w >= 270 and h * 9 == w * 16 else hdr
     sh, sw = small.shape[:2]
-    glow = _blur(small, max(.5, sw / 150)) * .24
-    for scale, weight in ((48, .13), (15, .06)):
-        size = (max(1, sw // 3), max(1, sh // 3))
-        low = cv2.resize(small, size, interpolation=cv2.INTER_AREA)
-        glow += cv2.resize(_blur(low, max(.5, size[0] / scale)), (sw, sh)) * weight
+    size = (sw // 3, sh // 3) if sw % 3 == sh % 3 == 0 else (sw, sh)
+    low = cv2.resize(small, size, interpolation=cv2.INTER_AREA)
+    skirt = _blur(low, max(.5, size[0] / 48)) * .12 + _blur(low, max(.5, size[0] / 15)) * .05
 
     # A trace of horizontal scatter only above five stops. Subtract it from the same source.
     peak = np.maximum.reduce(cv2.split(small))
     hot = small * (.035 * np.clip((peak - 32) / 64, 0, 1))[..., None]
+    glow = _blur(small * .22 - hot, max(.5, sw / 150)) + cv2.resize(skirt, (sw, sh))
     if hot.any():
-        glow += _blur(hot, max(1., sw / 33), .55) - _blur(hot, max(.5, sw / 150))
-    return hdr * (1 - strength) + (core * .57 + cv2.resize(glow, (w, h))) * strength
+        glow += _blur(hot, max(1., sw / 33), .55)
+    return hdr * (1 - strength) + (core * .61 + cv2.resize(glow, (w, h))) * strength
 
 
 # Shadow balance and toe. The highlights use the actual light, including the salts in pyro.palette.
@@ -44,8 +43,8 @@ _CHAPTERS = (
     (7, (1.18, .93, .80, .082)),             # lacquer
     (10, (1.10, .98, .86, .080)),            # brown dusk
     (12, _SALTS),
-    (18, (.67, .94, 1.46, .063)),            # blue dusk, soft contrast
-    (21, (.74, .97, 1.32, .120)),            # glass and city lights
+    (18, (.58, .99, 1.55, .068)),            # blue dusk, soft contrast
+    (21, (.65, .95, 1.42, .155)),            # glass and city lights
     (25, (.76, .94, 1.39, .090)),            # deep blue
     (26, _SALTS),
     (28, _HOME),
@@ -63,8 +62,8 @@ def _print(x, light, grade, flash, grain, dither):
             peak = max(light[y, j, 0], light[y, j, 1], light[y, j, 2])
             m = peak * (1 - .135 * r2)
             # Bring down the toe without changing hue. Let the shoulder flatten gradually.
-            a = m * (.14 + .86 * m / (m + grade[3]))
-            value = 1 - np.exp(-1.22 * a / (1 + .17 * a))
+            a = m * (.14 + .86 * m / (m + grade[3]) + .20 / (1 + (m / .006)**2))
+            value = 1 - np.exp(-1.22 * a / (1 + .26 * a))
             tint = 1 / (1 + (m / .065)**2)
             # Only the source can bleach. Scattered light keeps its colour.
             source = max(x[y, j, 0], x[y, j, 1], x[y, j, 2])
@@ -99,5 +98,5 @@ def develop(hdr: np.ndarray, shot: dict, t: float) -> np.ndarray:
         flash += (1 - flash) * w.get("amount", 1.) * u * u * (3 - 2 * u)
     rng = np.random.default_rng(round(t * 1e6) % (1 << 64))
     # Stochastic rounding contributes 1/6 code squared on average.
-    grain = rng.standard_normal(x.shape[:2], dtype=np.float32) * np.sqrt((255 * .006)**2 - 1/6)
+    grain = rng.standard_normal(x.shape[:2], dtype=np.float32) * float(np.sqrt((255 * .006)**2 - 1/6))
     return _print(x, light, grade, flash, grain, rng.random(x.shape[:2], dtype=np.float32))
