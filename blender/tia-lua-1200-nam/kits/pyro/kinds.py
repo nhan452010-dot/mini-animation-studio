@@ -10,27 +10,9 @@ import numpy as np
 from film.curves import sample
 from film.types import Light, Puffs, Segments
 
-from . import rnd
+from . import rnd, shell
+from .flight import fly, smooth, wind
 from .palette import black_body, colour
-
-WIND = np.array([1.2, 0.3, 0.0])
-
-
-def fly(x0, v0, k, s, wind=WIND, sink=None, settle=None):
-    """Position and velocity s seconds after the start. `sink` (m/s) and `settle` (s) set the fall apart from the drag: heavy stars open fast, then rain down."""
-    sink, settle = 9.81 / k if sink is None else sink, 1 / k if settle is None else settle
-    e, q = np.exp(-k * s), np.exp(-s / settle)
-    down = np.array([0.0, 0.0, -1.0]) * sink
-    return x0 + v0 * (1 - e) / k + wind * (s - (1 - e) / k) + down * (s - settle * (1 - q)), v0 * e + wind * (1 - e) + down * (1 - q)
-
-
-def smooth(a, b, x):
-    u = np.clip((x - a) / (b - a), 0, 1)
-    return u * u * (3 - 2 * u)
-
-
-def _wind(c):
-    return np.array(c.get("wind", WIND), float)
 
 
 def _embers(age, life, hot):
@@ -38,97 +20,6 @@ def _embers(age, life, hot):
     u = np.clip(age / life, 0, 1)
     return black_body(hot * (1 - 0.42 * u)) * ((1 - u) ** 1.6)[..., None]
 
-
-# ---------------------------------------------------------------------------------------------------------------------------------------- shell
-
-def _shell_state(c, t):
-    age = t - c["t"]
-    life = c.get("life", 2.6)
-    n, seed = c.get("stars", 220), c.get("seed", 1)
-    if age < 0 or age > life * 1.15 + c.get("tail", 0.35):
-        return None
-    k, i = c.get("drag", 1.7), np.arange(n)
-    d = rnd.sphere(n, seed, c.get("disorder", 0.25))
-    if "ring" in c:                                             # all stars in one plane, tilted
-        a = 2 * np.pi * i / n
-        d = np.stack([np.cos(a), np.sin(a) * c["ring"], np.sin(a) * np.sqrt(1 - c["ring"] ** 2)], -1)
-    v0 = d * (c["radius"] * k * (1 + c.get("spread", 0.05) * rnd.gauss(seed, i, 3)))[:, None]
-    lives = life * (0.92 + 0.16 * rnd.uniform(seed, i, 4))
-    return SimpleNamespace(age=age, life=life, n=n, seed=seed, k=k, v0=v0, lives=lives, i=i, x0=np.array(c["pos"], float), wind=_wind(c), fall=(c.get("sink"), c.get("settle")))
-
-
-def _shell_rgb(c, s):
-    """Colour (n, 3) and brightness (n,) of the stars now."""
-    a = s.age
-    glow = smooth(0, 0.05, a) * (1 - smooth(0.70, 1.0, a / s.lives)) * (1 + 1.6 * np.exp(-a / 0.12))
-    rgb = np.broadcast_to(colour(c.get("colour", "gold")), (s.n, 3))
-    if "to" in c:                                               # the star burns through to its second layer
-        w = smooth(-0.05, 0.05, a / s.lives - c.get("change", 0.5))[:, None]
-        rgb = rgb * (1 - w) + colour(c["to"]) * w
-    if c.get("glitter"):
-        blink = rnd.uniform(s.seed + int(a * 24), s.i, 11)
-        glow = glow * (1 - c["glitter"] + c["glitter"] * 2.2 * (blink > 0.55))
-    return rgb, glow
-
-
-def _shell_segments(c, t, shutter):
-    s = _shell_state(c, t)
-    if s is None:
-        return None
-    power = c.get("power", 2.0)
-    rgb, glow = _shell_rgb(c, s)
-    x, v = fly(s.x0, s.v0, s.k, s.age, s.wind, *s.fall)
-    alive = glow > 1e-3
-    size = c.get("size", max(0.12, c["radius"] * 0.004))
-    parts = [Segments(x[alive], (x - v * shutter)[alive], (rgb * glow[:, None] * power)[alive], np.full(alive.sum(), size))]
-    tail = c.get("tail", 0.35)
-    if tail > 0:                                                # sparks that each star has shed on its way
-        m = int(c.get("nodes", 12))
-        born = s.age - tail * (np.arange(m + 1) / m) ** 1.3     # (m+1,) age of the star when the spark left it
-        x1, v1 = fly(s.x0, s.v0[:, None], s.k, born[None, :, None], s.wind, *s.fall)
-        old = (s.age - born)[None, :, None]
-        p, _ = fly(x1, v1 * 0.12, 3.2, old, s.wind)
-        ok = (born > 0)[None] & (born[None] < s.lives[:, None])
-        warm = _embers(old[..., 0], tail * 1.02, c.get("kelvin", 2300)) if c.get("sparks", True) else colour(c.get("colour", "gold")) * (1 - old / tail)
-        speckle = 0.35 + 1.3 * rnd.uniform(s.seed + 5, s.i[:, None] * 64 + np.arange(m)[None], 12) if c.get("speckle", True) else 1.0
-        e = warm[:, :-1] * (power * c.get("tailPower", 0.55) * np.diff(old[..., 0], axis=1) / tail * speckle)[..., None]
-        e = np.broadcast_to(e, (s.n, m, 3)) * (1 - smooth(1.0, 1.15 + tail, s.age / s.life))
-        keep = ok[:, 1:] & ok[:, :-1]
-        parts.append(Segments(p[:, :-1][keep], p[:, 1:][keep], e[keep] * 2.2, np.full(keep.sum(), size * 0.8)))
-    if "pistil" in c:                                           # a smaller shell of another colour in the heart
-        parts.append(_shell_segments({**c, **c["pistil"], "pistil": None, "seed": s.seed + 71} if c["pistil"] else c, t, shutter) if c["pistil"] else None)
-    return Segments.join(parts)
-
-
-def _shell_lights(c, t):
-    s = _shell_state(c, t)
-    if s is None:
-        return []
-    rgb, glow = _shell_rgb(c, s)
-    x, _ = fly(s.x0, s.v0, s.k, s.age, s.wind, *s.fall)
-    power = c.get("power", 2.0)
-    warm = c.get("tailPower", 0.55) * power * s.n * (1 - smooth(0.8, 1.15, s.age / s.life)) * smooth(0, 0.3, s.age) * min(c.get("tail", 0.35), 1.0)
-    out = [Light(x.mean(0), (rgb * glow[:, None]).sum(0) * power + black_body(np.array(2000.0)) * warm, 0.5 * float(np.linalg.norm(x - x.mean(0), axis=1).mean()) + 1)]
-    flash = 9 * power * s.n * np.exp(-s.age / 0.05)
-    if flash > 0.01 * power:
-        out.append(Light(s.x0, flash * np.array([1.0, 0.9, 0.75]), 2.0))
-    if c.get("pistil"):
-        out += _shell_lights({**c, **c["pistil"], "pistil": None, "seed": s.seed + 71}, t)
-    return out
-
-
-def _shell_puffs(c, t):
-    age, n, seed, R = t - c["t"], int(c.get("smoke", 16)), c.get("seed", 1), c["radius"]
-    if age < 0.15 or n == 0:
-        return None
-    i = np.arange(n)
-    d = rnd.directions(seed + 9, i) * (0.25 + 0.6 * rnd.uniform(seed + 9, i, 5))[:, None]
-    p = np.array(c["pos"], float) + d * R * (1 - np.exp(-1.7 * age)) + _wind(c) * age * 0.9 - np.array([0, 0, 0.4]) * age
-    fade = smooth(0.15, 1.2, age) * (1 - smooth(6, 16, age))
-    return Puffs(p, R * (0.20 + 0.10 * np.sqrt(age)) * (0.8 + 0.5 * rnd.uniform(seed + 9, i, 6)), np.full(n, 0.28 * fade * c.get("smokiness", 1.0)), seed * 100.0 + i)
-
-
-# --------------------------------------------------------------------------------------------------------------------------------------- trails
 
 def _trail(at, t, born, life, tail, m, seed, rgb, power, size, kelvin):
     """Streaks behind bodies that move on `at(age (n, m+1)) -> (n, m+1, 3)`. born, life (n,): only bodies in the air now are drawn."""
@@ -236,7 +127,7 @@ def _fountain_segments(c, t, shutter):
     else:
         x0 = _source(c, t)
     k = c.get("drag", 1.8)
-    x, vel = fly(x0, v, k, age[:, None], _wind(c) * c.get("windy", 1.0))
+    x, vel = fly(x0, v, k, age[:, None], wind(c) * c.get("windy", 1.0))
     floor = c.get("floor")
     if floor is not None:                                        # sparks bounce once and then lie on the ground
         x[:, 2] = np.where(x[:, 2] < floor, floor + 0.25 * (floor - x[:, 2]) * np.exp(-3 * age), x[:, 2])
@@ -269,7 +160,7 @@ def _blast_segments(c, t, shutter):
     i = np.arange(n)
     d = rnd.directions(seed, i, 1) + np.array(c.get("push", (0, 0, 0.6)), float)
     v = d / np.linalg.norm(d, axis=1, keepdims=True) * (c["speed"] * rnd.uniform(seed, i, 4) ** 0.6)[:, None]
-    x, vel = fly(np.array(c["pos"], float), v, c.get("drag", 1.4), age, _wind(c))
+    x, vel = fly(np.array(c["pos"], float), v, c.get("drag", 1.4), age, wind(c))
     own = life * (0.35 + 0.65 * rnd.uniform(seed, i, 5))
     on = age < own
     e = _embers(np.full(n, age), own, c.get("kelvin", 2600)) if c.get("colour") is None else colour(c["colour"]) * ((1 - np.clip(age / own, 0, 1)) ** 1.4)[:, None]
@@ -369,7 +260,7 @@ def _none(c, t):
 
 
 KINDS = {
-    "shell": SimpleNamespace(segments=_shell_segments, lights=_shell_lights, puffs=_shell_puffs),
+    "shell": shell,
     "comet": SimpleNamespace(segments=_comet_segments, lights=_comet_lights, puffs=_none),
     "girandola": SimpleNamespace(segments=_girandola_segments, lights=_girandola_lights, puffs=_none),
     "fountain": SimpleNamespace(segments=_fountain_segments, lights=_fountain_lights, puffs=_none),

@@ -63,6 +63,26 @@ def test_burn():
     assert np.allclose(fine.rgb.sum(0), api.segments(GIANT, 69.0).rgb.sum(0), rtol=0.05)
 
 
+def test_styles():
+    base = dict(kind="shell", pos=[0, 0, 150], radius=50, t=1.0, life=3.0, seed=11)
+    for style in ("peony", "chrysanthemum", "willow", "kamuro", "palm", "crossette", "pistil", "strobe"):
+        c = dict(base, style=style)
+        check([c], 2.6)
+        assert len(api.segments([c], 2.6).a)
+    single = dict(base, style="peony", stars=500)
+    heads = api.segments([single], 1.8)
+    assert 465 < len(heads.a) < 495
+    assert np.ptp(heads.r) > 0.6 * np.mean(heads.r)
+    assert np.ptp(heads.a[:, 1]) > base["radius"]
+    more = api.segments([dict(single, stars=1000)], 1.8)
+    assert np.allclose(more.rgb.sum(0), heads.rgb.sum(0), rtol=0.05)
+    split = api.segments([dict(single, style="crossette", tail=0)], 2.4)
+    assert len(split.a) % 4 == 0 and len(split.a) > 3 * len(heads.a)
+    smoke = api.puffs([single], 6.0)
+    assert len(smoke.r) and smoke.density.max() > 0
+    assert api.puffs([single], 7.0).pos.mean(0)[0] > smoke.pos.mean(0)[0]
+
+
 def test_speed():
     for name, cues, t, limit in (("giant", GIANT, 69.0, 0.060), ("finale", FINALE, 82.0, 1.5)):
         times = []
@@ -77,5 +97,6 @@ def test_speed():
 if __name__ == "__main__":
     test_contract()
     test_burn()
+    test_styles()
     test_speed()
     print("pyro OK")
