@@ -27,10 +27,10 @@ def _clinker(rgb, depths, eye, axes, focal, radius, cx, cy, span, t):
             soot = api._fbm(27*x, 36*y, 46*z, 3, 4)
             flicker = np.sin(2*np.pi*t + 9*field)
             heat = np.exp(5*(field-.47)+5*(grit-.5)+4*(soot-.5)+.36*flicker)
-            ash = .26 * max(0., grit-.32)**2 * (1.35-soot)
+            ash = .18 * max(0., grit-.32)**2 * (1.35-soot)
             rgb[j,i,0] = rgb[j,i,0]*heat*1.8 + ash
-            rgb[j,i,1] = rgb[j,i,1]*heat*(.45+.23*heat) + ash*.28
-            rgb[j,i,2] = rgb[j,i,2]*heat*(.35+.36*heat) + ash*.12
+            rgb[j,i,1] = rgb[j,i,1]*heat*(.49+.25*min(6.,heat)) + ash*.28
+            rgb[j,i,2] = rgb[j,i,2]*heat*(.5+.46*min(6.,heat)) + ash*.12
 
 
 def draw(hdr, z, cam, at, r, t, kelvin=1900., tint=(1., 1., 1.), power=1., light=(0., 0., 0.), sun=(0., 0., 1.)):
@@ -44,7 +44,7 @@ def draw(hdr, z, cam, at, r, t, kelvin=1900., tint=(1., 1., 1.), power=1., light
     span = r*f/d
     axes = np.stack((cam.right, cam.up, cam.forward))
     _clinker(hdr, z, (cam.pos-at)/r, axes, f, r, cx, cy, span*1.14, t)
-    if span < 4:
+    if span < 12:
         return
 
     # The air carries a few tumbling, still incandescent fragments off the limb.
@@ -60,7 +60,7 @@ def draw(hdr, z, cam, at, r, t, kelvin=1900., tint=(1., 1., 1.), power=1., light
         q = span*(.004+.026*size**4)
         corners = np.array([[-1,0], [-.5,-.52], [.6,-.25], [1,.3], [-.2,.15]])
         poly = [x,y]+q*corners @ [[np.cos(b),np.sin(b)],[-np.sin(b),np.cos(b)]]
-        col = np.array(tint)*[1,.17+.24*(1-age),.03]*power*(1-age)**3*(.3+36*speed**6)
+        col = np.array(tint)*[1,.17+.24*(1-age),.03]*min(1., (span-12)/25)*power*(1-age)**3*(.3+36*speed**6)
         if 0 <= x < w and 0 <= y < h and z[int(y),int(x)] > d:
             cv2.fillConvexPoly(hdr, np.int32(poly*16), tuple(col), shift=4)
             cv2.fillConvexPoly(z, np.int32(poly*16), float(d-r*(.45+spin)), shift=4)
