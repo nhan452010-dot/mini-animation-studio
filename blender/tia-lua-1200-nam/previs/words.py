@@ -79,7 +79,8 @@ def write(img: np.ndarray, t: float) -> np.ndarray:
             if lab["style"] == "word":                                               # beside the written characters, not on them
                 d.text((w * 0.76, h * 0.43), text, font=f, fill=(60, 34, 20), anchor="mm")
                 continue
-            for row in _wrap(text, f, w * 0.8):
-                d.text((w / 2, h * y), row, font=f, fill=(255, 226, 180), stroke_width=max(1, h // 480), stroke_fill=(0, 0, 0), anchor="mm")
+            middle = lab["style"] == "title"                                           # all others stand in the upper left corner: the fire is in the middle
+            for row in _wrap(text, f, w * (0.8 if middle else 0.4)):
+                d.text((w * (0.5 if middle else 0.06), h * y), row, font=f, fill=(255, 226, 180), stroke_width=max(1, h // 480), stroke_fill=(0, 0, 0), anchor="mm" if middle else "lm")
                 y += 0.095 if lab["style"] == "title" else 0.052
     return np.asarray(im)

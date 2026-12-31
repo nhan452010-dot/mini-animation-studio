@@ -52,7 +52,7 @@ The colours of the salts are in `kits/pyro/palette.py: SALTS`. Do not invent oth
 
 ## Words in the picture
 
-- Subtitles: Be Vietnam Pro, two lines at most, centred, inside the middle 70 % of the width, last line ends at 94 % of the height, nothing below 95 %. Labels centred at the top, between 4 and 14 %. Only "HỎA DƯỢC" (S04, style `word`) stands right of the characters, dark like ink. `previs/words.py` shows both.
+- Subtitles: Be Vietnam Pro, two lines at most, centred, inside the middle 70 % of the width, last line ends at 94 % of the height, nothing below 95 %. Labels in the upper left corner, from 6 % of the width, between 8 and 25 % of the height, so that they never lie on the fire; only the title is centred. Only "HỎA DƯỢC" (S04, style `word`) stands right of the characters, dark like ink. `previs/words.py` shows both.
 - Vietnamese marks must be complete (Ố, Ậ, ữ). Words are added at the end in Remotion; shots leave the two zones calm.
 - `--words` shows them over any render. Check that the important thing of the shot is not under them.
 
