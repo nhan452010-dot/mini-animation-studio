@@ -103,6 +103,20 @@ def test_sources():
     assert api.lights([comet], comet["t"] + comet["seconds"] + 0.1)
 
 
+def test_energy():
+    for c, key, t in ((dict(kind="mine", t=0, pos=[0, 0, 0], speed=10, count=400), "count", 0.03),
+                      (dict(kind="fountain", t=0, t1=3, pos=[0, 0, 0], rate=1200), "rate", 2.1)):
+        twice = {**c, key: c[key] * 2}
+        assert np.allclose(api.segments([c], t).rgb.sum(0), api.segments([twice], t).rgb.sum(0), rtol=0.05)
+    cut = shot("S18")["t0"]
+    # A change of viewpoint alone cannot cause a jump in local illumination.
+    shares = []
+    for t in cut + np.arange(-2, 16) / 30:
+        lamps = api.lights(GIANT, t)
+        shares.append(lamps[0].rgb.sum() / sum(lamp.rgb.sum() for lamp in lamps))
+    assert shares[0] == 1 and shares[-1] < 0.25 and np.max(abs(np.diff(shares))) < 0.13
+
+
 def test_speed():
     for name, cues, t, limit in (("giant", GIANT, 69.0, 0.060), ("finale", FINALE, 82.0, 1.5)):
         times = []
@@ -119,5 +133,6 @@ if __name__ == "__main__":
     test_burn()
     test_styles()
     test_sources()
+    test_energy()
     test_speed()
     print("pyro OK")

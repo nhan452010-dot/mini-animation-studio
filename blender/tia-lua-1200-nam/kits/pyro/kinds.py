@@ -153,7 +153,8 @@ def _fountain_segments(c, t, shutter):
         e = _embers(age, own, c.get("kelvin", 2500) * (0.8 + 0.2 * scale))
     else:
         e = colour(c["colour"]) * (1 - u)[:, None] ** (0.8 if curtain else 1.4)
-    e *= (scale * c.get("power", 1.0))[:, None]
+    # Rate sets sampling density. Calibrate to a steady jet so doubling the samples adds no light.
+    e *= (scale * c.get("power", 1.0) * 400 / c["rate"])[:, None]
     on = age < own
     return Segments(x[on], y[on], e[on], c.get("size", 0.004) * scale[on] * (1 - 0.4 * u[on]))
 
@@ -176,11 +177,11 @@ def _blast_segments(c, t, shutter):
     hue = c.get("colour")
     e = _embers(age, own, c.get("kelvin", 2600)) if hue is None else colour(hue) * (1 - np.clip(age / own, 0, 1))[:, None] ** 1.4
     scale = 0.67 + 0.66 * rnd.uniform(seed, i, 6)
-    e *= (power * scale)[:, None]
+    e *= (power * scale * 400 / max(n, 1))[:, None]
     parts = [Segments(x[on], (x - vel * min(age, shutter))[on], e[on], size * scale[on])]
     if age < flash:
         hot = colour("white" if hue is None else hue)
-        peak = 5 * power * n * (1 - age / flash) ** 2
+        peak = 5 * power * 400 * (1 - age / flash) ** 2
         parts.append(Segments(pos[None], pos[None], hot[None] * peak, np.array([c.get("radius", 0.6)])))
     return Segments.join(parts)
 

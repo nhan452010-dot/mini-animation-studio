@@ -16,10 +16,10 @@ def _style(c):
     defaults = {
         "peony": dict(tail=0, spread=0.035),
         "chrysanthemum": dict(tail=0.52 * life, nodes=18),
-        "willow": dict(tail=0.65 * life, nodes=22, stars=650, glitter=0.5),
-        "kamuro": dict(tail=0.85 * life, nodes=26, stars=850, glitter=0.9, kelvin=2150),
+        "willow": dict(tail=0.65 * life, nodes=22, stars=650, glitter=0.5, sink=0.85 * c["radius"] / life),
+        "kamuro": dict(tail=0.85 * life, nodes=26, stars=850, glitter=0.9, kelvin=2150, sink=0.53 * c["radius"] / life),
         "palm": dict(tail=0.7 * life, stars=9, size=c["radius"] * 0.017, tailPower=1.6),
-        "crossette": dict(tail=0.16 * life),
+        "crossette": dict(tail=0.16 * life, stars=52),
         "strobe": dict(tail=0, glitter=1.0),
         "pistil": dict(pistil={"radius": c["radius"] * 0.46, "stars": 80, "colour": "teal"}),
     }
@@ -91,6 +91,12 @@ def _layer(c, age, shutter):
     if split:
         impulse, when = _arms(c, seed, i, d, life)
         i, v0, spread, lives, size, power, sink = (np.repeat(a, 4, axis=0) for a in (i, v0, spread, lives, size, power / 4, sink))
+        # Vary the fragments only after they separate. The four shares always sum to their parent's energy.
+        raw = 0.4 + rnd.uniform(seed, np.arange(4 * n), 56).reshape(-1, 4)
+        gain = (raw / raw.mean(1, keepdims=True)).ravel()
+        factor = 1 + (gain - 1) * smooth(0, 0.08, age - when)
+        power *= factor
+        size *= np.sqrt(factor)
     origin = np.asarray(c["pos"], float)
     # Small eddies bend the falling ends independently. The bulk still follows the cue wind.
     breeze = wind(c) + rnd.directions(seed, i, 28)[:, None] * (0.062 * radius / life)
@@ -116,7 +122,7 @@ def _layer(c, age, shutter):
 
     x, v = at(np.array([[age]]))
     glow = smooth(0, 0.055, age) * (1 - smooth(0.72, 1, age / lives)) * (0.38 + 1.6 * np.exp(-age / 0.25))
-    willow = style in ("willow", "kamuro") or tail > 1.2
+    willow = style in ("willow", "kamuro") or (style is None and tail > 1.2)
     glitter = c.get("glitter", 0.75 if willow else 0.0)
     if glitter:
         phase = rnd.uniform(seed, i, 10) + age * (2.2 + 4.8 * rnd.uniform(seed, i, 11))
@@ -212,9 +218,17 @@ def lights(c, t):
     mid = (fire.a + fire.b) * 0.5
     centre = np.average(mid, 0, weights=weight)
     radius = np.sqrt(np.average(((mid - centre) ** 2).sum(1), weights=weight))
-    distance = np.linalg.norm(centre - camera_at(shot_at(t), t).pos)
-    # The centre gives up energy continuously to four broad regions as the sphere fills the view.
-    share = 0.8 * smooth(0.18, 0.46, radius / max(distance, 0.001))
+    # A cut can jump from a hill to the bank under the same shell. Fade the lamp weights across it.
+    def extent(view):
+        distance = np.linalg.norm(centre - view.pos)
+        return 0.8 * smooth(0.18, 0.46, radius / max(distance, 0.001))
+
+    shot = shot_at(t)
+    share = extent(camera_at(shot, t))
+    cut = shot["t0"]
+    if c["t"] < cut <= t < cut + 0.35:
+        before = extent(camera_at(shot_at(np.nextafter(cut, -np.inf)), cut))
+        share = before + (share - before) * smooth(0, 0.35, t - cut)
     size = max(0.55 * radius, 0.024 * c["radius"])
     lamps = [Light(centre, rgb * (1 - share), size)]
     if share:
