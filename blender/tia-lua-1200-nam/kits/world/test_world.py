@@ -152,3 +152,18 @@ class EffectsTest(unittest.TestCase):
         smoke_over(img, z, CAM, p, [Light(np.array([2., 3., 1.]), np.ones(3))], DARK)
         self.assertFalse(img[:100].any())
         self.assertGreater(img[:, 72:].sum(), img[:, :72].sum())
+
+    def test_burn(self):
+        y, x = np.mgrid[-0.025:0.025:256j, -0.04:0.04:384j]
+        q = np.stack([x, y], -1)
+        a, b = (world.burn(q, x, t) for t in (17.8, 17.9))
+        for k in ("hole", "char", "rim", "toast", "flakes"):
+            v = getattr(a, k)
+            self.assertTrue((v >= 0).all() and (v <= 1).all())
+        self.assertTrue((a.hole[:, 0] == 0).all() and (a.hole[:, -1] == 1).all())
+        self.assertGreater(a.flake_lift.max(), 0.01)
+        self.assertGreater(a.shade.std(), 0.02)
+        self.assertGreater(np.abs(a.flakes - b.flakes).sum(), 1)
+        cropped = world.burn(q[:, 50:], x[:, 50:], 17.8)
+        for k in vars(a):
+            np.testing.assert_array_equal(getattr(a, k)[:, 50:], getattr(cropped, k))
