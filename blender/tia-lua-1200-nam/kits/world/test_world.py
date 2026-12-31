@@ -153,6 +153,22 @@ class EffectsTest(unittest.TestCase):
         self.assertGreater(np.max(np.abs(waves - still(86.4, []))), 0.01)
         np.testing.assert_array_equal(waves, still(86.4, events))
 
+    def test_wave_edges(self):
+        from .paint import ripple
+        w, h = 384, 216
+        cam = Camera.looking([0, 0, 4], [0, 10, 1], 40)
+
+        def reflected(offset):
+            img = np.zeros((h, w, 3), np.float32)
+            img[:, [offset, -1 - offset]] = 1
+            lit, _ = ripple(img, cam, (w, h), 2, 0.45)
+            return lit.reshape(h, 2, w // 2, 3).sum(axis=(0, 2, 3))
+
+        # A narrow light on either edge loses some facets outside the crop, but still reflects.
+        edge = reflected(0)
+        self.assertTrue((edge > 0).all())
+        self.assertTrue((edge < reflected(28)).all())
+
     def test_smoke(self):
         from film import Puffs
         from .paint import smoke_over

@@ -114,7 +114,7 @@ def _ripple(img, out, fres, pos, right, up, fwd, f, waves, t, rough, taps, drops
                 q = rx * fwd[0] + ry * fwd[1] + rz * fwd[2]
                 if q < 1e-4:
                     continue
-                gx = min(max(w / 2 + f * (rx * right[0] + ry * right[1] + rz * right[2]) / q - 0.5, 0.0), w - 1.001)
+                gx = min(max(w / 2 + f * (rx * right[0] + ry * right[1] + rz * right[2]) / q + 0.5, 0.0), w + 0.999)
                 gy = min(max(h / 2 - f * (rx * up[0] + ry * up[1] + rz * up[2]) / q - 0.5, 0.0), bottom)
                 i, j = int(gx), int(gy)
                 p, r = gx - i, gy - j
@@ -152,7 +152,13 @@ def ripple(img: np.ndarray, cam: Camera, size, t: float, calm: float, taps: int 
     out, hit = np.zeros((h, w, 3), np.float32), np.zeros((h, w), np.float32)
     events = np.asarray([[*d["pos"], d["t"], d.get("strength", 1.0)] for d in drops], float).reshape(-1, 4)
     rough = 0.0002 + 0.0038 * (1 - calm)
-    _ripple(np.asarray(img, np.float32), out, hit, cam.pos, cam.right, cam.up, cam.forward, cam.focal(h), _waves(calm), float(t), rough, taps, events, mask)
+    # A wave can look outside the mirror. Continue the local background, not a bright star on the last column.
+    mirror = np.empty((img.shape[0], w + 2, 3), np.float32)
+    mirror[:, 1:-1] = img
+    band = min(w, max(9, h // 16))
+    mirror[:, 0] = np.median(img[:, :band], axis=1)
+    mirror[:, -1] = np.median(img[:, -band:], axis=1)
+    _ripple(mirror, out, hit, cam.pos, cam.right, cam.up, cam.forward, cam.focal(h), _waves(calm), float(t), rough, taps, events, mask)
     if calm < 1.0:
         import cv2
         # Integrate fine highlights horizontally without bleeding across the bank.
