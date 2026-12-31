@@ -42,7 +42,7 @@ def _halo(out, d, pos, lp, lc, reach):
                 b = np.sqrt(max(qx * qx + qy * qy + qz * qz - along * along, 0.0) + lc[j, 3] ** 2)
                 # A slight forward lobe keeps the central haze bright without tinting the entire sky.
                 cosine = along / np.sqrt(along * along + b * b)
-                phase = 0.10 + 0.93 * max(0.0, cosine) ** 28
+                phase = 0.085 + 0.86 * max(0.0, cosine) ** 33
                 k = (np.pi / 2 + np.arctan(along / b)) / b * np.exp(-max(along, 0.0) / reach) * phase / (4 * np.pi * reach)
                 for c in range(3):
                     out[y, x, c] += lc[j, c] * k

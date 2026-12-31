@@ -24,7 +24,7 @@ def _stars(d, per: float) -> np.ndarray:
             a = np.arctan2(y, x) * per * np.cos((row + 0.5) / per)
             col = np.floor(a)
             seed = col * 127.1 + row * 311.7
-            power = (abs(np.sin(seed + 3 * 74.7) * 43758.5453) % 1) ** 14
+            power = (abs(np.sin(seed + 3 * 74.7) * 43758.5453) % 1) ** 17
             u = a - col - 0.2 - 0.6 * (abs(np.sin(seed + 74.7) * 43758.5453) % 1)
             v = b - row - 0.2 - 0.6 * (abs(np.sin(seed + 2 * 74.7) * 43758.5453) % 1)
             out[i, j] = 2.2 * power * (0.004 / variance) * np.exp(-(u * u + v * v) / variance)
@@ -97,7 +97,9 @@ def _ripple(img, out, fres, pos, right, up, fwd, f, waves, t, rough, taps, drops
             east, north = dx / norm, dy / norm
             cr = cg = cb = fr = 0.0
             # Adjacent facets share a crest. Break up the reflection in short bars, not screen-space salt.
-            jitter = 0.5 + 0.49 * _eddy(x * 0.25, y * 0.92, 7163)
+            crest = _eddy(x * 0.20 - t * 1.4, y * 0.93 + t * 0.54, 7163)
+            glint = _eddy(x * 0.72 + t * 1.8, y * 1.17 + t * 0.91, 4731)
+            jitter = 0.5 + 0.34 * crest + 0.16 * glint
             for k in range(taps):
                 u = ((k + jitter) / taps - 0.5) * 2.0
                 # Scatter along the viewing direction so a light breaks into a vertical path even after a pan.
@@ -151,11 +153,12 @@ def ripple(img: np.ndarray, cam: Camera, size, t: float, calm: float, taps: int 
     events = np.asarray([[*d["pos"], d["t"], d.get("strength", 1.0)] for d in drops], float).reshape(-1, 4)
     rough = 0.0002 + 0.0038 * (1 - calm)
     _ripple(np.asarray(img, np.float32), out, hit, cam.pos, cam.right, cam.up, cam.forward, cam.focal(h), _waves(calm), float(t), rough, taps, events, mask)
-    if calm < 0.8:
+    if calm < 1.0:
         import cv2
         # Integrate fine highlights horizontally without bleeding across the bank.
-        smooth = lambda x: cv2.GaussianBlur(x, (0, 0), max(0.6, h / 1350), sigmaY=0.38)
-        out = smooth(out) * (hit / np.maximum(1e-4, smooth(hit)))[..., None]
+        smooth = lambda x: cv2.GaussianBlur(x, (0, 0), max(0.52, h / 1800), sigmaY=0.42)
+        filtered = smooth(out) * (hit / np.maximum(1e-4, smooth(hit)))[..., None]
+        out += (filtered - out) * min(1.0, 2 * (1 - calm))
     return out, hit
 
 
