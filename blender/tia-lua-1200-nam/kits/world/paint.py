@@ -4,6 +4,8 @@ import numpy as np
 
 from film.camera import NEAR, Camera
 
+from .burn import _rand
+
 
 def _stars(d, per: float) -> np.ndarray:
     """At most one small star in each cell of the sky."""
@@ -140,11 +142,21 @@ def ripple(img: np.ndarray, cam: Camera, size, t: float, calm: float, taps: int 
 
 
 @nb.njit(cache=True)
-def _puff(img, zbuf, sx, sy, sr, z, rgb, moment, density, seeds, radii):
+def _eddy(x, y, seed):
+    i, j = int(np.floor(x)), int(np.floor(y))
+    u, v = x - i, y - j
+    u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+    low = _rand(i, j, seed) * (1 - u) + _rand(i + 1, j, seed) * u
+    high = _rand(i, j + 1, seed) * (1 - u) + _rand(i + 1, j + 1, seed) * u
+    return 2 * (low * (1 - v) + high * v) - 1
+
+
+@nb.njit(cache=True)
+def _puff(img, zbuf, sx, sy, sr, z, rgb, moment, density, seeds, radii, flip):
     h, w = zbuf.shape
     for i in range(len(sx)):
         r = sr[i]
-        phase = seeds[i] * 2.39996
+        seed = int(seeds[i]) % 1000003
         for y in range(max(int(sy[i] - r), 0), min(int(sy[i] + r) + 1, h)):
             v = (sy[i] - y - 0.5) / r
             for x in range(max(int(sx[i] - r), 0), min(int(sx[i] + r) + 1, w)):
@@ -155,13 +167,18 @@ def _puff(img, zbuf, sx, sy, sr, z, rgb, moment, density, seeds, radii):
                 chord = np.sqrt(1 - radius2)
                 # Fade into roofs and hills where they cut through a puff.
                 visible = min(1.0, max(0.0, 0.5 + (zbuf[y, x] - z[i]) / (2 * radii[i] * chord)))
-                fold = np.sin(8 * u + phase + 1.4 * np.sin(5 * v)) * np.sin(6 * v - phase + 1.1 * np.sin(4 * u))
-                tau = density[i] * visible * (1 - radius2) ** 3 * (1 + 0.23 * fold)
+                # Warp smaller eddies by the larger ones. Their coordinates travel with the puff.
+                a = _eddy(3.1 * u + 1.5, 3.8 * v * flip, seed)
+                b = _eddy(6.7 * u + a, 9.3 * v * flip - 1.4 * a, seed + 1)
+                fine = _eddy(16 * u - b, 21 * v * flip + 2 * a, seed + 2)
+                fold = 0.63 * a + 0.32 * b + 0.19 * fine
+                core = max(0., 1 - radius2 * (1.33 - 0.68 * fold))
+                tau = density[i] * visible * core ** 2 * max(0.025, 0.76 + 1.15 * fold)
                 alpha = 1 - np.exp(-tau)
                 for c in range(3):
                     # First moment of irradiance gives each colour its own lit and self-shadowed side.
                     slope = u * moment[i, 0, c] + v * moment[i, 1, c] + 0.35 * chord * moment[i, 2, c]
-                    source = max(0.0, rgb[i, c] + 1.15 * slope)
+                    source = max(0.0, rgb[i, c] + 1.48 * slope)
                     img[y, x, c] += alpha * (source - img[y, x, c])
 
 
@@ -183,4 +200,4 @@ def smoke_over(hdr: np.ndarray, z: np.ndarray, cam: Camera, puffs, lights, look:
     order = np.flatnonzero(ok)[np.argsort(-d[ok])]
     r = puffs.r[order]
     _puff(hdr, z, x[order], y[order], np.minimum(1.25 * r * cam.focal(h) / d[order], 3 * h), d[order],
-          lit[order], gradient[order], puffs.density[order], puffs.seed[order], r)
+          lit[order], gradient[order], puffs.density[order], puffs.seed[order], r, np.sign(np.cross(cam.right, cam.forward) @ cam.up))
