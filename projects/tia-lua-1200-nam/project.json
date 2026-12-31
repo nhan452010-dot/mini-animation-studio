@@ -7,14 +7,14 @@
   "secondaryStyles": [],
   "language": "vi",
   "durationSeconds": 116,
-  "width": 1080,
-  "height": 1920,
+  "width": 1920,
+  "height": 1080,
   "fps": 30,
   "purpose": "production",
   "safeArea": {
-    "top": 160,
-    "right": 132,
-    "bottom": 480,
-    "left": 132
+    "top": 54,
+    "right": 288,
+    "bottom": 54,
+    "left": 288
   }
 }

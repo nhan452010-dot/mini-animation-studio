@@ -34,7 +34,7 @@ Version 0 of every kit works, so no card has to wait for another. Wave 1 first i
 | 2 | the 28 shots | A2 to A5, B2 to B6, C3 to C6, all at the same time |
 | 3 | the draft film: `./tia film --preset draft --sound …`, `./tia flash`, a sheet. **The owner watches it** | whoever looks after the pull requests |
 | 4 | the owner's remarks: the same card again, with the remarks in the prompt | the account that built the shot |
-| 5 | F0: 1080×1920 | three accounts |
+| 5 | F0: 1920×1080 | three accounts |
 | 6 | voice, sound and words on the final clips, cover picture | one place, because the voice is private |
 
 A merged card is not an approval of its picture. Only the owner approves, in own words.
@@ -52,7 +52,7 @@ What `SHOT.md` names and the storyboard does not draw (mist, needles, dust, fing
 4. **Light**: only the lamps of the shot. If it is not beautiful with grey blocks, details will not save it. Commit.
 5. **Detail**: what `SHOT.md` calls "Detail that sells it", then materials. Commit.
 6. **Motion**: `./tia clip sNN --preset look`, step through it. Then `--preset draft`.
-7. **Critic**: three stills at `--preset final`, opened at full size. Write down at least five faults as a stranger would, repair the worst, look again. Twice.
+7. **Critic**: three stills at `--preset final`, opened at full size, against the eight points of "The bar" in `docs/LOOK.md`: write yes or no for each. Write down at least five faults as a stranger would, repair the worst, look again. Twice.
 8. `./tia check`, `./tia check --shot sNN`, `./tia scope <CARD>`, `.venv/bin/ruff check .`; report; pull request.
 9. `./tia share <CARD> <sheet> <three stills> <draft clip>`: the owner looks at them in the private repository. Put the links into the pull request and into your answer.
 
@@ -60,7 +60,7 @@ Commit and push after every step that works: a machine can stop, a branch stays.
 
 ## Report (`tasks/reports/<card>.md`, English, one page)
 
-What was built · each point of "Done when" with the second that proves it · seconds per picture for look, draft and final, and the machine (cores, memory) · what is still weak, worst first ·
+What was built · the eight points of "The bar" with yes or no · each point of "Done when" with the second that proves it · seconds per picture for look, draft and final, and the machine (cores, memory) · what is still weak, worst first ·
 requests written. No pictures.
 
 ## Requests (`tasks/requests/<card>-<topic>.md`)

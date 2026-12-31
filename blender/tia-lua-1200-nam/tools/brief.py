@@ -30,8 +30,8 @@ def main() -> None:
         d = 0.02
         a, b = camera_at(s, max(t - d, t0)), camera_at(s, min(t + d, t1))
         speed = float(np.linalg.norm(b.pos - a.pos)) / (min(t + d, t1) - max(t - d, t0))
-        x, y, z = c.project(k["pos"], (1080, 1920)) if k else (0, 0, 1)
-        where = f'{100 * float(x) / 1080:4.0f} {100 * float(y) / 1920:4.0f} {200 * k["r"] * c.focal(1920) / max(float(z), 1e-3) / 1080:6.1f}' if k else "none"
+        x, y, z = c.project(k["pos"], (1920, 1080)) if k else (0, 0, 1)
+        where = f'{100 * float(x) / 1920:4.0f} {100 * float(y) / 1080:4.0f} {200 * k["r"] * c.focal(1080) / max(float(z), 1e-3) / 1080:6.1f}' if k else "none"
         print(f'{t:7.2f}   {c.pos[0]:8.2f} {c.pos[1]:8.2f} {c.pos[2]:8.2f}   {18 / math.tan(math.radians(c.vfov) / 2):3.0f} mm  {speed:7.2f} m/s  {focus_at(s, t):7.2f} m   {where}')
     print("\nwhat happens")
     for e in s.get("events", []):

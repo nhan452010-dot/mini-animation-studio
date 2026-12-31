@@ -66,7 +66,7 @@ The engine keeps formats configurable; do not hardcode platform (TikTok etc.) ru
   repository by several Codex accounts at the same time ("mình sẽ cho làm trên repo studio này"). The work is cut into
   cards. A prompt of the owner that names a card authorizes exactly that card, with its branch and its pull request:
   `blender/tia-lua-1200-nam/tasks/<CARD>.md`. Where the rules of that folder differ from this file (picture size
-  1080 × 1920, for example), they come first. Script and pictures are not approved yet, and merging does not approve them.
+  1920 × 1080, wide, for example), they come first. Script and pictures are not approved yet, and merging does not approve them.
 - Do not start other official Style Packs (FLOW, MICROCOSM, …) yet.
 
 ## Visual QA (Phase 01 acceptance)

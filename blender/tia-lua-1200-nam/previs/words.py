@@ -60,23 +60,23 @@ def write(img: np.ndarray, t: float) -> np.ndarray:
     im = Image.fromarray(img)
     d = ImageDraw.Draw(im)
     s = shot_at(t)
-    small = _font(max(9, round(h * 0.0135)))
+    small = _font(max(9, round(h * 0.022)))
     d.text((w * 0.03, h * 0.012), f'{s["id"]}  {t:06.2f}', font=small, fill=(150, 150, 150))
-    big = _font(round(h * 0.0255))
+    big = _font(round(h * 0.044))
     line = line_at(t)
     if line:
-        rows = _page(line, big, w * 0.755, t)
+        rows = _page(line, big, w * 0.72, t)
         for k, row in enumerate(rows):
-            d.text((w / 2, h * (0.735 + 0.036 * k)), row, font=big, fill=(255, 255, 255), stroke_width=max(1, h // 400), stroke_fill=(0, 0, 0), anchor="mm")
-    y = 0.115
+            d.text((w / 2, h * (0.945 - 0.056 * (len(rows) - 1 - k))), row, font=big, fill=(255, 255, 255), stroke_width=max(1, h // 400), stroke_fill=(0, 0, 0), anchor="mm")
+    y = 0.11
     for lab in FILM["labels"]:
         if lab["t0"] <= t < lab["t1"]:
-            f = _font(round(h * {"title": 0.043, "metal": 0.034, "note": 0.0145}.get(lab["style"], 0.0205)))
+            f = _font(round(h * {"title": 0.085, "metal": 0.062, "note": 0.027}.get(lab["style"], 0.038)))
             text = lab["text"]
             if lab["style"] == "counter":
                 a, b = (int(x) for x in text.split(" → "))
                 text = str(round(a + (b - a) * min(1, (t - lab["t0"]) / (lab["t1"] - lab["t0"] - 0.5))))
             for row in _wrap(text, f, w * 0.8):
                 d.text((w / 2, h * y), row, font=f, fill=(255, 226, 180), stroke_width=max(1, h // 480), stroke_fill=(0, 0, 0), anchor="mm")
-                y += 0.047 if lab["style"] == "title" else 0.030
+                y += 0.095 if lab["style"] == "title" else 0.052
     return np.asarray(im)

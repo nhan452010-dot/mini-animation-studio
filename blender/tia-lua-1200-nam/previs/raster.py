@@ -107,7 +107,14 @@ def _smoke(img, zbuf, sx, sy, sr, z, rgb, density):
 
 
 def stars(d, per: float = 70.0) -> np.ndarray:
-    """Brightness of a star field for view directions d (..., 3): at most one small star in each cell of the sky."""
+    """Brightness of a star field for view directions d (..., 3): few bright stars, many faint ones, and the pale band of the Milky Way."""
+    band = np.exp(-((d @ np.array([.50, .28, .82])) / .20) ** 2)
+    cloud = .5 + .25 * np.sin(d @ np.array([9.0, 4, 7]) + 2 * np.sin(d @ np.array([3.0, 11, 5]))) + .25 * np.sin(d @ np.array([21.0, 17, 13]) + 2 * np.sin(d @ np.array([15.0, 8, 27])))
+    return _layer(d, per, .0075) + (.16 + .34 * band) * _layer(d[..., [1, 0, 2]], 2.3 * per, .02) + .020 * band * cloud ** 2
+
+
+def _layer(d, per: float, wide: float) -> np.ndarray:
+    """At most one star in each cell of the sky."""
     b = np.arcsin(np.clip(d[..., 2], -1, 1)) * per
     row = np.floor(b)
     a = np.arctan2(d[..., 1], d[..., 0]) * per * np.cos((row + 0.5) / per)
@@ -116,7 +123,7 @@ def stars(d, per: float = 70.0) -> np.ndarray:
     def h(k):
         return np.modf(np.abs(np.sin(col * 127.1 + row * 311.7 + k * 74.7) * 43758.5453))[0]
     r2 = (a - col - 0.2 - 0.6 * h(1)) ** 2 + (b - row - 0.2 - 0.6 * h(2)) ** 2
-    return 2.2 * h(3) ** 14 * np.exp(-r2 / 0.012)
+    return 2.2 * h(3) ** 14 * np.exp(-r2 / wide)
 
 
 def background(cam: Camera, size, look: dict) -> np.ndarray:
