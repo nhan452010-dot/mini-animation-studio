@@ -1,8 +1,8 @@
 {
   "id": "S08",
   "camera": [
-    {"t": 28.0, "pos": [-11, -203, 1.8], "look": [6, 0, 6.3], "vfov": 72.4},
-    {"t": 32.5, "pos": [-11, -203, 1.8], "look": [6, 0, 5.7], "vfov": 67.6}
+    {"t": 28.0, "pos": [-11, -203, 1.8], "look": [6, 0, 14], "vfov": 58.2},
+    {"t": 32.5, "pos": [-11, -203, 1.8], "look": [6, 0, 13], "vfov": 53.9}
   ],
   "spark": [
     {"t": 28.0, "pos": [6.0607, -21.5855, 39.79], "r": 0.5},
@@ -12,8 +12,10 @@
     {"t": 32.5, "pos": [-10.0992, -191.023, 1.3738], "r": 0.03}
   ],
   "pyro": [
-    {"kind": "girandola", "t": 28.25, "t1": 32.6, "pos": [6, 0, 50], "width": 54, "count": 1500, "height": 92, "fan": 74, "seconds": 2.0, "tail": 1.0, "power": 42, "size": 0.45, "waves": 4, "grow": 0.5, "seed": 51},
-    {"kind": "fountain", "t": 28.25, "t1": 33, "pos": [-26, -30, 20], "along": [38, -30, 20], "dir": [0, -0.3, 1], "cone": 35, "speed": 15, "rate": 420, "life": 1.3, "drag": 1.0, "power": 16, "size": 0.2, "seed": 52}
+    {"kind": "girandola", "t": 28.25, "t1": 32.6, "pos": [6, 0, 50], "width": 70, "count": 2200, "height": 92, "fan": 104, "seconds": 2.0, "tail": 1.0, "power": 42, "size": 0.45, "waves": 4, "grow": 0.5, "seed": 51},
+    {"kind": "fountain", "t": 28.25, "t1": 33, "pos": [-26, -30, 20], "along": [38, -30, 20], "dir": [0, -0.3, 1], "cone": 35, "speed": 15, "rate": 420, "life": 1.3, "drag": 1.0, "power": 16, "size": 0.2, "seed": 52},
+    {"kind": "fountain", "t": 28.9, "t1": 33, "pos": [-128, -26, 14], "along": [-44, -26, 16], "dir": [0, -0.2, 1], "cone": 26, "speed": 21, "rate": 620, "life": 1.7, "drag": 0.9, "power": 12, "size": 0.2, "seed": 53},
+    {"kind": "fountain", "t": 28.9, "t1": 33, "pos": [56, -26, 14], "along": [140, -26, 16], "dir": [0, -0.2, 1], "cone": 26, "speed": 21, "rate": 620, "life": 1.7, "drag": 0.9, "power": 12, "size": 0.2, "seed": 54}
   ],
   "look": {
     "exposure": 1.0,

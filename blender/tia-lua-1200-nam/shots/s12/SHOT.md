@@ -1,7 +1,8 @@
 # S12 · Màu: colour
 **Feeling.** The drop. Colour hits a crowd that has never seen it.
 **Picture.** From inside the crowd, looking up between shoulders and raised arms: red, green, blue on three beats, then all colours at once. The others die first: at 48.3 only the large white-violet bloom in the middle is left, round and alone. The light runs over hats, hair and hands; every burst paints the people in its own colour from another side.
-**Camera.** 14 mm, chest height, tilted up steeply; it is pushed a little by the crowd.
+**Wide picture.** 16 bursts; from 46.6 the outer ones reach both edges. The heads and arms in front carry the colours.
+**Camera.** 13 mm, chest height, tilted up steeply; it is pushed a little by the crowd.
 **Light.** Only the bursts. Because the colours come from different directions, each person has a red, a green and a blue edge.
 **Build.** Plates of the crowd (one lamp per burst, 8) and the sky from `kits/pyro`. The near four people move (arms, heads): traced as their own layer at 15 pictures a second or warped plates.
 **Cut in / out.** In after black. Out at 48.5: this last bloom has the place and the size of the paper ball in S13.

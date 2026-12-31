@@ -4,7 +4,7 @@ Read this once, before your first shot. Times were measured on 4 cores with 16 G
 
 ## Three ways to make a picture
 
-| Way | When | What it costs at 1080×1920 | Shots |
+| Way | When | What it costs at 1920×1080 | Shots |
 |---|---|---|---|
 | **Plates** | the camera stands, turns or zooms (a small push is a zoom); people hold still | the place once 2 to 3 minutes, then 4 to 5 s a picture | S03 S07 S08 S10 S11 S12 S15 S17 S18 S21 S27 |
 | **Traced** | the camera travels through the place, or things near the lens move | every picture 40 to 50 s (24 samples) | S01 S05 S06 S13 S14 S16 S20, jetty and people of S22 until 86 |
@@ -100,11 +100,11 @@ Render with `--jobs 1`: Blender uses all cores by itself, and two of them fill t
 3. **Edges.** Nothing in the world has a sharp edge: bevel, bend, break, dirt. The eye finds the one perfect line.
 4. **Unevenness.** Stars, trees, people, bricks: vary size, turn, colour, place. Never a grid, never a repeat that can be seen.
 5. **Movement.** `./tia clip sNN --preset look`, then single pictures one after the other. Look for popping, swimming noise, things that glide.
-6. **Full size.** Three stills at `--preset final`, opened at 1080×1920, not scaled down. Hands, robes, edges against the sky, the waterline, thin cables.
+6. **Full size.** Three stills at `--preset final`, opened at 1920×1080, not scaled down. Hands, robes, edges against the sky, the waterline, thin cables.
 
 ## Costs
 
-- `look` 270×480 at 15 pictures a second for thinking, `draft` 540×960 at 30 for movement and for the owner, `final` 1080×1920 at 30.
+- `look` 480×270 at 15 pictures a second for thinking, `draft` 960×540 at 30 for movement and for the owner, `final` 1920×1080 at 30.
 - The whole film has 3,480 pictures. With the costs above that is about 23 hours on one machine, 8 hours on three. The target: no shot over 60 s a picture.
 - Seconds per picture are printed while it renders. Write them into your report.
 - Pictures are stored in a folder named after the code that made them. If you edit a kit or your shot, they are made again: do not edit while a long render runs.
@@ -118,6 +118,7 @@ Render with `--jobs 1`: Blender uses all cores by itself, and two of them fill t
 - **Dead water**: a mirror without waves looks like glass, too many waves lose the picture. `water.calm` 0.3 to 0.7; look at it moving.
 - **Two processes read a file that one of them is still writing**: write to `name.part` and rename.
 - **A shot looks fine alone and wrong in the film**: always render the last half second of the shot before and the first of the shot after with yours.
+- **A small thing in the middle and two empty sides**: the picture is wide. Fill the sides with depth (near dark shapes, middle, far lights) and let the fire run across it, see "The bar" in `docs/LOOK.md`.
 - **A machine stops**: commit and push after every step; finished pictures are found again.
 - One full-size still before each long render, always.
 

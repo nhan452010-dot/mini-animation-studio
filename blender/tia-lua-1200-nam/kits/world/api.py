@@ -285,8 +285,8 @@ def the_spark(shot: dict, t: float, cam: Camera, size) -> tuple[Segments | None,
         return None, None
     rgb = black_body(np.array(k["kelvin"])) * k["tint"] * k["power"]
     f = cam.focal(size[1])
-    shine = 2.2 + 38 * np.clip(1 - k["r"] * f / depth / size[0] / 0.03, 0, 1) ** 2
-    r = max(k["r"], 0.0016 * size[0] * depth / f)
+    shine = 2.2 + 38 * np.clip(1 - k["r"] * f / depth / min(size) / 0.03, 0, 1) ** 2
+    r = max(k["r"], 0.0016 * min(size) * depth / f)
     return Segments(k["pos"][None], k["pos"][None] + 1e-6, (rgb * shine * np.pi * r * r)[None], np.array([r])), Light(k["pos"], rgb * 40 * np.pi * k["r"] ** 2 * shot["look"].get("sparkLight", 6.0), k["r"] * 2)
 
 

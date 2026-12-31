@@ -15,7 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 KINDS = {"match", "flash", "black", "wipe", "beat", "shape", "free", "loop"}
-NEAR = 0.06                                                          # how far the spark may jump at a cut, as part of the picture's width
+NEAR = 0.06                                                          # how far the spark may jump at a cut, as part of the picture's height
 wrong: list[str] = []
 
 
@@ -78,14 +78,14 @@ def data() -> None:
 def cuts() -> None:
     """At a match cut the one spark stands at the same place of the picture in both shots."""
     from film import FILM, camera_at, spark_at
-    size, shots = (1080, 1920), FILM["shots"]
+    size, shots = (1920, 1080), FILM["shots"]
 
     def place(s, t, point):
         k = {"pos": point, "r": 0} if point else spark_at(s, t)
         if k is None:
             return None
         x, y, d = camera_at(s, t).project(k["pos"], size)
-        return float(x) / 1080, float(y) / 1080, 2 * k["r"] * camera_at(s, t).focal(1920) / float(d) / 1080
+        return float(x) / 1080, float(y) / 1080, 2 * k["r"] * camera_at(s, t).focal(1080) / float(d) / 1080
     for c, a, b in zip(FILM["cuts"], shots, shots[1:] + shots[:1]):
         if c["kind"] not in ("match", "loop"):
             continue
@@ -95,8 +95,8 @@ def cuts() -> None:
             wrong.append(f"{name}: no spark on one side")
             continue
         far = math.hypot(p[0] - q[0], p[1] - q[1])
-        need(0.02 < q[0] < 0.98 and 0.02 < q[1] < 1.75, f"{name}: the spark is outside the picture")
-        need(far <= (0.004 if c["kind"] == "loop" else NEAR), f"{name}: the spark jumps by {100 * far:.1f} % of the width (allowed {100 * NEAR:.0f} %)")
+        need(0.03 < q[0] < 1.75 and 0.02 < q[1] < 0.98, f"{name}: the spark is outside the picture")
+        need(far <= (0.004 if c["kind"] == "loop" else NEAR), f"{name}: the spark jumps by {100 * far:.1f} % of the height (allowed {100 * NEAR:.0f} %)")
         need(c["kind"] != "loop" or abs(p[2] - q[2]) < 0.004, f"{name}: the ember changes its size")
 
 
@@ -118,7 +118,7 @@ def kits() -> None:
     need(all(np.isfinite(getattr(a, k)).all() for k in ("a", "b", "rgb", "r")), "kits/pyro: a number is not finite")
     total, lamps = a.rgb.sum(), sum(float(np.sum(li.rgb)) for li in pyro.lights(cues, 46.9))
     need(0.3 < lamps / total < 3, f"kits/pyro: lights() must carry the light of segments(), now {lamps / total:.2f} of it")
-    grey = np.full((96, 54, 3), 0.18, np.float32)
+    grey = np.full((54, 96, 3), 0.18, np.float32)
     out = look.develop(grey.copy(), {"look": {"exposure": 1.0, "bloom": 0.2}}, 0.0)
     need(out.dtype == np.uint8 and out.shape == grey.shape and 70 < out.mean() < 150, f"kits/look: middle grey comes out as {out.mean():.0f}")
 
@@ -128,13 +128,13 @@ def pictures(loop: bool) -> None:
     import numpy as np
     import run
     from film import FILM
-    run.PRESETS["check"] = ((90, 160), 30)
+    run.PRESETS["check"] = ((160, 90), 30)
     for s in FILM["shots"]:
         t = s["t0"] + 0.62 * (s["t1"] - s["t0"])
         img = run.picture(t, "check", previs=True)
         need(img.std() > 1.5 or s["id"] == "S15", f'{s["id"]}: the picture at {t:.2f} is empty')
     if loop:
-        run.PRESETS["check"] = ((270, 480), 30)
+        run.PRESETS["check"] = ((480, 270), 30)
         real = all((HERE / "shots" / k / "shot.py").exists() for k in ("s01", "s28"))
         a, b = (run.picture(t, "check", previs=not real).astype(float) for t in (FILM["seconds"] - 1e-4, 0.0))
         need(np.abs(a - b).mean() < 1.0, f"loop: the last and the first picture differ by {np.abs(a - b).mean():.1f} of 255 on average")

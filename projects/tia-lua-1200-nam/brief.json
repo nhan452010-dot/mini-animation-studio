@@ -1,7 +1,7 @@
 {
   "request": "Mình dự định làm một video về sự phát triển của pháo hoa từ lúc mới được tìm ra cho đến pháo hoa hiện đại ngày nay, và viễn tưởng tới tương lai pháo hoa sẽ cải tiến đến mức nào đó (bạn tự nghĩ). Video dài khoảng 1 phút 40 giây đến 2 phút, hiệu ứng thị giác choáng ngợp, điện ảnh và hồi hộp, làm cho người xem không thời rời mắt và choáng ngợp. Mình yêu cầu kịch bản phải thật kỹ nhé",
   "topic": "The history of fireworks, from the first accident with gunpowder to fireworks that do not exist yet",
-  "audience": "Vietnamese-speaking viewers of short vertical videos, no knowledge needed",
+  "audience": "Vietnamese-speaking viewers of short films, wide picture (16:9), no knowledge needed",
   "objective": "Hold the eye for 116 seconds and leave one thought behind: people looked for immortality and found something that lives for a few seconds.",
   "keyMessages": [
     "Gunpowder was found by alchemists who looked for a medicine against death.",
@@ -25,8 +25,8 @@
   "music": "yes",
   "assumptions": [
     "Look: realistic and cinematic, made with Blender as a Python module and our own fire (blender/tia-lua-1200-nam).",
-    "1080 x 1920 at 30 pictures a second, as the owner wished for the clip before this one; the studio's default is 1440 x 2560.",
-    "116 seconds, 28 shots, a closed loop for TikTok.",
+    "1920 x 1080 (16:9, wide) at 30 pictures a second, as the owner wished on 2026-12-31; the studio's default is 1440 x 2560.",
+    "116 seconds, 28 shots, a closed loop.",
     "The future: light that stays, without smoke or noise; shooting stars on order; a wave of light around the Earth at New Year; a nebula.",
     "The voice is recorded later and stays outside this public repository.",
     "The request is quoted without its sentences about accounts and effort."

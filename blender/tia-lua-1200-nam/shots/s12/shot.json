@@ -1,8 +1,8 @@
 {
   "id": "S12",
   "camera": [
-    {"t": 45.0, "pos": [0, 0, 0.95], "look": [0, 62, 78], "vfov": 104},
-    {"t": 48.5, "pos": [0, 0.4, 1.05], "look": [0, 62, 88], "vfov": 100}
+    {"t": 45.0, "pos": [0, 0, 0.95], "look": [0, 62, 78], "vfov": 76.9},
+    {"t": 48.5, "pos": [0, 0.4, 1.05], "look": [0, 62, 88], "vfov": 72.9}
   ],
   "pyro": [
     {"kind": "shell", "t": 45.0, "pos": [-52, 112, 152], "radius": 62, "stars": 320, "colour": "red", "sparks": false, "life": 2.6, "tail": 0.4, "drag": 1.7, "power": 26, "seed": 91},
@@ -12,7 +12,15 @@
     {"kind": "shell", "t": 46.5, "pos": [0, 112, 165], "radius": 84, "stars": 420, "colour": "white", "sparks": false, "to": "violet", "life": 2.7, "tail": 0.45, "drag": 1.6, "power": 30, "seed": 95, "pistil": {"colour": "teal", "radius": 36, "stars": 120}},
     {"kind": "shell", "t": 46.5, "pos": [92, 125, 262], "radius": 66, "stars": 300, "colour": "teal", "sparks": false, "to": "pink", "life": 1.5, "tail": 0.5, "drag": 1.6, "power": 26, "seed": 96},
     {"kind": "shell", "t": 46.75, "pos": [-66, 100, 92], "radius": 46, "stars": 220, "colour": "yellow", "sparks": false, "to": "green", "life": 1.3, "tail": 0.4, "drag": 1.8, "power": 24, "seed": 97},
-    {"kind": "shell", "t": 46.75, "pos": [68, 100, 98], "radius": 46, "stars": 220, "colour": "pink", "sparks": false, "to": "blue", "life": 1.3, "tail": 0.4, "drag": 1.8, "power": 24, "seed": 98}
+    {"kind": "shell", "t": 46.75, "pos": [68, 100, 98], "radius": 46, "stars": 220, "colour": "pink", "sparks": false, "to": "blue", "life": 1.3, "tail": 0.4, "drag": 1.8, "power": 24, "seed": 98},
+    {"kind": "shell", "t": 46.62, "pos": [-168, 120, 176], "radius": 64, "stars": 309, "colour": "violet", "to": "gold", "sparks": false, "tail": 0.45, "drag": 1.6, "power": 26, "seed": 960, "life": 2.0},
+    {"kind": "shell", "t": 46.74, "pos": [170, 120, 182], "radius": 64, "stars": 309, "colour": "red", "to": "white", "sparks": false, "tail": 0.45, "drag": 1.6, "power": 26, "seed": 961, "life": 2.0},
+    {"kind": "shell", "t": 46.9, "pos": [-122, 96, 96], "radius": 46, "stars": 262, "colour": "teal", "to": "blue", "sparks": false, "tail": 0.45, "drag": 1.6, "power": 26, "seed": 962, "life": 1.6},
+    {"kind": "shell", "t": 47.0, "pos": [128, 96, 100], "radius": 46, "stars": 262, "colour": "gold", "to": "red", "sparks": false, "tail": 0.45, "drag": 1.6, "power": 26, "seed": 963, "life": 1.6},
+    {"kind": "shell", "t": 47.12, "pos": [-206, 110, 108], "radius": 54, "stars": 284, "colour": "pink", "to": "green", "sparks": false, "tail": 0.45, "drag": 1.6, "power": 26, "seed": 964, "life": 1.6},
+    {"kind": "shell", "t": 47.24, "pos": [214, 112, 112], "radius": 54, "stars": 284, "colour": "green", "to": "violet", "sparks": false, "tail": 0.45, "drag": 1.6, "power": 26, "seed": 965, "life": 1.6},
+    {"kind": "shell", "t": 47.36, "pos": [-150, 140, 290], "radius": 70, "stars": 324, "colour": "blue", "to": "pink", "sparks": false, "tail": 0.45, "drag": 1.6, "power": 26, "seed": 966, "life": 1.5},
+    {"kind": "shell", "t": 47.5, "pos": [150, 140, 296], "radius": 70, "stars": 324, "colour": "yellow", "to": "teal", "sparks": false, "tail": 0.45, "drag": 1.6, "power": 26, "seed": 967, "life": 1.5}
   ],
   "look": {
     "exposure": 1.0,
