@@ -343,18 +343,18 @@
     },
     {
       "id": "s17",
-      "title": "800 mét trong im lặng",
-      "purpose": "The largest thing in the film, and it makes no sound: we are far away, sound needs time. Awe.",
-      "visual": "From a hill two kilometres away: valley, village, river, dark mountains. A point of light opens to a perfect sphere of gold, 800 metres wide. Its light runs over the whole valley: roofs, river, hillsides wake up and turn gold. The burst alone: first white, within half a second gold. The land shows it a blink later than the eye expects: keep the stars dimmer when the land is bright.",
-      "camera": "26 mm, still, a hint of a push.",
-      "motion": "In: the black disc of S16, the same point. Out at 67.0 on the BOOM.",
-      "sound": "Nothing but room tone and one far dog. The viewer waits for the bang and does not know why.",
+      "title": "Bay xuyên quả pháo",
+      "purpose": "First we hold our breath, then we are shot into the heart of the largest flower in the world. The owner's own words: fly at speed into the firework, through every single spark, then out in an arc, seven colours, fantastic.",
+      "visual": "Low over a night river as wide as a lake, full of floating lanterns. Ahead a point of light opens into a globe of seven colours, 800 metres wide, and its mirror image opens in the water below. We gather speed. The bank, the village, the woods race by underneath; we climb steeply. At 67.0 we break through the red layer, and then through one colour every tenth of a second: amber, yellow, green, teal, blue. In the violet heart the flight slows down: threads of fire hang all round us like a willow of light, small flowers open near and far. We bank to the left and leave in a wide arc, looking back: the whole shell comes down over the valley and the river of lanterns. The shell alone: white for a tenth of a second, then its seven colours. The lens stops down inside (iris), the land keeps its own level (valley).",
+      "camera": "\"flight\": true: one curve without a jerk, it starts at 200 metres a second, reaches almost 900 just before the red layer, and slows down to 190 in the heart. Lens 74 to 79 degrees high. Shutter long on the way in (threads of light), short in the turn (else the sparks smear to ribbons).",
+      "motion": "In: the black disc of S16, the same point in the sky. Out at 70.5, down to the people under it.",
+      "sound": "64.5 to 67.0 nothing but the night, one far dog, and air that rises. BOOM at 67.0, with the red layer: this is when the bang reaches the crowd on the bank, 857 m away. Then one glass note for each colour, a gust from left to right with the arc.",
       "onScreenText": [
         "RỘNG 800 MÉT"
       ],
       "lines": [],
       "timing": {
-        "seconds": 2.5,
+        "seconds": 6.0,
         "leadIn": 0,
         "gap": 0,
         "tail": 0
@@ -363,16 +363,16 @@
     },
     {
       "id": "s18",
-      "title": "Tiếng nổ tới",
-      "purpose": "Physics as drama: two and a half seconds after the light, the sound hits us in the chest. Then gold rain, and peace.",
-      "visual": "On the bank among the people, straight under it. The blast wave runs through the grass, bends it flat towards us, swings the lanterns, tears at hair and sleeves. Heads duck, then rise. The whole sky is gold; it begins to fall, a curtain of willow threads from one edge of the world to the other, mirrored in the strip of river behind the crowd. Gold from above, everywhere, soft: the source is as large as the sky. The lanterns' small warm lights below.",
-      "camera": "12 mm, 1.5 m high, looking up steeply. The hit kicks it back.",
-      "motion": "In on the BOOM. Out at 72.0 on the beat.",
-      "sound": "The BOOM: the loudest event of the film, long tail over the hills (echo at 1.1 s and 1.9 s). Then the sizzle of thousands of falling stars, a crowd that breathes out, the main theme, wide.",
+      "title": "Dưới cơn mưa bảy màu",
+      "purpose": "We land. From the inside of the fire to the faces below: small people, the largest sky of their lives. They breathe out, and so do we.",
+      "visual": "On the bank among the people, under the shell we have just left. Its seven colours rain down above them, and under it eight smaller shells open one after the other from the middle outwards: red far left, violet far right, a rainbow of fire from one edge of the picture to the other. The blast has just gone by: grass and lanterns still swing, sleeves settle. Heads are up, arms go up, a child on shoulders. All colours from above, soft: the source is as large as the sky. The lanterns' small warm lights below.",
+      "camera": "12 mm, 1.6 m high, looking up. The last bit of the bank of S17 (roll 5 degrees) levels out within half a second.",
+      "motion": "In at 70.5 on the beat, from the arc of S17. Out at 72.0 on the beat.",
+      "sound": "The sizzle of thousands of falling stars (the row of eight is 600 to 1,000 m away: its bangs would arrive after the cut), a crowd that breathes out, the main theme, wide. The voice is silent here: do not add any.",
       "onScreenText": [],
       "lines": [],
       "timing": {
-        "seconds": 5.0,
+        "seconds": 1.5,
         "leadIn": 0,
         "gap": 0,
         "tail": 0

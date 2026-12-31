@@ -4,7 +4,7 @@
 **Wide picture.** River, town and crowd as webs of light over the full width; then the sea of clouds under the moon, silver to the horizon.
 **Camera.** 19 to 30 mm, 3.5 to 4.7 metres from the shell, first looking down past it, at the end looking up past it at the moon. It shakes at first and becomes perfectly still.
 **Light.** From below the sparks and the lit valley, from above the moon. The two swap: that is the turning point of the shot.
-**Build.** Three parts: the shell traced (one object, 135 pictures, cheap); the valley as a large plate from above, scaled and hazed by height (use the terrain of S17); cloud as a volume layer or as 400 soft puffs lit by the moon. Height over time is ballistic with drag, already in the camera keys.
+**Build.** Three parts: the shell traced (one object, 135 pictures, cheap); the valley as a large plate from above, scaled and hazed by height (`kits/world/valley.py`, the place of S16 to S18); cloud as a volume layer or as 400 soft puffs lit by the moon. Height over time is ballistic with drag, already in the camera keys.
 **Cut in / out.** In behind the shell. Out at 64.5: the middle of the black disc is the point where the great bloom opens. There is no black picture between them.
 **Sound.** A rising whistle with Doppler from the valley's voices, wind, cloud (muffled), then only air. One heartbeat at 63.5 and one at 64.0.
 **Never.** No countdown, no text. The shell is not a rocket: no flames that push it.

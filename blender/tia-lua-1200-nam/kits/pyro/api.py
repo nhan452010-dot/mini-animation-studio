@@ -16,6 +16,9 @@ palette.SALTS or [r, g, b]; without it the fire is hot metal of `kelvin`), wind 
                Explicit keys override style defaults. A shell's charge scales with radius and power. Stars and nodes distribute that charge.
     Sampling references are 400 sparks per blast, 400 per second for jets, 26 per cracker. A small flash scales with radius, a weak jet with speed squared.
     A downward curtain scales with span above 50 m. Increasing count, rate or sparks redistributes this charge.
+    flowers    count, radius, colours, each [.12 of the radius], stars [46], seconds [.8]: small shells that open inside a large one ("a thousand wheels")
+    dust       t1, radius, colours (from the edge to the heart), spacing [6 m], range [90 m], glints [.15], grow [.3 s], sink [6]: single sparks that stand in the air round the
+               camera, for a flight through a burst. They light nothing. Weak power
     comet      to [x, y, z], seconds, tail [.8 s], wobble [0]            one body that climbs and leaves sparks
     girandola  t1, count, width, height, fan [55 degrees], waves [1], grow (size of the first wave, the last one is 1) [1], seconds [1.7], tail [.9]
     fountain   t1, rate (sparks a second), life [.8], speed [6 m/s], dir [0, 0, 1], cone [25 degrees], spin (turns a second), along [x, y, z] (a curtain from pos to there),

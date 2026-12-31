@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .curves import sample
+from .curves import glide, sample
 
 NEAR = 0.005
 FILM_HEIGHT = 0.02025    # metres: a full frame camera, 36 mm wide, cut to 16:9
@@ -52,10 +52,15 @@ class Camera:
         return w / 2 + f * q[..., 0] / z, h / 2 - f * q[..., 1] / z, q[..., 2]
 
 
+def _keys(shot: dict, t: float) -> np.ndarray:
+    """x, y, z of the camera, x, y, z of the point it looks at, vfov, roll. "flight": true in shot.json joins the keys without any jerk."""
+    keys = shot["camera"]
+    return (glide if shot.get("flight") else sample)([k["t"] for k in keys], [[*k["pos"], *k["look"], k["vfov"], k.get("roll", 0)] for k in keys], t)
+
+
 def camera_at(shot: dict, t: float) -> Camera:
     """The camera of a shot at film second t, from its keys in shot.json, with the shake that the shot asks for."""
-    keys = shot["camera"]
-    v = sample([k["t"] for k in keys], [[*k["pos"], *k["look"], k["vfov"], k.get("roll", 0)] for k in keys], t)
+    v = _keys(shot, t)
     pos, look, roll = v[:3].copy(), v[3:6].copy(), v[7]
     for s in shot.get("shake", []):
         age = t - s["t"]
@@ -72,9 +77,7 @@ def lens_at(shot: dict, t: float) -> tuple[float, float]:
     """(focus distance, width of the aperture), both in metres. For Blender: f-stop = focal length / width of the aperture.
     Close to things the aperture is held to 12 % of the focus distance, else a macro picture would be nothing but blur."""
     focus = focus_at(shot, t)
-    keys = shot["camera"]
-    vfov = sample([k["t"] for k in keys], [k["vfov"] for k in keys], t)
-    return focus, min(FILM_HEIGHT / 2 / np.tan(np.radians(vfov) / 2) / shot.get("fstop", 4.0), 0.12 * focus)
+    return focus, min(FILM_HEIGHT / 2 / np.tan(np.radians(_keys(shot, t)[6]) / 2) / shot.get("fstop", 4.0), 0.12 * focus)
 
 
 def focus_at(shot: dict, t: float) -> float:
@@ -85,6 +88,5 @@ def focus_at(shot: dict, t: float) -> float:
         return max(float(camera_at(shot, t).view(v[:3])[2]) - 0.9 * float(v[3]), 2 * NEAR)          # the side of the ember that we see, not its middle
     if isinstance(shot.get("focus"), list):
         return sample([k["t"] for k in shot["focus"]], [k["metres"] for k in shot["focus"]], t)
-    keys = shot["camera"]
-    v = sample([k["t"] for k in keys], [[*k["pos"], *k["look"]] for k in keys], t)
-    return float(np.linalg.norm(v[3:] - v[:3]))
+    v = _keys(shot, t)
+    return float(np.linalg.norm(v[3:6] - v[:3]))

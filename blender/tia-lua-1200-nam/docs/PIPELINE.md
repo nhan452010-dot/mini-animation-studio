@@ -2,11 +2,12 @@
 
 Read this once, before your first shot. Times were measured on 4 cores with 16 GB and no graphics card on 30 December 2026.
 
-## Three ways to make a picture
+## Four ways to make a picture
 
 | Way | When | What it costs at 1920×1080 | Shots |
 |---|---|---|---|
-| **Plates** | the camera stands, turns or zooms (a small push is a zoom); people hold still | the place once 2 to 3 minutes, then 4 to 5 s a picture | S03 S07 S08 S10 S11 S12 S15 S17 S18 S21 S27 |
+| **Plates** | the camera stands, turns or zooms (a small push is a zoom); people hold still | the place once 2 to 10 minutes (B1 measured 578 s for five lamps at 128 samples), then 4 to 5 s a picture | S03 S07 S08 S10 S11 S12 S15 S18 S21 S27 |
+| **Flight** | the camera flies fast through the place and only the fire lights it | one white picture of the land with one lamp for every picture, then the fire on top: at 960×540 about 10 s a picture in all | S17 |
 | **Traced** | the camera travels through the place, or things near the lens move | every picture 40 to 50 s (24 samples) | S01 S05 S06 S13 S14 S16 S20, jetty and people of S22 until 86 |
 | **Painted** | light, sky, space, paper, screens: a formula per pixel (numpy, numba) | 1 to 25 s a picture | S04 S19 S22 (from 86) S23 S24 S25 S26 S28, the flame of S11 |
 
@@ -16,7 +17,7 @@ real fire of that moment. A thousand burning stars light a crowd correctly for t
 
 ## The skeleton
 
-**Plates** (the full example is `shots/s17/shot.py`):
+**Plates:**
 
 ```python
 import numpy as np
@@ -52,6 +53,10 @@ def frame(t, size, quality):
 **Traced**: `view = world.traced("s20", build, cam, size, lights, S["look"], t, spp=24)` instead of `relit`. `build` may return a function `update(t)` that moves things before each picture.
 Render with `--jobs 1`: Blender uses all cores by itself, and two of them fill the memory.
 
+**Flight** (the full example is `shots/s17/shot.py`): `world.plates` with the camera of this very second and one lamp that stands for the whole shell, then `relit`. Four things make speed look like speed:
+`"flight": true` in `shot.json` (one curve through all camera keys, no jerk), `world.finish(..., move=(camera before, camera after))` (fire and land smear along the way the camera moves while the shutter is open),
+`dust` cues (single sparks at arm's length: they show how fast we are) and something of known size that races by below. Slow down once, in the most beautiful place, or nobody sees it.
+
 **Painted**: make `hdr` (h, w, 3) and `z` (h, w) yourself and return `film.Frame(hdr, z)`. With sky and water around it: `view = world.lake(cam, size)`, then `world.finish(...)`.
 
 **Layers**: `view = world.over(front, back)` puts one View in front of another (a traced shell over a plate of the valley).
@@ -63,6 +68,7 @@ Render with `--jobs 1`: Blender uses all cores by itself, and two of them fill t
 | `film.camera_at(S, t)` `spark_at(S, t)` `lens_at(S, t)` | camera, the one spark, focus and aperture of this second |
 | `film.sample(times, values, t)` | a smooth curve through keys: use it for everything that moves |
 | `pyro.segments(cues, t)` `lights(cues, t)` `puffs(cues, t)` | the fire as streaks, as lamps, and its smoke. Same numbers, so picture and light always agree |
+| `kits.world.valley` | the valley of S16 to S18: `build` for plates and traced layers, `lanterns(t, power)` for the lights on the river |
 | `world.lamps` `plates` `relit` `traced` `lake` `over` `finish` | see above |
 | `world.burn(p, spread, t)` | burning paper: hole, char, glowing rim |
 | `kits.world.people`: `figures([...])` `crowd(name, meshes, places, yaw)` | people from behind and against the light, standing, sitting, running, with hats and robes of their time |
