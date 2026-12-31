@@ -21,14 +21,18 @@ def boom(name, size=1.0, dark=1.0, seconds=2.6):
     phase = 2 * np.pi * np.cumsum(pitch) / SR
     # The upper skin remains audible when the fundamental vanishes on a phone.
     skin = (4 if name == "mortar" else 3) * phase + 0.4 * np.sin(45 * t)
-    wave = np.sin(phase) + 0.53 * np.sin(skin) * np.exp(-t / (0.25 * scale))
+    wave = np.sin(phase) + (0.71 if name == "mortar" else 0.53) * np.sin(skin) * np.exp(-t / (0.25 * scale))
     wave *= synth.perc(n, 0.002, 1.36 * scale)
     cutoff = 240 + 6800 / dark * synth.perc(n, 0.009 * scale, 0.32 * scale)
     air = synth.svf(synth.hp(synth.coloured(g, n, 0.8), 80), cutoff)
     wave += (0.45 if name == "mortar" else 1.25) * air * synth.perc(n, 0.004, 1.9 * scale)
+    # Leave the upper octave free for each new fracture even 50 ms into the previous shell.
+    if name.startswith(("S20-", "S21-")):
+        wave = synth.lp(wave, 4100, 4)
     snap = synth.norm(synth.grain(g, 0.002, 1600, max(2400, 14000 / dark)))
-    wave[:len(snap)] += 1.25 * snap
-    return synth.fade(np.tanh(wave), 0.00008, 0.018)
+    wave = np.tanh(wave)
+    wave[:len(snap)] += 1.13 * snap
+    return synth.fade(wave, 0.00008, 0.018)
 
 
 def _strike(track, name, t, level, size, pan, dark=1, tone=None, distance=0):
@@ -37,6 +41,8 @@ def _strike(track, name, t, level, size, pan, dark=1, tone=None, distance=0):
     if tone:
         ring = synth.modes(g, len(wave) / SR, [tone, 2 * tone, 3.02 * tone, 5.4 * tone], [1.8, 1.1, 0.5, 0.27], [1, 0.38, 0.2, 0.1])
         wave = 0.78 * wave + 0.53 * ring
+    if name.startswith("S12-"):
+        wave = np.tanh(1.55 * wave)
     # Match the first 200 ms so the take with the biggest random crest doesn't win.
     power = synth.short_loudness(synth.pan(wave[:SR // 5], pan), 0.2)[0]
     wave *= synth.db(level - power)
@@ -65,37 +71,41 @@ def _crackers(track, cue):
     start = shot("S05")["t0"]
     for i, t in enumerate(start + times * (cue["t1"] - start)):
         snap = boom(f"paper{i}", g.uniform(0.11, 0.24), 0.85, 0.28)
-        put(track, snap, t, g.uniform(0.09, 0.25), g.uniform(-0.68, 0.68))
+        put(track, snap, t, g.uniform(0.065, 0.19), g.uniform(-0.68, 0.68))
 
 
 def hits(track):
     for s in FILM["shots"]:
         sid = s["id"]
         cues = [c for c in s.get("pyro", []) if c["kind"] in ("blast", "shell")]
+        if sid == "S12":
+            # The black frame must kill even the longest ring from the metals.
+            track[:, round(s["t0"] * SR):] = 0
         for i, cue in enumerate(cues):
             t = cue["t"]
             name = f"{sid}-{cue['seed']}"
             pan = np.clip(cue["pos"][0] / 180, -0.68, 0.68)
             if sid == "S03":
-                _strike(track, name, t, -7 if not i else -15, 1.35, -0.18 * i)
+                _strike(track, name, t, -9.75 if not i else -15, 1.35, -0.18 * i)
             elif sid == "S07":
                 _strike(track, name, t, -17, 0.83, 0, 1.8)
             elif sid == "S10":
                 distance = np.linalg.norm(np.subtract(cue["pos"], s["camera"][0]["pos"]))
                 _strike(track, name, t, -19 - i * 0.55, 1.6, pan, 1.7 + i * 0.95, distance=distance)
             elif sid == "S11":
-                _strike(track, name, t, -12.5, 0.62, 0.18 * (i - 1), tone=METALS[i])
+                _strike(track, name, t, -15.2, 0.62, 0.18 * (i - 1), tone=METALS[i])
             elif sid == "S12":
-                level = -11 if i == 0 else -15 - 5 * (i >= 3)
-                _strike(track, name, t, level, 0.8, pan, tone=METALS[i] if i < 3 else None)
+                level = -12.25 if i == 0 else -17 - 5 * (i >= 3)
+                _strike(track, name, t, level, 0.8, pan if i else 0, tone=METALS[i] if i < 3 else None)
             elif sid == "S15":
-                _strike(track, "mortar", t, -9, 1.65, 0, 2)
+                _strike(track, "mortar", t, -10.75, 1.65, 0, 2)
             elif sid == "S18":
                 # S17 and S18 share a single burst. The bank is 857.5 m away.
                 _strike(track, "valley", t + 857.5 / SPEED, -5, 2.85, 0, 1.55)
             elif sid in ("S20", "S21"):
                 size = cue["radius"] / 110
-                _strike(track, name, t, -21 if sid == "S21" else -19, size, pan)
+                level = -20 if sid == "S20" else (-23 if i % 3 == 0 else -26)
+                _strike(track, name, t, level, size, pan)
     _crackers(track, shot("S05")["pyro"][0])
     for event in shot("S19")["events"][:3]:
         t = event["t"]

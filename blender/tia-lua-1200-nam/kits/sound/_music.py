@@ -81,7 +81,7 @@ def _drums(track):
     kick = np.sin(2 * np.pi * np.cumsum(55 + 95 * np.exp(-x / 0.028)) / SR) * synth.perc(n, 0.001, 0.55)
     for a, b in ((45, 48.5), (73.5, 82.5)):
         for i, t in enumerate(np.arange(a, b, STEP / 4)):
-            if i % 4 == 0:
+            if i % 4 == 0 and t != shot("S12")["t0"]:
                 put(track, kick, t, 0.24)
             if i % 8 == 4 or i % 16 == 15:
                 skin = synth.modes(g, 0.28, [188, 309, 460], [0.29, 0.19, 0.12], [1, 0.54, 0.25])
@@ -89,13 +89,13 @@ def _drums(track):
             put(track, synth.grain(g, 0.087, 5100, 11900), t, 0.09 if i % 4 == 2 else 0.046, 0.43)
     for i, t in enumerate(82.5 - 2.1 * np.linspace(1, 0, 43, endpoint=False)**1.6):
         snare = synth.grain(g, 0.17, 250, 6200)
-        put(track, snare, t, 0.09 + 0.004 * i, (-1)**i * 0.35)
+        put(track, snare, t, 0.075 + 0.003 * i, (-1)**i * 0.35)
 
 
 def _lanterns(track):
     for i, event in enumerate(shot("S14")["events"]):
         for beat, f in zip(RHYTHM, TUNE):
-            _mallet(track, event["t"] + beat * STEP * (1 + 0.21 * i), f, 0.066, -0.68 if i == 0 else 0.68)
+            _mallet(track, event["t"] + beat * STEP * (1 + 0.21 * i), f, 0.083, -0.68 if i == 0 else 0.68)
     _ensemble(track, 67.62, STEP * 2, 4.34)
     for i, flower in enumerate(shot("S23")["flowers"]):
         _mallet(track, flower["t"], MAJOR[i % 5], 0.085, np.tanh(flower["pos"][0] / 12), True)

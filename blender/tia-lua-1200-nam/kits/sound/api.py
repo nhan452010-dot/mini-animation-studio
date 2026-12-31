@@ -98,7 +98,10 @@ def _balance(stem, voice):
 def mix(stem: dict[str, np.ndarray], voice: np.ndarray | None = None) -> np.ndarray:
     """Master a copy, so the same stems can also be used with the private narration."""
     x = _balance(stem, voice)
-    for _ in range(3):
-        x *= synth.db(-14 - synth.loudness(x))
+    for iteration in range(6):
+        correction = -14 - synth.loudness(x)
+        if abs(correction) < 0.06 and iteration:
+            break
+        x *= synth.db(correction)
         x *= synth.limiter_gain(x)
     return x
