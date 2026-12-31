@@ -1,0 +1,84 @@
+"""Run with .venv/bin/python -m unittest kits.world.test_world (one Blender process)."""
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import numpy as np
+
+from film import Camera, Light, Segments
+from kits.look.api import sparks
+
+from . import api as world
+from .sky import mirror
+
+SIZE = (144, 224)
+CAM = Camera.looking((0, -1, 1), (0, 3, 1), 48)
+DARK = {"ambient": (0, 0, 0)}
+LAMPS = [Light(np.array(pos), np.array(rgb), 0.01) for pos, rgb in (
+    ((-0.9, 0., 2.), (4., 4., 4.)), ((1., 0., 0.), (2., 3., 4.)))]
+
+
+def wall(scene):
+    from realkit import bl, geo
+    g = geo.Geo()
+    g.add(np.array([[-4, 3, -3], [4, 3, -3], [4, 3, 5], [-4, 3, 5]], float), quads=np.array([[0, 1, 2, 3]]))
+    white = bl.material("white", lambda n: n.out(n.bsdf("diffuse", (1, 1, 1, 1), 0.0)))
+    bl.obj("wall", bl.mesh("wall", g, [white], smooth=False))
+
+
+class WorldTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        world.WORK.mkdir(parents=True, exist_ok=True)
+        cache = tempfile.TemporaryDirectory(dir=world.WORK)
+        cls.addClassCleanup(cache.cleanup)
+        work = patch.object(world, "WORK", Path(cache.name))
+        work.start()
+        cls.addClassCleanup(work.stop)
+        cls.p = world.plates("wall", wall, CAM, SIZE, LAMPS)
+
+    def test_white_wall(self):
+        lit = world.relit(self.p, LAMPS[:1], CAM, DARK)
+        w, h = SIZE
+        y, x = np.mgrid[:h, :w]
+        surface = CAM.pos + 4 * (CAM.forward + ((x + 0.5 - w / 2) / CAM.focal(h))[..., None] * CAM.right
+                                 + ((h / 2 - y - 0.5) / CAM.focal(h))[..., None] * CAM.up)
+        delta = surface - LAMPS[0].pos
+        d = np.linalg.norm(delta, axis=-1)
+        expected = (delta[..., 1] / (np.pi * d ** 3))[..., None] * LAMPS[0].rgb
+        np.testing.assert_allclose(lit.hdr[8:-8, 8:-8], expected[8:-8, 8:-8], rtol=0.03)
+
+    def test_addition(self):
+        both = world.relit(self.p, LAMPS, CAM, DARK)
+        parts = [world.relit(self.p, [li], CAM, DARK).hdr for li in LAMPS]
+        np.testing.assert_allclose(both.hdr, sum(parts), rtol=1e-6)
+
+    def test_turn(self):
+        turned = Camera.looking(CAM.pos, (np.tan(np.radians(3)), 0, 1), CAM.vfov)
+        fresh = world.plates("wall", wall, turned, SIZE, LAMPS)
+        a, b = [world.relit(p, LAMPS, turned, DARK) for p in (self.p, fresh)]
+        # Exclude the 13-pixel strip revealed by the turn and the reconstruction filter.
+        crop = np.s_[18:-18, 18:-18]
+        np.testing.assert_allclose(a.hdr[crop], b.hdr[crop], rtol=0.02)
+
+    def test_disk(self):
+        with patch.object(world, "_render", side_effect=AssertionError("cache miss")), patch.object(world.np, "load", wraps=np.load) as read:
+            again = world.plates("wall", wall, CAM, SIZE, LAMPS)
+            read.assert_called_once()
+        np.testing.assert_array_equal(again.lit, self.p.lit)
+
+    def test_perfect_mirror(self):
+        # The waterline is the foot of the burst at the same distance, below the horizon.
+        p = np.array([[0.2, 8., 1.8]])
+        seg = Segments(p, p, np.ones((1, 3)), np.array([0.12]))
+        line = CAM.project([*p[0, :2], 0], SIZE)[1]
+        ys = []
+        for c in (CAM, mirror(CAM)):
+            view = world.lake(CAM, SIZE)
+            sparks(view.hdr, np.full_like(view.z, np.inf), c, seg)
+            energy = view.hdr.sum(axis=(1, 2))
+            ys.append(np.average(np.arange(SIZE[1]) + 0.5, weights=energy))
+        self.assertLess(ys[0], line)
+        self.assertAlmostEqual(line - ys[0], ys[1] - line, delta=0.1)
+        self.assertTrue(view.wet[int(ys[1]), SIZE[0] // 2])
