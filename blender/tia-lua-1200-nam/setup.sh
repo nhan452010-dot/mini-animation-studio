@@ -14,13 +14,15 @@ if [ -n "$missing" ]; then
   as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $missing
 fi
 
-# Python 3.13: Blender 5.3 as a module runs on no other version
-if [ ! -x "$here/.venv/bin/python" ]; then
-  if command -v python3.13 >/dev/null; then
+# Python 3.13: Blender 5.3 as a module runs on no other version.
+# Some systems have python3.13 without ensurepip (Debian, the Codex machines): then uv makes the environment, also over a half made one.
+if ! "$here/.venv/bin/python" -m pip --version >/dev/null 2>&1; then
+  if python3.13 -c "import ensurepip" >/dev/null 2>&1; then
     python3.13 -m venv "$here/.venv"
   else
+    export PATH="$HOME/.local/bin:$PATH"
     command -v uv >/dev/null || python3 -m pip install --quiet --user uv || python3 -m pip install --quiet --user --break-system-packages uv
-    PATH="$HOME/.local/bin:$PATH" uv venv --python 3.13 --seed "$here/.venv"
+    uv venv --python "$(command -v python3.13 || echo 3.13)" --seed --allow-existing "$here/.venv"
   fi
 fi
 "$here/.venv/bin/python" -m pip install --quiet --upgrade pip
