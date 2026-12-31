@@ -89,6 +89,6 @@ def frame(t, size, quality):
     lights = pyro.lights(S["pyro"], t)
     cam = camera_at(S, t)
     still = _plates[size].cam
-    here = type(cam)(still.pos, cam.right, cam.up, cam.forward, cam.vfov / (1 + 0.03 * sample([S["t0"], S["t1"]], [-1, 1], t)))      # 60 m closer to a hill 1 km away: a slow zoom does the same
+    here = type(cam)(still.pos, cam.right, cam.up, cam.forward, cam.vfov / (1 + 0.06 * sample([S["t0"], S["t1"]], [0, 1], t)))      # 60 m closer to a hill 1 km away: a slow zoom does the same
     view = world.relit(_plates[size], lights, here, S["look"], own=4.0)
     return world.finish(S, t, here, view, pyro.segments(S["pyro"], t), lights, pyro.puffs(S["pyro"], t))

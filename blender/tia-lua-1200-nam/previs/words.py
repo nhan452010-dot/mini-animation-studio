@@ -76,6 +76,9 @@ def write(img: np.ndarray, t: float) -> np.ndarray:
             if lab["style"] == "counter":
                 a, b = (int(x) for x in text.split(" → "))
                 text = str(round(a + (b - a) * min(1, (t - lab["t0"]) / (lab["t1"] - lab["t0"] - 0.5))))
+            if lab["style"] == "word":                                               # beside the written characters, not on them
+                d.text((w * 0.76, h * 0.43), text, font=f, fill=(60, 34, 20), anchor="mm")
+                continue
             for row in _wrap(text, f, w * 0.8):
                 d.text((w / 2, h * y), row, font=f, fill=(255, 226, 180), stroke_width=max(1, h // 480), stroke_fill=(0, 0, 0), anchor="mm")
                 y += 0.095 if lab["style"] == "title" else 0.052
