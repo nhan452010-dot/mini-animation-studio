@@ -34,24 +34,86 @@ def build():
     def box(mat, center, dims):
         add(mat, geo.box(*dims, center=center, bevel=.6), False)
 
-    wood = solid("timber", (.14,.055,.025))
+    def rough(name, rgb, stretch):
+        def finish(n):
+            p = n.v("MULTIPLY",n.coord(),stretch)
+            f = n.noise(p,1,4,.62,.4)
+            albedo = n.mix(n.mr(f,.3,.72),tuple(np.array(rgb)*.23)+(1,),(*rgb,1))
+            n.out(n.principled(Base_Color=albedo, Roughness=.68, Normal=n.bump(f,.48,.00042)))
+        return bl.material(name,finish)
+    wood = rough("timber",(.18,.071,.029),(.021,.53,.48))
     brass = solid("bronze", (.6,.31,.1),.32,.78)
     clay = solid("brazier", (.18,.065,.03))
-    stone = solid("stone", (.18,.17,.15))
+    stone = rough("stone", (.23,.22,.21), (1.,1.,1.))
     coal = solid("coal", (.035,.033,.032))
     box(wood, (0,0,-20), (1300,800,40))
-    box(wood, (0,1800,450), (3000,20,2000))
+    box(bl.material("reflected fire", lambda n: n.out(n.bsdf("emit",(1,.28,.09,1),.018))), (0,1800,450), (3000,20,2000))
     box(solid("paper", (.55,.41,.27)), (-254,35,8), (190,140,16))
     pot(clay,-420,120,[(103,0),(115,94),(62,185),(64,192),(53,192),(51,160),(0,160)])
     pot(brass,-530,233,[(50,0),(67,112),(81,187),(37,229),(39,251),(44,254),(34,254)])
     pot(stone,290,25,[(44,0),(51,8),(51,16),(67,69),(69,79),(66,82),(60,82),(58,79),(51,40),(0,38)])
     pot(coal,290,25,[(57,39),(57,60),(0,60)])
     pot(brass,140,30,[(27,0),(32,6),(46,16),(55,37),(56,41),(52,41),(48,26),(0,26)])
-    honey = solid("honey", (.48,.12,.005),.18)
-    pot(honey,140,30,[(52,30),(52,38),(50,36),(47,35),(0,35)])
-    pot(honey,149,28,[(12,35),(5,39),(3,52),(2,306)])
-    pot(solid("sulphur", (.83,.65,.028)),-85,31,[(53,0),(12,42),(0,45)])
-    pot(solid("salt", (.8,.83,.9)),28,28,[(48,0),(10,51),(0,53)])
+    honey = solid("honey", (.78,.24,.009),.15,.35)
+    pot(honey,140,30,[(52,30),(52,38),(50,36),(47,35),(40,35),(30,35.25),(25,36),(20,35),(15,35),(10,36),(0,38)])
+    pot(honey,149,28,[(16,35),(9,37),(5,40),(3,49),(2.8,56),(3.4,70),(2.55,81),(2,116),(2.3,128),(2,154),(3,306)])
+    rng = np.random.default_rng(128)
+    from scipy.spatial.transform import Rotation
+
+    def scatter(name, mat, x, y, radius, height, count, needle=False):
+        # Heap relief breaks the cone. A shallow, scattered skirt catches raking light.
+        proto = []
+        for j in range(6):
+            g = geo.Geo()
+            if needle:
+                g.add(*geo.tube([[0,0,-1],[0,0,.65],[0,0,1]], [1,1,.12], n=5))
+            else:
+                v, f = geo.icosphere(0)
+                g.add(v*rng.uniform(.63,1.3,(len(v),1)), f)
+            proto.append(bl.mesh(name+str(j),g,[mat],smooth=False))
+        a = rng.uniform(0,2*np.pi,count)
+        u = rng.random(count)**.54
+        dx,dy = np.cos(a)*u*radius, np.sin(a)*u*radius
+        relief = np.sin(dx*.45)*np.cos(dy*.37)+.5*np.cos(dx*.72+dy*.24)
+        if height:
+            z = height*(1-u**1.5) + 2*relief + rng.normal(0,1.3,count)
+            z = np.maximum(z,.4)
+            dx[z<2] *= 1.25
+            dy[z<2] *= 1.25
+        else:
+            z = 59.5 + .35*relief + rng.normal(0,.18,count)
+        points = np.stack((dx+x,dy+y,z),1)
+        scales = rng.uniform(.45,1.55,(count,3))
+        if needle:
+            scales *= [.37,.38,3.1]
+        if not height:
+            scales *= .48
+        m = Rotation.random(count, random_state=rng).as_matrix()*scales[:,None,:]
+        bl.instancer(name,proto,points*.001,rng.integers(6,size=count),M=m*.001)
+
+    yellow = (.96,.76,.018,1.)
+    sulphur = bl.material("sulphur", lambda n: n.out(n.mixs(.23,n.principled(Base_Color=yellow,Roughness=.32),n.bsdf("trans",yellow))))
+    salt = solid("salt", (.76,.84,1.), .22)
+    pot(sulphur,-85,19,[(50,0),(30,20),(10,36),(0,38)])
+    pot(salt,28,17,[(46,0),(25,24),(10,42),(0,45)])
+    scatter("sulphur",sulphur,-85,19,54,44,6500)
+    scatter("frost",salt,28,17,49,53,5600,True)
+    scatter("dust",coal,290,25,55,0,9400)
+    # Paper edges and broken ink strokes. No glyphs.
+    ink = geo.Geo()
+    for i in range(16):
+        for j in range(20):
+            for _ in range(rng.integers(2,7)):
+                x = -338+11*i+rng.uniform(-3,3)
+                y = -17+5.6*j+rng.uniform(-2,2)
+                ink.add(*geo.box(rng.uniform(.25,2),rng.uniform(.25,1.5),.15,(x,y,16)))
+    bl.obj("ink",bl.mesh("ink",ink,[coal],smooth=False)).scale = (.001,)*3
+    box(wood,(-254,35,15),(2,140,3))
+    for x in (-300,-208):
+        for z in range(3,16,3):
+            box(stone,(x,35,z),(93,141,.4))
+    for z in [35,39,134,138,172,188]:
+        pot(brass,-420,120,[(64+max(0,185-z)*.6,z),(65+max(0,185-z)*.6,z+2)])
     pot(bl.material("fire", lambda n: n.out(n.bsdf("emit",(1,.24,.035,1),3))),-420,120,[(52,176),(52,180),(0,180)])
     for z in (85,350,620):
         box(wood, (0,1580,z), (2100,301,42))
@@ -102,5 +164,5 @@ def trace(t, cam, size, quality):
     bl.render_exr(str(path))
     pic = bl.read_exr(str(path))
     path.unlink()
-    rgb = oidn.denoise(pic["Combined"][...,:3].copy(),pic["Denoising Albedo"],pic["Denoising Normal"])
+    rgb = oidn.denoise(pic["Combined"][...,:3].copy(),pic["Denoising Albedo"],pic["Denoising Normal"],prefilter=False)
     return rgb.clip(0), pic["Depth"]
