@@ -1,6 +1,8 @@
 """Drag, wind and fall for bodies and the metal they shed."""
 import numpy as np
 
+from film import FILM, Segments
+
 WIND = np.array([1.2, 0.3, 0.0])
 
 
@@ -19,3 +21,17 @@ def smooth(a, b, x):
 
 def wind(c):
     return np.array(c.get("wind", WIND), float)
+
+
+def strand(a, b, rgb, radius, cam):
+    """Meet round caps near half height. Account for the lens's minimum blur even on subpixel strands."""
+    # Inset both ends by the same amount. The midpoint and integrated light are unchanged.
+    delta = b - a
+    middle = (a + b) * 0.5 - cam.pos
+    depth = np.maximum(middle @ cam.forward, 0.001)
+    projected = delta - middle * ((delta @ cam.forward) / depth)[:, None]
+    length = np.sqrt((projected ** 2).sum(1))
+    sigma = np.maximum(0.5 * radius, 0.75 * depth / cam.focal(FILM["size"][1]))
+    inset = np.minimum(0.42, 1.13 * sigma / np.maximum(length, 1e-9))
+    pad = delta * inset[:, None]
+    return Segments(a + pad, b - pad, rgb, radius)

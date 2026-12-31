@@ -4,7 +4,7 @@ import numpy as np
 from film import Light, Puffs, Segments, camera_at, shot_at
 
 from . import rnd
-from .flight import fly, smooth, wind
+from .flight import fly, smooth, strand, wind
 from .palette import colour
 
 
@@ -82,16 +82,18 @@ def _layer(c, age, shutter):
     draw = rnd.uniform(seed, i, 4)
     lives = life * (0.88 + 0.24 * rnd.uniform(seed, i, 5)) * np.where(draw < 0.08, 0.45, 1)
     size = c.get("size", max(0.12, radius * 0.004)) * (0.67 + 0.66 * rnd.uniform(seed, i, 6))
-    power = (0.24 + 1.52 * rnd.uniform(seed, i, 7)) * (draw >= 0.03)
+    power = (0.016 + rnd.uniform(seed, i, 7) ** 3.2) * (draw >= 0.03)
     power *= _charge(c) / max(power.sum(), 1e-9)
-    sink = c.get("sink", 9.81 / k) * (0.86 + 0.28 * rnd.uniform(seed, i, 8))
+    sink = c.get("sink", 9.81 / k) * (0.78 + 0.44 * rnd.uniform(seed, i, 8))
     # Upper stars lose more height than lower ones: a slightly compressed sphere as it falls.
     sink += d[:, 2] * (0.09 * radius / life)
     split = style == "crossette" and age >= 0.34 * life
     if split:
         impulse, when = _arms(c, seed, i, d, life)
         i, v0, spread, lives, size, power, sink = (np.repeat(a, 4, axis=0) for a in (i, v0, spread, lives, size, power / 4, sink))
-    origin, breeze = np.asarray(c["pos"], float), wind(c)
+    origin = np.asarray(c["pos"], float)
+    # Small eddies bend the falling ends independently. The bulk still follows the cue wind.
+    breeze = wind(c) + rnd.directions(seed, i, 28)[:, None] * (0.062 * radius / life)
 
     def at(s):
         p, v = fly(origin, v0[:, None], k, s[..., None], breeze, sink[:, None, None], c.get("settle"))
@@ -113,13 +115,16 @@ def _layer(c, age, shutter):
         return first + (colour(c["to"]) - first) * w[..., None]
 
     x, v = at(np.array([[age]]))
-    glow = smooth(0, 0.055, age) * (1 - smooth(0.72, 1, age / lives)) * (0.48 + 1.6 * np.exp(-age / 0.25))
+    glow = smooth(0, 0.055, age) * (1 - smooth(0.72, 1, age / lives)) * (0.38 + 1.6 * np.exp(-age / 0.25))
     willow = style in ("willow", "kamuro") or tail > 1.2
     glitter = c.get("glitter", 0.75 if willow else 0.0)
     if glitter:
         phase = rnd.uniform(seed, i, 10) + age * (2.2 + 4.8 * rnd.uniform(seed, i, 11))
         pulse = (0.5 + 0.5 * np.sin(2 * np.pi * phase)) ** 4
         glow *= 1 + glitter * (3.6 * pulse - 1) * (smooth(0.42, 0.84, age / lives) if willow else 1)
+    # Fuel pellets do not burn at a constant rate.
+    phase = rnd.uniform(seed, i, 31) * 2 * np.pi
+    glow *= 1 + 0.22 * np.sin(phase + age * (4 + 9 * rnd.uniform(seed, i, 32)))
     rgb = tint(age) * (power * glow)[:, None, None]
     on = (power * glow) > 0
     head = Segments(x[on, 0], (x - v * min(age, shutter))[on, 0], rgb[on, 0], size[on])
@@ -129,7 +134,7 @@ def _layer(c, age, shutter):
     # Pin the emission times to each star. Only the partial first and last intervals change length as the shutter advances.
     m = c.get("nodes", 12)
     phase = rnd.uniform(seed, i, 12)[:, None]
-    duration = tail * (0.62 + 0.38 * rnd.uniform(seed, i, 18))[:, None]
+    duration = tail * (0.72 + 0.28 * rnd.uniform(seed, i, 18))[:, None]
     step = duration / m
     lag = np.clip(np.arange(m + 2) - 1 + (age / step - phase) % 1, 0, m) * step
     born = np.clip(age - lag, 0, lives[:, None])
@@ -143,27 +148,42 @@ def _layer(c, age, shutter):
     if ember:
         heat = c.get("kelvin", 2300) / 2450 * (1 + 0.09 * spread[:, None])
         h = np.clip((1 - u) * heat, 0, 1.2)
-        warm = np.stack([np.ones_like(h), 0.018 + 0.56 * h ** 1.12, 0.003 + 0.18 * h ** 3], -1)
+        warm = np.stack([np.ones_like(h), 0.014 + 0.53 * h ** 1.05, 0.004 + 0.17 * h ** 2.5], -1)
     else:
         warm = tint((born[:, :-1] + born[:, 1:]) * 0.5)
     fraction = (1 - np.clip(u, 0, 1)) ** 1.55
-    amount = power[:, None] * c.get("tailPower", 0.55) * dt * 2.55 * fraction
+    # Less metal is shed in the first instant. Leave room to see into the heart of the shell.
+    fraction *= smooth(0, min(0.38, life * 0.07), born[:, :-1] - 0.5 * dt * duration)
+    amount = power[:, None] * c.get("tailPower", 0.55) * dt * (1.30 if ember else 2.05) * fraction
     if c.get("speckle", True):
         cell = i[:, None] * 65537 + np.rint(born[:, 1:] / step - phase).astype(int)
-        amount *= 0.74 + 0.52 * rnd.uniform(seed, cell, 13)
+        amount *= 0.82 + 0.36 * rnd.uniform(seed, cell, 13)
     e = warm * amount[..., None]
     keep = amount > 0
     a, b = p[:, :-1][keep], p[:, 1:][keep]
-    r = (size[:, None] * (0.46 - 0.30 * u))[keep]
+    r = (size[:, None] * (0.52 - 0.30 * u))[keep]
+    t = c["t"] + age
+    cam = camera_at(shot_at(t), t)
+    width = np.broadcast_to(size[:, None], amount.shape)[keep]
     if not ember or not c.get("speckle", True):
-        return Segments.join([head, Segments(a, b, e[keep], r)])
+        return Segments.join([head, strand(a, b, e[keep], r, cam)])
     # Split the light between a continuous strand and detached, short-lived glints.
-    drift = rnd.directions(seed, cell[keep], 15) * (size[:, None] * (0.4 + 3.0 * u))[keep, None]
+    shear = rnd.directions(seed, i, 15)[:, None]
+    drift = shear * (size[:, None] * (old / duration) * 5.0)[..., None]
+    # A lighter ribbon separates gradually and fragments only at its cool end.
+    waviness = np.sin(5.0 * born + phase * 19) + 0.45 * np.sin(10.0 * born + phase * 53)
+    q = p + drift * (1 + 0.17 * waviness[..., None])
     j = rnd.uniform(seed, cell[keep], 17)
-    centre = a + (b - a) * j[:, None] + drift
-    length = (0.14 + 0.25 * j)[:, None] * (b - a)
-    share = (0.045 + 0.35 * u[keep] ** 3)[:, None]
-    return Segments.join([head, Segments(a, b, e[keep] * (1 - share), r), Segments(centre, centre + length, e[keep] * share, r * 0.65)])
+    share = (0.09 + 0.13 * j)[:, None]
+    loose = smooth(0.46, 0.9, u[keep]) * j
+    start, end = q[:, :-1][keep], q[:, 1:][keep]
+    # Cold grains move apart as drag takes hold, not in evenly spaced dashes.
+    delta = end - start
+    drift = rnd.directions(seed, cell[keep], 36) * (width * loose * 2.4)[:, None]
+    start += drift + delta * (loose * j)[:, None]
+    end += drift - delta * (loose * (1 - j))[:, None]
+    return Segments.join([head, strand(a, b, e[keep] * (1 - share), r, cam),
+                          strand(start, end, e[keep] * share, r * 0.65, cam)])
 
 
 def segments(c, t, shutter):
@@ -189,8 +209,9 @@ def lights(c, t):
     weight = fire.rgb.sum(1)
     if not weight.sum():
         return []
-    centre = np.average(fire.a, 0, weights=weight)
-    radius = np.sqrt(np.average(((fire.a - centre) ** 2).sum(1), weights=weight))
+    mid = (fire.a + fire.b) * 0.5
+    centre = np.average(mid, 0, weights=weight)
+    radius = np.sqrt(np.average(((mid - centre) ** 2).sum(1), weights=weight))
     distance = np.linalg.norm(centre - camera_at(shot_at(t), t).pos)
     # The centre gives up energy continuously to four broad regions as the sphere fills the view.
     share = 0.8 * smooth(0.18, 0.46, radius / max(distance, 0.001))

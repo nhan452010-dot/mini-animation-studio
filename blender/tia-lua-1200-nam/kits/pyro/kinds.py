@@ -7,11 +7,11 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from film.curves import sample
+from film import camera_at, sample, shot_at
 from film.types import Light, Puffs, Segments
 
 from . import rnd, shell
-from .flight import fly, smooth, wind
+from .flight import fly, smooth, strand, wind
 from .palette import black_body, colour
 
 
@@ -27,7 +27,7 @@ def _trail(at, t, born, life, tail, m, seed, rgb, power, size, kelvin, shutter, 
     if not len(i) or not ((age >= 0) & (age < life + tail)).any():
         return None
     scale = 0.67 + 0.66 * rnd.uniform(seed, i, 20)
-    bright = power * (0.25 + 1.5 * rnd.uniform(seed, i, 21))
+    bright = power * (0.08 + 1.75 * rnd.uniform(seed, i, 21) ** 2)
     glow = smooth(0, 0.035, age) * (1 - smooth(0.76, 1, age / life))
     on = glow > 0
     head = at(np.maximum(0, np.stack([age, age - shutter], -1)))
@@ -43,7 +43,7 @@ def _trail(at, t, born, life, tail, m, seed, rgb, power, size, kelvin, shutter, 
     p = at(s) + old[..., None] * (air * 0.6 - np.array([0, 0, 1.3]))
     cell = i[:, None] * 65537 + np.rint(s / step - phase).astype(int)
     drift = rnd.directions(seed, cell, 24)
-    p += drift * old[..., None] * (size * 0.7)
+    p += drift * old[..., None] * (size * 0.46)
     dt = -np.diff(s, axis=1) / duration
     u = (old[:, :-1] + old[:, 1:]) / (2 * duration)
     heat = _embers(u, 1.0, kelvin * (0.86 + 0.14 * scale[:, None]))
@@ -51,7 +51,7 @@ def _trail(at, t, born, life, tail, m, seed, rgb, power, size, kelvin, shutter, 
     energy = heat * (2.5 * bright[:, None] * noise * dt)[..., None]
     keep = (dt > 0) & (u < 1)
     r = size * scale[:, None] * (0.6 - 0.42 * u)
-    return Segments.join([body, Segments(p[:, :-1][keep], p[:, 1:][keep], energy[keep], r[keep])])
+    return Segments.join([body, strand(p[:, :-1][keep], p[:, 1:][keep], energy[keep], r[keep], camera_at(shot_at(t), t))])
 
 
 def _comet_segments(c, t, shutter):
