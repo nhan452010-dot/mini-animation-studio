@@ -126,3 +126,19 @@ class Film(unittest.TestCase):
             developed = look.develop(img * intensity, {"id": "S12"}, 45.9)
             red = developed[240, 135 if intensity == 8 else 137].astype(float)
             self.assertGreater(red[0], 3 * max(red[1:]))
+
+    def test_unresolved_star_field(self):
+        # The storyboard samples look at double size before the film curve.
+        n = 3000
+        xyz = np.random.default_rng(571).uniform([-.3, 1., -.55], [.3, 1., .55], (n, 3))
+        stars = Segments(xyz, xyz, np.full((n, 3), 5 / CAM.focal(960)**2), np.full(n, 1e-5))
+        means = []
+        for w in (270, 540, 1080):
+            scale = 2 if w == 270 else 1
+            h = w * 16 // 9
+            hdr = np.zeros((h * scale, w * scale, 3), np.float32)
+            look.sparks(hdr, np.full(hdr.shape[:2], np.inf, np.float32), CAM, stars)
+            if scale == 2:
+                hdr = hdr.reshape(h, 2, w, 2, 3).mean((1, 3))
+            means.append(look.develop(hdr, {}, .03).mean())
+        self.assertLess(np.ptp(means), .01 * 255)

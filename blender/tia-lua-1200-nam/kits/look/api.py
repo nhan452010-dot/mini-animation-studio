@@ -89,6 +89,16 @@ def develop(hdr: np.ndarray, shot: dict, t: float) -> np.ndarray:
     np.nan_to_num(x, copy=False)
     x *= float(look.get("exposure", 1.))
     light = bloom(x, float(look.get("bloom", .16)))
+    # Sparks default to a 0.75 pixel radius at the draft sampling rate. On a finer
+    # sensor, approach the same angular spread above grey, easing off at the shoulder.
+    # Keeping some direct light preserves the sharp centre of a moving point.
+    width = x.shape[1]
+    if width > 540:
+        fraction = .6
+        sigma = .75 * np.sqrt(((width / 540)**2 - 1) / fraction)
+        peak = np.maximum.reduce(cv2.split(light))
+        bright = light * (fraction * (1 - .18 / np.maximum(.18, peak)) / (1 + peak / 24))[..., None]
+        light = light - bright + _blur(bright, sigma)
     name = shot.get("id", "")
     n = int(name[1:]) if name[1:].isdigit() else 0
     grade = next((g for end, g in _CHAPTERS if 0 < n <= end), _SALTS)
