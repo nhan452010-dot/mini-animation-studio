@@ -27,7 +27,12 @@ def _splat(img, zbuf, ax, ay, bx, by, z, sig, coc, rgb):
     weights = np.empty(512, np.float32)
     for i in range(len(ax)):
         s, r = sig[i], coc[i]
+        dx, dy = bx[i] - ax[i], by[i] - ay[i]
+        length2 = dx * dx + dy * dy
         mix = min(1., max(0., (r / s - 1.5) / 2.5))
+        # During a long exposure the pupil sweeps along the track, softening its edges.
+        if mix > 0:
+            mix *= r * r / (r * r + length2)
         variance = s * s + 0.25 * r * r
         falloff = -0.5 / variance
         reach = r + 1.5 * s if mix >= 1 else 3.25 * np.sqrt(variance)
@@ -35,8 +40,7 @@ def _splat(img, zbuf, ax, ay, bx, by, z, sig, coc, rgb):
         top, bottom = min(ay[i], by[i]) - reach, max(ay[i], by[i]) + reach
         if right < 0 or bottom < 0 or left >= w or top >= h:
             continue
-        dx, dy = bx[i] - ax[i], by[i] - ay[i]
-        inv = 1.0 / max(dx * dx + dy * dy, 1e-12)
+        inv = 1.0 / max(length2, 1e-12)
         slope = dx / dy if abs(dy) > 1e-6 else 0.0
         half = reach * np.sqrt(1.0 + slope * slope)
         x0, x1 = int(np.ceil(left - .5)), int(np.floor(right - .5))

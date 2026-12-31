@@ -41,3 +41,39 @@ class Sparks(unittest.TestCase):
         hidden = stroke(-9.5, 9.5, wall=True)
         self.assertFalse(hidden[:, :32].any())
         np.testing.assert_array_equal(hidden[:, 32:], img[:, 32:])
+
+
+class Defocus(unittest.TestCase):
+    def test_disc(self):
+        h = 512
+        z = np.full((h, h), np.inf, np.float32)
+        hdr = np.zeros((h, h, 3), np.float32)
+        hdr[256, 256] = RGB[0]
+        lens = (1., 40 / CAM.focal(h))
+        blurred = look.defocus(hdr, z, CAM, lens)
+        np.testing.assert_allclose(blurred.sum((0, 1), dtype=float), RGB[0], rtol=1e-6)
+        np.testing.assert_allclose(blurred[256], blurred[:, 256], atol=1e-8)
+        centre, rim, outside = blurred[256, [256, 274, 278], 0]
+        self.assertLess(centre, rim)
+        self.assertLess(rim, 1.2 * centre)
+        self.assertLess(outside, 1e-6)
+        light = stroke(.5, .5, h, lens)
+        np.testing.assert_allclose(light.sum((0, 1), dtype=float), RGB[0], rtol=1e-6)
+        self.assertGreater(light[255, 274, 0], light[255, 256, 0])
+
+    def test_sharp_occluder(self):
+        z = np.full((240, 180), np.inf, np.float32)
+        hdr = np.full((*z.shape, 3), .025, np.float32)
+        z[:, :90] = 1
+        hdr[:, :90] = 50
+        np.testing.assert_allclose(look.defocus(hdr, z, CAM, (1., .09)), hdr, atol=1e-6)
+
+    def test_mixed_depth_energy(self):
+        rng = np.random.default_rng(4)
+        hdr = rng.random((240, 180, 3), dtype=np.float32)
+        hdr[120, 89] *= 10000
+        z = np.full(hdr.shape[:2], np.inf, np.float32)
+        z[:, 90:] = 1
+        z[150:] = .8
+        out = look.defocus(hdr, z, CAM, (1., .09))
+        np.testing.assert_allclose(out.sum((0, 1), dtype=float), hdr.sum((0, 1), dtype=float), rtol=1e-6)
