@@ -29,8 +29,8 @@ export const Title: React.FC<{ cover?: boolean }> = ({ cover }) => {
   }
   const y = height * 0.61;
   const size = 154;
-  const line = 187;
-  const sub = 80;
+  const line = 200;
+  const sub = 88;
   return (
     <>
       <TextBlock {...box} y={y} align="center" maxLines={1} text={name}
@@ -73,13 +73,14 @@ const LabelText: React.FC<{ label: Label; second: boolean }> = ({ label, second 
       </div>
     );
   }
+  // Centre the ink in the ruled column immediately right of the characters.
   if (style === "word") {
-    return <TextBlock x={width * 0.485} width={width * 0.4} y={height * 0.43 - 40} height={80}
+    return <TextBlock x={width * 0.585} width={width * 0.2} y={height * 0.43 - 40} height={80}
       valign="middle" align="center" style={looks.word} text={text} maxLines={1} qaId={style} color="#3c2214" />;
   }
-  const font = looks[style as keyof typeof looks];
+  const font = style === "note" ? looks.note : looks.place;
   return (
-    <TextBlock x={left} width={width * 0.4} y={top + (second ? 63 : 0)} align="left"
+    <TextBlock x={left} width={width * (style === "note" ? 0.34 : 0.4)} y={top + (second ? 63 : 0)} align="left"
       style={font} text={text} maxLines={2} qaId={style}
       color={style === "note" ? ivory : gold}
       outline={{ color: "#180f0a", width: 0.04 }}
