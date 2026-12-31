@@ -1,88 +1,24 @@
-"""Sound kit. Version 0 is a sketch, enough to feel the rhythm; lane C replaces the inside. The two functions keep their names, arguments and meaning.
+"""Sound kit. Deterministic stereo for all 28 shots.
 
     stems() -> {"hits", "texture", "beat", "music"}   each (2, n) float at 48 kHz, n = the whole film
     mix(stems, voice=None) -> (2, n)                  finished mix at -14 LUFS, true peak below -1 dB; `voice` (2, n) ducks the rest
 
 Every hit is read from the fireworks cues and beats in the shot files, so sound and picture cannot drift apart. Silence is written, not left over: see QUIET.
 """
-import sys
-from pathlib import Path
-
 import numpy as np
 
 from film import FILM
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "styles" / "realistic" / "blender"))
-from realkit import synth  # noqa: E402
+from ._common import C as C, N, SR, note, put, synth
+from ._hits import boom as boom, hits as _hits
 
-SR, N = synth.SR, int(round(FILM["seconds"] * synth.SR))
-QUIET = [(10.35, 11.0), (25.34, 25.75), (44.78, 45.0), (59.0, 59.5), (63.25, 67.0), (82.5, 83.2), (103.0, 107.5)]   # hits, texture and music are shut here; the heart (beat) goes on
-DEAD = [(25.34, 25.75), (44.78, 45.0), (59.0, 59.5)]                      # and here not even the room: zero
-C = {n: 440 * 2 ** ((i - 9) / 12) for i, n in enumerate("C Db D Eb E F Gb G Ab A Bb B".split())}
-
-
-def note(name: str, octave: int) -> float:
-    return C[name] * 2.0 ** (octave - 4)
-
-
-def put(track, x, t, gain=1.0, pan=0.0):
-    """Adds a mono or stereo sound that starts at film second t."""
-    x = synth.pan(x, pan) if np.ndim(x) == 1 else x
-    i = int(round(t * SR))
-    a, b = max(0, -i), min(x.shape[1], N - i)
-    if b > a:
-        track[:, i + a:i + b] += gain * x[:, a:b]
-
-
-def boom(name, size=1.0, dark=1.0, seconds=2.6):
-    """A burst: crack, body, rumble. size 0.2 (cracker) .. 3 (the great shell)."""
-    g, n = synth.rng(name), synth.ns(seconds * (0.5 + 0.5 * size))
-    t = synth.tt(n)
-    f = 46 / size ** 0.35 * (1 + 2.4 * np.exp(-t / 0.035))
-    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / (0.22 * size ** 0.7))
-    crack = synth.bp(synth.white(g, n), 300, 7000 / dark) * np.exp(-t / 0.018)
-    rumble = synth.lp(synth.coloured(g, n, 1.6), 420 / dark) * np.exp(-t / (0.55 * size))
-    return synth.fade(synth.norm(1.0 * body + 0.55 * crack + 0.9 * synth.norm(rumble)), 0.0005, 0.1)
+QUIET = [(10.75, 11.0), (25.32, 25.75), (44.78, 45.0), (59.0, 59.5), (64.5, 67.0), (82.5, 86.7), (102.3, 107.5)]   # hits, texture and music are shut here; the heart (beat) goes on
+DEAD = [(25.32, 25.75), (44.78, 45.0), (59.0, 59.5)]                      # and here not even the room: zero
 
 
 def heart(strong=1.0):
     t = synth.tt(synth.ns(0.24))
     return strong * np.sin(2 * np.pi * np.cumsum(38 + 30 * np.exp(-t / 0.03)) / SR) * np.exp(-t / 0.07)
-
-
-def _hits(track):
-    for s in FILM["shots"]:
-        for k, c in enumerate(s.get("pyro", [])):
-            name = f'{s["id"]}{k}'
-            if c["kind"] == "shell" and s["id"] not in ("S16", "S17", "S18"):
-                size = np.clip(c["radius"] / 70, 0.5, 1.4)
-                put(track, boom(name, size, 1.2), c["t"], 0.42 * size, np.clip(c["pos"][0] / 160, -0.7, 0.7))
-                if c["t"] > 0.4 and s["id"] in ("S10", "S12"):
-                    g, n = synth.rng("w" + name), synth.ns(0.5)
-                    put(track, synth.svf(synth.white(g, n), 1500 + 1800 * np.linspace(0, 1, n), 14, "bp") * synth.env(n, [(0, 0), (0.4, 1), (0.5, 0)]), c["t"] - 0.5, 0.05)
-            elif c["kind"] == "blast" and c.get("radius", 1) > 0.1:
-                put(track, boom(name, 1.5 if s["id"] == "S03" else 1.1, 1.0), c["t"], 0.85)
-            elif c["kind"] == "blast":
-                g = synth.rng(name)
-                f = {43.0: note("D", 3), 43.75: note("A", 3), 44.5: note("F", 4)}.get(c["t"], 200.0)
-                put(track, synth.modes(g, 1.4, [f, 2 * f, 3.01 * f, 5.4 * f], [1.2, 0.7, 0.4, 0.2], [1, 0.5, 0.3, 0.15]) * 0.5, c["t"], 0.5)
-                put(track, boom(name, 0.6, 1.0, 1.0), c["t"], 0.5)
-            elif c["kind"] == "crackers":
-                g = synth.rng(name)
-                for i in range(c["count"]):
-                    put(track, boom(f"c{i % 9}", 0.22, 0.7, 0.5), c["t"] + (c["t1"] - c["t"]) * (i + 0.6 * g.random()) / c["count"], 0.34 * g.uniform(0.6, 1.1), g.uniform(-0.6, 0.6))
-            elif c["kind"] == "comet":
-                g, n = synth.rng(name), synth.ns(c["seconds"])
-                put(track, synth.svf(synth.white(g, n), 700 + 1100 * np.linspace(0, 1, n), 9, "bp") * synth.env(n, [(0, 0), (0.1, 1), (c["seconds"], 0)]), c["t"], 0.07, g.uniform(-0.7, 0.7))
-    thump = boom("thump", 1.9, 2.2)
-    put(track, thump, 59.5, 1.0)
-    big = boom("great", 3.0, 0.9, 3.4)                                         # light at 64.5, sound at 67.0: 857 m of air
-    put(track, big, 67.0, 1.25)
-    put(track, boom("echo", 2.4, 3.0, 3.0), 68.55, 0.35, -0.5)
-    g = synth.rng("whoosh")                                                    # cables and deck that shoot past the lens
-    for i, t in enumerate(np.r_[np.arange(74.3, 75.7, 0.14), 76.05, 76.3]):
-        n = synth.ns(0.26)
-        put(track, synth.svf(synth.white(g, n), 500 + 1500 * np.sin(np.pi * np.linspace(0, 1, n)), 2.0, "bp") * np.hanning(n), t, 0.20, 0.8 * (-1) ** i)
 
 
 def _texture(track):
@@ -218,8 +154,6 @@ def stems() -> dict[str, np.ndarray]:
         track = np.zeros((2, N))
         make(track)
         out[name] = track if name == "beat" else track * gate
-    room = synth.impulse_response("air", 1.9, 0.25, 0.05, [(0.11, 0.3), (0.19, 0.22)], 0.5)
-    out["hits"] = (out["hits"] + 0.35 * synth.convolve(out["hits"], room)) * gate           # no echo hangs into a written silence
     return out
 
 
