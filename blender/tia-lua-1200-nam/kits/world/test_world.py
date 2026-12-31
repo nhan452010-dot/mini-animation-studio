@@ -167,3 +167,14 @@ class EffectsTest(unittest.TestCase):
         cropped = world.burn(q[:, 50:], x[:, 50:], 17.8)
         for k in vars(a):
             np.testing.assert_array_equal(getattr(a, k)[:, 50:], getattr(cropped, k))
+
+    def test_sleeve(self):
+        from .people import _sleeve
+        # A vertical forearm must not collapse into a line, even at a right-angle bend.
+        shoulder = np.array([0.16, 0, 1.4])
+        elbow = np.array([0.46, 0, 1.4])
+        wrist = np.array([0.46, 0, 1.68])
+        v, tri = _sleeve(shoulder, elbow, wrist)
+        a, b, c = v[tri].transpose(1, 0, 2)
+        self.assertTrue((np.linalg.norm(np.cross(b - a, c - a), axis=1) > 1e-9).all())
+        self.assertGreater(np.linalg.norm(v - elbow, axis=1).min(), 0.055)
