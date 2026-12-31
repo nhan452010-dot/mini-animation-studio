@@ -77,3 +77,52 @@ class Defocus(unittest.TestCase):
         z[150:] = .8
         out = look.defocus(hdr, z, CAM, (1., .09))
         np.testing.assert_allclose(out.sum((0, 1), dtype=float), hdr.sum((0, 1), dtype=float), rtol=1e-6)
+
+
+class Film(unittest.TestCase):
+    def test_exposure_across_presets(self):
+        # Same angular size and intensity at every resolution, including an unresolved source.
+        means = []
+        for w in (270, 540, 1080):
+            h = w * 16 // 9
+            hdr = np.full((h, w, 3), .18, np.float32)
+            hdr[:h//3] = .004
+            hdr[h//2:3*h//4, w//3:2*w//3] = RGB[0] * 8
+            seg = Segments(np.array([[0., 10., 1.]]), np.array([[.2, 10., 1.]]), RGB * .01, np.array([1e-4]))
+            fire = np.zeros_like(hdr)
+            look.sparks(fire, np.full((h, w), np.inf, np.float32), CAM, seg)
+            total = fire.sum((0, 1), dtype=float) / (CAM.focal(h) / 10)**2
+            np.testing.assert_allclose(total, RGB[0] * .01, rtol=1e-6)
+            means.append(look.develop(hdr + fire, {"id": "S12"}, 45.9).mean((0, 1)))
+        self.assertLess(np.ptp(means, axis=0).max(), .5)
+
+    def test_grain_and_black(self):
+        hdr = np.full((480, 270, 3), .18, np.float32)
+        first = look.develop(hdr, {}, 1.)
+        other = look.develop(hdr, {}, 1. + 1/30)
+        np.testing.assert_array_equal(first, look.develop(hdr, {}, 1.))
+        crop = first[200:280, 95:175, 0].astype(float)
+        self.assertAlmostEqual(crop.std() / 255, .006, delta=.0003)
+        self.assertGreater(np.abs(first.astype(float) - other).mean(), 1.)
+        self.assertGreater(crop.mean(), first[:30, :30].mean())
+        self.assertFalse(look.develop(hdr * 0, {"id": "S26"}, 106.).any())
+        from film import shot
+        for t in (44.78, 44.99):
+            self.assertFalse(look.develop(hdr, shot("S11"), t).any())
+        self.assertTrue(look.develop(hdr, shot("S11"), 45.).any())
+
+    def test_bloom_and_red(self):
+        from kits.pyro.palette import SALTS
+        img = np.zeros((480, 270, 3), np.float32)
+        img[240, 135] = SALTS["red"]
+        for intensity in (8, 300):
+            glow = look.bloom(img * intensity, .2)
+            np.testing.assert_allclose(glow.sum((0, 1), dtype=float), np.array(SALTS["red"]) * intensity, rtol=1e-6)
+            across, down = glow[240, 145, 0], glow[250, 135, 0]
+            if intensity == 8:
+                self.assertAlmostEqual(float(across), float(down), places=6)
+            else:
+                self.assertGreater(across, 2 * down)
+            developed = look.develop(img * intensity, {"id": "S12"}, 45.9)
+            red = developed[240, 135 if intensity == 8 else 137].astype(float)
+            self.assertGreater(red[0], 3 * max(red[1:]))
