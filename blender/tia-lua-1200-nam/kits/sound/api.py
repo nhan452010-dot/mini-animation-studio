@@ -7,75 +7,35 @@ Every hit is read from the fireworks cues and beats in the shot files, so sound 
 """
 import numpy as np
 
-from film import FILM
+from film import shot
 
 from ._common import C as C, N, SR, note, put, synth
 from ._hits import boom as boom, hits as _hits
+from ._texture import texture as _texture
 
-QUIET = [(10.75, 11.0), (25.32, 25.75), (44.78, 45.0), (59.0, 59.5), (64.5, 67.0), (82.5, 86.7), (102.3, 107.5)]   # hits, texture and music are shut here; the heart (beat) goes on
-DEAD = [(25.32, 25.75), (44.78, 45.0), (59.0, 59.5)]                      # and here not even the room: zero
+DEAD = [(10.75, 11.0), (12.4, 12.5), (25.32, 25.75), (44.78, 45.0), (59.0, 59.5)]
+SPACE = (102.3, shot("S26")["ignite"]["t"])
+QUIET = DEAD + [(64.5, 67.0), (82.5, 86.7), SPACE]
 
 
 def heart(strong=1.0):
-    t = synth.tt(synth.ns(0.24))
-    return strong * np.sin(2 * np.pi * np.cumsum(38 + 30 * np.exp(-t / 0.03)) / SR) * np.exp(-t / 0.07)
-
-
-def _texture(track):
-    g = synth.rng("texture")
-
-    def bed(t0, t1, lo, hi, level, points=None, colour=1.0):
-        n = synth.ns(t1 - t0)
-        x = synth.wide(g, lambda q: synth.bp(synth.coloured(q, n, colour), lo, hi))
-        put(track, x / (np.abs(x).max() + 1e-9) * synth.env(n, points or [(0, 0), (0.3, 1), (t1 - t0 - 0.3, 1), (t1 - t0, 0)]), t0, level)
-
-    def sparks(t0, t1, rate, level, lo=1800, hi=9000, pan=0.0):
-        n = synth.ns(t1 - t0)
-        put(track, synth.fade(synth.crackle(g, n, rate, lo, hi, 0.006), 0.02, 0.05), t0, level, pan)
-
-    bed(0, 10.35, 40, 260, 0.16)                                               # the furnace
-    sparks(0, 10.35, 14, 0.10)
-    bed(11.0, 12.5, 900, 9000, 0.35, [(0, 0), (1.45, 1), (1.5, 0)], 0.3)       # the powder catches
-    bed(12.7, 16.4, 60, 900, 0.30)
-    sparks(12.7, 18.5, 60, 0.20, 500, 5000)
-    bed(17.3, 18.5, 300, 4000, 0.20)
-    n = synth.ns(4.8)                                                          # the ground rat spins
-    spin = synth.svf(synth.white(g, n), 2300 + 700 * np.sin(2 * np.pi * 5 * synth.tt(n)), 5, "bp") * (0.6 + 0.4 * np.sin(2 * np.pi * 5 * synth.tt(n)))
-    put(track, np.stack([spin * (0.5 + 0.4 * np.sin(5 * synth.tt(n))), spin * (0.5 - 0.4 * np.sin(5 * synth.tt(n)))]) * synth.env(n, [(0, 0.3), (4.5, 1), (4.8, 0)]), 20.5, 0.30)
-    for t in (28.25, 29.375, 30.5, 31.6):                                      # four waves of rockets over Rome
-        bed(t, t + 1.8, 500, 7000, 0.40, [(0, 0), (0.12, 1), (1.8, 0)], 0.5)
-    sparks(34.1, 40.4, 45, 0.16)
-    bed(40.5, 44.78, 120, 1500, 0.10, [(0, 0), (0.3, 1), (4.2, 1), (4.28, 0)])
-    bed(48.5, 57.0, 200, 1200, 0.05)                                           # evening wind
-    n = synth.ns(1.95)                                                         # the fuse runs round the mouth, and round the listener
-    a = np.linspace(0, 2 * np.pi, n)
-    fizz = synth.bp(synth.white(g, n), 1800, 9000) + 2 * synth.crackle(g, n, 150, 2000, 9000, 0.004)
-    put(track, synth.pan(synth.norm(fizz), -np.sin(a)) * synth.env(n, [(0, 0.6), (1.9, 1), (1.95, 0)]), 57.0, 0.16)
-    n = synth.ns(3.3)                                                          # the climb: wind and the whistle of the shell
-    t = synth.tt(n)
-    f = 1150 - 620 * (t / 3.3) ** 0.7 + 14 * np.sin(2 * np.pi * 6.5 * t)
-    put(track, (0.6 * np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.2 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * synth.env(n, [(0, 0), (0.1, 1), (2.8, 0.7), (3.25, 0)]), 60.0, 0.13)
-    bed(60.0, 63.25, 150, 2400, 0.30, [(0, 0.5), (0.8, 1), (3.0, 0.35), (3.25, 0)])
-    sparks(67.9, 72.2, 260, 0.26, 1500, 11000)                                 # the gold rain crackles
-    bed(74.8, 77.0, 900, 9000, 0.16, None, 0.4)
-    bed(83.2, 95.0, 200, 1600, 0.035)                                          # the quiet river
-    bed(95.0, 97.6, 200, 4000, 0.22, [(0, 0), (0.9, 1), (2.6, 0)])             # the air thins out
-    sparks(109.5, 112.9, 420, 0.26, 2200, 12000)                               # the sparkler
-    n = synth.ns(6.6)
-    t = synth.tt(n)
-    put(track, np.sin(2 * np.pi * 4300 * t) * np.clip(np.sin(2 * np.pi * 21 * t), 0, 1) * (np.sin(2 * np.pi * 1.1 * t) > 0.1) * synth.env(n, [(0, 0), (1, 1), (5.4, 1), (6.4, 0)]), 109.5, 0.018, 0.5)
+    t = synth.tt(synth.ns(0.235))
+    phase = 2 * np.pi * np.cumsum(note("D", 2) * (1 + 0.41 * np.exp(-t / 0.026))) / SR
+    wave = np.sin(phase) + 0.22 * np.sin(2 * phase) + 0.16 * np.sin(3 * phase)
+    return strong * wave * synth.perc(len(t), 0.009, 0.355)
 
 
 def _beat(track):
-    for t in range(0, 10):
-        put(track, heart(0.9), t, 0.55)
-        put(track, heart(0.6), t + 0.24, 0.55)
-    for s in FILM["shots"]:
-        for b in s.get("beats", []):
-            put(track, heart(1.0), b, 1.0)
-            put(track, heart(0.65), b + 0.24, 1.0)
-    put(track, heart(0.9), 115.0, 0.55)
-    put(track, heart(0.6), 115.24, 0.55)
+    for a, b, level in ((0, 11, 0.32), (49, 53, 0.29), (114, 116, 0.32)):
+        for t in range(a, b):
+            put(track, heart(), t, level)
+            put(track, heart(0.58), t + 0.24, level)
+    for sid in ("S15", "S23"):
+        for t in shot(sid)["beats"]:
+            put(track, heart(), t, 0.39)
+            put(track, heart(0.62), t + 0.24, 0.39)
+    for t in (63.5, 64.0):
+        put(track, heart(), t, 0.25)
 
 
 def _music(track):
@@ -86,7 +46,8 @@ def _music(track):
         n = synth.ns(t1 - t0 + 0.6)
         for k, (a, o) in enumerate(names):
             f = note(a, o) * (1 + 0.002 * synth.wander(g, n, 3))
-            put(dry, synth.lp(synth.harm(f, 14, 1.35, g, 5000), bright) * synth.env(n, [(0, 0), (min(0.5, (t1 - t0) / 3), 1), (t1 - t0, 0.85), (t1 - t0 + 0.6, 0)]), t0, level / len(names), (-1) ** k * 0.35)
+            tone = synth.lp(synth.harm(f, 14, 1.35, g, 5000), bright)
+            put(dry, tone * synth.env(n, [(0, 0), (min(0.5, (t1 - t0) / 3), 1), (t1 - t0, 0.85), (t1 - t0 + 0.6, 0)]), t0, level / len(names), (-1) ** k * 0.35)
 
     def drum(t, kind, level):
         n = synth.ns(0.4)
@@ -140,32 +101,34 @@ def _music(track):
     track += dry + 0.5 * wet
 
 
-def _gate(windows, close=0.05):
-    """1 outside the windows, 0 inside; shut when a window begins, open again within 4 ms at its end."""
-    gate, t = np.ones(N), np.arange(N) / SR
+def _gate(windows, close=0.005):
+    """Close just before a rest. Leave the next attack intact, including its first 2 ms."""
+    gate = np.ones(N)
+    fade = np.cos(np.linspace(0, np.pi / 2, synth.ns(close)))**2
     for a, b in windows:
-        gate *= 1 - np.clip((t - a) / close + 1, 0, 1) * np.clip((b - t) / 0.004, 0, 1)
+        start = round(a * SR)
+        gate[start - len(fade):start] *= fade
+        gate[start:round(b * SR)] = 0
     return gate
 
 
 def stems() -> dict[str, np.ndarray]:
-    out, gate = {}, _gate(QUIET)
+    out = {}
     for name, make in (("hits", _hits), ("texture", _texture), ("beat", _beat), ("music", _music)):
         track = np.zeros((2, N))
         make(track)
-        out[name] = track if name == "beat" else track * gate
+        rests = DEAD + [SPACE] if name == "texture" else QUIET
+        track *= _gate(rests)
+        out[name] = track
     return out
 
 
 def mix(stem: dict[str, np.ndarray], voice: np.ndarray | None = None) -> np.ndarray:
     x = 0.95 * stem["hits"] + 0.8 * stem["texture"] + 0.9 * stem["beat"] + 0.62 * stem["music"]
-    g = synth.rng("room")
-    x = x + 0.0011 * synth.wide(g, lambda q: synth.bp(synth.coloured(q, N, 1.2), 90, 2500))          # a room, so that silence does not sound like a broken file
-    x = x * _gate(DEAD)
     if voice is not None:
         level = np.sqrt(synth.lp(np.maximum(voice ** 2, 0).sum(0), 4, 1).clip(0))
         x = x / (1 + 1.6 * np.clip(level / 0.05, 0, 1)) + voice
     for _ in range(3):                                                        # the limiter lowers the loudness, so correct it a few times
         x = x * synth.db(-14.0 - synth.loudness(x))
         x = x * synth.limiter_gain(x)
-    return synth.fade(x, 0.0, 0.004)
+    return x
