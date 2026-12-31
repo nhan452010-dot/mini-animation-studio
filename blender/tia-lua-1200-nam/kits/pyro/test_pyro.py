@@ -1,0 +1,81 @@
+"""Run with .venv/bin/python -m kits.pyro.test_pyro from the film directory."""
+from statistics import median
+from time import perf_counter
+
+import numpy as np
+
+from film import FILM, shot
+from kits.pyro import api
+
+GIANT = shot("S17")["pyro"]
+FINALE = shot("S21")["pyro"]
+
+
+def frame(cues, t):
+    return api.segments(cues, t), api.lights(cues, t), api.puffs(cues, t)
+
+
+def arrays(result):
+    seg, lamps, smoke = result
+    return [seg.a, seg.b, seg.r, seg.rgb, smoke.pos, smoke.r, smoke.seed, smoke.density,
+            *[x for lamp in lamps for x in (lamp.pos, lamp.rgb, lamp.size)]]
+
+
+def check(cues, t):
+    first = frame(cues, t)
+    frame(cues, t - 0.27)
+    a, b = arrays(first), arrays(frame(cues, t))
+    assert len(a) == len(b)
+    for x, y in zip(a, b):
+        assert np.isfinite(x).all() and np.array_equal(x, y), (t, cues[0]["kind"])
+    seg, lamps, smoke = first
+    assert np.all(seg.rgb >= 0) and np.all(seg.r > 0) and np.all(smoke.density >= 0)
+    visible = seg.rgb.sum(axis=0)
+    emitted = sum((lamp.rgb for lamp in lamps), np.zeros(3))
+    assert np.allclose(emitted, visible, rtol=0.05, atol=1e-9), (t, emitted, visible)
+    if t < min(c["t"] for c in cues):
+        assert not (len(seg.a) or lamps or len(smoke.r))
+
+
+def test_contract():
+    for s in FILM["shots"]:
+        for c in s.get("pyro", []):
+            check([c], c["t"] - 0.001)
+            for dt in (0, 0.033, 0.23, 0.66):
+                check([c], c["t"] + dt)
+            if "t1" in c:
+                check([c], c["t1"] + 0.08)
+    for cues, t in ((GIANT, 65.6), (GIANT, 69.0), (shot("S12")["pyro"], 46.9), (FINALE, 82.0)):
+        check(cues, t)
+
+
+def test_burn():
+    c = GIANT[0]
+    # The break is an impulse. After the first half second the willow burns continuously, including after the heads die.
+    span = c["life"] * 1.2 + c["tail"]
+    energy = np.array([api.segments(GIANT, c["t"] + i / 30).rgb.sum() for i in range(int(span * 30))])
+    assert energy[0] > energy[3] and energy[:15].max() > energy[15:].max()
+    assert abs(np.diff(energy[15:])).max() < 0.04 * energy[15:].max()
+    assert energy[int(c["life"] * 30)] > 0 and energy[-1] == 0
+    assert len(api.lights(GIANT, 65.6)) == 1 and len(api.lights(GIANT, 69.0)) == 5
+    # Sampling a tail more finely must not add fuel.
+    fine = api.segments([dict(c, nodes=c["nodes"] * 2)], 69.0)
+    assert np.allclose(fine.rgb.sum(0), api.segments(GIANT, 69.0).rgb.sum(0), rtol=0.05)
+
+
+def test_speed():
+    for name, cues, t, limit in (("giant", GIANT, 69.0, 0.060), ("finale", FINALE, 82.0, 1.5)):
+        times = []
+        for _ in range(7):
+            start = perf_counter()
+            frame(cues, t)
+            times.append(perf_counter() - start)
+        print(f"{name} segments + lights + puffs: {median(times) * 1000:.2f} ms")
+        assert median(times) < limit
+
+
+if __name__ == "__main__":
+    test_contract()
+    test_burn()
+    test_speed()
+    print("pyro OK")
