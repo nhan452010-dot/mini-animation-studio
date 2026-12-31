@@ -108,6 +108,17 @@ class WorldTest(unittest.TestCase):
         self.assertTrue(0.5 < three.hdr[100, 30, 2] < 1)
         np.testing.assert_array_equal(slide(a, b, [], a.cam, DARK).hdr, a.own)
 
+    def test_wide_slide(self):
+        size = (384, 216)
+        cams = [Camera.looking((x, -1, 1), (x, 3, 1), 48) for x in (-0.02, 0.02)]
+        a, b = [world.plates("wall", wall, c, size, LAMPS) for c in cams]
+        target = Camera.looking(CAM.pos, (0, 3, 1), 48.8)
+        moved = world.slide(a, b, LAMPS, target, DARK)
+        self.assertEqual(moved.z.shape, size[::-1])
+        self.assertFalse(moved.sky.any())
+        np.testing.assert_allclose(moved.z, 4, atol=1e-4)
+        self.assertGreater(moved.hdr[:, [0, -1]].min(), 0)
+
     def test_traced(self):
         calls = []
 

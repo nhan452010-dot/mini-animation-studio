@@ -16,9 +16,9 @@ def _basis(cam, w, h):
 @nb.njit(cache=True)
 def _project(transform, offset, hdr, z, sky, wet, weight, sums, nearest):
     """Splat a bilinear footprint. Keep only the front surface even if it came from the farther camera."""
-    h, w = z.shape
-    for y in range(h):
-        for x in range(w):
+    h, w = nearest.shape
+    for y in range(z.shape[0]):
+        for x in range(z.shape[1]):
             d = z[y, x]
             inv = 0.0 if np.isinf(d) else 1.0 / max(NEAR, d)
             q = transform[2, 0] * x + transform[2, 1] * y + transform[2, 2] + offset[2] * inv
@@ -59,8 +59,11 @@ def slide(plates_a, plates_b, lights, cam, look, own=1.0, *, plates_c=None):
     sums = np.zeros((h, w, 6), np.float32)
     target = np.linalg.inv(_basis(cam, w, h))
     for p, weight in zip(plates, distance.min() / distance):
-        view = api.relit(p, lights, p.cam, look, own)
-        _project(target @ _basis(p.cam, w, h), target @ (p.cam.pos - cam.pos), view.hdr, view.z, view.sky, view.wet, weight, sums, nearest)
+        # A turn or slight zoom out can expose both sides. Project the real margin into the original crop.
+        source = p.border or p
+        view = api.relit(source, lights, source.cam, look, own)
+        basis = _basis(source.cam, view.z.shape[1], view.z.shape[0])
+        _project(target @ basis, target @ (source.cam.pos - cam.pos), view.hdr, view.z, view.sky, view.wet, weight, sums, nearest)
     empty = sums[..., 5] == 0
     sums[empty, 3] = 1
     sums[empty, 5] = 1
