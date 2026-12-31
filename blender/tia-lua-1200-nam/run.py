@@ -6,7 +6,7 @@
     ./tia film                           the whole film                                          (--words adds the text of the storyboard)
     ./tia loop                           seconds 114 to 116 and 0 to 2 in one go: is the seam visible?
 
-Presets: look 270x480 at 15 pictures a second, draft 540x960 at 30, final 1080x1920 at 30. A shot comes from shots/sNN/shot.py; as long as that file
+Presets: look 480x270 at 15 pictures a second, draft 960x540 at 30, final 1920x1080 at 30. A shot comes from shots/sNN/shot.py; as long as that file
 does not exist, or with --previs, the moving storyboard stands in. Finished pictures are kept, in a folder named after the code that made them: a second run
 only makes what is missing, a changed line of code starts again. So never edit while a long render runs. Words are written while the video is put together:
 a new text needs no new picture.
@@ -27,7 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 OUT = Path(os.environ.get("TIA_OUT", HERE / "out"))
-PRESETS = {"look": ((270, 480), 15), "draft": ((540, 960), 30), "final": ((1080, 1920), 30)}
+PRESETS = {"look": ((480, 270), 15), "draft": ((960, 540), 30), "final": ((1920, 1080), 30)}
 
 
 def real(shot_id: str):
@@ -165,7 +165,7 @@ def main():
         times = [round((s["t0"] + (s["t1"] - s["t0"]) * (k + 0.5 if a.per > 1 else 0.6) / a.per) * 60) / 60 for s in map(shot, ids) for k in range(a.per)]
         with mp.get_context("spawn").Pool(a.jobs) as pool:
             tiles = pool.starmap(picture, [(t, a.preset, a.previs, a.words) for t in times], chunksize=2)
-        cols = a.per * max(1, round(9 / a.per))
+        cols = a.per * max(1, round(4 / a.per))
         tiles += [np.zeros_like(tiles[0])] * (-len(tiles) % cols)
         sheet = np.vstack([np.hstack([np.pad(t, ((2, 2), (2, 2), (0, 0))) for t in tiles[i:i + cols]]) for i in range(0, len(tiles), cols)])
         path = OUT / f"sheet-{kind}{'-words' if a.words else ''}.png"

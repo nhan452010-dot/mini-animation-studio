@@ -295,13 +295,13 @@ def _city():
             out.append(ball((sgn * 151, y, 8), .8, DARK, LANTERN * 3, 6))
     m = Mesh.of(lamps, DARK, (1.0, .66, .32))
     m.glow *= rng.uniform(.4, 2.2, (len(m.tri), 1))
-    deck = (.20, .20, .22)
+    deck = (.022, .024, .032)
     out += [m, box((-420, -13, 29), (420, 13, 32), deck), [box((sgn * 92 - 2.5, yy - 2.5, 0), (sgn * 92 + 2.5, yy + 2.5, 128), (.30, .30, .33)) for sgn in (-1, 1) for yy in (-13.5, 13.5)], [box((sgn * 92 - 2, -13, h), (sgn * 92 + 2, 13, h + 5), (.30, .30, .33)) for sgn in (-1, 1) for h in (72, 120)]]
     for sgn in (-1, 1):
         for yy in (-13, 13):
             for k in range(1, 11):
                 for way in (-1, 1):
-                    out.append(beam((sgn * 92, yy, 124 - 5.2 * (10 - k) * .8), (sgn * 92 + way * 8.6 * k, yy, 32), .30, (.42, .42, .46), np.array([.10, .055, .02])))
+                    out.append(beam((sgn * 92, yy, 124 - 5.2 * (10 - k) * .8), (sgn * 92 + way * 8.6 * k, yy, 32), .30, (.42, .42, .46), np.array([.34, .19, .07])))
     out += [ball((x, yy, 33.4), .45, DARK, LANTERN * 4, 6) for x in range(-410, 411, 12) for yy in (-12.6, 12.6)]
     return join(out)
 

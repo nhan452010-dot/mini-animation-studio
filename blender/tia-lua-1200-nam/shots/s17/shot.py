@@ -46,8 +46,8 @@ def build(scene):
     z = height(x, y)
     a, b = river_y(x)
     plain = (y > b) & (y < b + 620)                                              # fields and houses, few trees
-    keep = (clump > np.where(plain, 0.16, -0.22)) & (z > 1.0) & (np.abs(x) < 60 + 0.42 * (y + 1960)) & (y > -1900)
-    x, y, z = (v[keep][:70000] for v in (x, y, z))
+    keep = (clump > np.where(plain, 0.16, -0.22)) & (z > 1.0) & (np.abs(x) < 80 + 0.64 * (y + 1960)) & (y > -1900) & ((y > b) | (np.abs(x) > 0.20 * (y + 1960)))      # the slope before the lens stays open in the middle: the river has to be seen
+    x, y, z = (v[keep][:90000] for v in (x, y, z))
     bl.instancer("woods", low, np.stack([x, y, z - 0.3], 1), rng.integers(0, 3, len(x)), M=ground.upright(rng, len(x), rng.uniform(0.8, 1.5, len(x)), 0.1))
     wall = bl.material("wall", lambda n: n.out(n.principled(Base_Color=(0.30, 0.27, 0.23, 1), Roughness=0.9)))
     roof = bl.material("roof", lambda n: n.out(n.principled(Base_Color=(0.055, 0.052, 0.055, 1), Roughness=0.7)))
@@ -64,11 +64,11 @@ def build(scene):
         for u in rng.uniform(-0.38, 0.38, 2) * w:
             g.add(np.array([(u - .5, -d / 2 - .03, 1), (u + .5, -d / 2 - .03, 1), (u + .5, -d / 2 - .03, 2.3), (u - .5, -d / 2 - .03, 2.3)]), quads=np.array([(0, 1, 2, 3)]), mat=2)
         homes.append(bl.mesh(f"home{i}", g, [wall, roof, lit], smooth=False))
-    x, y = rng.normal(0, 260, 900), FAR_BANK + 40 + np.abs(rng.normal(0, 330, 900))
-    x, y = (v[(y > river_y(x)[1] + 22)][:420] for v in (x, y))
+    x, y = rng.normal(0, 620, 2200), FAR_BANK + 40 + np.abs(rng.normal(0, 330, 2200))
+    x, y = (v[(y > river_y(x)[1] + 22)][:1100] for v in (x, y))
     village = bl.instancer("village", homes, np.stack([x, y, height(x, y) - 0.2], 1), rng.integers(0, 4, len(x)), M=ground.upright(rng, len(x), np.ones(len(x)) * 1.25))
     village.lightgroup = "own"
-    world.river([(-4000, -1700), (4000, -1700), (4000, -500), (-4000, -500)])
+    world.river([(-5000, -1700), (5000, -1700), (5000, -500), (-5000, -500)])
 
 
 def plates(size, quality):
@@ -89,6 +89,6 @@ def frame(t, size, quality):
     lights = pyro.lights(S["pyro"], t)
     cam = camera_at(S, t)
     still = _plates[size].cam
-    here = type(cam)(still.pos, cam.right, cam.up, cam.forward, cam.vfov / (1 + 0.03 * sample([S["t0"], S["t1"]], [-1, 1], t)))      # 60 m closer to a hill 1 km away: a slow zoom does the same
-    view = world.relit(_plates[size], lights, here, S["look"], own=1.6)
+    here = type(cam)(still.pos, cam.right, cam.up, cam.forward, cam.vfov / (1 + 0.06 * sample([S["t0"], S["t1"]], [0, 1], t)))      # 60 m closer to a hill 1 km away: a slow zoom does the same
+    view = world.relit(_plates[size], lights, here, S["look"], own=4.0)
     return world.finish(S, t, here, view, pyro.segments(S["pyro"], t), lights, pyro.puffs(S["pyro"], t))

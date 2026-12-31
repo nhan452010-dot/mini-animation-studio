@@ -1,6 +1,7 @@
 # S28 · Tàn lửa cuối: the last ember
 **Feeling.** Everything becomes quiet; and the end is the beginning.
-**Picture.** The sparkler is out, only single sparks still jump until 114.4. On the end of the wire hangs one last glowing bead. It trembles, lets go, falls. We fall with it, closer and closer, until its cracks fill half of the picture's width and it looks like a burning planet: the first picture of the film.
+**Picture.** The sparkler is out, only single sparks still jump until 114.4. On the end of the wire hangs one last glowing bead. It trembles, lets go, falls. We fall with it, closer and closer, until its cracks fill half of the picture's height and it looks like a burning planet: the first picture of the film.
+**Wide picture.** The bead alone. Black on both sides.
 **Camera.** 59 to 150 mm, falling with the bead, 3.5 cm away at the end.
 **Light.** The bead alone.
 **Build.** The ember of S01: `kits/ember`, the same function, the same seconds. The background sinks into pure black between 114.4 and 115.4 (`room` in shot.json) and the exposure is that of S01, else the seam of the loop shows.

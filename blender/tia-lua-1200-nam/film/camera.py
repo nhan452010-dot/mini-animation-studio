@@ -1,7 +1,7 @@
 """The camera. World: metres, right-handed, x right, y away from the first camera, z up. Pixels: x right, y down, (0, 0) top left corner.
 
-vfov is the VERTICAL angle of view in degrees; the picture is upright (9:16), so the horizontal angle is much smaller:
-hfov = 2 atan(tan(vfov / 2) * 9 / 16). A positive roll turns the camera clockwise, so the picture turns counter-clockwise.
+vfov is the VERTICAL angle of view in degrees; the picture is wide (16:9), so the horizontal angle is much larger:
+hfov = 2 atan(tan(vfov / 2) * 16 / 9). Sizes "as part of the picture" are always parts of its HEIGHT. A positive roll turns the camera clockwise, so the picture turns counter-clockwise.
 """
 from dataclasses import dataclass
 
@@ -10,7 +10,7 @@ import numpy as np
 from .curves import sample
 
 NEAR = 0.005
-FILM_HEIGHT = 0.036      # metres: a full frame camera held upright
+FILM_HEIGHT = 0.02025    # metres: a full frame camera, 36 mm wide, cut to 16:9
 
 
 @dataclass(frozen=True)

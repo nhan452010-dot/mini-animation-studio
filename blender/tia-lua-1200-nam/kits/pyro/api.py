@@ -1,4 +1,4 @@
-"""Fireworks kit. Version 0 is a reference; lane A replaces the inside. The three functions keep their names, arguments and meaning.
+"""Fireworks kit. The three functions keep their names, arguments and meaning.
 
     segments(cues, t, shutter)  what glows, as streaks in the world
     lights(cues, t)             the same fire as a few lamps, to light the world, the smoke and the people
@@ -9,15 +9,22 @@ nothing is kept between frames, so frames can be rendered in any order, on any m
 
 Keys of a cue. All kinds: kind, t (starts), pos [x, y, z] or path (the keys of a spark, or "spark" for the one spark), power (light), size (radius of a streak, m), colour (name of
 palette.SALTS or [r, g, b]; without it the fire is hot metal of `kelvin`), wind [1.2, .3, 0] (m/s; indoors write [0, 0, 0]), seed. In brackets: the value if the key is missing.
-    shell      radius (m), stars [220], life [2.6 s], drag [1.7], sink and settle (how heavy stars rain down), disorder [.25], spread [.05], ring (flat ring, 0 to 1), to and change [.5] (second colour
-               and when), glitter (0 to 1), pistil {radius, colour, stars …} (a small shell in its heart), tail [.35 s], nodes [12], tailPower [.55], sparks and speckle [true], smoke [16 puffs], smokiness [1]
+    shell      radius (m), stars [220], life [2.6 s], drag [1.7], sink and settle (how heavy stars rain down), disorder [.25], spread [.05], ring (flat ring, 0 to 1),
+               to and change [.5] (second colour and when), glitter (0 to 1), pistil {radius, colour, stars …} (a small shell in its heart), tail [.35 s], nodes [12],
+               tailPower [.55], sparks and speckle [true], smoke [16 puffs], smokiness [1]
+               Optional style selects a shell pattern. Choose peony (no tail), chrysanthemum, willow, kamuro, palm, crossette (four-way split), strobe, pistil.
+               Explicit keys override style defaults. A shell's charge scales with radius and power. Stars and nodes distribute that charge.
+    Sampling references are 400 sparks per blast, 400 per second for jets, 26 per cracker. A small flash scales with radius, a weak jet with speed squared.
+    A downward curtain scales with span above 50 m. Increasing count, rate or sparks redistributes this charge.
     comet      to [x, y, z], seconds, tail [.8 s], wobble [0]            one body that climbs and leaves sparks
-    girandola  t1, count, width, height, fan [55 degrees], waves [1], grow (size of the first wave, the last one is 1) [1], seconds [1.7], tail [.9]            hundreds of rockets from one line
-    fountain   t1, rate (sparks a second), life [.8], speed [6 m/s], dir [0, 0, 1], cone [25 degrees], spin (turns a second), along [x, y, z] (a curtain from pos to there), drag [1.8], windy [1],
-               floor (height where sparks bounce), streak (s, longer lines)
+    girandola  t1, count, width, height, fan [55 degrees], waves [1], grow (size of the first wave, the last one is 1) [1], seconds [1.7], tail [.9]
+    fountain   t1, rate (sparks a second), life [.8], speed [6 m/s], dir [0, 0, 1], cone [25 degrees], spin (turns a second), along [x, y, z] (a curtain from pos to there),
+               drag [1.8], windy [1], floor (height where sparks bounce), streak (s, longer lines)
     blast      count [400], speed, life [1.6], drag [1.4], push [0, 0, .6], flash [.09 s], radius of the flash [.6 m], smoke [0]
+    mine       as blast, default push [0, 0, 3] for a single upshot
+    waterfall  as fountain along a line, default dir [0, 0, -1], streak [.12 s] for downward curtains
     crackers   t1, count, along, sparks [26], speed [9]
-    flame      t1, width, height, rate [90], life [.5], grow [.3 s], snuff (goes out within .03 s), whole (is there complete at t and gone at t1: for a change of colour within one picture)
+    flame      t1, width, height, rate [90], life [.5], grow [.3 s], snuff (goes out within .03 s), whole (complete at t and gone at t1, for an instant colour change)
 """
 import numpy as np
 

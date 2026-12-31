@@ -21,18 +21,18 @@ def _spark(s, t, cam, size):
     depth = float(cam.view(k["pos"])[2])
     if depth < 0.006:
         return None, None, None
-    wide = k["r"] * cam.focal(size[1]) / depth / size[0]                      # radius as part of the picture's width
+    wide = k["r"] * cam.focal(size[1]) / depth / size[1]                      # radius as part of the picture's height
     rgb = black_body(np.array(k["kelvin"])) * k["tint"] * k["power"]
     shine = 2.2 + 38 * np.clip(1 - wide / 0.03, 0, 1) ** 2                    # small sparks are allowed to be blinding
     lamp = Light(k["pos"], rgb * 40 * np.pi * k["r"] ** 2 * s["look"].get("sparkLight", 6.0), k["r"] * 2)
     if wide > 0.012 and k["kelvin"] < 3000:
         return k, None, lamp
-    least = 0.0016 * size[0] * depth / cam.focal(size[1])
+    least = 0.0016 * size[1] * depth / cam.focal(size[1])
     r = max(k["r"], least)
     return None, Segments(k["pos"][None], k["pos"][None] + 1e-6, (rgb * shine * np.pi * r * r)[None], np.array([r])), lamp
 
 
-def frame(s: dict, t: float, size=(270, 480), over: int = 2) -> Frame:
+def frame(s: dict, t: float, size=(480, 270), over: int = 2) -> Frame:
     w, h = size
     big = (w * over, h * over)
     cam = camera_at(s, t)
