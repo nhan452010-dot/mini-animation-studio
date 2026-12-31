@@ -1,0 +1,69 @@
+import React from "react";
+import { useCurrentFrame } from "remotion";
+import film from "../../blender/tia-lua-1200-nam/film.json";
+import { AnimatedNumber, NEUTRAL_FAMILY, TextBlock, type TextStyle } from "../../core/typography";
+import project from "./project.json";
+
+const { left, right, top } = project.safeArea;
+const box = { x: left + 10, width: project.width - left - right - 20 };
+const shadow = "0 2px 6px #0e0804, 0 1px 16px #0b0604";
+const gold = "#f9ce91";
+const ivory = "#fff3dc";
+const face = (fontSize: number, letterSpacing: number, fontWeight = 600, fontFamily = NEUTRAL_FAMILY): TextStyle =>
+  ({ fontFamily, fontSize, letterSpacing, fontWeight, lineHeight: 1.36 });
+
+type Label = typeof film.labels[number];
+const title = film.labels.find((label) => label.style === "title")!.text;
+const [name, age] = title.split(/ (?=\d)/);
+
+export const Title: React.FC<{ cover?: boolean }> = ({ cover }) => {
+  const y = cover ? 278 : top;
+  const size = cover ? 140 : 94;
+  const line = cover ? 180 : 125;
+  const sub = cover ? 66 : 44;
+  return (
+    <>
+      <TextBlock {...box} y={y} align="center" maxLines={1} text={name}
+        style={face(size, 0.045, 600, "Lora")} color={ivory} shadow={shadow} qaId="title" />
+      <div style={{ position: "absolute", top: y + line, left, right, display: "flex", alignItems: "center", justifyContent: "center", gap: 24 }}>
+        <span style={{ width: size, height: 2, background: `linear-gradient(90deg, transparent, ${gold})` }} />
+        <TextBlock width={sub * 7} text={age} style={face(sub, 0.13, 500)} color={gold} shadow={shadow} align="center" maxLines={1} qaId="title-years" />
+        <span style={{ width: size, height: 2, background: `linear-gradient(90deg, ${gold}, transparent)` }} />
+      </div>
+    </>
+  );
+};
+
+const looks = {
+  place: face(39, 0.08),
+  note: face(31, 0.005, 500),
+  word: face(55, 0.09, 600, "Lora"),
+  metal: face(51, 0.055, 700),
+};
+
+const LabelText: React.FC<{ label: Label; second: boolean }> = ({ label, second }) => {
+  const { style, text, t0, t1 } = label;
+  if (style === "title") return <Title />;
+  if (style === "counter") {
+    const [from, to] = text.split("→").map(Number);
+    return (
+      <div style={{ position: "absolute", top: top + 12, left, right, display: "flex", justifyContent: "center", textShadow: shadow }}>
+        <AnimatedNumber from={from} to={to} start={Math.round(t0 * film.fps)} duration={Math.round((t1 - t0 - film.grid) * film.fps)}
+          easing={(t) => t} format={{ grouping: false }} style={face(55, 0.06)} color={gold} qaId="counter" />
+      </div>
+    );
+  }
+  const font = looks[style as keyof typeof looks];
+  return (
+    <TextBlock {...box} y={top + (second ? 78 : 10)} height={80} valign="middle" align="center"
+      style={font} minFontSize={font.fontSize * 0.84} text={text} maxLines={1} qaId={style}
+      color={style === "metal" || style === "note" ? ivory : gold}
+      outline={{ color: "#180f0a", width: 0.06 }} shadow={shadow} />
+  );
+};
+
+export const Labels: React.FC = () => {
+  const time = useCurrentFrame() / film.fps;
+  const visible = film.labels.filter(({ t0, t1 }) => time >= t0 && time < t1);
+  return visible.map((label, index) => <LabelText key={label.t0} label={label} second={index > 0} />);
+};

@@ -3,10 +3,13 @@ import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
 import film from "../../blender/tia-lua-1200-nam/film.json";
 import { useScene } from "../../core/workflow";
 import { Footage } from "../../styles/realistic/src/Footage";
+import { Labels } from "./Labels";
+import { Subtitles } from "./Subtitles";
 
 export type Inputs = {
   film?: string;
   clips?: string;
+  timing?: string;
 };
 
 const Sources = createContext<Inputs>({});
@@ -48,5 +51,11 @@ export const ShotScene: React.FC = () => {
 // A continuous film has one decoder and one clock across all cuts.
 export const Assembly: React.FC = () => {
   const sources = useContext(Sources);
-  return sources.film ? <Footage src={sources.film} /> : null;
+  return (
+    <>
+      {sources.film && <Footage src={sources.film} />}
+      <Labels />
+      <Subtitles key={sources.timing} timing={sources.timing} />
+    </>
+  );
 };
