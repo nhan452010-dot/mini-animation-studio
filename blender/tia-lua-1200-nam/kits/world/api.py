@@ -74,6 +74,7 @@ class Plates:
     z: np.ndarray
     sky: np.ndarray
     wet: np.ndarray
+    border: "Plates | None" = None
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- lamps
@@ -212,7 +213,8 @@ def _fingerprint(name, build, *more) -> str:
     h.update(build.__qualname__.encode())
     # Include both the plate renderer and the mesh recipes in the disk key.
     h.update(Path(__file__).read_bytes())
-    h.update(Path(__file__).with_name("people.py").read_bytes())
+    if source and Path(source).is_file() and b"people" in Path(source).read_bytes():
+        h.update(Path(__file__).with_name("people.py").read_bytes())
     return h.hexdigest()[:12]
 
 
@@ -221,30 +223,42 @@ def plates(name: str, build, cam: Camera, size, places: list[Light], key=(0.3, -
     shine: polished things mirror the lamps (brass, lacquer, glass). Not together with water: finish() draws the fire in the water."""
     heart = cam.pos if heart is None else np.asarray(heart, float)
     what = np.concatenate([cam.pos, cam.right, cam.up, [cam.vfov], size, [spp, shine], heart, key, *[[*p.pos, p.size] for p in places]])
+    # Small turns and zoom-outs need real scenery beyond the crop, especially along the lower edge.
+    w, h = size
+    pad = int(np.ceil(0.025 * h))
+    full = (w + 2 * pad, h + 2 * pad)
+    angle = np.degrees(2 * np.arctan(full[1] / (2 * cam.focal(h))))
+    wide = Camera(cam.pos, cam.right, cam.up, cam.forward, angle)
     path = WORK / "plates" / f"{name}-{_fingerprint(name, build, what)}.npz"
     if not path.exists():
         bl = _scene(name, build)
-        _aim(bl, cam)
+        _aim(bl, wide)
         groups = [f"lamp{k}" for k in range(len(places))] + ["dome", "key", "own"]
         for k, p in enumerate(places):
             _lamp(bl, k, p.pos, np.ones(3) * float(((p.pos - heart) ** 2).sum()), p.size, f"lamp{k}", shine)
         for unused in _open["lamps"][len(places):]:
             unused.data.energy = 0
         _open["key"].matrix_world = bl.Matrix(bl.look((0, 0, 0), -np.asarray(key, float)).tolist())
-        pic, z, seen, wet = _render(bl, size, spp, groups)
+        pic, z, seen, wet = _render(bl, full, spp, groups)
         path.parent.mkdir(parents=True, exist_ok=True)
         half = lambda x: np.minimum(x, 6e4).astype(np.float16)
         part = path.with_suffix(f".{os.getpid()}.part.npz")
-        np.savez(part, lit=half(np.stack([pic[f"lamp{k}"] for k in range(len(places))])) if places else np.zeros((0, size[1], size[0], 3), np.float16),
+        np.savez(part, lit=half(np.stack([pic[f"lamp{k}"] for k in range(len(places))])) if places else np.zeros((0, full[1], full[0], 3), np.float16),
                  dome=half(pic["dome"]), key=half(pic["key"]), own=half(pic["own"]), z=z, sky=half(seen), wet=half(wet))
         part.replace(path)
     with np.load(path) as d:
-        return Plates(cam, places, heart, *(d[k].astype(np.float32) for k in ("lit", "dome", "key", "own", "z", "sky", "wet")))
+        arrays = [d[k].astype(np.float32) for k in ("lit", "dome", "key", "own", "z", "sky", "wet")]
+    border = Plates(wide, places, heart, *arrays)
+    crop = np.s_[pad:-pad, pad:-pad]
+    return Plates(cam, places, heart, border.lit[:, pad:-pad, pad:-pad], *(x[crop] for x in arrays[1:]), border)
 
 
 def relit(p: Plates, lights: list[Light], cam: Camera, look: dict, own=1.0) -> View:
     """The plates under the lights of this moment. cam: may be turned, rolled or zoomed against the camera of the plates, but must stand at the same place.
     own: brightness, or colour (3,), of the things that shine by themselves (light group "own")."""
+    shape = p.z.shape
+    if p.border is not None and (cam.vfov > p.cam.vfov or not np.array_equal(cam.right, p.cam.right) or not np.array_equal(cam.up, p.cam.up)):
+        p = p.border
     k = np.zeros((len(p.lamps), 3))
     if len(p.lamps):
         at = np.array([q.pos for q in p.lamps])
@@ -255,15 +269,19 @@ def relit(p: Plates, lights: list[Light], cam: Camera, look: dict, own=1.0) -> V
     for lit, c in zip(p.lit, k * float(look.get("lightGain", 1.0))):
         if c.max() > 1e-9:
             hdr = hdr + lit * c.astype(np.float32)
-    return View(*_turned(p.cam, cam, hdr.astype(np.float32), p.z, p.sky, p.wet))
+    return View(*_turned(p.cam, cam, hdr.astype(np.float32), p.z, p.sky, p.wet, shape))
 
 
-def _turned(a: Camera, b: Camera, hdr, z, sky, wet):
+def _turned(a: Camera, b: Camera, hdr, z, sky, wet, shape):
     """The picture of camera a as camera b sees it, from the same place."""
     import cv2
-    h, w = z.shape
+    h, w = shape
     ra, rb = (np.stack([c.right, -c.up, c.forward]) for c in (a, b))
-    ka, kb = (np.array([[c.focal(h), 0, w / 2 - .5], [0, c.focal(h), h / 2 - .5], [0, 0, 1]]) for c in (a, b))
+    def intrinsics(c, rows, cols):
+        f = c.focal(rows)
+        return np.array([[f, 0, cols / 2 - .5], [0, f, rows / 2 - .5], [0, 0, 1]])
+
+    ka, kb = intrinsics(a, *z.shape), intrinsics(b, h, w)
     m = kb @ rb @ ra.T @ np.linalg.inv(ka)
     if np.abs(m / m[2, 2] - np.eye(3)).max() < 1e-7:
         return hdr, z, sky, wet
@@ -332,10 +350,11 @@ def finish(shot: dict, t: float, cam: Camera, view: View, segments: Segments | N
 
     def through(c: Camera, hdr, z, sky):
         """A picture of the world for one camera, straight or mirrored: solid things in haze, sky behind, fire in between."""
-        air = np.exp(-np.minimum(z, 1e9) / reach)[..., None]
-        fog = np.array(look.get("haze", (0.006, 0.008, 0.014, 0))[:3], np.float32) + halo(c, size, gain, reach)
-        back = cover(directions(c, size), look) + halo(c, size, gain, reach)
-        out = hdr * np.where(np.isfinite(z)[..., None], air, 1) + (1 - sky[..., None]) * fog * (1 - np.where(np.isfinite(z)[..., None], air, 1)) + sky[..., None] * back
+        air = np.exp(-np.where(np.isfinite(z), z, 0) / reach)[..., None]
+        scatter = halo(c, size, gain, reach)
+        fog = np.array(look.get("haze", (0.006, 0.008, 0.014, 0))[:3], np.float32) + scatter
+        back = cover(directions(c, size), look) + scatter
+        out = hdr * air + (1 - sky[..., None]) * fog * (1 - air) + sky[..., None] * back
         out = out.astype(np.float32)
         if paint is not None:
             z = np.array(z, np.float32)
@@ -363,11 +382,14 @@ def finish(shot: dict, t: float, cam: Camera, view: View, segments: Segments | N
         # A steep facet can see a star below the bottom of the flat mirror (notably the high shell of S17).
         pad = int(h * 0.46 * (1 - calm))
         if pad > 0 and len(seg.a):
+            import cv2
             angle = np.degrees(2 * np.arctan((h + 2 * pad) / (2 * m.focal(h))))
             wide = Camera(m.pos, m.right, m.up, m.forward, angle)
             extra = np.zeros((h + 2 * pad, w, 3), np.float32)
             look_kit.sparks(extra, np.full(extra.shape[:2], np.inf, np.float32), wide, seg, lens=lens_at(shot, t))
-            reflection = np.concatenate((reflection, img[-1:] + extra[pad + h:]))
+            # A rough surface integrates subpixel trails. Avoid a different hot pixel on every frame.
+            offscreen = cv2.GaussianBlur(extra[pad + h:], (0, 0), max(0.8, h / 670), sigmaY=max(1.0, h / 350))
+            reflection = np.concatenate((reflection, img[-1:] + offscreen))
         river_, fres = ripple(reflection, cam, size, t, calm, drops=water.get("drops", ()), wet=view.wet)
         air = np.exp(-view.z / reach)[..., None]
         shown = (river_ * fres[..., None] + np.array(look.get("deep", (0.0008, 0.0012, 0.0016)), np.float32)) * air + np.array(look.get("haze", (0.006, 0.008, 0.014, 0))[:3], np.float32) * (1 - air)

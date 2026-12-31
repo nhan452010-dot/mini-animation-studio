@@ -141,3 +141,14 @@ class EffectsTest(unittest.TestCase):
         waves = still(86.4, events)
         self.assertGreater(np.max(np.abs(waves - still(86.4, []))), 0.01)
         np.testing.assert_array_equal(waves, still(86.4, events))
+
+    def test_smoke(self):
+        from film import Puffs
+        from .paint import smoke_over
+        p = Puffs(np.array([[0., 3., 1.]]), np.array([1.]), np.array([1.]), np.array([42]))
+        img = np.zeros((SIZE[1], SIZE[0], 3), np.float32)
+        z = np.full(img.shape[:2], np.inf, np.float32)
+        z[:100] = 2
+        smoke_over(img, z, CAM, p, [Light(np.array([2., 3., 1.]), np.ones(3))], DARK)
+        self.assertFalse(img[:100].any())
+        self.assertGreater(img[:, 72:].sum(), img[:, :72].sum())

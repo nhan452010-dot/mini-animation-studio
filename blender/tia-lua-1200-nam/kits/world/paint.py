@@ -139,29 +139,48 @@ def ripple(img: np.ndarray, cam: Camera, size, t: float, calm: float, taps: int 
     return out, hit
 
 
-@nb.njit(cache=True, fastmath=True)
-def _puff(img, zbuf, sx, sy, sr, z, rgb, density):
+@nb.njit(cache=True)
+def _puff(img, zbuf, sx, sy, sr, z, rgb, moment, density, seeds, radii):
     h, w = zbuf.shape
     for i in range(len(sx)):
         r = sr[i]
+        phase = seeds[i] * 2.39996
         for y in range(max(int(sy[i] - r), 0), min(int(sy[i] + r) + 1, h)):
+            v = (sy[i] - y - 0.5) / r
             for x in range(max(int(sx[i] - r), 0), min(int(sx[i] + r) + 1, w)):
-                u = ((x + 0.5 - sx[i]) ** 2 + (y + 0.5 - sy[i]) ** 2) / (r * r)
-                if u >= 1 or zbuf[y, x] < z[i]:
+                u = (x + 0.5 - sx[i]) / r
+                radius2 = u * u + v * v
+                if radius2 >= 1 or zbuf[y, x] <= z[i] - radii[i]:
                     continue
-                a = 1 - np.exp(-density[i] * (1 - u) ** 2)
+                chord = np.sqrt(1 - radius2)
+                # Fade into roofs and hills where they cut through a puff.
+                visible = min(1.0, max(0.0, 0.5 + (zbuf[y, x] - z[i]) / (2 * radii[i] * chord)))
+                fold = np.sin(8 * u + phase + 1.4 * np.sin(5 * v)) * np.sin(6 * v - phase + 1.1 * np.sin(4 * u))
+                tau = density[i] * visible * (1 - radius2) ** 3 * (1 + 0.23 * fold)
+                alpha = 1 - np.exp(-tau)
                 for c in range(3):
-                    img[y, x, c] = img[y, x, c] * (1 - a) + rgb[i, c] * a
+                    # First moment of irradiance gives each colour its own lit and self-shadowed side.
+                    slope = u * moment[i, 0, c] + v * moment[i, 1, c] + 0.35 * chord * moment[i, 2, c]
+                    source = max(0.0, rgb[i, c] + 1.15 * slope)
+                    img[y, x, c] += alpha * (source - img[y, x, c])
 
 
 def smoke_over(hdr: np.ndarray, z: np.ndarray, cam: Camera, puffs, lights, look: dict) -> None:
-    """Soft balls of smoke, lit by the bursts, over the picture."""
+    """Back-to-front puffs. Density is optical depth, and the shading follows the lamps."""
     h, w = z.shape
     x, y, d = cam.project(puffs.pos, (w, h))
-    ok = (d > np.maximum(puffs.r * 0.3, NEAR)) & (puffs.density > 1e-3)
+    ok = (d > np.maximum(puffs.r * 0.3, NEAR)) & (puffs.density > 1e-3) & (puffs.r > 0)
     lit = np.zeros((len(d), 3)) + np.array(look.get("ambient", (0.010, 0.012, 0.020)), float) * 1.4
+    gradient = np.zeros((len(d), 3, 3))
+    basis = np.stack((cam.right, cam.up, -cam.forward))
+    gain = 0.045 * float(look.get("lightGain", 1.0)) * float(look.get("smokeGain", 0.12))
     for li in lights:
-        e = ((puffs.pos - li.pos) ** 2).sum(1) + li.size ** 2 + puffs.r ** 2
-        lit += np.asarray(li.rgb) * float(look.get("lightGain", 1.0)) / e[:, None] * 0.045 * float(look.get("smokeGain", 0.12))
+        delta = li.pos - puffs.pos
+        e = (delta ** 2).sum(1) + li.size ** 2 + puffs.r ** 2 + 1e-12
+        irradiance = np.asarray(li.rgb) * gain / e[:, None]
+        lit += irradiance
+        gradient += ((delta @ basis.T) / np.sqrt(e[:, None]))[:, :, None] * irradiance[:, None, :]
     order = np.flatnonzero(ok)[np.argsort(-d[ok])]
-    _puff(hdr, z, x[order], y[order], np.minimum(puffs.r[order] * cam.focal(h) / d[order], 3 * h), d[order].astype(np.float32), lit[order], puffs.density[order])
+    r = puffs.r[order]
+    _puff(hdr, z, x[order], y[order], np.minimum(1.25 * r * cam.focal(h) / d[order], 3 * h), d[order],
+          lit[order], gradient[order], puffs.density[order], puffs.seed[order], r)
