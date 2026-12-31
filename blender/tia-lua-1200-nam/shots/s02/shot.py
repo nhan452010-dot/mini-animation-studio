@@ -54,9 +54,13 @@ def burn(rgb, z, cam, R):
     grain = np.random.default_rng(8).normal(size=(512, 512)).astype(np.float32)
     fissure = cv2.remap(grain, x * 7 + 256, y * 7 + 256, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
     fissure += 0.47 * cv2.remap(grain, x * 26 + 256, y * 26 + 256, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
-    hot = np.exp(-np.maximum(behind, 0) / 0.82 - np.maximum(-behind, 0) * 8)
+    # Pitted, uneven crystal faces. The same inclusions turn luminous when
+    # the front arrives. Keep this noise fixed to the bed as the camera sinks.
+    pores = cv2.remap(grain, x * 61 + 256, y * 61 + 256, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    rgb *= np.exp(0.46 * fissure + 0.37 * pores - 0.13)[..., None]
+    hot = np.exp(-np.maximum(behind, 0) / 0.57 - np.maximum(-behind, 0) * 8)
     fire = (fuel**1.2 + 0.008) * hot * min(1, R * 2) * np.exp(fissure * 0.94)
-    rgb *= (0.16 + 0.84 * np.exp(-np.maximum(behind, 0)))[..., None]
+    rgb *= (0.09 + 0.91 * np.exp(-np.maximum(behind, 0)))[..., None]
     rgb[:, :, 0] += fire * 16
     rgb[:, :, 1] += fire**1.55 * 6
     rgb[:, :, 2] += fire**2 * 1.85
@@ -83,10 +87,17 @@ def flying(t):
     u = np.clip(age / life, 0, 1)
     start = where(age)
     end = where(age - 1 / 60)
-    width = r * 4e-5
+    width = r * 2e-5
     power = rng.uniform(0.1, 1, n) * 2e-7 * (1 - u) ** 2
     tint = black_body(3100 - 1850 * u)
-    sparks = Segments(start[keep], end[keep], (power[:, None] * tint)[keep], width[keep])
+    # The bright head dies into a narrow red tail.
+    trail = []
+    for i in range(5):
+        a = start + (end - start) * (i / 5)
+        b = start + (end - start) * ((i + 1) / 5)
+        flux = (0.7**i) * 0.27 * power[:, None] * black_body(3100 - 1850 * u - 90 * i)
+        trail.append(Segments(a[keep], b[keep], flux[keep], width[keep] * (1 - 0.11 * i)))
+    sparks = Segments.join(trail)
     spin = age * 31 + np.arange(n)
     offset = np.stack((np.cos(spin), np.sin(spin), np.sin(2 * spin)), 1) * r[:, None] * 0.00031
     leaping = keep & (kind > 0)
@@ -114,19 +125,24 @@ def jets(t, R):
             dict(
                 kind="flame",
                 pos=p * 0.001,
-                width=r[i] * 0.0013,
+                width=r[i] * 0.00115,
                 height=(0.0006 + 0.005 * r[i]) * heat * (0.79 + 0.32 * np.sin(i * 72 + t * 16)),
                 t=S["front"]["t"],
                 t1=S["t1"],
                 whole=True,
                 life=0.19,
-                rate=128,
-                power=heat**2 * 1.4e-6,
+                rate=210,
+                power=heat**2 * 9e-7,
                 colour="blue" if kind[i] == 1 else "violet",
                 seed=int(i) + 21,
             )
         )
-    return pyro.segments(cues, t)
+    gas = pyro.segments(cues, t)
+    # Distort both ends with the same eddy so the jets follow the rising gas.
+    for point in (gas.a, gas.b):
+        x, y, z = point.T * 1000
+        point[:, 0] += 0.000085 * z * np.sin(10 * z + 6 * x - 20 * t + np.sin(9 * y))
+    return gas
 
 
 def smoke(rgb, z, cam, t, R):
@@ -137,7 +153,7 @@ def smoke(rgb, z, cam, t, R):
     lit = (delta > 0) & (delta < 5)
     rise = delta[lit]
     loc = p[lit] + np.stack((0.24 * np.sin(3 * rise + t), -0.22 * rise, 0.95 + 0.58 * rise), 1)
-    puffs = Puffs(loc * 0.001, (0.62 + 0.34 * rise) * 0.001, 0.13 * np.sin(np.pi * rise / 5), np.flatnonzero(lit))
+    puffs = Puffs(loc * 0.001, (0.62 + 0.34 * rise) * 0.001, 0.065 * np.sin(np.pi * rise / 5), np.flatnonzero(lit))
     a = np.arange(12) * np.pi / 6
     points = np.stack((R * np.sin(a), R * np.cos(a), np.ones_like(a)), 1)
     lamps = [Light(q * 0.001, np.array([1, 0.33, 0.1]) * min(1, R / 4) * 0.00014, 0.0016) for q in points]
@@ -156,11 +172,10 @@ def frame(t, size, quality):
         ember.draw(core, depth, cam, k["pos"], k["r"], t, k["kelvin"], k["tint"], k["power"])
         rgb += (core - rgb) * remnant
         z = np.where(depth < z, depth * remnant + np.minimum(z, 0.1) * (1 - remnant), z)
-    lens = (cam.view(K["pos"])[2] + 0.00038, lens_at(S, t)[1] * 0.36)
+    lens = (cam.view(K["pos"])[2] + 0.00015, lens_at(S, t)[1] * 0.21)
     if R > 0:
         smoke(rgb, z, cam, t, R)
-    rgb = look.defocus(rgb, z, cam, lens)
-    if R > 0:
+
         # The common ballistics run at Earth gravity. Tenfold slow motion here
         # needs ten times the launch speed and drag in physical seconds.
         cue = S["pyro"][0]
@@ -178,4 +193,4 @@ def frame(t, size, quality):
         spray.r *= 0.32
         seg = Segments.join([jets(t, R), flying(t), spray])
         look.sparks(rgb, z, cam, seg, lens=lens)
-    return Frame(rgb.clip(0), z)
+    return Frame(look.defocus(rgb, z, cam, lens).clip(0), z)
