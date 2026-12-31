@@ -58,12 +58,13 @@ def _keys(shot: dict, t: float) -> np.ndarray:
     return (glide if shot.get("flight") else sample)([k["t"] for k in keys], [[*k["pos"], *k["look"], k["vfov"], k.get("roll", 0)] for k in keys], t)
 
 
-def camera_at(shot: dict, t: float) -> Camera:
-    """The camera of a shot at film second t, from its keys in shot.json, with the shake that the shot asks for."""
+def camera_at(shot: dict, t: float, jolt: float | None = None) -> Camera:
+    """The camera of a shot at film second t, from its keys in shot.json, with the shake that the shot asks for.
+    jolt: take the shake of this second instead. For the two ends of an open shutter: a bang that starts in between must not smear the picture."""
     v = _keys(shot, t)
     pos, look, roll = v[:3].copy(), v[3:6].copy(), v[7]
     for s in shot.get("shake", []):
-        age = t - s["t"]
+        age = (t if jolt is None else jolt) - s["t"]
         if 0 <= age < s["seconds"]:
             a = s["degrees"] * (1 - age / s["seconds"]) ** 2
             d = np.linalg.norm(look - pos)
