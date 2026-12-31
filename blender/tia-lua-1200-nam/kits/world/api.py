@@ -357,7 +357,18 @@ def finish(shot: dict, t: float, cam: Camera, view: View, segments: Segments | N
         far = np.where(view.sky > 0.5, np.inf, view.z * 1.6).astype(np.float32)      # how far the mirrored things are is not known: a guess for the haze
         img, glow, _ = through(m, *(_down(a, view.wet) for a in (view.hdr, far, view.sky)))
         wet = np.where(depth < view.z - 1e-5, 0, view.wet)[..., None]              # what was painted stands in front of the water
-        river_, fres = ripple(img + glow, cam, size, t, float(shot.get("water", {}).get("calm", 0.5)))
+        water = shot.get("water", {})
+        calm = float(water.get("calm", 0.5))
+        reflection = img + glow
+        # A steep facet can see a star below the bottom of the flat mirror (notably the high shell of S17).
+        pad = int(h * 0.46 * (1 - calm))
+        if pad > 0 and len(seg.a):
+            angle = np.degrees(2 * np.arctan((h + 2 * pad) / (2 * m.focal(h))))
+            wide = Camera(m.pos, m.right, m.up, m.forward, angle)
+            extra = np.zeros((h + 2 * pad, w, 3), np.float32)
+            look_kit.sparks(extra, np.full(extra.shape[:2], np.inf, np.float32), wide, seg, lens=lens_at(shot, t))
+            reflection = np.concatenate((reflection, img[-1:] + extra[pad + h:]))
+        river_, fres = ripple(reflection, cam, size, t, calm, drops=water.get("drops", ()), wet=view.wet)
         air = np.exp(-view.z / reach)[..., None]
         shown = (river_ * fres[..., None] + np.array(look.get("deep", (0.0008, 0.0012, 0.0016)), np.float32)) * air + np.array(look.get("haze", (0.006, 0.008, 0.014, 0))[:3], np.float32) * (1 - air)
         hdr = hdr * (1 - wet) + shown * wet

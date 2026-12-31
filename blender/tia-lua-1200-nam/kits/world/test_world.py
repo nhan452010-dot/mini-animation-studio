@@ -126,3 +126,18 @@ class WorldTest(unittest.TestCase):
         self.assertGreater(a.hdr.mean(), 0.1)
         self.assertFalse(a.sky.any())
         self.assertLess(picture(2 / 30, []).hdr.max(), 1e-6)
+
+
+class EffectsTest(unittest.TestCase):
+    def test_drop(self):
+        from .paint import ripple
+        w, h = SIZE
+        cam = Camera.looking([0, -1, 0.45], [0, 0, 0], 45)
+        stripes = np.repeat(np.linspace(0, 1, h, dtype=np.float32)[:, None, None], w, axis=1)
+        img = np.repeat(stripes, 3, axis=2)
+        events = [{"pos": (0, 0), "t": 86.0}]
+        still = lambda t, drops: ripple(img, cam, SIZE, t, 1.0, drops=drops)[0]
+        np.testing.assert_array_equal(still(85.9, events), still(85.9, []))
+        waves = still(86.4, events)
+        self.assertGreater(np.max(np.abs(waves - still(86.4, []))), 0.01)
+        np.testing.assert_array_equal(waves, still(86.4, events))

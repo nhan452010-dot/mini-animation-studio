@@ -33,11 +33,14 @@ def cover(d: np.ndarray, look: dict) -> np.ndarray:
 
 
 @nb.njit(cache=True, fastmath=True, parallel=False)
-def _ripple(img, out, fres, pos, right, up, fwd, f, waves, t, rough, taps):
-    h, w = img.shape[:2]
+def _ripple(img, out, fres, pos, right, up, fwd, f, waves, t, rough, taps, drops, wet):
+    h, w = wet.shape
+    bottom = img.shape[0] - 1.001
     for y in range(h):
         vy = (h / 2 - y - 0.5) / f
         for x in range(w):
+            if wet[y, x] <= 0:
+                continue
             vx = (x + 0.5 - w / 2) / f
             dx, dy, dz = fwd[0] + right[0] * vx + up[0] * vy, fwd[1] + right[1] * vx + up[1] * vy, fwd[2] + right[2] * vx + up[2] * vy
             n = np.sqrt(dx * dx + dy * dy + dz * dz)
@@ -46,24 +49,47 @@ def _ripple(img, out, fres, pos, right, up, fwd, f, waves, t, rough, taps):
                 continue
             s = -pos[2] / dz
             px, py = pos[0] + dx * s, pos[1] + dy * s
-            foot = s / f                                              # size of the pixel on the water, across; along the view it is 1 / -dz longer
-            sx = sy = 0.0
-            lost = 0.0
+            foot = s / f
+            sx = sy = lost = 0.0
             for k in range(len(waves)):
                 kx, ky, amp, om, ph = waves[k]
-                kn = np.sqrt(kx * kx + ky * ky)
-                keep = np.exp(-0.5 * (kn * foot / max(-dz, 0.05) * 0.5) ** 2)
-                c = np.cos(kx * px + ky * py - om * t + ph) * amp * kn
-                sx += c * kx / kn * keep
-                sy += c * ky / kn * keep
-                lost += 0.25 * (amp * kn) ** 2 * (1 - keep)           # waves finer than the pixel only spread the mirror picture
-            spread = np.sqrt(lost) + rough
+                along = kx * dx + ky * dy
+                # The far end of a pixel covers much more water than its width suggests.
+                width2 = (kx * kx + ky * ky + (along / dz) ** 2) * foot ** 2
+                keep = np.exp(-width2 / 16)
+                if keep > 1e-5:
+                    c = np.cos(kx * px + ky * py - om * t + ph) * amp * keep
+                    sx += c * kx
+                    sy += c * ky
+                lost += 0.25 * amp ** 2 * (kx * kx + ky * ky) * (1 - keep ** 2)
+            for i in range(len(drops)):
+                x0, y0, when, strength = drops[i]
+                age = t - when
+                if age <= 0:
+                    continue
+                ax, ay = px - x0, py - y0
+                dist = np.sqrt(ax * ax + ay * ay + 1e-10)
+                # A travelling train of capillary waves, damped as its circumference grows.
+                r = dist - 0.32 * age
+                band = 0.026 + 0.025 * age
+                phase = 195 * r + 16 * age
+                slope = strength * 0.24 * np.sin(phase) * np.exp(-(r / band) ** 2 - age * 1.1 - (60 * foot) ** 2)
+                slope *= (1 - np.exp(-age * 40)) / dist
+                sx += ax * slope
+                sy += ay * slope
+            spread = np.sqrt(lost + rough ** 2)
+            norm = max(1e-6, np.sqrt(dx * dx + dy * dy))
+            east, north = dx / norm, dy / norm
             cr = cg = cb = fr = 0.0
             seed = ((x * 73856093) ^ (y * 19349663)) & 0xFFFF
             jitter = seed / 65536.0
             for k in range(taps):
                 u = ((k + jitter) / taps - 0.5) * 2.0
-                a, b = sx + spread * 1.3 * np.sin(2.4 * k + 6.28 * jitter) * 0.6, sy + spread * 1.9 * u
+                # Scatter along the viewing direction so a light breaks into a vertical path even after a pan.
+                lateral = 0.94 * np.sin(2.4 * k + 6.28 * jitter)
+                reach = 2.1 * u * (0.7 + 0.6 * u * u)
+                a = sx + spread * (east * reach - north * lateral)
+                b = sy + spread * (north * reach + east * lateral)
                 m = 1.0 / np.sqrt(1 + a * a + b * b)
                 dn = (-a * dx - b * dy + dz) * m
                 rx, ry, rz = dx + 2 * dn * a * m, dy + 2 * dn * b * m, dz - 2 * dn * m
@@ -72,11 +98,14 @@ def _ripple(img, out, fres, pos, right, up, fwd, f, waves, t, rough, taps):
                 if q < 1e-4:
                     continue
                 gx = min(max(w / 2 + f * (rx * right[0] + ry * right[1] + rz * right[2]) / q - 0.5, 0.0), w - 1.001)
-                gy = min(max(h / 2 - f * (rx * up[0] + ry * up[1] + rz * up[2]) / q - 0.5, 0.0), h - 1.001)
+                gy = min(max(h / 2 - f * (rx * up[0] + ry * up[1] + rz * up[2]) / q - 0.5, 0.0), bottom)
                 i, j = int(gx), int(gy)
                 p, r = gx - i, gy - j
                 co = min(1.0, max(0.02, -dn))
-                fk = 0.02 + 0.98 * (1 - co) ** 5
+                transmitted = np.sqrt(1.333 ** 2 - 1 + co * co)
+                rs = (co - transmitted) / (co + transmitted)
+                rp = (1.333 ** 2 * co - transmitted) / (1.333 ** 2 * co + transmitted)
+                fk = 0.5 * (rs * rs + rp * rp)
                 w00, w10, w01, w11 = (1 - p) * (1 - r) * fk, p * (1 - r) * fk, (1 - p) * r * fk, p * r * fk
                 cr += img[j, i, 0] * w00 + img[j, i + 1, 0] * w10 + img[j + 1, i, 0] * w01 + img[j + 1, i + 1, 0] * w11
                 cg += img[j, i, 1] * w00 + img[j, i + 1, 1] * w10 + img[j + 1, i, 1] * w01 + img[j + 1, i + 1, 1] * w11
@@ -90,17 +119,23 @@ def _ripple(img, out, fres, pos, right, up, fwd, f, waves, t, rough, taps):
 def _waves(calm: float) -> np.ndarray:
     """Wave numbers, height, speed and phase of 48 small waves; calm 0: a breeze, 1: hardly any."""
     k = np.arange(48)
-    length = 0.25 * (28 / 0.25) ** (k / 47)
+    length = 0.065 * (45 / 0.065) ** (k / 47)
     a = 0.9 + 1.1 * np.sin(k * 12.9898) * np.abs(np.sin(k * 4.1))
     kn = 2 * np.pi / length
-    steep = 0.020 * (1.15 - calm) * (length / 2.0) ** -0.12
+    wind = 1 - np.clip(calm, 0, 1)
+    swell = 0.0055 * np.exp(-0.5 * (np.log(length / 11) / 1.2) ** 2)
+    steep = (0.025 * wind ** 1.4 + 0.0002) * (length / 2.0) ** -0.09 + swell * (0.12 + wind)
     return np.stack([kn * np.sin(a), kn * np.cos(a), steep / kn, np.sqrt(9.81 * kn), 6.2832 * np.modf(np.abs(np.sin(k * 78.233) * 43758.5453))[0]], -1)
 
 
-def ripple(img: np.ndarray, cam: Camera, size, t: float, calm: float, taps: int = 12):
+def ripple(img: np.ndarray, cam: Camera, size, t: float, calm: float, taps: int = 16, *, drops=(), wet=None):
     """What waves make of the picture in a perfect mirror. -> hdr (with Fresnel), and where the surface was hit."""
-    out, hit = np.zeros_like(img), np.zeros(img.shape[:2], np.float32)
-    _ripple(img.astype(np.float32), out, hit, cam.pos, cam.right, cam.up, cam.forward, cam.focal(size[1]), _waves(calm), float(t), 0.004, taps)
+    w, h = size
+    mask = np.ones((h, w), np.float32) if wet is None else wet
+    out, hit = np.zeros((h, w, 3), np.float32), np.zeros((h, w), np.float32)
+    events = np.asarray([[*d["pos"], d["t"], d.get("strength", 1.0)] for d in drops], float).reshape(-1, 4)
+    rough = 0.0002 + 0.0038 * (1 - calm)
+    _ripple(np.asarray(img, np.float32), out, hit, cam.pos, cam.right, cam.up, cam.forward, cam.focal(h), _waves(calm), float(t), rough, taps, events, mask)
     return out, hit
 
 
