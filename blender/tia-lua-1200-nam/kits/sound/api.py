@@ -11,6 +11,7 @@ from film import shot
 
 from ._common import C as C, N, SR, note, put, synth
 from ._hits import boom as boom, hits as _hits
+from ._music import music as _music
 from ._texture import texture as _texture
 
 DEAD = [(10.75, 11.0), (12.4, 12.5), (25.32, 25.75), (44.78, 45.0), (59.0, 59.5)]
@@ -36,69 +37,6 @@ def _beat(track):
             put(track, heart(0.62), t + 0.24, 0.39)
     for t in (63.5, 64.0):
         put(track, heart(), t, 0.25)
-
-
-def _music(track):
-    dry = np.zeros((2, N))
-    g = synth.rng("music")
-
-    def pad(t0, t1, names, level, bright=900):
-        n = synth.ns(t1 - t0 + 0.6)
-        for k, (a, o) in enumerate(names):
-            f = note(a, o) * (1 + 0.002 * synth.wander(g, n, 3))
-            tone = synth.lp(synth.harm(f, 14, 1.35, g, 5000), bright)
-            put(dry, tone * synth.env(n, [(0, 0), (min(0.5, (t1 - t0) / 3), 1), (t1 - t0, 0.85), (t1 - t0 + 0.6, 0)]), t0, level / len(names), (-1) ** k * 0.35)
-
-    def drum(t, kind, level):
-        n = synth.ns(0.4)
-        x = synth.tt(n)
-        if kind == "low":
-            y = np.sin(2 * np.pi * np.cumsum(48 + 90 * np.exp(-x / 0.03)) / SR) * np.exp(-x / 0.13)
-        else:
-            y = synth.bp(synth.white(g, n), 900 if kind == "mid" else 5000, 5000 if kind == "mid" else 12000) * np.exp(-x / (0.05 if kind == "mid" else 0.02))
-        put(dry, y, t, level)
-
-    def plucks(t0, t1, step, scale, level, octave=4):
-        for i, t in enumerate(np.arange(t0, t1 - 1e-6, step)):
-            put(dry, synth.pluck(g, note(scale[(i * 2) % len(scale)], octave + (i % 3 == 0)), 1.2, 0.6), t, level * (1 if i % 4 == 0 else 0.7), 0.4 * np.sin(i))
-
-    pad(0.0, 10.35, [("D", 2), ("A", 2)], 0.16, 380)
-    pad(8.3, 10.35, [("Eb", 4), ("D", 4)], 0.06)
-    for k, t in enumerate(np.arange(18.5, 25.3, 0.25)):                        # small drums, faster and louder towards the throne
-        drum(t, "low" if k % 4 == 0 else "mid", 0.16 + 0.22 * (t - 18.5) / 6.8)
-    plucks(20.5, 25.25, 0.25, ["D", "F", "G", "A", "C"], 0.14)
-    pad(26.0, 28.2, [("D", 3), ("A", 3), ("D", 4), ("F", 4)], 0.30)
-    for t0, ch in ((28.0, [("Bb", 2), ("F", 3), ("Bb", 3), ("D", 4)]), (30.0, [("C", 3), ("G", 3), ("C", 4), ("E", 4)]), (32.0, [("D", 3), ("A", 3), ("D", 4), ("F", 4)])):
-        pad(t0, t0 + 2.0, ch, 0.36, 1400)
-    plucks(32.5, 36.0, 0.25, ["D", "A", "F", "E", "D", "C"], 0.12, 5)
-    pad(36.0, 42.9, [("D", 2), ("D", 3)], 0.20, 500)                           # seven hundred years on one note
-    for t0, t1, lv in ((45.0, 48.5, 1.0), (73.5, 82.4, 1.0)):                  # colour: the first full beat
-        for t in np.arange(t0, t1, 0.5):
-            drum(t, "low", 0.55 * lv)
-            drum(t + 0.25, "high", 0.16 * lv)
-            if round((t - t0) * 2) % 2:
-                drum(t, "mid", 0.30 * lv)
-        plucks(t0, t1, 0.125, ["D", "F", "A", "C", "E", "A"], 0.10 * lv, 4)
-    chords = [[("D", 3), ("A", 3), ("F", 4)], [("Bb", 2), ("F", 3), ("D", 4)], [("F", 3), ("C", 4), ("A", 4)], [("C", 3), ("G", 3), ("E", 4)]]
-    for k, t in enumerate(np.arange(45.0, 48.4, 1.0)):
-        pad(t, t + 1.0, chords[k % 4], 0.34, 1800)
-    pad(48.5, 57.0, [("Bb", 2), ("F", 3), ("D", 4)], 0.14, 700)
-    plucks(48.5, 57.0, 1.0, ["D", "F", "A", "C"], 0.12, 4)
-    for k, t in enumerate(np.arange(67.0, 72.0, 2.5)):
-        pad(t, t + 2.5, [("Bb", 2), ("F", 3), ("D", 4), ("A", 4)] if k == 0 else [("C", 3), ("G", 3), ("E", 4), ("G", 4)], 0.42, 1600)
-    for k, t in enumerate((72.0, 72.5, 73.0)):
-        put(dry, synth.modes(g, 0.3, [note("A", 5)], [0.25], [1.0]), t, 0.10)
-    for k, t in enumerate(np.arange(73.5, 82.4, 2.0)):
-        pad(t, min(t + 2.0, 82.4), chords[k % 4], 0.36, 2000)
-    put(dry, synth.modes(g, 3.5, [note("D", 5), note("A", 5), note("D", 6)], [3.2, 2.6, 2.0], [1, 0.5, 0.3], 0.02), 87.2, 0.12)
-    for k, t in enumerate(np.arange(89.0, 103.0, 2.0)):
-        pad(t, t + 2.0, [[("D", 3), ("A", 3), ("E", 4)], [("Bb", 2), ("F", 3), ("C", 4), ("E", 4)], [("F", 3), ("C", 4), ("G", 4)]][k % 3], 0.20 + 0.02 * k, 1100 + 150 * k)
-    plucks(89.5, 103.0, 0.5, ["D", "E", "A", "C", "F", "E"], 0.08, 5)
-    pad(107.5, 109.6, [("D", 2), ("D", 3), ("A", 3), ("F", 4), ("A", 4)], 0.50, 1800)
-    for t, a, o in ((110.0, "A", 4), (111.0, "F", 4), (112.0, "D", 4), (113.3, "D", 5)):
-        put(dry, synth.pluck(g, note(a, o), 2.6, 0.35), t, 0.22)
-    wet = synth.convolve(dry, synth.impulse_response("hall", 2.6, 0.35, 0.02, [(0.031, 0.25), (0.047, 0.2)], 0.55))
-    track += dry + 0.5 * wet
 
 
 def _gate(windows, close=0.005):
