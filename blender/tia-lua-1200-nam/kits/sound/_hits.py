@@ -89,7 +89,9 @@ def hits(track):
                 _strike(track, name, t, -17, 0.83, 0, 1.8)
             elif sid == "S10":
                 distance = np.linalg.norm(np.subtract(cue["pos"], s["camera"][0]["pos"]))
-                _strike(track, name, t, -19 - i * 0.55, 1.6, pan, 1.7 + i * 0.95, distance=distance)
+                # Five shells lead and recede. The ones that fill the wide picture sound as far away as the last of them.
+                far = min(i, 4)
+                _strike(track, name, t, -19 - far * 0.55 - (i > 4), 1.6, pan, 1.7 + far * 0.95, distance=distance)
             elif sid == "S11":
                 # Stop the metal tail at black, so it cannot return under the drop.
                 end = round(s["black"][0][0] * SR)
@@ -99,8 +101,8 @@ def hits(track):
                 _strike(track, name, t, level, 0.8, pan if i else 0, tone=METALS[i] if i < 3 else None)
             elif sid == "S15":
                 _strike(track, "mortar", t, -10.75, 1.65, 0, 2)
-            elif sid == "S18":
-                # S17 and S18 share a single burst. The bank is 857.5 m away.
+            elif sid == "S17" and not i:
+                # Seven layers, one burst, heard from the bank, 857.5 m away: there the crowd stands and the camera comes down. The flight breaks through the red layer at that moment.
                 _strike(track, "valley", t + 857.5 / SPEED, -5, 2.85, 0, 1.55)
             elif sid in ("S20", "S21"):
                 size = cue["radius"] / 110

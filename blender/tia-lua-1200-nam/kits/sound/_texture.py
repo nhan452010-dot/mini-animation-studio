@@ -2,9 +2,14 @@
 
 import numpy as np
 
-from film import shot
+from film import camera_at, shot
+from kits.pyro.flight import fly, wind
+from kits.pyro.kinds import flowers
 
-from ._common import SR, put, synth
+from ._common import SR, note, put, synth
+from ._hits import boom
+
+SCALE = [note(n, k) for n, k in (("D", 5), ("F", 5), ("G", 5), ("A", 5), ("C", 6), ("D", 6), ("F", 6))]          # red to violet
 
 
 def _air(track, a, b, lo, hi, level, attack=0.08, release=0.25, pan=None):
@@ -129,9 +134,46 @@ def _valley(track):
     _air(track, a, cut, 120, 900, 0.115, 0.75, 1.55)
     _air(track, cut, 67, 110, 610, 0.006)
     _call(track, 65.71, 410, 0.22, 0.009, -0.63, "o")
-    _ticks(track, 67.94, 72, 340, 0.23, 1300, 11200)
+    _through(track)
+    _ticks(track, 67.35, 72, 340, 0.21, 1300, 11200)
     _air(track, 68, 72, 900, 7100, 0.19, 0.77, 1.45)
     _air(track, 69.15, 71.05, 310, 1900, 0.18, 0.41, 1.12)
+
+
+def crossings():
+    """When the camera of S17 passes each colour of the shell on its way in: [(second, layer)], read from the flight itself. A layer it does not enter counts when it is nearest."""
+    s, out = shot("S17"), []
+    times = np.arange(66.5, 69.0, 1 / 240)
+    eye = np.array([camera_at(s, t).pos for t in times])
+    for k, c in enumerate(c for c in s["pyro"] if c["kind"] == "shell"):
+        age = (times - c["t"])[:, None]
+        heart, _ = fly(np.array(c["pos"], float), np.zeros(3), c["drag"], age, wind(c), c["sink"], c["settle"])
+        gap = np.linalg.norm(eye - heart, axis=1) - c["radius"] * (1 - np.exp(-c["drag"] * age[:, 0]))
+        out.append((float(times[np.argmax(gap <= 0) if (gap <= 0).any() else np.argmin(gap)]), k))
+    return out
+
+
+def _through(track):
+    """S17, inside the shell: the air we push before the bang, a gust and a glass note for each colour we break through, small flowers all round, and the long arc out."""
+    g = synth.rng("through")
+    n = synth.ns(2.05)
+    u = np.linspace(0, 1, n)
+    rush = synth.svf(synth.white(g, n), 260 + 2900 * u ** 3, 0.9, "bp") * u ** 4
+    put(track, synth.fade(synth.norm(rush), 0.02, 0.012), 64.92, 0.17)                       # it breaks off 30 ms before the bang: that gap makes the bang larger
+    for t, k in crossings()[1:]:                                                             # the first colour is broken by the bang itself
+        w = np.linspace(-1, 1, synth.ns(0.30))
+        whip = synth.svf(synth.white(g, len(w)), 3400 - 2300 * w + 240 * k, 1.6, "bp") * np.exp(-(w / 0.36) ** 2)
+        put(track, synth.norm(whip), t - 0.15, 0.14, (-1) ** k * 0.75 * w)
+        f = SCALE[k]
+        put(track, synth.modes(g, 1.3, [f, 2.76 * f, 5.4 * f], [1.1, 0.5, 0.22], [1, 0.32, 0.14]), t, 0.08, (-1) ** k * 0.45)
+    for f in flowers(next(c for c in shot("S17")["pyro"] if c["kind"] == "flowers")):
+        d = np.linalg.norm(camera_at(shot("S17"), f["t"]).pos - f["pos"])
+        pop = synth.lp(boom(f"flower{f['seed']}", 0.2, 1.4, 0.4), 9000 * np.exp(-d / 260) + 700)
+        put(track, pop, f["t"], 0.30 * min(1, 90 / d), float(np.clip(g.normal(0, 0.45), -0.8, 0.8)))
+    n = synth.ns(1.9)
+    w = np.linspace(-1, 1, n)
+    arc = synth.svf(synth.white(g, n), 700 + 1500 * np.exp(-((w - 0.1) / 0.4) ** 2), 1.0, "bp") * np.hanning(n)
+    put(track, synth.norm(arc), 68.7, 0.17, 0.85 * w)
 
 
 def _flight(track):

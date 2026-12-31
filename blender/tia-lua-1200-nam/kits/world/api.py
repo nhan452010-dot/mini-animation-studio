@@ -29,6 +29,7 @@ import numpy as np
 
 from film import HERE, Camera, Frame, Light, Segments, lens_at, spark_at
 from kits.look import api as look_kit
+from kits.look.sweep import smear, sweep
 from kits.pyro import api as pyro
 from kits.pyro.palette import black_body
 
@@ -48,6 +49,8 @@ def _realkit():
     path = str(HERE.parents[1] / "styles" / "realistic" / "blender")
     if path not in sys.path:
         sys.path.insert(0, path)
+    if "bpy" not in sys.modules:                                     # a worker inherits the search path of a parent that has Blender open, and would find Blender's inside first
+        sys.path[:] = [p for p in sys.path if not p.replace("\\", "/").endswith("scripts/modules")]
     from realkit import bl
     return bl
 
@@ -339,16 +342,21 @@ def the_spark(shot: dict, t: float, cam: Camera, size) -> tuple[Segments | None,
     return Segments(k["pos"][None], k["pos"][None] + 1e-6, (rgb * shine * np.pi * r * r)[None], np.array([r])), Light(k["pos"], rgb * 40 * np.pi * k["r"] ** 2 * shot["look"].get("sparkLight", 6.0), k["r"] * 2)
 
 
-def finish(shot: dict, t: float, cam: Camera, view: View, segments: Segments | None = None, lights: list[Light] = (), puffs=None, own_spark: bool = False, paint=None) -> Frame:
+def finish(shot: dict, t: float, cam: Camera, view: View, segments: Segments | None = None, lights: list[Light] = (), puffs=None, own_spark: bool = False, paint=None, move: tuple[Camera, Camera] | None = None) -> Frame:
     """Everything that is not solid: night sky, glow of the haze, the river with its waves, smoke, sparks, blur by depth. `lights` as given to relit() or traced().
-    paint(hdr, z, camera): your own function that draws something into the picture and its depth, for example the ember; it is called for the mirror picture too."""
+    paint(hdr, z, camera): your own function that draws something into the picture and its depth, for example the ember; it is called for the mirror picture too.
+    move: the cameras at the moments when the shutter opens and closes, for a camera that flies: sparks near the lens become streaks, land and sky smear along the flight."""
     look, (h, w) = shot["look"], view.z.shape
     size, reach = (w, h), float(look.get("haze", (0, 0, 0, 4000.0))[3])
     point = None if own_spark else the_spark(shot, t, cam, size)[0]
     seg = Segments.join([segments, point])
     gain = [Light(li.pos, li.rgb * float(look.get("haloGain", 0.2)), li.size) for li in lights]
 
-    def through(c: Camera, hdr, z, sky):
+    def moving(c: Camera, flip=lambda k: k):
+        """The fire as camera c sees it while the shutter is open."""
+        return seg if move is None else sweep(seg, c, *(flip(k) for k in move), (w, h))
+
+    def through(c: Camera, hdr, z, sky, seg):
         """A picture of the world for one camera, straight or mirrored: solid things in haze, sky behind, fire in between."""
         air = np.exp(-np.where(np.isfinite(z), z, 0) / reach)[..., None]
         scatter = halo(c, size, gain, reach)
@@ -370,11 +378,12 @@ def finish(shot: dict, t: float, cam: Camera, view: View, segments: Segments | N
             fire = np.where(edge[..., None], np.maximum(fire, free * sky[..., None]), fire)
         return out, fire, z
 
-    hdr, fire, depth = through(cam, view.hdr, view.z, view.sky)
+    hdr, fire, depth = through(cam, view.hdr, view.z, view.sky, moving(cam))
     if (view.wet > 0.02).any():
         m = mirror(cam)
         far = np.where(view.sky > 0.5, np.inf, view.z * 1.6).astype(np.float32)      # how far the mirrored things are is not known: a guess for the haze
-        img, glow, _ = through(m, *(_down(a, view.wet) for a in (view.hdr, far, view.sky)))
+        drawn = moving(m, mirror)
+        img, glow, _ = through(m, *(_down(a, view.wet) for a in (view.hdr, far, view.sky)), drawn)
         wet = np.where(depth < view.z - 1e-5, 0, view.wet)[..., None]              # what was painted stands in front of the water
         water = shot.get("water", {})
         calm = float(water.get("calm", 0.5))
@@ -386,7 +395,7 @@ def finish(shot: dict, t: float, cam: Camera, view: View, segments: Segments | N
             angle = np.degrees(2 * np.arctan((h + 2 * pad) / (2 * m.focal(h))))
             wide = Camera(m.pos, m.right, m.up, m.forward, angle)
             extra = np.zeros((h + 2 * pad, w, 3), np.float32)
-            look_kit.sparks(extra, np.full(extra.shape[:2], np.inf, np.float32), wide, seg, lens=lens_at(shot, t))
+            look_kit.sparks(extra, np.full(extra.shape[:2], np.inf, np.float32), wide, drawn, lens=lens_at(shot, t))
             # A rough surface integrates subpixel trails. Avoid a different hot pixel on every frame.
             offscreen = cv2.GaussianBlur(extra[pad + h:], (0, 0), max(0.8, h / 670), sigmaY=max(1.0, h / 350))
             reflection = np.concatenate((reflection, img[-1:] + offscreen))
@@ -395,6 +404,8 @@ def finish(shot: dict, t: float, cam: Camera, view: View, segments: Segments | N
         shown = (river_ * fres[..., None] + np.array(look.get("deep", (0.0008, 0.0012, 0.0016)), np.float32)) * air + np.array(look.get("haze", (0.006, 0.008, 0.014, 0))[:3], np.float32) * (1 - air)
         hdr = hdr * (1 - wet) + shown * wet
         fire = fire * (1 - wet) + np.where(wet > 0.5, fire, 0) * wet
+    if move is not None:
+        hdr = smear(hdr, depth, cam, *move)
     hdr = look_kit.defocus(hdr.astype(np.float32), depth, cam, lens_at(shot, t)) + fire
     return Frame(hdr.astype(np.float32), depth)
 

@@ -1,4 +1,5 @@
-"""Smooth curves through keys: monotone cubic (PCHIP), so nothing overshoots a key. Works on scalars and vectors."""
+"""Smooth curves through keys, for scalars and vectors. `sample`: monotone cubic (PCHIP), nothing overshoots a key.
+`glide`: natural cubic spline, speed AND acceleration run on through every key. For a camera that flies: no jerk, but it may swing a little past a key."""
 import numpy as np
 
 
@@ -29,4 +30,24 @@ def sample(times, values, t):
         u = (t - x[i]) / h
         out = ((1 + 2 * u) * (1 - u) ** 2 * y[i] + u * (1 - u) ** 2 * h * m[i]
                + u * u * (3 - 2 * u) * y[i + 1] + u * u * (u - 1) * h * m[i + 1])
+    return float(out[0]) if flat else out
+
+
+def glide(times, values, t):
+    """Value at t on the natural spline through the keys; before the first and after the last key the end values are kept."""
+    x, y = np.asarray(times, float), np.asarray(values, float)
+    if len(x) < 3 or t <= x[0] or t >= x[-1]:
+        return sample(times, values, t)
+    flat = y.ndim == 1
+    y = y[:, None] if flat else y
+    h = np.diff(x)
+    a = np.eye(len(x))
+    b = np.zeros_like(y)
+    for i in range(1, len(x) - 1):
+        a[i, i - 1:i + 2] = h[i - 1], 2 * (h[i - 1] + h[i]), h[i]
+        b[i] = 6 * ((y[i + 1] - y[i]) / h[i] - (y[i] - y[i - 1]) / h[i - 1])
+    bend = np.linalg.solve(a, b)
+    i = int(np.searchsorted(x, t, side="right") - 1)
+    p, q, d = x[i + 1] - t, t - x[i], h[i]
+    out = (bend[i] * p ** 3 + bend[i + 1] * q ** 3) / (6 * d) + (y[i] / d - bend[i] * d / 6) * p + (y[i + 1] / d - bend[i + 1] * d / 6) * q
     return float(out[0]) if flat else out

@@ -12,7 +12,7 @@ One card = one agent = one branch = one pull request. Cards never share a file, 
 | C7 | Titles, subtitles and assembly in Remotion | M | C | 1 |
 | A2 | S10 gold only, S12 colour | L | A | 2 |
 | A3 | S13 giant shell, S14 two lanterns, S15 hold your breath | XL | A | 2 |
-| A4 | S16 fly along, S17 800 metres, S18 the bang arrives | XL | A | 2 |
+| A4 | S16 fly along, S18 under the rain of colours (S17 is done) | XL | A | 2 |
 | A5 | S20 through the bridge, S21 33,615 drones and the finale | XL | A | 2 |
 | B2 | S01 ember, S02 grains catch fire, `kits/ember` | XL | B | 2 |
 | B3 | S03 the house, S05 string of crackers | L | B | 2 |

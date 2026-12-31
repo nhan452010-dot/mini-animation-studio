@@ -12,7 +12,7 @@ to fireworks that do not exist yet. Look: realistic, cinematic. Owner: Kazan (re
 ```sh
 bash blender/tia-lua-1200-nam/setup.sh          # once per machine: Python 3.13, Blender as a module, ffmpeg
 cd blender/tia-lua-1200-nam
-./tia still 66.5 --preset draft                 # the worked example of a real shot (S17), first picture in under a minute
+./tia still 68.2 --preset draft                 # the worked example of a real shot (S17), first picture in under a minute
 ./tia sheet --shots s08,s09 --per 5             # what a shot looks like today: storyboard or real, whatever exists
 ./tia brief s08                                 # everything about one shot on one page
 ./tia status                                    # which cards and shots are done
@@ -58,7 +58,7 @@ Pictures go to `out/`. **This repository is public: never commit a render, a sou
 
 ## How a shot becomes real
 
-Read `shots/s17/shot.py` first: 120 lines, commented, complete. Then `docs/PIPELINE.md`. In short:
+Read `shots/s17/shot.py` first: 63 lines, commented, complete (a flying camera; most shots need the simpler way "Plates"). Then `docs/PIPELINE.md`. In short:
 
 - `shots/sNN/shot.py` has `prepare(size, quality)` (slow things, once) and `frame(t, size, quality) -> film.Frame` (linear light and depth).
 - Camera from `film.camera_at(shot, t)`, spark from `film.spark_at`, fire from `kits.pyro.api`. **Never copy numbers out of the JSON files into code.**

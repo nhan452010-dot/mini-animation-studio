@@ -77,10 +77,10 @@ class SoundTest(unittest.TestCase):
         for t in sorted(times):
             with self.subTest(second=t):
                 y = synth.hp(_span(self.parts["hits"], t - 0.03, t + 0.02), 10000, 6)
-                # 1 ms windows, with extra room on either side of the 10 ms tolerance.
-                rms = np.sqrt((y.reshape(2, -1, 48)**2).mean(axis=(0, 2)))
-                self.assertLessEqual(abs(int(rms.argmax()) - 30), 10)
-                self.assertGreater(rms.max(), max(synth.db(-55), 4 * rms[5:19].max()))
+                rms = np.sqrt((y.reshape(2, -1, 48)**2).mean(axis=(0, 2)))         # 1 ms windows, the shell opens at window 30
+                # In a barrage the next shell opens 10 ms later and may be louder: look for a front at this shell, not for the loudest one around.
+                front = rms[29:33].max()
+                self.assertGreater(front, max(synth.db(-55), 4 * rms[24:28].max()))
 
     def test_hierarchy_and_phone(self):
         def attack(t):
