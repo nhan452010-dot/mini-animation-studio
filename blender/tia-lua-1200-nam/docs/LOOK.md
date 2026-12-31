@@ -15,13 +15,16 @@ One film, one eye. Whatever a card builds has to sit between its neighbours with
 The owner's words about the first version: the pictures are not beautiful enough, the effect has to overwhelm. So "it works" is not done. A shot is done when all of this is true at full size:
 
 1. **One picture to stop at.** Pause at the best second: it could hang on a wall. If you have to explain it, it is not there yet.
-2. **Full width.** The eye finds something in the left third, the middle and the right third. Fire runs across the picture, not in a ball in the middle, except where `SHOT.md` wants one thing alone (S01, S15, S17, S22, S28: there the dark around it is the effect).
+2. **Full width.** The eye finds something in the left third, the middle and the right third. Fire runs across the picture, not in a ball in the middle, except where `SHOT.md` wants one thing alone (S01, S15, S22, S28: there the dark around it is the effect).
 3. **Three depths at least.** Something near and dark, the subject, something far with its own light; haze makes each depth paler than the one before it.
 4. **Fire lights the world.** Every burst shows on water, walls, heads, smoke and haze, in its own colour. A burst that changes nothing around it looks pasted on.
 5. **Fire has a life.** A white-hot core, a trail that cools from yellow through orange to dark red, sparks that split and fall, smoke that stays and is lit by the next burst. No two stars alike.
 6. **Scale.** One thing of known size (a person, a window, a boat) stands small in the picture.
 7. **Richness that holds at 1920 pixels.** Thousands of fine streaks, no dots, no blocks, no flat grey surface larger than a tenth of the picture.
 8. **A dark place to look from.** Overwhelming needs contrast: keep the 60 to 75 % of darkness. More exposure and more bloom are not more beauty, they are mush.
+
+**The benchmark is S17** (31 December): the owner found a great bloom seen from far away "not overwhelming at all" and asked to fly into it, through the single sparks, and out in an arc. So, for every shot with fireworks after S11, ask first:
+can the camera be inside, or can sparks pass on both sides of it? Fire between us and the subject, fire behind us, something that rushes by close to the lens. A firework far away on a black sky is the last choice, not the first.
 
 More fire never means more flashing: stagger the bursts and run `./tia flash` again.
 The storyboard shows place, size, number and time. It is the floor, not the goal: put your picture beside it, yours has to be better in every point above.
@@ -34,7 +37,8 @@ The storyboard shows place, size, number and time. It is the floor, not the goal
 | S05 to S07 | red lacquer, dark wood | gold sparks 2,200 K | red is cloth and paper, never fire |
 | S08 to S10 | stone, water, dusk brown | gold and amber only | must feel rich, then monotonous |
 | S11, S12 | black | strontium red, barium green, copper blue, then all | first pure colours of the film: nothing before may spoil them |
-| S13 to S18 | blue dusk, then night | gold 2,450 K, white only in the first tenth of a second of the great bloom | the emotional centre, softest contrast |
+| S13 to S16 | blue dusk, then night | gold 2,450 K | the emotional centre, softest contrast |
+| S17, S18 | night, a river of lanterns | all seven colours of the rainbow, red outside, violet in the heart; white only in the first tenth of a second | the peak of the film: we are inside the fire |
 | S19 to S21 | cool city night, glass, water | all colours, silver | hardest contrast, fastest |
 | S22 to S25 | deep blue, air you can see | blue-white, pearl, rose, pale gold: colours no salt can make (only the meteors of S24 burn in the colours of metals, thin and far) | no smoke at all |
 | S26 | black | copper blue inside, barium green, strontium red outside | the salts of S11 again |

@@ -228,14 +228,14 @@ def _bankside():
 
 def s18(t, s):
     b, folk, land = _bankside()
-    hit = smooth(67.0, 67.12, t) * np.exp(-max(t - 67.1, 0) / .8)                    # the shock wave: everything leans away and springs back
-    bend = 1.25 * hit * np.cos(3.2 * max(t - 67.05, 0)) + .10 * np.sin(1.3 * t + b[:, 0])
+    hit = .55 * np.exp(-(t - 70.5) / .8)                                              # the blast has just gone by: everything still swings
+    bend = 1.25 * hit * np.cos(3.2 * (t - 70.3)) + .10 * np.sin(1.3 * t + b[:, 0])
     x, y, h, lean = b.T
     tip = np.stack([x + h * (.25 * lean), y - h * np.sin(bend), h * np.cos(bend) * (1 - .25 * hit)], -1)
     grass = Mesh.of(np.stack([np.stack([x - .009, y, 0 * x], -1), np.stack([x + .009, y, 0 * x], -1), tip], 1), (.07, .085, .04))
     lamps, hung = [], []
     for k, (lx, ly) in enumerate([(-3.4, -291), (3.6, -292), (-7.5, -285), (8.2, -284), (0.2, -279)]):
-        swing = (.9 * hit * np.cos(5.2 * max(t - 67.05, 0)) + .05 * np.sin(1.7 * t + k))
+        swing = (.9 * hit * np.cos(5.2 * (t - 70.4)) + .05 * np.sin(1.7 * t + k))
         top = np.array([lx, ly, 3.1])
         p = top + .55 * np.array([.35 * np.sin(swing), -np.sin(swing), -np.cos(swing)])
         hung.append(join(beam((lx, ly + .15, 0), (lx, ly + .15, 3.2), .06, DARK), beam((lx, ly + .15, 3.15), top, .04, DARK), beam(top, p, .012, DARK), ball(p, .19, (.4, .2, .1), LANTERN * 1.5, 12, (1, 1, 1.2))))

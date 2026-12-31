@@ -31,7 +31,7 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 | **1 · Tai nạn** | 0 – 20,5 | 1 – 5 | tò mò, lo, giật mình, bật cười | **12,5**: ngôi nhà nổ tung |
 | **2 · Nỗi sợ hóa đẹp** | 20,5 – 40 | 6 – 10 | rượt đuổi, nín thở, choáng | **26,0**: bóng phượng hoàng sau lưng Thái hậu |
 | **3 · Màu** | 40 – 48,5 | 11 – 12 | bước ngoặt | **45,0**: màu ập vào đám đông chưa từng thấy màu |
-| **4 · Quả pháo khổng lồ** | 48,5 – 82,5 | 13 – 21 | xúc động, nín thở, choáng ngợp, lao vun vút | **64,5**: bông lửa rộng 800 m nở trong im lặng; **67,0**: tiếng nổ mới tới |
+| **4 · Quả pháo khổng lồ** | 48,5 – 82,5 | 13 – 21 | xúc động, nín thở, choáng ngợp, lao vun vút | **64,5**: quả pháo rộng 800 m nở trong im lặng; **67,0**: tiếng nổ tới, máy quay xuyên vào trong lửa |
 | **5 · Nếu nó không tắt nữa?** | 82,5 – 116 | 22 – 28 | lặng đi, kỳ diệu, mênh mông, về nhà | **107,5**: tinh vân bừng sáng; **109,5**: hóa ra là que pháo bông |
 
 ### Điều gì giữ người xem ở từng đoạn
@@ -242,21 +242,21 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Tiếng:** rít cao dần, gió, mây bịt tai, rồi chỉ còn không khí. Hai nhịp tim lẻ ở 63,5 và 64,0.
 - **Nối:** tâm chiếc đĩa đen chính là điểm bông lửa sẽ mở.
 
-### Cảnh 17 · 800 mét trong im lặng (64,5 – 67,0)
+### Cảnh 17 · Bay xuyên quả pháo (64,5 – 70,5)
 
-- **Hình:** từ ngọn đồi cách hai cây số nhìn xuống thung lũng, ngôi làng, dòng sông, dãy núi đen. Khung ngang mở ra cả thung lũng. Một chấm sáng mở thành **quả cầu vàng hoàn hảo rộng 800 mét**. Ánh sáng của nó chạy khắp thung lũng: mái nhà, mặt sông, sườn núi thức dậy và hóa vàng.
-- **Máy quay:** ống 26 mm, gần như đứng yên.
-- **Ánh sáng:** chỉ bông pháo: trắng trong một phần mười giây, rồi vàng.
-- **Tiếng:** không có tiếng nổ. Chỉ một con chó sủa rất xa. Người xem chờ mà không biết mình chờ gì.
-- **Chữ:** RỘNG 800 MÉT
-- **Nối:** cắt đúng vào tiếng nổ.
+- **Hình:** lướt sát mặt sông đêm rộng như hồ, đầy đèn hoa đăng. Phía trước, một chấm sáng nở thành **quả cầu bảy màu rộng 800 mét**, bóng nó nở theo dưới nước. Máy tăng tốc. Bờ sông, ngôi làng, cánh rừng lao vút dưới bụng máy, rồi máy ngóc thẳng lên. Đúng 67,0 ta **đâm thủng lớp lửa đỏ**, rồi cứ khoảng một phần mười giây lại xuyên qua một màu: cam, vàng, lục, lam ngọc, lam. Tới trái tim màu tím, chuyến bay chậm lại: những sợi lửa treo quanh ta như một cây liễu bằng ánh sáng, hàng chục bông hoa nhỏ nở ra gần xa. Máy nghiêng cánh, **lượn một vòng cung bay ra** và ngoái nhìn lại: cả quả pháo bảy màu đang rủ xuống thung lũng và dòng sông đèn.
+- **Máy quay:** một đường bay liền mạch: bắt đầu 200 mét mỗi giây, tới gần 900 ngay trước lớp lửa đỏ, trong lõi còn khoảng 190. Ống kính rất rộng (góc đứng 74 – 79 độ), nghiêng tới 30 độ ở khúc cua.
+- **Ánh sáng:** chỉ quả pháo: trắng trong một phần mười giây, rồi bảy màu. Bên trong pháo, ống kính khép bớt để màu nào ra màu ấy, không cháy trắng.
+- **Tiếng:** 2,5 giây đầu không có tiếng nổ, chỉ tiếng đêm, một con chó rất xa và tiếng gió dâng dần. **67,0: BÙM**, tiếng lớn nhất phim, đúng lúc xuyên lớp đỏ. Rồi mỗi màu một nốt thủy tinh cao dần, hoa nhỏ nổ lách tách quanh tai, tiếng gió lượn từ trái sang phải. Không lời đọc.
+- **Chữ:** RỘNG 800 MÉT (trong lúc còn im lặng)
+- **Nối:** từ vòng cung đáp xuống giữa những người đang đứng dưới quả pháo.
 
-### Cảnh 18 · Tiếng nổ tới (67,0 – 72,0)
+### Cảnh 18 · Dưới cơn mưa bảy màu (70,5 – 72,0)
 
-- **Hình:** bên bờ sông, giữa mọi người, gần như ngay dưới bông pháo. Sóng nổ chạy qua thảm cỏ, ép nó rạp về phía ta, hất đèn lồng, giật tóc và tay áo. Những cái đầu thụp xuống rồi ngẩng lên. Cả bầu trời là vàng, và nó bắt đầu rơi: một tấm rèm liễu từ mép trời này tới mép trời kia, soi trong dải sông sau lưng đám đông.
-- **Máy quay:** ống 12 mm, cao 1,5 m, ngước dốc lên. Cú nổ hất máy lùi lại.
-- **Ánh sáng:** vàng từ khắp bầu trời, rất mềm vì nguồn sáng rộng bằng cả bầu trời.
-- **Tiếng:** **BÙM**: tiếng lớn nhất phim, dội lại từ hai dãy núi. Rồi tiếng xèo của hàng nghìn vì sao rơi, đám đông thở ra, chủ đề chính mở rộng. Không lời đọc.
+- **Hình:** bên bờ sông, giữa mọi người, ngay dưới quả pháo ta vừa bay ra. Bảy màu rơi xuống phía trên họ, và bên dưới, **tám quả nhỏ hơn nở lần lượt từ giữa ra hai bên** thành một dải cầu vồng lửa từ mép hình này tới mép hình kia. Sóng nổ vừa đi qua: cỏ và đèn lồng còn đung đưa. Những cái đầu ngẩng lên, những cánh tay giơ lên, một đứa trẻ trên vai bố.
+- **Máy quay:** ống 12 mm, cao 1,6 m, ngước lên; hơi nghiêng theo đà vòng cung rồi thăng bằng lại trong nửa giây.
+- **Ánh sáng:** bảy màu từ khắp bầu trời, rất mềm vì nguồn sáng rộng bằng cả bầu trời.
+- **Tiếng:** tiếng xèo của hàng nghìn vì sao rơi, đám đông thở ra, chủ đề chính mở rộng. Không lời đọc.
 - **Nối:** đúng nhịp.
 
 ### Cảnh 19 · Máy tính châm ngòi (72,0 – 73,5)
@@ -374,7 +374,7 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 | 25,32 – 25,75 | 7 | chết hẳn, không cả tiếng phòng |
 | 44,78 – 45,0 | 11 | đen và câm |
 | **59,0 – 59,5** | 15 | im tuyệt đối, nửa giây dài nhất phim |
-| 64,5 – 67,0 | 17 | chỉ có tiếng đêm và một con chó xa |
+| 64,5 – 67,0 | 17 | chỉ có tiếng đêm, một con chó xa và gió dâng dần |
 | 82,5 – 86,7 | 22 | chỉ có nước |
 | 103,0 – 107,5 | 26 | không gian: chỉ có giọng đọc |
 

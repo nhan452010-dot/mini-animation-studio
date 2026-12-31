@@ -1,11 +1,11 @@
-# S17 · 800 mét trong im lặng: 800 metres of silence
-**Feeling.** The largest thing in the film, and it makes no sound: we are far away, sound needs time. Awe.
-**Picture.** From a hill two kilometres away: valley, village, river, dark mountains. A point of light opens to a perfect sphere of gold, 800 metres wide. Its light runs over the whole valley: roofs, river, hillsides wake up and turn gold.
-**Wide picture.** The valley opens over the whole width: hills, village, river and trees all take the gold.
-**Camera.** 26 mm, still, a hint of a push.
-**Light.** The burst alone: first white, within half a second gold. The land shows it a blink later than the eye expects: keep the stars dimmer when the land is bright.
-**Build.** DONE as the worked example: `shots/s17/shot.py` with plates, relight, river, haze. Card A4 raises it from "works" to "wow": S17 now also answers the owner's wish for more: light on the whole valley, open river. Still missing: more village life, mist in the valley, smoke that stays behind the stars, a third of the stars split a second time.
-**Cut in / out.** In: the black disc of S16, the same point. Out at 67.0 on the BOOM.
-**Sound.** Nothing but room tone and one far dog. The viewer waits for the bang and does not know why.
-**Never.** No sound of the explosion here. No crowd cheer.
-**Done when.** A still at 66.5 is a wallpaper; the burst is a sphere, not a disc: nearer stars are larger and move faster.
+# S17 · Bay xuyên quả pháo: through the fire
+**Feeling.** First we hold our breath, then we are shot into the heart of the largest flower in the world. The owner's own words: fly at speed into the firework, through every single spark, then out in an arc, seven colours, fantastic.
+**Picture.** Low over a night river as wide as a lake, full of floating lanterns. Ahead a point of light opens into a globe of seven colours, 800 metres wide, and its mirror image opens in the water below. We gather speed. The bank, the village, the woods race by underneath; we climb steeply. At 67.0 we break through the red layer, and then through one colour every tenth of a second: amber, yellow, green, teal, blue. In the violet heart the flight slows down: threads of fire hang all round us like a willow of light, small flowers open near and far. We bank to the left and leave in a wide arc, looking back: the whole shell comes down over the valley and the river of lanterns.
+**Wide picture.** Fire from edge to edge from 66.9 to 70.0; before and after it the valley with its lights over the full width.
+**Camera.** `"flight": true`: one curve without a jerk, it starts at 200 metres a second, reaches almost 900 just before the red layer, and slows down to 190 in the heart. Lens 74 to 79 degrees high. Shutter long on the way in (threads of light), short in the turn (else the sparks smear to ribbons).
+**Light.** The shell alone: white for a tenth of a second, then its seven colours. The lens stops down inside (`iris`), the land keeps its own level (`valley`).
+**Build.** DONE as the worked example of a flying camera: `shots/s17/shot.py`. The valley is `kits/world/valley.py`, traced once for every picture and relit; the shell is seven `shell` cues round one point; `flowers` and `dust` are the small shells and the single sparks near the lens; `world.finish(move=...)` draws the movement of the camera into fire and land.
+**Cut in / out.** In: the black disc of S16, the same point in the sky. Out at 70.5, down to the people under it.
+**Sound.** 64.5 to 67.0 nothing but the night, one far dog, and air that rises. BOOM at 67.0, with the red layer: this is when the bang reaches the crowd on the bank, 857 m away. Then one glass note for each colour, a gust from left to right with the arc.
+**Never.** No sound of the explosion before 67.0. No white picture inside: every colour must stay a colour. No band of light across the lens.
+**Done when.** Any single picture between 66.9 and 70.4 can be a poster, and at full speed nobody loses the direction of the flight.

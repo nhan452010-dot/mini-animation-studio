@@ -311,8 +311,54 @@ def _kind(make, smoke=_none):
     return SimpleNamespace(segments=make, lights=lambda c, t: _lamps(make, c, t), puffs=smoke)
 
 
+def flowers(c):
+    """The small shells inside a large one ("a thousand wheels"): the same list at every moment."""
+    seed, n = c.get("seed", 1), c["count"]
+    i = np.arange(n)
+    d = rnd.sphere(n, seed, 0.6)
+    away = c["radius"] * (0.28 + 0.72 * rnd.uniform(seed, i, 71) ** 0.6)
+    size = c.get("each", 0.12 * c["radius"]) * (0.7 + 0.6 * rnd.uniform(seed, i, 72))
+    when = c["t"] + c.get("seconds", 0.8) * rnd.uniform(seed, i, 73)
+    own = {k: c[k] for k in ("wind", "drag", "nodes", "tail", "sparks", "size", "life", "sink", "settle", "kelvin", "speckle") if k in c}
+    return [{**own, "kind": "shell", "t": float(when[k]), "pos": (np.array(c["pos"], float) + d[k] * away[k]).tolist(), "radius": float(size[k]), "stars": c.get("stars", 46),
+             "colour": c["colours"][k % len(c["colours"])], "power": c.get("power", 1.0), "smoke": 0, "seed": seed * 1000 + k} for k in range(n)]
+
+
+def _flowers_segments(c, t, shutter):
+    return Segments.join([shell.segments(f, t, shutter) for f in flowers(c) if 0 <= t - f["t"] < 1.3 * f.get("life", 2.6)]) if t >= c["t"] else None
+
+
+def _dust_segments(c, t, shutter):
+    """Single sparks that hang in the air round the camera, for a flight through a burst. They stand on a grid in space, so they never jump: only those near the lens are drawn."""
+    if not c["t"] <= t < c["t1"]:
+        return None
+    cam, seed, step, far = camera_at(shot_at(t), t).pos, c.get("seed", 1), c.get("spacing", 6.0), c.get("range", 90.0)
+    fall = np.array([wind(c)[0], wind(c)[1], -c.get("sink", 6.0)]) * (t - c["t"])
+    n = int(np.ceil(far / step))
+    mid = np.floor((cam - fall) / step).astype(int)
+    g = np.stack(np.meshgrid(*[np.arange(-n, n + 1)] * 3, indexing="ij"), -1).reshape(-1, 3) + mid
+    key = (g[:, 0] * 73_856_093) ^ (g[:, 1] * 19_349_663) ^ (g[:, 2] * 83_492_791)
+    p = (g + np.stack([rnd.uniform(seed, key, k) for k in (81, 82, 83)], -1)) * step + fall
+    near = np.linalg.norm(p - cam, axis=1) / far
+    out = np.linalg.norm(p - np.array(c["pos"], float) - fall, axis=1) / c["radius"]
+    keep = (near < 1) & (out < 1)
+    p, key, near, out = p[keep], key[keep], near[keep], out[keep]
+    rings = np.array([colour(k) for k in c["colours"]])                        # from the edge to the heart
+    at = np.clip((1 - out) * len(rings) - 0.5 + 0.35 * rnd.gauss(seed, key, 84), 0, len(rings) - 1)
+    k = np.minimum(at.astype(int), len(rings) - 2)
+    rgb = rings[k] + (rings[k + 1] - rings[k]) * (at - k)[:, None]
+    glint = rnd.uniform(seed, key, 86) < c.get("glints", 0.15)
+    rgb[glint] = colour("white")
+    beat = 0.35 + 1.3 * (0.5 + 0.5 * np.sin(2 * np.pi * (rnd.uniform(seed, key, 87) + (t - c["t"]) * (2 + 5 * rnd.uniform(seed, key, 88))))) ** 3
+    light = c.get("power", 1.0) * (0.05 + rnd.uniform(seed, key, 89) ** 5) * beat * (1 - near ** 2) ** 2 * smooth(0, c.get("grow", 0.3), t - c["t"]) * (1 - smooth(c["t1"] - 0.8, c["t1"], t)) * (1 - smooth(0.85, 1, out))
+    size = c.get("size", 0.06) * (0.6 + 0.8 * rnd.uniform(seed, key, 90))
+    return Segments(p, p + (wind(c) - [0, 0, c.get("sink", 6.0)]) * min(shutter, 0.02), rgb * light[:, None], size)
+
+
 KINDS = {
     "shell": shell,
+    "flowers": _kind(_flowers_segments),
+    "dust": SimpleNamespace(segments=_dust_segments, lights=lambda c, t: [], puffs=_none),       # it follows the camera: it must not light the land
     "comet": _kind(_comet_segments),
     "girandola": _kind(_girandola_segments),
     "mine": _kind(_blast_segments, _blast_puffs),
