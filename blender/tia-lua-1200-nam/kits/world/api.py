@@ -113,11 +113,13 @@ def river(corners, name: str = "river"):
 def _scene(name: str, build):
     """The Blender scene of a place: built once in each process."""
     bl = _realkit()
-    if _open.get("name") != name:
+    if _open.get("name") != name or _open.get("build") is not build:
         import bpy
         scene = bl.reset()
         _open.clear()
-        _open.update(name=name, scene=scene, update=build(scene), lamps=[])
+        scene.cycles.use_animated_seed = False
+        _open.update(name=name, build=build, scene=scene, update=build(scene), lamps=[])
+        _open["code"] = _fingerprint(name, build)
         if scene.world is None:
             bl.world_env(None, 1.0, (1, 1, 1), group="dome")
         sun = bpy.data.lights.new("key", "SUN")
@@ -146,20 +148,29 @@ def _lamp(bl, k: int, pos, rgb, size: float, group: str, shine: bool):
     o.data.energy, o.data.color, o.data.shadow_soft_size = WATTS * top, [float(v) / max(top, 1e-12) for v in rgb], max(float(size), 1e-3)
 
 
-def _render(bl, size, spp: int, groups: list[str], sky: bool = True):
+def _render(bl, size, spp: int, groups: list[str], sky: bool = True, mix=None):
     """One run of Cycles -> {group: hdr}, z, sky, wet."""
     import bpy
     have = [a.name for a in _open["scene"].view_layers[0].aovs]
     bl.setup_render(*size, spp, passes=("z", "albedo", "normal"), groups=groups, aovs=[a for a in ("wet",) if a not in have], threshold=0.02)
-    path = str(WORK / f"tmp-{os.getpid()}.exr")
+    path = str(WORK / f"{_open['code']}-{os.getpid()}.exr")
     bl.render_exr(path, 1)
     e = bl.read_exr(path)
-    pictures, _ = bl.denoised_groups(e, groups)
+    if mix is None:
+        pictures, alpha = bl.denoised_groups(e, groups)
+    else:
+        # Traced frames need one image. Denoise the actual exposure, preserving colour at dim edges.
+        from realkit import oidn
+        raw = sum(e[f"Combined_{g}"][..., :3] * np.asarray(k, np.float32) for g, k in zip(groups, mix))
+        pictures = oidn.denoise(raw, e["Denoising Albedo"], e["Denoising Normal"]).clip(0) if raw.any() else raw
+        alpha = e["Combined"][..., 3]
     one = lambda k: e[k] if e[k].ndim == 2 else e[k][..., 0]
     z, wet = one("Depth").astype(np.float32), np.clip(one("wet"), 0, 1).astype(np.float32)
     z[z > 1e6] = np.inf
-    seen = None
-    if sky:                                                          # black things under a white sky: what is left is the sky, straight and in the mirror
+    # Alpha gives exact coverage in a transparent film, except for the sky seen through a mirror.
+    scene = _open["scene"]
+    seen = np.clip(1 - alpha, 0, 1) if sky else None
+    if sky and (wet.any() or not scene.render.film_transparent):                                                          # black things under a white sky: what is left is the sky, straight and in the mirror
         kept = []
         for m in bpy.data.materials:
             if m.name.startswith("mirror") or not m.use_nodes or m.node_tree is None:
@@ -171,25 +182,37 @@ def _render(bl, size, spp: int, groups: list[str], sky: bool = True):
                 black.inputs["Strength"].default_value = 0.0
                 tree.links.new(black.outputs[0], out.inputs["Surface"])
                 kept.append((tree, out, src, black))
-        world, film = _open["scene"].world, _open["scene"].render
-        film.film_transparent, world.cycles_visibility.camera = False, True
-        bl.setup_render(*size, 32, passes=("z",), groups=groups, threshold=0.0)
-        bl.render_exr(path, 1)
-        seen = np.clip(bl.read_exr(path)["Combined_dome"][..., 0], 0, 1).astype(np.float32)
-        film.film_transparent, world.cycles_visibility.camera = True, False
-        for tree, out, src, black in kept:
-            if src is not None:
-                tree.links.new(src, out.inputs["Surface"])
-            tree.nodes.remove(black)
+        world, film = scene.world, scene.render
+        old = film.film_transparent, world.cycles_visibility.camera
+        try:
+            film.film_transparent, world.cycles_visibility.camera = False, True
+            bl.setup_render(*size, 32, passes=("z",), groups=groups, threshold=0.0)
+            bl.render_exr(path, 1)
+            seen = np.clip(bl.read_exr(path)["Combined_dome"][..., 0], 0, 1).astype(np.float32)
+        finally:
+            film.film_transparent, world.cycles_visibility.camera = old
+            for tree, out, src, black in kept:
+                if src is not None:
+                    tree.links.new(src, out.inputs["Surface"])
+                tree.nodes.remove(black)
     os.remove(path)
     return pictures, z, seen, wet
 
 
 def _fingerprint(name, build, *more) -> str:
-    h = hashlib.sha1(repr((name, [np.round(np.asarray(m, float), 4).tolist() for m in more])).encode())
+    h = hashlib.sha1(repr((name, [np.asarray(m, float).tolist() for m in more])).encode())
     module = inspect.getmodule(build)
-    h.update((Path(module.__file__).read_text(encoding="utf-8") if module and getattr(module, "__file__", None) else inspect.getsource(build)).encode())
-    h.update(Path(__file__).read_text(encoding="utf-8").encode())
+    source = getattr(module, "__file__", None)
+    if source and Path(source).is_file():
+        h.update(Path(source).read_bytes())
+        for data in sorted(Path(source).parent.glob("*.json")):
+            h.update(data.read_bytes())
+    else:
+        h.update(build.__code__.co_code)
+    h.update(build.__qualname__.encode())
+    # Include both the plate renderer and the mesh recipes in the disk key.
+    h.update(Path(__file__).read_bytes())
+    h.update(Path(__file__).with_name("people.py").read_bytes())
     return h.hexdigest()[:12]
 
 
@@ -205,16 +228,18 @@ def plates(name: str, build, cam: Camera, size, places: list[Light], key=(0.3, -
         groups = [f"lamp{k}" for k in range(len(places))] + ["dome", "key", "own"]
         for k, p in enumerate(places):
             _lamp(bl, k, p.pos, np.ones(3) * float(((p.pos - heart) ** 2).sum()), p.size, f"lamp{k}", shine)
+        for unused in _open["lamps"][len(places):]:
+            unused.data.energy = 0
         _open["key"].matrix_world = bl.Matrix(bl.look((0, 0, 0), -np.asarray(key, float)).tolist())
         pic, z, seen, wet = _render(bl, size, spp, groups)
         path.parent.mkdir(parents=True, exist_ok=True)
         half = lambda x: np.minimum(x, 6e4).astype(np.float16)
-        part = path.with_suffix(".part.npz")
+        part = path.with_suffix(f".{os.getpid()}.part.npz")
         np.savez(part, lit=half(np.stack([pic[f"lamp{k}"] for k in range(len(places))])) if places else np.zeros((0, size[1], size[0], 3), np.float16),
                  dome=half(pic["dome"]), key=half(pic["key"]), own=half(pic["own"]), z=z, sky=half(seen), wet=half(wet))
         part.replace(path)
-    d = np.load(path)
-    return Plates(cam, places, heart, *(d[k].astype(np.float32) for k in ("lit", "dome", "key", "own", "z", "sky", "wet")))
+    with np.load(path) as d:
+        return Plates(cam, places, heart, *(d[k].astype(np.float32) for k in ("lit", "dome", "key", "own", "z", "sky", "wet")))
 
 
 def relit(p: Plates, lights: list[Light], cam: Camera, look: dict, own=1.0) -> View:
@@ -264,9 +289,9 @@ def traced(name: str, build, cam: Camera, size, lights: list[Light], look: dict,
         li = chosen[k] if k < len(chosen) else Light(np.zeros(3), np.zeros(3), 1.0)
         _lamp(bl, k, li.pos, np.asarray(li.rgb) * float(look.get("lightGain", 1.0)), li.size, "fire", shine)
     _open["key"].matrix_world = bl.Matrix(bl.look((0, 0, 0), -np.asarray(look.get("key", {}).get("dir", (0.3, -0.5, 0.8)), float)).tolist())
-    pic, z, seen, wet = _render(bl, size, spp, ["fire", "dome", "key", "own"])
-    hdr = pic["fire"] + pic["own"] * own + pic["dome"] * np.array(look.get("ambient", (0.01, 0.012, 0.02)), np.float32) + pic["key"] * np.array(look.get("key", {}).get("rgb", (0, 0, 0)), np.float32)
-    return View(hdr.astype(np.float32), z, seen, wet)
+    mix = (1.0, look.get("ambient", (0.01, 0.012, 0.02)), look.get("key", {}).get("rgb", (0, 0, 0)), own)
+    hdr, z, seen, wet = _render(bl, size, spp, ["fire", "dome", "key", "own"], mix=mix)
+    return View(hdr, z, seen, wet)
 
 
 # --------------------------------------------------------------------------------------------------------------------------------- the picture

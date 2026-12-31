@@ -107,3 +107,22 @@ class WorldTest(unittest.TestCase):
         three = slide(a, b, [], CAM, DARK, plates_c=c)
         self.assertTrue(0.5 < three.hdr[100, 30, 2] < 1)
         np.testing.assert_array_equal(slide(a, b, [], a.cam, DARK).hdr, a.own)
+
+    def test_traced(self):
+        calls = []
+
+        def build(scene):
+            wall(scene)
+            calls.append(scene)
+            return lambda t: calls.append(t)
+
+        def picture(t, lights):
+            return world.traced("steady", build, CAM, SIZE, lights, DARK, t, spp=24)
+
+        a = picture(0, LAMPS)
+        b = picture(1 / 30, LAMPS)
+        self.assertEqual(calls, [world._open["scene"], 0, 1 / 30])
+        self.assertLess(np.mean(np.abs(a.hdr - b.hdr)) / a.hdr.mean(), 0.001)
+        self.assertGreater(a.hdr.mean(), 0.1)
+        self.assertFalse(a.sky.any())
+        self.assertLess(picture(2 / 30, []).hdr.max(), 1e-6)
