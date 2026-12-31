@@ -14,11 +14,12 @@ const at = bloom.t1 - film.grid;
 
 const Cover: React.FC<Inputs> = ({ film: source, clips }) => {
   const clip = clips && `${clips.replace(/\/$/, "")}/${bloom.id.toLowerCase()}.mp4`;
+  const src = source || clip;
   return (
     <AbsoluteFill style={{ background: "#110f0d" }}>
       <FontGate fonts={realisticFonts}>
-        {source || clip ? <Footage src={source || clip!} from={source ? at : at - bloom.t0} /> : null}
-        <AbsoluteFill style={{ background: "linear-gradient(transparent 47%, rgba(7,6,13,.8) 65%, rgba(7,6,13,.18) 87%)" }} />
+        {src && <Footage src={src} from={source ? at : at - bloom.t0} zoom={[1.16, 1.16]} focus={[0.5, 1]} />}
+        <AbsoluteFill style={{ background: "linear-gradient(transparent 52%, rgba(7,6,13,.74) 66%, rgba(7,6,13,.22) 86%)" }} />
         <Title cover />
         <QaLayoutProbe />
       </FontGate>
