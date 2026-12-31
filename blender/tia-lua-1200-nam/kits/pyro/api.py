@@ -18,6 +18,8 @@ palette.SALTS or [r, g, b]; without it the fire is hot metal of `kelvin`), wind 
     fountain   t1, rate (sparks a second), life [.8], speed [6 m/s], dir [0, 0, 1], cone [25 degrees], spin (turns a second), along [x, y, z] (a curtain from pos to there), drag [1.8], windy [1],
                floor (height where sparks bounce), streak (s, longer lines)
     blast      count [400], speed, life [1.6], drag [1.4], push [0, 0, .6], flash [.09 s], radius of the flash [.6 m], smoke [0]
+    mine       as blast, default push [0, 0, 3] for a single upshot
+    waterfall  as fountain along a line, default dir [0, 0, -1], streak [.12 s] for downward curtains
     crackers   t1, count, along, sparks [26], speed [9]
     flame      t1, width, height, rate [90], life [.5], grow [.3 s], snuff (goes out within .03 s), whole (is there complete at t and gone at t1: for a change of colour within one picture)
 """

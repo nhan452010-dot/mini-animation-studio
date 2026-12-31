@@ -21,43 +21,49 @@ def _embers(age, life, hot):
     return black_body(hot * (1 - 0.42 * u)) * ((1 - u) ** 1.6)[..., None]
 
 
-def _trail(at, t, born, life, tail, m, seed, rgb, power, size, kelvin):
-    """Streaks behind bodies that move on `at(age (n, m+1)) -> (n, m+1, 3)`. born, life (n,): only bodies in the air now are drawn."""
+def _trail(at, t, born, life, tail, m, seed, rgb, power, size, kelvin, shutter, i, air):
+    """A rocket and the metal it shed. Keep the launch index even after earlier rockets go out."""
     age = t - born
-    n = len(born)
-    back = tail * (np.arange(m + 1) / m) ** 1.2
-    s = age[:, None] - back[None]
-    ok = (s > 0) & (s < life[:, None])
-    if not ok.any():
+    if not len(i) or not ((age >= 0) & (age < life + tail)).any():
         return None
-    p = at(np.clip(s, 0, life[:, None]))
-    drift = rnd.gauss(seed + 31, np.arange(n * (m + 1) * 3), 1).reshape(n, m + 1, 3)
-    p = p + (back[None, :, None] * np.array([0.25, 0.1, -1.3])) + drift * back[None, :, None] * 0.22
-    e = _embers(np.broadcast_to(back, s.shape), tail * 1.02, kelvin)[:, :-1] * (np.diff(back) / tail)[None, :, None]
-    e = e * power * (0.3 + 1.4 * rnd.uniform(seed + 32, np.arange(n * m), 2).reshape(n, m, 1)) * 2.4
-    keep = ok[:, 1:] & ok[:, :-1]
-    head = (age > 0) & (age < life)
-    q = p[:, 0][head]
-    return Segments.join([Segments(p[:, :-1][keep], p[:, 1:][keep], e[keep], np.full(keep.sum(), size)),
-                          Segments(q, p[:, 0][head] + 1e-4, np.broadcast_to(colour(rgb), (head.sum(), 3)) * power, np.full(head.sum(), size * 1.2))])
+    scale = 0.67 + 0.66 * rnd.uniform(seed, i, 20)
+    bright = power * (0.25 + 1.5 * rnd.uniform(seed, i, 21))
+    glow = smooth(0, 0.035, age) * (1 - smooth(0.76, 1, age / life))
+    on = glow > 0
+    head = at(np.maximum(0, np.stack([age, age - shutter], -1)))
+    body = Segments(head[on, 0], head[on, 1], colour(rgb) * (bright * glow)[on, None], size * scale[on])
+    if tail <= 0:
+        return body
+    duration = tail * (0.72 + 0.28 * rnd.uniform(seed, i, 22))[:, None]
+    phase = rnd.uniform(seed, i, 23)[:, None]
+    step = duration / m
+    lag = np.clip(np.arange(m + 2) - 1 + (age[:, None] / step - phase) % 1, 0, m) * step
+    s = np.clip(age[:, None] - lag, 0, life[:, None])
+    old = age[:, None] - s
+    p = at(s) + old[..., None] * (air * 0.6 - np.array([0, 0, 1.3]))
+    cell = i[:, None] * 65537 + np.rint(s / step - phase).astype(int)
+    drift = rnd.directions(seed, cell, 24)
+    p += drift * old[..., None] * (size * 0.7)
+    dt = -np.diff(s, axis=1) / duration
+    u = (old[:, :-1] + old[:, 1:]) / (2 * duration)
+    heat = _embers(u, 1.0, kelvin * (0.86 + 0.14 * scale[:, None]))
+    noise = 0.68 + 0.64 * rnd.uniform(seed, cell[:, 1:], 26)
+    energy = heat * (2.5 * bright[:, None] * noise * dt)[..., None]
+    keep = (dt > 0) & (u < 1)
+    r = size * scale[:, None] * (0.6 - 0.42 * u)
+    return Segments.join([body, Segments(p[:, :-1][keep], p[:, 1:][keep], energy[keep], r[keep])])
 
 
 def _comet_segments(c, t, shutter):
     a, b, sec, seed = np.array(c["pos"], float), np.array(c["to"], float), c["seconds"], c.get("seed", 1)
-    wob = c.get("wobble", 0.0)
 
     def at(s):
         u = (s / sec)[..., None]
-        return a + (b - a) * (1 - (1 - u) ** 2) + wob * np.stack([np.sin(9 * s), np.cos(7.3 * s), 0 * s], -1)
-    return _trail(at, t, np.array([c["t"]]), np.array([sec]), c.get("tail", 0.8), 40, seed, c.get("colour", "gold"), c.get("power", 6.0), c.get("size", 0.25), c.get("kelvin", 2300))
+        wob = c.get("wobble", 0.0) * np.sin(np.pi * u)
+        return a + (b - a) * (1 - (1 - u) ** 2) + wob * np.stack([np.sin(9 * s + seed), np.cos(7.3 * s), 0 * s], -1)
 
-
-def _comet_lights(c, t):
-    u = (t - c["t"]) / c["seconds"]
-    if not 0 <= u <= 1:
-        return []
-    a, b = np.array(c["pos"], float), np.array(c["to"], float)
-    return [Light(a + (b - a) * (1 - (1 - u) ** 2), colour(c.get("colour", "gold")) * c.get("power", 6.0) * 2, 1.0)]
+    return _trail(at, t, np.array([c["t"]]), np.array([sec]), c.get("tail", 0.8), 40, seed, c.get("colour", "gold"),
+                  c.get("power", 6.0), c.get("size", 0.25), c.get("kelvin", 2300), shutter, np.arange(1), wind(c))
 
 
 def _girandola_segments(c, t, shutter):
@@ -77,19 +83,12 @@ def _girandola_segments(c, t, shutter):
     p0 = np.array(c["pos"], float) + np.stack([x * c["width"] / 2, (rnd.uniform(seed, i, 6) - 0.5) * c["width"] * 0.3, 0 * x], -1)
     k = 0.9
     v0 = (np.stack([np.sin(a), 0.25 * (rnd.uniform(seed, i, 7) - 0.5), np.cos(a)], -1) * (h * 1.45)[:, None])
-    return _trail(lambda s: fly(p0[:, None], v0[:, None], k, s[..., None])[0], t, born, np.full(len(i), sec), c.get("tail", 0.9), 12, seed, "gold", c.get("power", 1.2), c.get("size", 0.3), 2250)
+    air = wind(c)
+    at = lambda s: fly(p0[:, None], v0[:, None], k, s[..., None], air)[0]
+    life = sec * (0.74 + 0.26 * rnd.uniform(seed, i, 8))
+    return _trail(at, t, born, life, c.get("tail", 0.9), 14, seed, c.get("colour", "gold"),
+                  c.get("power", 1.2), c.get("size", 0.3), c.get("kelvin", 2250), shutter, i, air)
 
-
-def _girandola_lights(c, t):
-    on = smooth(c["t"], c["t"] + 0.6, t) * (1 - smooth(c["t1"], c["t1"] + 1.2, t))
-    if on <= 0:
-        return []
-    flick = 0.8 + 0.4 * float(rnd.uniform(c.get("seed", 1), np.array([int(t * 12)]), 8)[0])
-    alive = c["count"] * c.get("seconds", 1.7) / max(c["t1"] - c["t"], 0.1)
-    return [Light(np.array(c["pos"], float) + np.array([dx * c["width"], 0, c["height"] * 0.45]), colour("gold") * c.get("power", 1.2) * alive * on * flick / 3, c["height"] * 0.3) for dx in (-0.7, 0, 0.7)]
-
-
-# ------------------------------------------------------------------------------------------------------------------------------------- fountain
 
 def _born(c, t, life):
     """The sparks of a steady source that can be alive now: their numbers and ages."""
@@ -97,7 +96,8 @@ def _born(c, t, life):
     lo, hi = int(np.floor((max(t - life, c["t"]) - c["t"]) * rate)), int(np.ceil((min(t, c["t1"]) - c["t"]) * rate))
     i = np.arange(max(lo, 0), max(hi, 0))
     born = c["t"] + (i + rnd.uniform(c.get("seed", 1), i, 1)) / rate
-    return i[born <= t], born[born <= t]
+    keep = (born <= t) & (born < c["t1"])
+    return i[keep], born[keep]
 
 
 def _source(c, t):
@@ -113,78 +113,89 @@ def _fountain_segments(c, t, shutter):
     if not len(i):
         return None
     age, own = t - born, life * (0.45 + 0.55 * rnd.uniform(seed, i, 2))
-    d = np.array(c.get("dir", (0, 0, 1)), float)
+    along = "along" in c
+    d = np.array(c.get("dir", (0, 0, -1 if c["kind"] == "waterfall" else 1)), float)
     d /= np.linalg.norm(d)
-    if c.get("spin"):                                            # a ground rat: the jet turns with the body
+    curtain = along and d[2] < 0
+    # Uniform solid angle also works for a sparkler's almost complete sphere.
+    axis = np.cross(d, [0, 1, 0] if abs(d[1]) < 0.9 else [1, 0, 0])
+    axis /= np.linalg.norm(axis)
+    angle = 2 * np.pi * rnd.uniform(seed, i, 3)
+    az = np.cos(angle)[:, None] * axis + np.sin(angle)[:, None] * np.cross(d, axis)
+    cos = 1 - (1 - np.cos(np.radians(c.get("cone", 25)))) * rnd.uniform(seed, i, 4)
+    v = d * cos[:, None] + az * np.sqrt(1 - cos ** 2)[:, None]
+    if c.get("spin"):
         w = 2 * np.pi * c["spin"] * born
-        d = np.stack([np.cos(w), np.sin(w), 0.25 + 0 * w], -1)
-    v = d + np.tan(np.radians(min(c.get("cone", 25), 89))) * rnd.directions(seed, i, 3) * np.sqrt(rnd.uniform(seed, i, 6))[:, None]
-    v = v / np.linalg.norm(v, axis=-1, keepdims=True) * (c.get("speed", 6.0) * (0.5 + 0.5 * rnd.uniform(seed, i, 7)))[:, None]
+        up, side, forward = v.T
+        forward, up = (forward - 0.25 * up) / np.hypot(1, 0.25), (up + 0.25 * forward) / np.hypot(1, 0.25)
+        v = np.stack([np.cos(w) * forward - np.sin(w) * side, np.sin(w) * forward + np.cos(w) * side, up], -1)
+    v *= (c.get("speed", 6.0) * (0.5 + 0.5 * rnd.uniform(seed, i, 7)))[:, None]
     if "path" in c:
-        x0 = np.stack([_source(c, b) for b in born]) if len(born) < 4000 else _source(c, t)
-    elif "along" in c:                                           # a curtain: sparks fall from a whole line
-        x0 = np.array(c["pos"], float) + rnd.uniform(seed, i, 8)[:, None] * (np.array(c["along"], float) - np.array(c["pos"], float))
+        x0 = np.stack([_source(c, b) for b in born])
+    elif along:
+        start = np.asarray(c["pos"], float)
+        x0 = start + rnd.uniform(seed, i, 8)[:, None] * (c["along"] - start)
     else:
         x0 = _source(c, t)
-    k = c.get("drag", 1.8)
-    x, vel = fly(x0, v, k, age[:, None], wind(c) * c.get("windy", 1.0))
-    floor = c.get("floor")
-    if floor is not None:                                        # sparks bounce once and then lie on the ground
-        x[:, 2] = np.where(x[:, 2] < floor, floor + 0.25 * (floor - x[:, 2]) * np.exp(-3 * age), x[:, 2])
+    k, air = c.get("drag", 1.8), wind(c) * c.get("windy", 1.0)
+    streak = c.get("streak", 0.12 if curtain else 0.0)
+    x, _ = fly(x0, v, k, age[:, None], air)
+    back = np.maximum(0, age - shutter - streak)
+    y, _ = fly(x0, v, k, back[:, None], air)
+    if "floor" in c:
+        # Clip both shutter endpoints. Reflect once with a rapidly diminishing height.
+        for point, at in ((x, age), (y, back)):
+            dz = point[:, 2] - c["floor"]
+            point[:, 2] = c["floor"] + np.where(dz < 0, -0.25 * dz * np.exp(-3 * at), dz)
+    scale = 0.67 + 0.66 * rnd.uniform(seed, i, 9)
+    u = np.clip(age / own, 0, 1)
+    if c.get("colour") is None:
+        e = _embers(age, own, c.get("kelvin", 2500) * (0.8 + 0.2 * scale))
+    else:
+        e = colour(c["colour"]) * (1 - u)[:, None] ** (0.8 if curtain else 1.4)
+    e *= (scale * c.get("power", 1.0))[:, None]
     on = age < own
-    e = _embers(age, own, c.get("kelvin", 2500)) if c.get("colour") is None else colour(c["colour"]) * ((1 - np.clip(age / own, 0, 1)) ** 1.4)[:, None]
-    return Segments(x[on], (x - vel * (shutter + c.get("streak", 0.0)))[on], (e * c.get("power", 1.0))[on], np.full(on.sum(), c.get("size", 0.004)))
+    return Segments(x[on], y[on], e[on], c.get("size", 0.004) * scale[on] * (1 - 0.4 * u[on]))
 
-
-def _fountain_lights(c, t):
-    if not c["t"] <= t <= c["t1"] + 0.2:
-        return []
-    alive = c["rate"] * c.get("life", 0.8) * 0.35
-    flick = 0.75 + 0.5 * float(rnd.uniform(c.get("seed", 1), np.array([int(t * 30)]), 8)[0])
-    rgb = (black_body(np.array(float(c.get("kelvin", 2500)))) if c.get("colour") is None else colour(c["colour"])) * c.get("power", 1.0) * alive * flick
-    d = np.array(c.get("dir", (0, 0, 1)), float)
-    if "along" in c:
-        a, b = np.array(c["pos"], float), np.array(c["along"], float)
-        drop = np.array([0, 0, -0.4 * c.get("life", 0.8) * 9.81 / c.get("drag", 1.8)])
-        return [Light(a + (b - a) * u + drop, rgb / 4, np.linalg.norm(b - a) / 8) for u in (0.125, 0.375, 0.625, 0.875)]
-    return [Light(_source(c, t) + d / np.linalg.norm(d) * c.get("speed", 6.0) * 0.12, rgb, c.get("speed", 6.0) * 0.05 + 0.01)]
-
-
-# ----------------------------------------------------------------------------------------------------------------------------- blast, crackers
 
 def _blast_segments(c, t, shutter):
     age, n, seed = t - c["t"], c.get("count", 400), c.get("seed", 1)
-    life = c.get("life", 1.6)
-    if not 0 <= age < life:
+    life, flash = c.get("life", 1.6), c.get("flash", 0.09)
+    if not 0 <= age < max(life, flash):
         return None
+    mine = c["kind"] == "mine"
+    power, size = c.get("power", 2.0), c.get("size", 0.02)
+    pos = np.array(c["pos"], float)
     i = np.arange(n)
-    d = rnd.directions(seed, i, 1) + np.array(c.get("push", (0, 0, 0.6)), float)
+    push = c.get("push", (0, 0, 3 if mine else 0.6))
+    d = rnd.directions(seed, i, 1) + np.array(push, float)
     v = d / np.linalg.norm(d, axis=1, keepdims=True) * (c["speed"] * rnd.uniform(seed, i, 4) ** 0.6)[:, None]
-    x, vel = fly(np.array(c["pos"], float), v, c.get("drag", 1.4), age, wind(c))
+    x, vel = fly(pos, v, c.get("drag", 1.4), age, wind(c))
     own = life * (0.35 + 0.65 * rnd.uniform(seed, i, 5))
     on = age < own
-    e = _embers(np.full(n, age), own, c.get("kelvin", 2600)) if c.get("colour") is None else colour(c["colour"]) * ((1 - np.clip(age / own, 0, 1)) ** 1.4)[:, None]
-    return Segments(x[on], (x - vel * max(shutter, 0.02))[on], (e * c.get("power", 2.0))[on], np.full(on.sum(), c.get("size", 0.02)))
-
-
-def _blast_lights(c, t):
-    age = t - c["t"]
-    if not 0 <= age < 2.5:
-        return []
-    p = c.get("power", 2.0) * c.get("count", 400)
-    hot, late = (np.array([1.0, 0.86, 0.66]), colour("gold")) if c.get("colour") is None else (colour(c["colour"]),) * 2
-    return [Light(np.array(c["pos"], float), p * (6 * np.exp(-age / c.get("flash", 0.09)) * hot + 0.35 * np.exp(-age / 0.7) * late), c.get("radius", 0.6))]
+    hue = c.get("colour")
+    e = _embers(age, own, c.get("kelvin", 2600)) if hue is None else colour(hue) * (1 - np.clip(age / own, 0, 1))[:, None] ** 1.4
+    scale = 0.67 + 0.66 * rnd.uniform(seed, i, 6)
+    e *= (power * scale)[:, None]
+    parts = [Segments(x[on], (x - vel * min(age, shutter))[on], e[on], size * scale[on])]
+    if age < flash:
+        hot = colour("white" if hue is None else hue)
+        peak = 5 * power * n * (1 - age / flash) ** 2
+        parts.append(Segments(pos[None], pos[None], hot[None] * peak, np.array([c.get("radius", 0.6)])))
+    return Segments.join(parts)
 
 
 def _blast_puffs(c, t):
     age, n = t - c["t"], int(c.get("smoke", 0))
-    if age < 0.05 or not n:
+    if not 0.05 < age < 9 or not n:
         return None
     i, seed = np.arange(n), c.get("seed", 1)
-    d = rnd.directions(seed + 9, i) + np.array(c.get("push", (0, 0, 0.6)), float)
-    R = c["speed"] * 0.35
-    p = np.array(c["pos"], float) + d * (R * (1 - np.exp(-1.6 * age)) * (0.3 + 0.7 * rnd.uniform(seed + 9, i, 5)))[:, None] + np.array([0.3, 0, 0.5]) * age
-    return Puffs(p, R * (0.22 + 0.16 * np.sqrt(age)) * (0.7 + 0.6 * rnd.uniform(seed + 9, i, 6)), np.full(n, 0.55 * smooth(0.05, 0.5, age) * (1 - smooth(3, 9, age))), seed * 100.0 + i)
+    d = rnd.directions(seed + 9, i) + np.array(c.get("push", (0, 0, 3 if c["kind"] == "mine" else 0.6)), float)
+    reach = c["speed"] * 0.35
+    p = c["pos"] + d * (reach * (1 - np.exp(-1.6 * age)) * (0.3 + 0.7 * rnd.uniform(seed + 9, i, 5)))[:, None]
+    p += (wind(c) * 0.65 + [0, 0, 0.5]) * age
+    r = reach * (0.22 + 0.16 * np.sqrt(age)) * (0.7 + 0.6 * rnd.uniform(seed + 9, i, 6))
+    return Puffs(p, r, np.full(n, 0.55 * smooth(0.05, 0.5, age) * (1 - smooth(3, 9, age))), seed * 100.0 + i)
 
 
 def _crackers_each(c, t, reach):
@@ -202,69 +213,105 @@ def _crackers_segments(c, t, shutter):
     if not len(i):
         return None
     m, seed = c.get("sparks", 26), c.get("seed", 1)
-    j = (i[:, None] * 101 + np.arange(m)).ravel()
+    power = c.get("power", 0.02) * 26
+    charge = power * (0.65 + 0.7 * rnd.uniform(seed, i, 10))
+    j = (i[:, None] * m + np.arange(m)).ravel()
     age = np.repeat(t - at, m)
     v = rnd.directions(seed, j, 2) * (c.get("speed", 9.0) * (0.3 + 0.7 * rnd.uniform(seed, j, 5)))[:, None]
-    x, vel = fly(np.repeat(x0, m, 0), v, 4.0, age[:, None])
+    x, vel = fly(np.repeat(x0, m, 0), v, 4.0, age[:, None], wind(c))
     own = 0.34 * (0.4 + 0.6 * rnd.uniform(seed, j, 6))
     on = age < own
-    e = _embers(age, own, 2900) * c.get("power", 0.02)
-    core = (t - at) < 0.045
-    return Segments.join([Segments(x[on], (x - vel * max(shutter, 0.012))[on], e[on], np.full(on.sum(), 0.0025)),
-                          Segments(x0[core], x0[core] + 1e-4, np.tile(np.array([1.0, 0.9, 0.7]) * c.get("power", 0.02) * m * 2.5, (core.sum(), 1)), np.full(core.sum(), 0.035))])
+    scale = 0.67 + 0.66 * rnd.uniform(seed, j, 7)
+    e = _embers(age, own, 2900 * (0.8 + 0.2 * scale)) * (np.repeat(charge / max(m, 1), m) * scale)[:, None]
+    back = x - vel * np.minimum(shutter, age)[:, None]
+    # A different two-frame flash for each cracker, independent of spark sample count.
+    flash = charge * 3.5 * (1 - smooth(0, 0.065, t - at))
+    core = flash > 0
+    return Segments.join([Segments(x[on], back[on], e[on], c.get("size", 0.0025) * scale[on]),
+                          Segments(x0[core], x0[core], colour("white") * flash[core, None], np.full(core.sum(), 0.035))])
 
-
-def _crackers_lights(c, t):
-    i, at, x0 = _crackers_each(c, t, 0.12)
-    p = c.get("power", 0.02) * c.get("sparks", 26) * 6
-    return [Light(x, np.array([1.0, 0.8, 0.5]) * p * float(np.exp(-(t - a) / 0.035)), 0.12) for a, x in zip(at, x0)]
-
-
-# ---------------------------------------------------------------------------------------------------------------------------------------- flame
 
 def _flame_segments(c, t, shutter):
-    """A burning flame: soft tongues that rise, thin out and flicker. `height` m tall, `width` m wide at the foot."""
-    life = c.get("life", 0.5)
+    """Hot gas rolls up in tongues. The salt may change while the same eddy moves through it."""
     c = {"rate": 90, **c}
-    if c.get("whole"):                                          # complete in its first picture, gone after its last: cues with one seed look like one flame that changes its colour
-        if not c["t"] <= t < c["t1"]:
-            return None
-        c = {**c, "t": 0.0, "t1": np.inf}
+    life, seed = c.get("life", 0.5), c.get("seed", 1)
+    if t < c["t"] or (c.get("whole") or c.get("snuff")) and t >= c["t1"]:
+        return None
+    if c.get("whole"):
+        c = {**c, "t": -life, "t1": np.inf}
     i, born = _born(c, t, life)
+    u = (t - born) / life
+    i, u = i[u < 1], u[u < 1]
     if not len(i):
         return None
-    u, seed = (t - born) / life, c.get("seed", 1)
-    grow = smooth(c["t"], c["t"] + c.get("grow", 0.3), t) * (1 - smooth(c["t1"] - 0.03, c["t1"], t) if c.get("snuff") else 1)
+    grow = 1 if c.get("whole") else smooth(c["t"], c["t"] + max(c.get("grow", 0.3), 1e-6), t)
+    if c.get("snuff"):
+        grow *= 1 - smooth(c["t1"] - 0.03, c["t1"], t)
     w, h = c["width"], c["height"] * grow
-    side = np.stack([rnd.gauss(seed, i, 2), rnd.gauss(seed, i, 3)], -1) * 0.30 * w * (1 - 0.75 * u)[:, None]
-    sway = 0.10 * h * u ** 1.5 * np.sin(5.1 * t + 2.2 * u + seed)
-    x = _source(c, t) + np.stack([side[:, 0] + sway, side[:, 1], h * u * (0.75 + 0.4 * rnd.uniform(seed, i, 4))], -1)
-    base = colour(c["colour"]) if c.get("colour") else None
-    hot = black_body(2350 - 750 * u) if base is None else base * (0.75 + 0.25 * u)[:, None] + 0.10 * (1 - u)[:, None]
-    e = hot * (np.sin(np.pi * np.clip(u, 0, 1)) ** 0.8 * (1 - 0.5 * u))[:, None] * c.get("power", 1.0) * grow / max(len(i), 1)
-    r = w * (0.26 * np.clip(1 - u, 0, 1) ** 0.7 + 0.05)
-    return Segments(x, x + np.stack([0 * u, 0 * u, 0.10 * h + 0 * u], -1), e, r)
+    side = np.stack([rnd.gauss(seed, i, 2), rnd.gauss(seed, i, 3)], -1) * 0.23 * w
+    speed = 0.76 + 0.38 * rnd.uniform(seed, i, 4)
 
+    def at(q):
+        phase = 7.2 * t - 4.3 * q + seed
+        swirl = np.stack([np.sin(phase) + 0.38 * np.cos(2.23 * phase), np.cos(phase)], -1)
+        offset = side * (1 - 0.72 * q[:, None]) + swirl * (0.105 * h * q ** 1.5)[:, None]
+        return _source(c, t) + np.column_stack((offset, h * q * speed))
 
-def _flame_lights(c, t):
-    if not c["t"] <= t < c["t1"]:
-        return []
-    grow = 1.0 if c.get("whole") else smooth(c["t"], c["t"] + c.get("grow", 0.3), t)
-    flick = 0.8 + 0.4 * float(rnd.uniform(c.get("seed", 1), np.array([int(t * 15)]), 8)[0])
-    rgb = colour(c["colour"]) if c.get("colour") else black_body(np.array(2000.0))
-    return [Light(_source(c, t) + np.array([0, 0, 0.4 * c["height"]]), rgb * c.get("power", 1.0) * grow * flick * 0.6, c["width"] * 0.5)]
+    if c.get("colour") is None:
+        hot = black_body(c.get("kelvin", 2480) - 950 * u)
+    else:
+        hot = colour(c["colour"]) + (0.09 * (1 - u) ** 2)[:, None]
+    glow = np.sin(np.pi * u) ** 0.8 * (1 - 0.5 * u)
+    e = hot * (glow * c.get("power", 1.0) * grow / (life * c["rate"]))[:, None]
+    r = w * (0.25 * (1 - u) ** 0.8 + 0.035)
+    return Segments(at(u), at(np.minimum(u + 0.16, 1.0)), e, r)
 
 
 def _none(c, t):
     return None
 
 
+def _lamps(make, c, t):
+    """Reduce the actual streaks to extended lights. Never invent a second flicker or leave light after extinction."""
+    seg = make(c, t, 1 / 60)
+    if seg is None or not len(seg.a):
+        return []
+    p = (seg.a + seg.b) * 0.5
+    if "along" in c or c["kind"] == "girandola":
+        origin = np.asarray(c["pos"])
+        if "along" in c:
+            axis = c["along"] - origin
+            u = (p - origin) @ axis / max(axis @ axis, 1e-10)
+        else:
+            u = 0.5 + (p[:, 0] - origin[0]) / max(c["width"] * 1.8, 1e-5)
+        # A spark crossing a bin boundary dissolves into the next lamp.
+        weights = np.maximum(1 - abs(np.clip(u * 4 - 0.5, 0, 3)[:, None] - np.arange(4)), 0).T
+    else:
+        weights = [np.ones(len(p))]
+    lamps = []
+    for w in weights:
+        energy = w * seg.rgb.sum(1)
+        if not energy.sum():
+            continue
+        centre = np.average(p, axis=0, weights=energy)
+        spread = ((p - centre) ** 2).sum(1) + seg.r ** 2
+        size = np.sqrt(np.average(spread, weights=energy))
+        lamps.append(Light(centre, (w[:, None] * seg.rgb).sum(0), float(size)))
+    return lamps
+
+
+def _kind(make, smoke=_none):
+    return SimpleNamespace(segments=make, lights=lambda c, t: _lamps(make, c, t), puffs=smoke)
+
+
 KINDS = {
     "shell": shell,
-    "comet": SimpleNamespace(segments=_comet_segments, lights=_comet_lights, puffs=_none),
-    "girandola": SimpleNamespace(segments=_girandola_segments, lights=_girandola_lights, puffs=_none),
-    "fountain": SimpleNamespace(segments=_fountain_segments, lights=_fountain_lights, puffs=_none),
-    "blast": SimpleNamespace(segments=_blast_segments, lights=_blast_lights, puffs=_blast_puffs),
-    "crackers": SimpleNamespace(segments=_crackers_segments, lights=_crackers_lights, puffs=_none),
-    "flame": SimpleNamespace(segments=_flame_segments, lights=_flame_lights, puffs=_none),
+    "comet": _kind(_comet_segments),
+    "girandola": _kind(_girandola_segments),
+    "mine": _kind(_blast_segments, _blast_puffs),
+    "waterfall": _kind(_fountain_segments),
+    "fountain": _kind(_fountain_segments),
+    "blast": _kind(_blast_segments, _blast_puffs),
+    "crackers": _kind(_crackers_segments),
+    "flame": _kind(_flame_segments),
 }

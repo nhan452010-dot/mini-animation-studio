@@ -83,6 +83,26 @@ def test_styles():
     assert api.puffs([single], 7.0).pos.mean(0)[0] > smoke.pos.mean(0)[0]
 
 
+def test_sources():
+    mine = dict(kind="mine", t=0, pos=[0, 0, 0], speed=10, seed=2, smoke=4)
+    curtain = dict(kind="waterfall", t=0, t1=1, pos=[-2, 0, 5], along=[2, 0, 5], rate=100, colour="silver")
+    for c in (mine, curtain):
+        check([c], -0.001)
+        check([c], 0.25)
+    assert np.all(api.segments([mine], 0.2).a[:, 2] > -0.2)
+    assert np.all(api.segments([curtain], 0.25).a[:, 2] < 5)
+    for c in shot("S06")["pyro"]:
+        trail = api.segments([c], c["t"] + 0.6)
+        assert np.all(trail.a[:, 2] >= c["floor"]) and np.all(trail.b[:, 2] >= c["floor"])
+    for c in shot("S11")["pyro"]:
+        if c.get("whole"):
+            assert len(api.segments([c], c["t"]).a) and not len(api.segments([c], c["t1"]).a)
+    comet = next(c for c in shot("S20")["pyro"] if c["kind"] == "comet")
+    check([comet], comet["t"] + comet["seconds"] + 0.1)
+    # The last rocket can die before its plume.
+    assert api.lights([comet], comet["t"] + comet["seconds"] + 0.1)
+
+
 def test_speed():
     for name, cues, t, limit in (("giant", GIANT, 69.0, 0.060), ("finale", FINALE, 82.0, 1.5)):
         times = []
@@ -98,5 +118,6 @@ if __name__ == "__main__":
     test_contract()
     test_burn()
     test_styles()
+    test_sources()
     test_speed()
     print("pyro OK")
