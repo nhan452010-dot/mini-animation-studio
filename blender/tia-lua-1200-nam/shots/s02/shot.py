@@ -38,6 +38,7 @@ def bed(t, size, quality, radius):
     if gaps.any():
         rgb[gaps] = cv2.dilate(rgb, np.ones((5, 5), np.uint8))[gaps]
         z[gaps] = cv2.erode(z, np.ones((5, 5), np.uint8))[gaps]
+        np.minimum(z, 0.1, out=z)
     return rgb, z
 
 
@@ -58,9 +59,9 @@ def burn(rgb, z, cam, R):
     # the front arrives. Keep this noise fixed to the bed as the camera sinks.
     pores = cv2.remap(grain, x * 61 + 256, y * 61 + 256, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
     rgb *= np.exp(0.46 * fissure + 0.37 * pores - 0.13)[..., None]
-    hot = np.exp(-np.maximum(behind, 0) / 0.57 - np.maximum(-behind, 0) * 8)
+    hot = np.exp(-np.maximum(behind, 0) / 0.35 - np.maximum(-behind, 0) * 8)
     fire = (fuel**1.2 + 0.008) * hot * min(1, R * 2) * np.exp(fissure * 0.94)
-    rgb *= (0.09 + 0.91 * np.exp(-np.maximum(behind, 0)))[..., None]
+    rgb *= (0.025 + 0.975 * np.exp(-1.6 * np.maximum(behind, 0)))[..., None]
     rgb[:, :, 0] += fire * 16
     rgb[:, :, 1] += fire**1.55 * 6
     rgb[:, :, 2] += fire**2 * 1.85
@@ -116,11 +117,11 @@ def jets(t, R):
     points, r, kind = grains()
     rng = np.random.default_rng(178)
     delay = distance(*points[:, :2].T) - rng.uniform(0, 0.5, len(points))
-    active = (delay < R) & (delay > R - 1.7) & (kind > 0) & (points[:, 2] > -0.17)
+    active = (delay < R) & (delay > R - 1.45) & (kind > 0) & (points[:, 2] > -0.17)
     cues = []
     for i in np.flatnonzero(active):
         p = points[i] + [0, 0, r[i] * 0.65]
-        heat = np.sin(np.pi * (R - delay[i]) / 1.7)
+        heat = np.sin(np.pi * (R - delay[i]) / 1.45)
         cues.append(
             dict(
                 kind="flame",
@@ -132,17 +133,21 @@ def jets(t, R):
                 whole=True,
                 life=0.19,
                 rate=210,
-                power=heat**2 * 9e-7,
+                power=heat**2 * 7e-7,
                 colour="blue" if kind[i] == 1 else "violet",
                 seed=int(i) + 21,
             )
         )
     gas = pyro.segments(cues, t)
-    # Distort both ends with the same eddy so the jets follow the rising gas.
-    for point in (gas.a, gas.b):
+    # Bend each tongue along a smooth eddy. Sample the curve inside long
+    # streaks so the thin tips turn without breaking into angular zigzags.
+    def bend(point):
         x, y, z = point.T * 1000
-        point[:, 0] += 0.000085 * z * np.sin(10 * z + 6 * x - 20 * t + np.sin(9 * y))
-    return gas
+        point[:, 0] += 0.000056 * z * np.sin(5 * z + 3 * x - 14 * t + np.sin(5 * y))
+        return point
+
+    knots = [bend(gas.a + (gas.b - gas.a) * u) for u in np.linspace(0, 1, 4)]
+    return Segments.join([Segments(a, b, gas.rgb / 3, gas.r) for a, b in zip(knots, knots[1:])])
 
 
 def smoke(rgb, z, cam, t, R):
@@ -156,7 +161,7 @@ def smoke(rgb, z, cam, t, R):
     puffs = Puffs(loc * 0.001, (0.62 + 0.34 * rise) * 0.001, 0.065 * np.sin(np.pi * rise / 5), np.flatnonzero(lit))
     a = np.arange(12) * np.pi / 6
     points = np.stack((R * np.sin(a), R * np.cos(a), np.ones_like(a)), 1)
-    lamps = [Light(q * 0.001, np.array([1, 0.33, 0.1]) * min(1, R / 4) * 0.00014, 0.0016) for q in points]
+    lamps = [Light(q * 0.001, np.array([1, 0.33, 0.1]) * min(1, R / 4) * 0.00009, 0.0016) for q in points]
     smoke_over(rgb, z, cam, puffs, lamps, S["look"])
 
 
