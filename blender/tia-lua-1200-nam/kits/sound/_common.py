@@ -20,6 +20,6 @@ def put(track, x, t, gain=1.0, pan=0.0):
     """Adds a mono or stereo sound that starts at film second t."""
     x = synth.pan(x, pan) if np.ndim(x) == 1 else x
     i = int(round(t * SR))
-    a, b = max(0, -i), min(x.shape[1], N - i)
+    a, b = max(0, -i), min(x.shape[1], track.shape[1] - i)
     if b > a:
         track[:, i + a:i + b] += gain * x[:, a:b]

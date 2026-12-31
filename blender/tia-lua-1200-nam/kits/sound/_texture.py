@@ -148,8 +148,8 @@ def _flight(track):
     for i, a in enumerate(np.arange(74.28, 75.81, 0.14)):
         u = np.linspace(-1, 1, synth.ns(0.25))
         whip = synth.svf(synth.white(g, len(u)), 2100 - 1300 * u, 2.0, "bp")
-        put(track, whip * np.hanning(len(u)), a, 0.28, (-1)**i * (0.56 + 0.38 * u))
-    _air(track, 75.96, 76.75, 140, 8900, 0.52, 0.18, 0.46)
+        put(track, whip * np.hanning(len(u)), a, 0.22, (-1)**i * (0.56 + 0.38 * u))
+    _air(track, 75.96, 76.75, 140, 8900, 0.4, 0.18, 0.46)
     _air(track, 76.32, 77.75, 760, 5700, 0.19)
     _air(track, 77.85, 82.5, 90, 740, 0.14)
     d = shot("S21")["drones"]

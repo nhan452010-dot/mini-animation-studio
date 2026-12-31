@@ -103,5 +103,5 @@ def mix(stem: dict[str, np.ndarray], voice: np.ndarray | None = None) -> np.ndar
         if abs(correction) < 0.06 and iteration:
             break
         x *= synth.db(correction)
-        x *= synth.limiter_gain(x)
+        x *= synth.limiter_gain(x, ceiling_db=-1.35)
     return x

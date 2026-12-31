@@ -28,10 +28,11 @@ def boom(name, size=1.0, dark=1.0, seconds=2.6):
     wave += (0.45 if name == "mortar" else 1.25) * air * synth.perc(n, 0.004, 1.9 * scale)
     # Leave the upper octave free for each new fracture even 50 ms into the previous shell.
     if name.startswith(("S20-", "S21-")):
-        wave = synth.lp(wave, 4100, 4)
+        wave = synth.lp(wave, 3400, 4)
+        wave *= np.exp(-t / 0.135)
     snap = synth.norm(synth.grain(g, 0.002, 1600, max(2400, 14000 / dark)))
     wave = np.tanh(wave)
-    wave[:len(snap)] += 1.13 * snap
+    wave[:len(snap)] += (1.5 if name.startswith("S21-") else 1.13) * snap
     return synth.fade(wave, 0.00008, 0.018)
 
 
@@ -78,9 +79,6 @@ def hits(track):
     for s in FILM["shots"]:
         sid = s["id"]
         cues = [c for c in s.get("pyro", []) if c["kind"] in ("blast", "shell")]
-        if sid == "S12":
-            # The black frame must kill even the longest ring from the metals.
-            track[:, round(s["t0"] * SR):] = 0
         for i, cue in enumerate(cues):
             t = cue["t"]
             name = f"{sid}-{cue['seed']}"
@@ -93,9 +91,11 @@ def hits(track):
                 distance = np.linalg.norm(np.subtract(cue["pos"], s["camera"][0]["pos"]))
                 _strike(track, name, t, -19 - i * 0.55, 1.6, pan, 1.7 + i * 0.95, distance=distance)
             elif sid == "S11":
-                _strike(track, name, t, -15.2, 0.62, 0.18 * (i - 1), tone=METALS[i])
+                # Stop the metal tail at black, so it cannot return under the drop.
+                end = round(s["black"][0][0] * SR)
+                _strike(track[:, :end], name, t, -15.2, 0.62, 0.18 * (i - 1), tone=METALS[i])
             elif sid == "S12":
-                level = -12.25 if i == 0 else -17 - 5 * (i >= 3)
+                level = -14.45 if i == 0 else -17 - 5 * (i >= 3)
                 _strike(track, name, t, level, 0.8, pan if i else 0, tone=METALS[i] if i < 3 else None)
             elif sid == "S15":
                 _strike(track, "mortar", t, -10.75, 1.65, 0, 2)
@@ -104,7 +104,7 @@ def hits(track):
                 _strike(track, "valley", t + 857.5 / SPEED, -5, 2.85, 0, 1.55)
             elif sid in ("S20", "S21"):
                 size = cue["radius"] / 110
-                level = -20 if sid == "S20" else (-23 if i % 3 == 0 else -26)
+                level = -20 if sid == "S20" else (-23.8 if i % 3 == 0 else -27)
                 _strike(track, name, t, level, size, pan)
     _crackers(track, shot("S05")["pyro"][0])
     for event in shot("S19")["events"][:3]:
