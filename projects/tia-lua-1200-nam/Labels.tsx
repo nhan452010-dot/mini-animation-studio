@@ -21,7 +21,7 @@ const [name, age] = title.split(/ (?=\d)/);
 export const Title: React.FC<{ cover?: boolean }> = ({ cover }) => {
   if (!cover) {
     return (
-      <div data-qa-id="title" style={{ position: "absolute", top: height * 0.05, width, textAlign: "center",
+      <div data-qa-id="title" style={{ position: "absolute", top: height * 0.06, width, textAlign: "center",
         fontFamily: "Lora", fontWeight: 600, fontSize: 92, letterSpacing: "0.045em", color: ivory, textShadow: shadow }}>
         {name} <span style={{ fontFamily: NEUTRAL_FAMILY, fontWeight: 500, fontSize: 64, letterSpacing: "0.09em", color: gold }}>{age}</span>
       </div>
@@ -45,9 +45,9 @@ export const Title: React.FC<{ cover?: boolean }> = ({ cover }) => {
 };
 
 const looks = {
-  place: face(39, 0.08),
+  place: { ...face(39, 0.08), lineHeight: 1.6 },
   note: face(31, 0.005, 500),
-  word: face(55, 0.09, 600, "Lora"),
+  word: face(48, 0.09, 600, "Lora"),
 };
 
 const LabelText: React.FC<{ label: Label; second: boolean }> = ({ label, second }) => {
@@ -74,12 +74,12 @@ const LabelText: React.FC<{ label: Label; second: boolean }> = ({ label, second 
     );
   }
   if (style === "word") {
-    return <TextBlock x={width * 0.56} width={width * 0.4} y={height * 0.43 - 40} height={80}
+    return <TextBlock x={width * 0.485} width={width * 0.4} y={height * 0.43 - 40} height={80}
       valign="middle" align="center" style={looks.word} text={text} maxLines={1} qaId={style} color="#3c2214" />;
   }
   const font = looks[style as keyof typeof looks];
   return (
-    <TextBlock x={left} width={width * 0.4} y={top + (second ? 56 : 0)} align="left"
+    <TextBlock x={left} width={width * 0.4} y={top + (second ? 63 : 0)} align="left"
       style={font} text={text} maxLines={2} qaId={style}
       color={style === "note" ? ivory : gold}
       outline={{ color: "#180f0a", width: 0.04 }}

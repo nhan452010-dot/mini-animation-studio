@@ -39,7 +39,7 @@ export const Subtitles: React.FC<{ timing?: string; audio?: Tracks }> = ({ timin
     <>
       {audio && <Sound tracks={audio} speech={cues} />}
       <SubtitleTrack
-        cues={cues} preset={resolvePreset(REALISTIC_PRESETS.subtitle, project)}
+        cues={cues} preset={resolvePreset({ ...REALISTIC_PRESETS.subtitle, size: 0.044 }, project)}
         safeArea={{ ...safeArea, bottom: project.height * 0.06 }}
         keepTogether={keepTogether} transition={{ frames: 0 }}
         color="#fff9f0" outline={{ color: "#140e0a", width: 0.044 }}
