@@ -5,7 +5,10 @@ import type { TimelineLine } from "../../core/workflow";
 import film from "../../blender/tia-lua-1200-nam/film.json";
 import script from "./script.json";
 
-export const keepTogether = [...script.keepTogether, "lưu huỳnh", "mật ong", "lâu đài", "hòa bình", "kim loại", "bất tử", "con người"];
+export const keepTogether = [
+  ...script.keepTogether, "lưu huỳnh", "mật ong", "lâu đài", "hòa bình", "kim loại", "bất tử",
+  "con người", "nhà giả kim", "lao thẳng xuống", "gầm ghế", "gần như",
+];
 const recording = z.object({ lines: z.array(NarrationLineSchema).min(1) });
 
 // Recording words are relative to the line. Moving a line must never move a cut.
@@ -24,7 +27,8 @@ export function subtitles(planned: TimelineLine[], timing?: unknown): Cue[] {
     const start = line.start ?? plan.start;
     words.set(line.id, line.words.map((w) => ({ text: w.text, start: start + w.start, end: start + w.end })));
   }
-  const rules = { ...SUBTITLE_RULES.vertical, minGap: 0, keepTogether };
+  // Prefer one readable cue across a short hesitation, without extending the last syllable.
+  const rules = { ...SUBTITLE_RULES.vertical, maxCharsPerLine: 25, minDuration: 1.6, minGap: 0, keepTogether };
   const cues = Array.from(words.values()).flatMap((group) => buildCues(group, rules));
   // The library normally holds short cues into pauses. Here even a short silence is deliberate.
   return cues.map((cue) => {

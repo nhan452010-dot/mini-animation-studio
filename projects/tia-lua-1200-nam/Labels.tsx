@@ -55,9 +55,10 @@ const LabelText: React.FC<{ label: Label; second: boolean }> = ({ label, second 
   if (style === "metal") {
     const [symbol, name] = text.split(" · ");
     return (
-      <div style={{ position: "absolute", top, left, right, display: "flex", justifyContent: "center" }}>
+      <div style={{ position: "absolute", top: top + 10, left, right, display: "flex", justifyContent: "center" }}>
         <div data-qa-id="metal" style={{ color: ivory, fontFamily: NEUTRAL_FAMILY, fontWeight: 600, fontSize: 42, letterSpacing: "0.07em", textShadow: shadow }}>
-          <span style={{ color: gold, fontFamily: "Lora", fontSize: 60 }}>{symbol}</span> · {name}
+          <span style={{ color: gold, fontFamily: "Lora", fontSize: 60 }}>{symbol}</span>
+          <span style={{ color: gold, verticalAlign: "3px" }}> · </span>{name}
         </div>
       </div>
     );
@@ -67,7 +68,8 @@ const LabelText: React.FC<{ label: Label; second: boolean }> = ({ label, second 
     <TextBlock {...box} y={top + (second ? 65 : 10)} height={80} valign="middle" align="center"
       style={font} minFontSize={font.fontSize * 0.84} text={text} maxLines={1} qaId={style}
       color={style === "note" ? ivory : gold}
-      outline={{ color: "#180f0a", width: 0.04 }} shadow={shadow} />
+      outline={{ color: "#180f0a", width: 0.04 }}
+      shadow={style === "note" ? `0 0 5px #090813, ${shadow}` : shadow} />
   );
 };
 
