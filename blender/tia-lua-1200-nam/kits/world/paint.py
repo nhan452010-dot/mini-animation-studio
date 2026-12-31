@@ -7,15 +7,28 @@ from film.camera import NEAR, Camera
 from .burn import _rand
 
 
+@nb.njit(cache=True)
 def _stars(d, per: float) -> np.ndarray:
-    """At most one small star in each cell of the sky."""
-    b = np.arcsin(np.clip(d[..., 2], -1, 1)) * per
-    row = np.floor(b)
-    a = np.arctan2(d[..., 1], d[..., 0]) * per * np.cos((row + 0.5) / per)
-    col = np.floor(a)
-    h = lambda k: np.modf(np.abs(np.sin(col * 127.1 + row * 311.7 + k * 74.7) * 43758.5453))[0]
-    r2 = (a - col - 0.2 - 0.6 * h(1)) ** 2 + (b - row - 0.2 - 0.6 * h(2)) ** 2
-    return 2.2 * h(3) ** 14 * np.exp(-r2 / 0.004)
+    """Filter each star over the pixel footprint so distant points do not blink during zooms."""
+    h, w = d.shape[:2]
+    out = np.zeros((h, w), np.float32)
+    dx = d[h // 2, min(w - 1, w // 2 + 1)] - d[h // 2, w // 2]
+    variance = 0.004 + np.dot(dx, dx) * per ** 2 / 6
+    for i in range(h):
+        for j in range(w):
+            x, y, z = d[i, j]
+            if z <= 0:
+                continue
+            b = np.arcsin(min(z, 1.0)) * per
+            row = np.floor(b)
+            a = np.arctan2(y, x) * per * np.cos((row + 0.5) / per)
+            col = np.floor(a)
+            seed = col * 127.1 + row * 311.7
+            power = (abs(np.sin(seed + 3 * 74.7) * 43758.5453) % 1) ** 14
+            u = a - col - 0.2 - 0.6 * (abs(np.sin(seed + 74.7) * 43758.5453) % 1)
+            v = b - row - 0.2 - 0.6 * (abs(np.sin(seed + 2 * 74.7) * 43758.5453) % 1)
+            out[i, j] = 2.2 * power * (0.004 / variance) * np.exp(-(u * u + v * v) / variance)
+    return out
 
 
 def cover(d: np.ndarray, look: dict) -> np.ndarray:
@@ -24,7 +37,7 @@ def cover(d: np.ndarray, look: dict) -> np.ndarray:
     e = np.clip(d[..., 2:3], 0, 1) ** 0.55
     sky = low * (1 - e) + high * e
     if look.get("stars"):
-        sky = sky + (_stars(d, 70.0) + 0.5 * _stars(d[..., [1, 0, 2]], 160.0))[..., None] * look["stars"] * np.clip(d[..., 2:3] * 4, 0, 1)
+        sky = sky + (_stars(d, 70.0) + 0.5 * _stars(d[..., [1, 0, 2]].copy(), 160.0))[..., None] * look["stars"] * np.clip(d[..., 2:3] * 4, 0, 1)
     if "moon" in look:
         m = look["moon"]
         v = np.array(m["dir"], float)
@@ -83,8 +96,8 @@ def _ripple(img, out, fres, pos, right, up, fwd, f, waves, t, rough, taps, drops
             norm = max(1e-6, np.sqrt(dx * dx + dy * dy))
             east, north = dx / norm, dy / norm
             cr = cg = cb = fr = 0.0
-            seed = ((x * 73856093) ^ (y * 19349663)) & 0xFFFF
-            jitter = seed / 65536.0
+            # Adjacent facets share a crest. Break up the reflection in short bars, not screen-space salt.
+            jitter = 0.5 + 0.49 * _eddy(x * 0.25, y * 0.92, 7163)
             for k in range(taps):
                 u = ((k + jitter) / taps - 0.5) * 2.0
                 # Scatter along the viewing direction so a light breaks into a vertical path even after a pan.
@@ -138,6 +151,11 @@ def ripple(img: np.ndarray, cam: Camera, size, t: float, calm: float, taps: int 
     events = np.asarray([[*d["pos"], d["t"], d.get("strength", 1.0)] for d in drops], float).reshape(-1, 4)
     rough = 0.0002 + 0.0038 * (1 - calm)
     _ripple(np.asarray(img, np.float32), out, hit, cam.pos, cam.right, cam.up, cam.forward, cam.focal(h), _waves(calm), float(t), rough, taps, events, mask)
+    if calm < 0.8:
+        import cv2
+        # Integrate fine highlights horizontally without bleeding across the bank.
+        smooth = lambda x: cv2.GaussianBlur(x, (0, 0), max(0.6, h / 1350), sigmaY=0.38)
+        out = smooth(out) * (hit / np.maximum(1e-4, smooth(hit)))[..., None]
     return out, hit
 
 

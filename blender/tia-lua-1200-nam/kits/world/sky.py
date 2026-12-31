@@ -8,10 +8,21 @@ from film.camera import Camera
 def directions(cam: Camera, size) -> np.ndarray:
     """View direction of every pixel, (h, w, 3), unit length."""
     w, h = size
-    f = cam.focal(h)
-    vx, vy = np.meshgrid((np.arange(w) + 0.5 - w / 2) / f, (h / 2 - np.arange(h) - 0.5) / f)
-    d = cam.forward + vx[..., None] * cam.right + vy[..., None] * cam.up
-    return d / np.linalg.norm(d, axis=-1, keepdims=True)
+    return _rays(cam.forward, cam.right, cam.up, cam.focal(h), w, h)
+
+
+@nb.njit(cache=True)
+def _rays(forward, right, up, f, w, h):
+    """Orthonormal camera axes let us normalise without full-frame temporaries."""
+    d = np.empty((h, w, 3))
+    for y in range(h):
+        v = (h / 2 - y - 0.5) / f
+        for x in range(w):
+            u = (x + 0.5 - w / 2) / f
+            inv = 1.0 / np.sqrt(1 + u * u + v * v)
+            for c in range(3):
+                d[y, x, c] = (forward[c] + right[c] * u + up[c] * v) * inv
+    return d
 
 
 def mirror(cam: Camera) -> Camera:
@@ -31,7 +42,7 @@ def _halo(out, d, pos, lp, lc, reach):
                 b = np.sqrt(max(qx * qx + qy * qy + qz * qz - along * along, 0.0) + lc[j, 3] ** 2)
                 # A slight forward lobe keeps the central haze bright without tinting the entire sky.
                 cosine = along / np.sqrt(along * along + b * b)
-                phase = 0.32 + 0.78 * max(0.0, cosine) ** 14
+                phase = 0.10 + 0.93 * max(0.0, cosine) ** 28
                 k = (np.pi / 2 + np.arctan(along / b)) / b * np.exp(-max(along, 0.0) / reach) * phase / (4 * np.pi * reach)
                 for c in range(3):
                     out[y, x, c] += lc[j, c] * k
