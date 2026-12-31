@@ -20,7 +20,7 @@ npx remotion render Project-tia-lua-1200-nam-Main out/board.mp4 --public-dir="$m
 npx remotion still Project-tia-lua-1200-nam-Cover out/cover.png --public-dir="$media" --props='{"film":"board.mp4"}'
 ```
 
-The film is 1080 × 1920 at 30 fps. The last frame is 3479. Use footage without burned-in words, in film order, with no extra frame
+The film is 1920 × 1080 at 30 fps. The last frame is 3479. Use footage without burned-in words, in film order, with no extra frame
 at the join. The single-frame cover uses the S17 bloom. Scene compositions such as `Project-tia-lua-1200-nam-Scene-s03-s04`
 keep global speech and label times. Their frame numbers start at zero. Without a source the edit shows shot IDs and time on a dark field.
 

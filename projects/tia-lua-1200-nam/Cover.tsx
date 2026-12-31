@@ -18,8 +18,8 @@ const Cover: React.FC<Inputs> = ({ film: source, clips }) => {
   return (
     <AbsoluteFill style={{ background: "#110f0d" }}>
       <FontGate fonts={realisticFonts}>
-        {src && <Footage src={src} from={source ? at : at - bloom.t0} zoom={[1.16, 1.16]} focus={[0.5, 1]} />}
-        <AbsoluteFill style={{ background: "linear-gradient(transparent 52%, rgba(7,6,13,.74) 66%, rgba(7,6,13,.22) 86%)" }} />
+        {src && <Footage src={src} from={source ? at : at - bloom.t0} />}
+        <AbsoluteFill style={{ background: "linear-gradient(transparent 52%, rgba(7,6,13,.70) 72%, rgba(7,6,13,.58) 100%)" }} />
         <Title cover />
         <QaLayoutProbe />
       </FontGate>
