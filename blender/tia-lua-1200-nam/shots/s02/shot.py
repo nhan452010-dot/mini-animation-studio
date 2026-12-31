@@ -102,7 +102,9 @@ def flying(t):
     spin = age * 31 + np.arange(n)
     offset = np.stack((np.cos(spin), np.sin(spin), np.sin(2 * spin)), 1) * r[:, None] * 0.00031
     leaping = keep & (kind > 0)
-    shards = Segments((start - offset)[leaping], (start + offset)[leaping], (tint * power[:, None] * 0.38)[leaping], 3 * width[leaping])
+    shard = 0.4 * offset[leaping]
+    head = start[leaping]
+    shards = Segments(head - shard, head + shard, (tint * power[:, None] * 0.23)[leaping], 3 * width[leaping])
     # Shortening crystalline tips gather into rounded beads just ahead of ignition.
     melt = (kind == 2) & (age < 0) & (age > -0.1)
     a = 1 + age[melt] * 10
@@ -171,7 +173,11 @@ def frame(t, size, quality):
     burn(rgb, z, cam, R)
     k = spark_at(S, min(t, S["spark"][-1]["t"]))
     remnant = np.exp(-max(0, R - 1) * 0.7)
-    if remnant > 0.01:
+    # The fissures still shine at one percent radiance. Close them gradually
+    # as the last fragments leave the core, before the four white frames.
+    cooled = np.clip((R - 6.8) / 2.6, 0, 1)
+    remnant *= 1 - cooled**2 * (3 - 2 * cooled)
+    if remnant > 0:
         core = rgb.copy()
         depth = z.copy()
         ember.draw(core, depth, cam, k["pos"], k["r"], t, k["kelvin"], k["tint"], k["power"])
