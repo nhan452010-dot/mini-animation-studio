@@ -17,7 +17,7 @@ const title = film.labels.find((label) => label.style === "title")!.text;
 const [name, age] = title.split(/ (?=\d)/);
 
 export const Title: React.FC<{ cover?: boolean }> = ({ cover }) => {
-  const y = cover ? 278 : top;
+  const y = cover ? 1154 : top;
   const size = cover ? 140 : 94;
   const line = cover ? 180 : 125;
   const sub = cover ? 66 : 44;

@@ -5,11 +5,13 @@ import { useScene } from "../../core/workflow";
 import { Footage } from "../../styles/realistic/src/Footage";
 import { Labels } from "./Labels";
 import { Subtitles } from "./Subtitles";
+import type { Tracks } from "./Sound";
 
 export type Inputs = {
   film?: string;
   clips?: string;
   timing?: string;
+  audio?: Tracks;
 };
 
 const Sources = createContext<Inputs>({});
@@ -55,7 +57,7 @@ export const Assembly: React.FC = () => {
     <>
       {sources.film && <Footage src={sources.film} />}
       <Labels />
-      <Subtitles key={sources.timing} timing={sources.timing} />
+      <Subtitles key={sources.timing} timing={sources.timing} audio={sources.audio} />
     </>
   );
 };

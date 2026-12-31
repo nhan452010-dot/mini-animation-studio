@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { staticFile, useDelayRender } from "remotion";
+import { useDelayRender } from "remotion";
 import { resolvePreset, SubtitleTrack } from "../../core/typography";
 import { useProjectVideo } from "../../core/workflow";
 import { REALISTIC_PRESETS } from "../../styles/realistic/src/text";
 import { keepTogether, subtitles } from "./timing";
-
-export const mediaUrl = (path: string) => /^https?:\/\//.test(path) ? path : staticFile(path);
+import { mediaUrl, Sound, type Tracks } from "./Sound";
 
 function useRecording(path?: string) {
   const [data, setData] = useState<unknown>();
@@ -32,17 +31,20 @@ function useRecording(path?: string) {
   return data;
 }
 
-export const Subtitles: React.FC<{ timing?: string }> = ({ timing }) => {
+export const Subtitles: React.FC<{ timing?: string; audio?: Tracks }> = ({ timing, audio }) => {
   const { timeline, safeArea, project } = useProjectVideo();
   const data = useRecording(timing);
   const cues = useMemo(() => subtitles(timeline.lines, data), [timeline, data]);
   return (
-    <SubtitleTrack
-      cues={cues} preset={resolvePreset(REALISTIC_PRESETS.subtitle, project)}
-      safeArea={safeArea} maxWidth={project.width - safeArea.left - safeArea.right - 24}
-      offset={{ y: -16 }} keepTogether={keepTogether} transition={{ frames: 0 }}
-      color="#fff9f0" outline={{ color: "#140e0a", width: 0.095 }}
-      shadow="0 3px 10px #080505, 0 2px 4px #080505"
-    />
+    <>
+      {audio && <Sound tracks={audio} speech={cues} />}
+      <SubtitleTrack
+        cues={cues} preset={resolvePreset(REALISTIC_PRESETS.subtitle, project)}
+        safeArea={safeArea} maxWidth={project.width - safeArea.left - safeArea.right - 24}
+        offset={{ y: -16 }} keepTogether={keepTogether} transition={{ frames: 0 }}
+        color="#fff9f0" outline={{ color: "#140e0a", width: 0.095 }}
+        shadow="0 3px 10px #080505, 0 2px 4px #080505"
+      />
+    </>
   );
 };
