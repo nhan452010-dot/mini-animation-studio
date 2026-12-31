@@ -1,6 +1,6 @@
 # TIA LỬA 1.200 NĂM · a film about fireworks
 
-116 seconds, 1080×1920, 30 pictures a second, Vietnamese voice, 28 shots. From the first accident with gunpowder (about 850) over the giant shells of today
+116 seconds, 1920×1080 (wide, 16:9), 30 pictures a second, Vietnamese voice, 28 shots. From the first accident with gunpowder (about 850) over the giant shells of today
 to fireworks that do not exist yet. Look: realistic, cinematic. Owner: Kazan (reply in Vietnamese; everything in the repository is English).
 
 **This folder is built so that several agents, in several accounts, can work at the same time without waiting for each other.** Read `AGENTS.md` in this folder
@@ -69,7 +69,7 @@ Read `shots/s17/shot.py` first: 120 lines, commented, complete. Then `docs/PIPEL
 ## Finished means
 
 - `./tia check` and `./tia scope <CARD>` pass.
-- You looked at your own pictures: a sheet of 9 over the shot, and **three stills at full size (1080×1920)**. You listed what is wrong and repaired it, at least twice.
+- You looked at your own pictures: a sheet of 9 over the shot, and **three stills at full size (1920×1080 (wide, 16:9))**. You listed what is wrong and repaired it, at least twice.
 - The points under "Done when" in `SHOT.md` are answered one by one, with the second of the film that proves it.
 - `tasks/reports/<card>.md` says: what was built, seconds per picture for draft and final on your machine, what is still weak. No pictures in it.
 - The owner can see it: `./tia share <CARD> <sheet> <stills> <draft clip>`.

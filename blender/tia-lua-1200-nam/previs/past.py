@@ -69,9 +69,31 @@ def s02(t, s):
 
 # ---------------------------------------------------------------------------------------------------------------------------------------- S03 the house
 @lru_cache(1)
+def _pine(x, y, h, r, seed):
+    """A ragged conifer: skirts of branches, each one turned and cut a little differently."""
+    rng = np.random.default_rng(seed)
+    out = [tube([(x, y, 0), (x, y, h * .97)], [.035 * h * .5, .01], (.03, .024, .02), sides=6)]
+    n = 13
+    for k in range(n):
+        u = k / n
+        wide, z = r * (1 - u) ** .8, h * (.12 + .84 * u)
+        m = 11
+        a = 2 * np.pi * (np.arange(m) + rng.uniform(0, 1)) / m
+        far = wide * rng.uniform(.62, 1.12, m)
+        top = (x, y, z + .16 * h * (1 - .5 * u))
+        for i in range(m):
+            p, q = a[i], a[(i + 1) % m]
+            tip = (x + far[i] * np.cos(p), y + far[i] * np.sin(p), z - .05 * h * (1 - u))
+            dip = (x + .5 * wide * np.cos((p + q + (2 * np.pi if q < p else 0)) / 2), y + .5 * wide * np.sin((p + q + (2 * np.pi if q < p else 0)) / 2), z + .03 * h)
+            nxt = (x + far[(i + 1) % m] * np.cos(q), y + far[(i + 1) % m] * np.sin(q), z - .05 * h * (1 - u))
+            out.append(quad(top, tip, dip, nxt, (.022, .032, .024)))
+    return join(out)
+
+
+@lru_cache(1)
 def _hill():
-    trees = [tube([(x, y, 0), (x, y, h * .3), (x, y, h)], [r * .3, r, .02], (.020, .028, .022), sides=7) for x, y, h, r in
-             ((-9, 3, 8, 1.6), (-12, 9, 10, 2), (9.5, 5, 9, 1.8), (13, 10, 12, 2.2), (-6.5, 9, 7, 1.5), (7, 11, 8, 1.6))]
+    trees = [_pine(x, y, h, r, i) for i, (x, y, h, r) in enumerate(
+             ((-9, 3, 8, 2.2), (-12, 9, 10, 2.6), (9.5, 5, 9, 2.4), (13, 10, 12, 3.0), (-6.5, 9, 7, 2.0), (7, 11, 8, 2.1), (-17, 13, 13, 3.2), (18, 14, 12, 3.0), (-23, 20, 14, 3.5), (24, 22, 15, 3.7), (-3, 16, 9, 2.4), (2.5, 18, 10, 2.6)))]
     return join(ground(400, 0, (.040, .042, .036), centre=(0, 150)), trees, ridge(150, 60, 420, (.020, .024, .034), 5), ridge(330, 135, 900, (.026, .032, .046), 6), ridge(620, 230, 1700, (.034, .042, .060), 8))
 
 
@@ -160,7 +182,9 @@ def _next_picture(size):
 
 def s04(t, s):
     ink, tip = _ink(t)
-    parts = [quad((-1.2, 0, -1.6), (1.2, 0, -1.6), (1.2, 0, 1.6), (-1.2, 0, 1.6), (.86, .78, .62))]
+    parts = [quad((-1.6, 0, -1.6), (1.6, 0, -1.6), (1.6, 0, 1.6), (-1.6, 0, 1.6), (.86, .78, .62))]
+    for x in np.arange(-1.26, 1.3, .42):                                               # the red ruled columns of a manuscript page carry the wide picture
+        parts += [quad((x - w, -.0005, -1.6), (x + w, -.0005, -1.6), (x + w, -.0005, 1.6), (x - w, -.0005, 1.6), (.62, .22, .13)) for w in (.0016,)]
     for p, w, order in ink:
         heat = smooth(17.35 + .32 * order, 17.55 + .32 * order, t)                 # the ink takes fire in the order of the writing
         d = np.gradient(p, axis=0)
@@ -470,9 +494,29 @@ def _burner():
     return join(tube([(0, 0, h) for h in z], r, (.42, .27, .10), sides=40), pillar((0, 0, .004), .0042, .010, (.10, .09, .08), sides=10), box((-.9, -.5, -.10), (.9, .9, -.088), (.055, .042, .034)))
 
 
+@lru_cache(1)
+def _jars():
+    """The laboratory left and right of the flame: jars, flasks and a wall that take every colour of it."""
+    out = [quad((-1.2, .62, -.1), (1.2, .62, -.1), (1.2, .62, .9), (-1.2, .62, .9), (.10, .085, .07)), box((-1.2, .34, .098), (-.13, .52, .108), (.09, .06, .04)), box((.13, .34, .098), (1.2, .52, .108), (.09, .06, .04))]
+    rng = np.random.default_rng(83)
+    glass = ((.34, .40, .40), (.42, .36, .26), (.26, .36, .42), (.40, .40, .38))
+    for z, y in ((-.088, .22), (.108, .43)):
+        for sgn in (-1, 1):
+            x = .125 if z < 0 else .17
+            while x < .85:
+                r, h = rng.uniform(.020, .036), rng.uniform(.06, .125)
+                x += r
+                c = glass[rng.integers(4)]
+                at = (sgn * x, y + rng.uniform(-.03, .03))
+                out.append(tube([(*at, z + v * h) for v in (0, .02, .62, .74, .80, .97, 1.0)], [r * k for k in (.9, 1, 1, .62, .36, .36, .46)], c, sides=18))
+                out.append(tube([(*at, z + v * h) for v in (.05, .12, .13 + .3 * rng.uniform())], [r * 1.004] * 3, [(.62, .58, .52), (.45, .12, .08), (.16, .30, .20), (.18, .22, .42)][rng.integers(4)], sides=18))
+                x += r + rng.uniform(.008, .03)
+    return join(out)
+
+
 def s11(t, s):
     """A brass burner. A glass spatula with a pinch of salt comes into the flame for each metal."""
     away = min(smooth(0, .30, abs(t - hit)) for hit in (43.0, 43.75, 44.5)) if t < 44.5 else 0
     tip = np.array([.010 + .075 * away, -.004, .050 + .020 * away])
     spatula = [tube([tip, tip + (.05, .004, .016), tip + (.30, .02, .09)], [.0042, .0016, .0022], (.42, .46, .47), sides=8), ball(tip + (0, 0, .002), .0036, (.80, .80, .78), detail=8, squash=(1.3, 1, .7))]
-    return Scene(join(_burner(), spatula if t > 42.4 else []))
+    return Scene(join(_burner(), _jars(), spatula if t > 42.4 else []))

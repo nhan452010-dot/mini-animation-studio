@@ -83,8 +83,8 @@ class Film(unittest.TestCase):
     def test_exposure_across_presets(self):
         # Same angular size and intensity at every resolution, including an unresolved source.
         means = []
-        for w in (270, 540, 1080):
-            h = w * 16 // 9
+        for h in (270, 540, 1080):
+            w = h * 16 // 9
             hdr = np.full((h, w, 3), .18, np.float32)
             hdr[:h//3] = .004
             hdr[h//2:3*h//4, w//3:2*w//3] = RGB[0] * 8
@@ -97,11 +97,11 @@ class Film(unittest.TestCase):
         self.assertLess(np.ptp(means, axis=0).max(), .5)
 
     def test_grain_and_black(self):
-        hdr = np.full((480, 270, 3), .18, np.float32)
+        hdr = np.full((270, 480, 3), .18, np.float32)
         first = look.develop(hdr, {}, 1.)
         other = look.develop(hdr, {}, 1. + 1/30)
         np.testing.assert_array_equal(first, look.develop(hdr, {}, 1.))
-        crop = first[200:280, 95:175, 0].astype(float)
+        crop = first[95:175, 200:280, 0].astype(float)
         self.assertAlmostEqual(crop.std() / 255, .006, delta=.0003)
         self.assertGreater(np.abs(first.astype(float) - other).mean(), 1.)
         self.assertGreater(crop.mean(), first[:30, :30].mean())
@@ -113,29 +113,29 @@ class Film(unittest.TestCase):
 
     def test_bloom_and_red(self):
         from kits.pyro.palette import SALTS
-        img = np.zeros((480, 270, 3), np.float32)
-        img[240, 135] = SALTS["red"]
+        img = np.zeros((270, 480, 3), np.float32)
+        img[135, 240] = SALTS["red"]
         for intensity in (8, 300):
             glow = look.bloom(img * intensity, .2)
             np.testing.assert_allclose(glow.sum((0, 1), dtype=float), np.array(SALTS["red"]) * intensity, rtol=1e-6)
-            across, down = glow[240, 145, 0], glow[250, 135, 0]
+            across, down = glow[135, 250, 0], glow[145, 240, 0]
             if intensity == 8:
                 self.assertAlmostEqual(float(across), float(down), places=6)
             else:
                 self.assertGreater(across, 2 * down)
             developed = look.develop(img * intensity, {"id": "S12"}, 45.9)
-            red = developed[240, 135 if intensity == 8 else 137].astype(float)
+            red = developed[135, 240 if intensity == 8 else 242].astype(float)
             self.assertGreater(red[0], 3 * max(red[1:]))
 
     def test_unresolved_star_field(self):
         # The storyboard samples look at double size before the film curve.
         n = 3000
-        xyz = np.random.default_rng(571).uniform([-.3, 1., -.55], [.3, 1., .55], (n, 3))
-        stars = Segments(xyz, xyz, np.full((n, 3), 5 / CAM.focal(960)**2), np.full(n, 1e-5))
+        xyz = np.random.default_rng(571).uniform([-.55, 1., -.3], [.55, 1., .3], (n, 3))
+        stars = Segments(xyz, xyz, np.full((n, 3), 5 / CAM.focal(540)**2), np.full(n, 1e-5))
         means = []
-        for w in (270, 540, 1080):
-            scale = 2 if w == 270 else 1
-            h = w * 16 // 9
+        for h in (270, 540, 1080):
+            scale = 2 if h == 270 else 1
+            w = h * 16 // 9
             hdr = np.zeros((h * scale, w * scale, 3), np.float32)
             look.sparks(hdr, np.full(hdr.shape[:2], np.inf, np.float32), CAM, stars)
             if scale == 2:

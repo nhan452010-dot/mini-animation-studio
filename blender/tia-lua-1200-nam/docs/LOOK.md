@@ -10,6 +10,22 @@ One film, one eye. Whatever a card builds has to sit between its neighbours with
 - `look.lightGain` in `shot.json` is the one honest cheat: how much stronger the fire lights the world than physics says. Below 10 it looks natural.
 - 1.0 in linear light is white paper in the exposure of the shot. A matt grey card in full fire light should sit near 0.18 to 0.35.
 
+## The bar: overwhelming
+
+The owner's words about the first version: the pictures are not beautiful enough, the effect has to overwhelm. So "it works" is not done. A shot is done when all of this is true at full size:
+
+1. **One picture to stop at.** Pause at the best second: it could hang on a wall. If you have to explain it, it is not there yet.
+2. **Full width.** The eye finds something in the left third, the middle and the right third. Fire runs across the picture, not in a ball in the middle, except where `SHOT.md` wants one thing alone (S01, S15, S17, S22, S28: there the dark around it is the effect).
+3. **Three depths at least.** Something near and dark, the subject, something far with its own light; haze makes each depth paler than the one before it.
+4. **Fire lights the world.** Every burst shows on water, walls, heads, smoke and haze, in its own colour. A burst that changes nothing around it looks pasted on.
+5. **Fire has a life.** A white-hot core, a trail that cools from yellow through orange to dark red, sparks that split and fall, smoke that stays and is lit by the next burst. No two stars alike.
+6. **Scale.** One thing of known size (a person, a window, a boat) stands small in the picture.
+7. **Richness that holds at 1920 pixels.** Thousands of fine streaks, no dots, no blocks, no flat grey surface larger than a tenth of the picture.
+8. **A dark place to look from.** Overwhelming needs contrast: keep the 60 to 75 % of darkness. More exposure and more bloom are not more beauty, they are mush.
+
+More fire never means more flashing: stagger the bursts and run `./tia flash` again.
+The storyboard shows place, size, number and time. It is the floor, not the goal: put your picture beside it, yours has to be better in every point above.
+
 ## Colour by chapter
 
 | Shots | World | Fire | Notes |
@@ -28,14 +44,15 @@ The colours of the salts are in `kits/pyro/palette.py: SALTS`. Do not invent oth
 
 ## Lens
 
-- Full frame camera held upright (36 mm high). Focal lengths are in the JSON as vertical angles; `./tia brief sNN` prints millimetres.
+- The picture is WIDE, 1920×1080. Full frame camera, 36 mm wide and 20.25 mm high. Focal lengths are in the JSON as vertical angles; `./tia brief sNN` prints millimetres.
+- Sizes and jumps given as "part of the picture" are parts of its HEIGHT, for both directions.
 - Shutter 1/60 s. Motion blur belongs to everything fast: sparks (the kit does it), cables, debris, robes.
 - Depth of field only where the lens is close (S01, S02, S04, S09, S11, S14, S19, S22, S27, S28). Focus follows the spark if the JSON says so.
 - Bloom, vignette and grain are made in one place, `kits/look`. A shot must not add its own.
 
 ## Words in the picture
 
-- Subtitles: Be Vietnam Pro, two lines at most, inside the middle 816 pixels, baseline near 73 % of the height, nothing below 80 %. Labels near 11 %. The buttons of TikTok cover the rest.
+- Subtitles: Be Vietnam Pro, two lines at most, centred, inside the middle 70 % of the width, last line ends at 94 % of the height, nothing below 95 %. Labels in the upper left corner, from 6 % of the width, between 8 and 25 % of the height, so that they never lie on the fire; only the title is centred. Only "HỎA DƯỢC" (S04, style `word`) stands right of the characters, dark like ink. `previs/words.py` shows both.
 - Vietnamese marks must be complete (Ố, Ậ, ữ). Words are added at the end in Remotion; shots leave the two zones calm.
 - `--words` shows them over any render. Check that the important thing of the shot is not under them.
 

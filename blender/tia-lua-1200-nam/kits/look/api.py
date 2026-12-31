@@ -14,24 +14,24 @@ def _blur(x, sigma, vertical=None):
 
 
 def bloom(hdr: np.ndarray, strength: float) -> np.ndarray:
-    """Redistribute a fraction of the exposure. Blur sizes are relative to the upright sensor."""
+    """Redistribute a fraction of the exposure. Blur sizes are parts of the picture's height."""
     if not strength:
         return hdr
     h, w = hdr.shape[:2]
     # Keep a tight core at the working resolution. Use the same sensor grid in all three presets for the skirt.
-    core = _blur(hdr, max(.5, w / 660))
-    small = cv2.resize(hdr, (270, 480), interpolation=cv2.INTER_AREA) if w >= 270 and h * 9 == w * 16 else hdr
+    core = _blur(hdr, max(.5, h / 660))
+    small = cv2.resize(hdr, (480, 270), interpolation=cv2.INTER_AREA) if h >= 270 and w * 9 == h * 16 else hdr
     sh, sw = small.shape[:2]
     size = (sw // 3, sh // 3) if sw % 3 == sh % 3 == 0 else (sw, sh)
     low = cv2.resize(small, size, interpolation=cv2.INTER_AREA)
-    skirt = _blur(low, max(.5, size[0] / 48)) * .12 + _blur(low, max(.5, size[0] / 15)) * .05
+    skirt = _blur(low, max(.5, size[1] / 48)) * .12 + _blur(low, max(.5, size[1] / 15)) * .05
 
     # A trace of horizontal scatter only above five stops. Subtract it from the same source.
     peak = np.maximum.reduce(cv2.split(small))
     hot = small * (.035 * np.clip((peak - 32) / 64, 0, 1))[..., None]
-    glow = _blur(small * .22 - hot, max(.5, sw / 150)) + cv2.resize(skirt, (sw, sh))
+    glow = _blur(small * .22 - hot, max(.5, sh / 150)) + cv2.resize(skirt, (sw, sh))
     if hot.any():
-        glow += _blur(hot, max(1., sw / 33), .55)
+        glow += _blur(hot, max(1., sh / 33), .55)
     return hdr * (1 - strength) + (core * .61 + cv2.resize(glow, (w, h))) * strength
 
 
@@ -92,10 +92,10 @@ def develop(hdr: np.ndarray, shot: dict, t: float) -> np.ndarray:
     # Sparks default to a 0.75 pixel radius at the draft sampling rate. On a finer
     # sensor, approach the same angular spread above grey, easing off at the shoulder.
     # Keeping some direct light preserves the sharp centre of a moving point.
-    width = x.shape[1]
-    if width > 540:
+    height = x.shape[0]
+    if height > 540:
         fraction = .6
-        sigma = .75 * np.sqrt(((width / 540)**2 - 1) / fraction)
+        sigma = .75 * np.sqrt(((height / 540)**2 - 1) / fraction)
         peak = np.maximum.reduce(cv2.split(light))
         bright = light * (fraction * (1 - .18 / np.maximum(.18, peak)) / (1 + peak / 24))[..., None]
         light = light - bright + _blur(bright, sigma)

@@ -245,7 +245,7 @@ def s26(t, s):
         sp = spark_at(s, t)
         for q in np.linspace(5.0, 18.0, 15):                                              # a few slices through the dark cloud
             p = o + d * q
-            body = np.exp(-((p[..., 0] / 3.4) ** 2 + (p[..., 1] / 4.5) ** 2 + (p[..., 2] / 5.0) ** 2))
+            body = np.exp(-((p[..., 0] / 7.5) ** 2 + (p[..., 1] / 4.5) ** 2 + (p[..., 2] / 5.0) ** 2))
             n = noise(p * .62, 41, 5)
             dens = smooth(.42, .85, n * (.55 + .75 * body)) * .55
             rr = np.linalg.norm(p - c0, axis=-1)
@@ -259,7 +259,7 @@ def s26(t, s):
                 glow += np.array([1.0, .8, .6]) * (np.exp(-rr / (.25 + .3 * front)) * 2.2 * np.exp(-age / .5))[..., None]
             if sp is not None and sp["power"] > 0:
                 glow += np.array([.5, .75, 1.0]) * (.05 / (.10 + ((p - sp["pos"]) ** 2).sum(-1)) * dens * 2)[..., None]
-            out += T[..., None] * (glow * (.12 + dens)[..., None] * .55 + dens[..., None] * np.array([.0035, .0030, .0055]))
+            out += T[..., None] * (glow * (.12 + dens)[..., None] * .55 + dens[..., None] * (np.array([.010, .006, .018]) + np.array([.012, .000, -.004]) * smooth(-3, 4, p[..., 0] + 2 * n)[..., None]))
             T *= 1 - np.clip(dens * (1 if age < 0 else np.exp(-max(age, 0) * .5)), 0, .95)
         for j, g in enumerate(s["glows"]):                                                # small clouds that take the colour of the spoken word as the spark goes by
             level = smooth(g["t"] - .12, g["t"] + .16, t) * (.42 + .58 * np.exp(-max(t - g["t"] - .16, 0) / .9)) * (1 - smooth(107.4, 107.9, t))

@@ -97,7 +97,7 @@ def draw(hdr: np.ndarray, z: np.ndarray, cam: Camera, seg: Segments, gain: float
     if lens is not None:
         coc = np.minimum(blur_radius(dist, f, lens), 0.045 * h)
         rgb = rgb * np.clip((dist / lens[0] - 0.12) / 0.25, 0, 1)[:, None]      # nothing burns right in front of the glass
-    big = 0.25 * w                                                   # something right at the lens: a wide glow, not a wall
+    big = 0.25 * h                                                   # something right at the lens: a wide glow, not a wall
     sig = np.minimum(sig, big)
     e = rgb * ((f / dist) ** 2)[:, None] * gain
     m = (np.abs(ax) < 4 * w) & (np.abs(bx) < 4 * w) & (np.abs(ay) < 4 * h) & (np.abs(by) < 4 * h) & (e.max(1) > 1e-7)
