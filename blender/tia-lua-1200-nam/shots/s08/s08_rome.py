@@ -100,7 +100,11 @@ def build(scene):
                 v = [wedge(t, r, d) for d in (-depth, depth) for t, r in ((a, inner), (b, inner), (b, outer), (a, outer))]
                 g.add(v, quads=[[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [2, 6, 7, 3]], mat=mat)
         foot = mid + step * .5
-        box(*foot, -1, 3.8, 9, 6, 4, angle)
+        box(*foot, -1, 4.15, 8.9, 10.7, 4, angle)
+        for z in (2, 4, 8, 9.3):
+            box(*foot, z, 4.46, 9.15, .47, 0, angle)
+        for j in range(5):
+            box(*(mid + along * (j - 2) * 4.6 + across * 4.2), 12.4, .51, .74, .39, 4, angle)
         round_wall(*foot, -.5, 5.2, 4.3, 3, 1.3)
 
     for x in np.arange(-285, 287, 11):
@@ -115,10 +119,36 @@ def build(scene):
         box(x, 16, 3, 10, 15, z, 3)
         box(x, 16, z + 3, 11, 16, .7, 2)
         box(x - 2, 14, z + 3, 1.3, 1, rng.uniform(1, 4), 2)
-        if rng.random() < .15:
-            box(x, 46, 3, 7, 7, 32, 4)
-            box(x, 46, 33, 8, 8, .8)
-            round_wall(x, 46, 35, 5, 11, 2, 4.9)
+        for k in range(4):
+            box(x + 2.6 * k - 4, 8.44, z - 1, .74, .18, 1.42, rng.choice([5, 5, 5, -1]))
+        if rng.random() < .11:
+            height = rng.uniform(23, 40)
+            box(x, 46, 3, 7, 7, height, 4)
+            for h in (height - 6, height + 2):
+                box(x, 46, h, 7.8, 7.8, .81)
+            for u in (-2, 0, 2):
+                box(x + u, 42.46, height - 4, 1, .21, 5, 5)
+            if rng.random() < .55:
+                round_wall(x, 46, height + 3, 4.7, rng.uniform(3, 11), 2, 4.6)
+            else:
+                for u in (-3, -1, 1, 3):
+                    box(x + u, 42.8, height + 3, 1, 1, 1.6)
+    # The launch batteries stand on an irregular stone retaining wall.
+    for side in (-1, 1):
+        for i in range(13):
+            x = 6 + side * (57 + i * 10)
+            box(x, -29, 2, 10, 7, 10, 3)
+            box(x, -29, 11, 10, 7.8, .7, 0)
+            for j in range(4):
+                box(x - 4 + j * 2.51, -32.4, 12, 1.22, 1.06, 1.38, 4)
+                box(x - 4 + j * 2.51, -32.52, 7, .61, .25, 1.47, rng.choice([-1, 5, 5, 5]))
+    for x in np.arange(-27, 43, 3.82):
+        box(x, -51.57, 7.4, .45, .35, 7.6, 4)
+    for z in np.arange(21, 36, .79):
+        round_wall(6, 0, z, 32.04, .067, 4)
+    # Small apertures above water outline the skiff.
+    for x in (1, 3, 7, 12, 14, 16):
+        box(x, -52.09, 4.12, .38, .23, .75, -1)
 
     folk = people.figures(["cap", "hood", "gown", dict(who="tam", arms="point", hat="cap", robe=.55)])
     for side in (-1, 1):
@@ -129,7 +159,7 @@ def build(scene):
             round_wall(bank, y, -.2, .13, 1.12, 2)
         places = [(bank + side * (j * .94 + rng.uniform(.4, .78)), -196.8 + i * 1.8 + rng.uniform(-.3, .3), .3)
                   for i in range(5) for j in range(5) if rng.random() < .77]
-        people.crowd(f"crowd{side}", folk, places, side * 21 + rng.uniform(-18, 18, len(places)), seed=20 + side)
+        people.crowd(f"crowd{side}", folk[:3] + folk[:2] + folk, places, side * 21 + rng.uniform(-18, 18, len(places)), seed=20 + side)
 
     # The little skiff is the only interruption of the reflection.
     u = np.linspace(-1, 1, 18)
@@ -138,6 +168,8 @@ def build(scene):
         for p, q in zip(edge, edge[1:]):
             g.add([p, q, q * [1, 1, 0], p * [1, 1, 0]], quads=[[0, 1, 2, 3]], mat=2)
         g.add(*geo.tube(edge, np.full(len(u), .075)), mat=3)
+    rod((-3.1, -167, 0), (-3.1, -167, 1.22), .038)
+    box(-3.1, -167, .86, .12, .15, .19, -1)
     rod((-6, -167, .9), (-8.5, -168.5, -.1), .045)
     people.crowd("boat", folk[:2], [(-7, -167, .28), (-5, -167, .28)], [18, -26])
     bl.obj("Rome", bl.mesh("Rome", g, mats, smooth=False))
