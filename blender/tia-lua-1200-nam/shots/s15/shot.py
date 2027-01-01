@@ -12,7 +12,7 @@ from kits.look.api import sparks
 from kits.pyro import api as pyro
 from kits.pyro.palette import black_body
 from kits.pyro import grains
-from shots.s15.s15_launch import rise
+from shots.s15.s15_launch import pulp, rise
 
 S = shot("S15")
 FUSE, BLAST = S["pyro"]
@@ -125,7 +125,7 @@ def frame(t, size, quality):
         gas += .18*np.exp(-age*5)*np.exp(-((r-.15-age*.78)/.24)**2)*eddy
         hdr += gas[...,None]*np.array([32.,12.,4.])
         if age >= 1/6-1e-6 and t < S["black"][1][0]:
-            rise(hdr,z,cam.forward,cam.right,cam.up,cam.focal(h),cam.pos[2],age-1/6)
+            rise(hdr,z,cam.forward,cam.right,cam.up,cam.focal(h),cam.pos[2],age-1/6,pulp())
     # A needle tapers to zero at both ends. The stationary coal would
     # disappear if the renderer applied that envelope to a point.
     fire.one = np.where(np.any(fire.a!=fire.b,axis=1),2,0).astype(np.uint8)

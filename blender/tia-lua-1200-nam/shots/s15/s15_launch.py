@@ -1,10 +1,22 @@
 """Integrate the moving sphere over the open shutter. Rays are in lip space."""
+from functools import lru_cache
+
+import cv2
 import numba as nb
 import numpy as np
 
 
+@lru_cache(1)
+def pulp():
+    rng = np.random.default_rng(420)
+    texture = np.ones((1024,1024),'f')
+    for n in (18,76,300,1024):
+        texture += cv2.resize(rng.normal(0,.104,(n,n)).astype('f'),texture.shape)
+    return texture
+
+
 @nb.njit(cache=True, parallel=True)
-def rise(hdr, depth, forward, right, up, f, height, age):
+def rise(hdr, depth, forward, right, up, f, height, age, texture):
     h,w = depth.shape
     for j in nb.prange(h):
         for i in range(w):
@@ -39,7 +51,13 @@ def rise(hdr, depth, forward, right, up, f, height, age):
                 strip = (longitude/(2*np.pi)*count-.5*(row%2)-.12*np.sin(2*(lat-row)+row))%count
                 paper = 1+.215*np.sin(int(strip)*74.3+row*27.8)
                 paper *= 1-.22*np.exp(-31*(strip%1))-.15*np.exp(-80*(lat-row))
-                paper *= 1+.045*np.sin(nx*413+ny*57)*np.cos(ny*269+nz*73)
+                # Overlap the cut ends under a final sheet at the crown.
+                # Sample the pulp in rotating Cartesian coordinates so its
+                # grain remains continuous across the pole.
+                c,sn = np.cos(3*t),np.sin(3*t)
+                grain = texture[int(512+510*(nx*c-ny*sn)),int(512+510*(nx*sn+ny*c))]
+                cover = min(1.,max(0.,(nz-.925+.008*grain)*18))
+                paper = (paper*(1-cover)+cover)*grain
                 if abs(nz-.362)<.011:
                     paper *= .48
                 grazing = max(.0,1-np.sqrt(disc)/.6)
