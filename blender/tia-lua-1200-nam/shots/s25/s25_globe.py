@@ -79,7 +79,11 @@ def trace(hdr, z, eye, f, r, u, lamps, low):
             altitude = -q/(2*R)
             edge = math.exp(-abs(altitude)/(.147*AIR))
             blue = 1.05*edge + .047*math.exp(-abs(altitude)/(.44*AIR))
+            if low:
+                blue = .36*math.exp(-abs(altitude)/(.061*AIR)) + .059*edge
             if q < 0:
+                if low:
+                    blue *= smooth(0., .39, d)
                 blue *= smooth(AIR, .55*AIR, altitude)
                 hdr[i,j,0], hdr[i,j,1], hdr[i,j,2] = blue*.12, blue*.55, blue
                 continue
@@ -96,7 +100,7 @@ def trace(hdr, z, eye, f, r, u, lamps, low):
             air = (1-math.sqrt(q)/R)**(14 if low else 5)
             blue += .115*air + .004 + .015*cloud
             lights *= (1-.86*cloud)*(1-air)
-            red, green = lights + .14*blue, lights*.52 + .39*blue
+            red, green = lights + .14*blue, lights*.52 + (.51 if low else .39)*blue
             blue += lights*.123
             for k in range(len(lamps)):
                 lamp = lamps[k]
