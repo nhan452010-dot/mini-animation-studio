@@ -61,7 +61,15 @@ def burn(rgb, z, cam, R):
     rgb *= np.exp(0.46 * fissure + 0.37 * pores - 0.13)[..., None]
     hot = np.exp(-np.maximum(behind, 0) / 0.35 - np.maximum(-behind, 0) * 8)
     fire = (fuel**1.2 + 0.008) * hot * min(1, R * 2) * np.exp(fissure * 0.94)
-    rgb *= (0.025 + 0.975 * np.exp(-1.6 * np.maximum(behind, 0)))[..., None]
+    # The front ignites the skin first. Heat soaks into deeper grains behind it
+    # and their fissures continue to radiate until the cut.
+    soaked = 1 - np.exp(-np.maximum(behind, 0) * 1.8)
+    heat = (R / (1000 * S["front"]["radius"])) ** 3
+    clinker = np.exp(fissure * 1.45 + pores * 0.32 - 0.65)
+    glow = soaked * (0.15 + 0.85 * heat) * (0.095 + 3.4 * fuel) * clinker
+    rgb[:, :, 0] += glow * 2.4
+    rgb[:, :, 1] += glow * (0.16 + 0.68 * heat)
+    rgb[:, :, 2] += glow * (0.018 + 0.16 * heat)
     rgb[:, :, 0] += fire * 16
     rgb[:, :, 1] += fire**1.55 * 6
     rgb[:, :, 2] += fire**2 * 1.85
