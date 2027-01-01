@@ -55,7 +55,7 @@ struct Hall {
         if(dot(n,d)>0) n=n*(-1);
         int m=mat[r.prim];
         V dye=color[m];
-        float gloss=.04f;
+        float gloss=.022f;
         V out={};
         if (m==6) {
             // Paper is brightest at the flame. Split bamboo ribs cast fine vertical shadows.
@@ -64,6 +64,23 @@ struct Hall {
             return (dye+V{4.f,1.8f,.35f}*core)*rib;
         }
         if (m==3) return dye;
+        if (m==11) {
+            float y=fabsf(fract(p.y/4)-.5f);
+            float silk=.014f+.25f*expf(-sq(y*4.2f)-sq((p.z-2.6f)*.72f));
+            if (p.z>4.5f || p.z<.45f) silk*=.07f;
+            return dye*silk;
+        }
+        if (m==4) {
+            float radius=sqrtf(sq(p.x)+sq(p.z-3.57f));
+            float design=1.f+.18f*cosf(68*radius)+.45f*sat(4*(cosf(36*atan2f(p.x,p.z-3.57f))-.7f));
+            out=dye*(design*.32f*expf(-sq(radius*.51f)));
+        }
+        if (m==7 || m==8) {
+            float rim=sq(sq(1-fabsf(dot(n,unit(d)))));
+            float edge=fract(p.z*14+sin(23*p.x)*.17f);
+            out=V{.14f,.055f,.014f}*(rim*(.35f+.65f*sat(n.z+.35f)));
+            if(m==7 && edge<.06f) dye=dye+V{.09f,.045f,.013f};
+        }
         if (m==5 && n.z>.99f) {
             float x=p.x*.94f, y=p.y*1.18f;
             x+=.5f*floorf(y);
@@ -76,7 +93,7 @@ struct Hall {
                 q.z=-q.z+scratch+.006f*(hash(seed)-.5f);
                 q.x+=.002f*(hash(seed+1)-.5f);
                 float a,b;
-                wet=(.18f+.56f*sq(sat(1+2*q.z*-1)))*sat(joint*160)*stone;
+                wet=(.18f+.56f*sq(sat(1-2*q.z)))*sat(joint*160)*stone;
                 out=shade(p+V{0,0,.0005f},q,seed+2,a,b,true)*wet;
             }
             gloss=.012f;

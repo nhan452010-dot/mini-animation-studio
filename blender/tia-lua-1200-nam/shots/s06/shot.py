@@ -5,12 +5,13 @@ from functools import lru_cache
 import cv2
 import numpy as np
 
-from film import HERE, Light, Segments, camera_at, lens_at, shot, spark_at
+from film import HERE, Puffs, path_at, Light, Segments, camera_at, lens_at, shot, spark_at
 from kits import world
 from kits.look import api as look
 from kits.look.sweep import sweep
 from kits.pyro import api as pyro
 from kits.world import people
+from s06_feast import banquet, bays
 from s06_fire import filings
 from s06_hall import GOLD, INK, RED, STONE, WOOD, dais, empress
 from s06_trace import kernel, render
@@ -22,7 +23,7 @@ STEPS = (28.16, 28.64, 29.15)
 LAMPS = np.array([(x, y, 3.22 + .24 * np.sin(y + x)) for y in np.arange(2, 34, 4) for x in (-3., -1., 1., 3.)])
 DANCERS = [(-.62, 3.4), (.98, 4.6), (-.68, 6.6), (1.25, 7.2), (.45, 8.8), (-1.2, 9.4), (.86, 11.2), (-1.05, 11.65), (1.45, 12.1)]
 GUARDS = [(x, y) for y in range(15, 27, 2) for x in (-.85, .85)]
-BOWL = 9
+
 
 
 @lru_cache(1)
@@ -30,6 +31,7 @@ def hall():
     sys.path.insert(0, str(HERE.parents[1] / "styles" / "realistic" / "blender"))
     from realkit import geo
     g = geo.Geo()
+    bays(g)
     g.merge(dais(), geo.xform(t=SEAT))
     for panel in empress(0., 0.):
         # Fan the convex parts; the trailing cuffs follow their sewn seams.
@@ -95,24 +97,45 @@ def actors(g, t, cam):
         u = np.clip((cam.pos[1] + 3.2 - y) / 3.55, 0, 1)
         jump = np.sin(np.pi*u)
         yaw = side * np.pi / 2 + (np.sin(3*t+k) if dance else .17*side) * (.45 + u)
+        # Compress before the push, then flex the trailing ankle and let the hem lag behind.
+        v = v.copy()
+        v[:, 2] *= 1 - .065*np.sin(2*np.pi*u)
+        ankle = np.clip(1 - v[:, 2]/.37, 0, 1)
+        v[:, 1] -= jump * ankle**2 * np.where(v[:, 0] > 0, .125, .026)
+        v[:, 2] += jump * ankle**2 * np.where(v[:, 0] > 0, .08, .013)
+        if dance:
+            hem = np.clip(1 - v[:, 2], 0, 1)**2
+            v[:, :2] *= 1 + .36*jump*hem[:, None]
+            v[:, 1] += .093*jump*hem
         q = v @ geo.rot((0, 0, 1), yaw).T
         q[:, 0] += side * .09 * jump * v[:, 2]
-        q += [x + side * (.42 if dance else .31)*u, y, (.135 if dance else .19)*jump]
-        mat = np.where(v[f, 2].mean(1) > 1.35, INK, 7 if dance else 8)
+        q += [x + side * (.42 if dance else .31)*u, y, (.12 if dance else .16)*jump]
+        mat = np.where(v[f, 2].mean(1) > 1.28, INK, 7 if dance else 8)
         g.add(q, f, mat=mat)
     p = spark_at(S, t)["pos"]
     direction = 2 * np.pi * t * JET["spin"]
     d = np.array([np.cos(direction), np.sin(direction), 0])
-    g.add(*geo.tube([p - .152*d, p - .012*d], .033, 36), mat=10)
+    g.add(*geo.tube([p - .168*d, p - .021*d], .035, 36), mat=10)
     for a in (.024, .033, .134, .146):
-        g.add(*geo.tube([p - a*d, p - (a+.004)*d], .034, 36), mat=GOLD)
-    g.add(*geo.box(3.8, .02, .51, center=(0, 11.59, .53)), mat=RED)
+        g.add(*geo.tube([p - a*d, p - (a+.005)*d], .036, 36), mat=GOLD)
+    banquet(g, t)
 
 
 def prepare(size, quality):
     kernel()
     hall()
     cast()
+
+
+def smoke(t):
+    # The camera overtakes the smoke. Fade it just before the lens goes through.
+    i = np.arange(int((t-JET["t"])*100)-22, int((t-JET["t"])*100))
+    born = JET["t"] + i/100
+    age = t - born
+    pos = np.stack([path_at(S["spark"], q) for q in born])
+    pos[:, 0] += .074*np.cos(1.61*i)
+    pos[:, 2] += age*.64
+    return Puffs(pos, .05+.9*age, .13*np.clip(1-age/.175, 0, 1), i+371)
 
 
 def frame(t, size, quality):
@@ -126,13 +149,21 @@ def frame(t, size, quality):
     actors(g, t, cam)
     view, wet = render(g, size, cam, {"look": 4, "draft": 8, "final": 16}[quality], [fire, *lamps])
     sparks = Segments.join([pyro.segments(S["pyro"], t, .005), filings(JET, t, cam.pos, .005)])
+    depth = cam.view(sparks.a)[:, 2]
+    sparks.rgb *= (.66*np.clip((depth-.38)/.54, 0, 1)**2)[:, None]
     height = np.searchsorted(STEPS, sparks.a[:, 1]) * .18
     for p in (sparks.a, sparks.b):
         p[:, 2] = np.maximum(p[:, 2], height + .002)
+    sparks.rgb *= np.where(sparks.a[:, 2:] <= height[:, None]+.003, .13, 1)
     sparks.one = np.ones(len(sparks.r), np.uint8)
-    move = tuple(camera_at(S, t + dt) for dt in (-1/240, 1/240))
+    move = tuple(camera_at(S, t + dt) for dt in (-1/620, 1/620))
     mirror = Segments(*(p * [1, 1, -1] + np.column_stack((0*height, 0*height, 2*height)) for p in (sparks.a, sparks.b)), sparks.rgb, sparks.r, sparks.one)
     reflected = np.zeros_like(view.hdr)
     look.sparks(reflected, np.full_like(view.z, np.inf), cam, sweep(mirror, cam, *move, size), lens=lens_at(S, t))
     view.hdr += cv2.GaussianBlur(reflected, (0, 0), .85, sigmaY=size[1]/220) * wet[..., None]
-    return world.finish(S, t, cam, view, sparks, [fire], move=move)
+    # Shorter exposure for the hot grit. At ground level dust sweeps through the field faster than the columns.
+    grains = sweep(sparks, cam, *move, size)
+    motion = tuple(camera_at(S, t + dt) for dt in (-1/120, 1/120))
+    from kits.look.sweep import smear
+    view.hdr = smear(view.hdr, view.z, cam, *motion)
+    return world.finish(S, t, cam, view, grains, [fire], puffs=smoke(t))
