@@ -1,18 +1,17 @@
 """World coordinates in metres. The lip stands 30 cm above the ground."""
 import numpy as np
 
-from kits.world import people
 
 BORE, RIM, LIP = .63, .86, .30
 WORK = np.array([-2.5,-1.9,2.5])
-CREW = [(-1.31,-.34,-65,1),(1.31,-.28,74,1),(-1.56,1.45,-10,0),(2.3,-1.6,25,0)]
+CREW = [(-1.21,-.34,-74,1),(1.21,-.34,74,1),(-2.38,1.45,-10,0),(2.3,-1.6,25,0)]
 
 
 def site():
     from realkit import geo
     g = geo.Geo()
     a = np.arange(192)*np.pi/96
-    profile = [(BORE,-5),(BORE,.29),(.64,LIP),(.85,LIP),(RIM,.29),(RIM,0),(1.5,0),(75,0)]
+    profile = [(BORE,-5),(BORE,.29),(.64,LIP),(.85,LIP),(RIM,.29),(RIM,0)]
     for i,((r,h),(s,z)) in enumerate(zip(profile,profile[1:])):
         v = np.vstack([np.column_stack([q*np.cos(a),q*np.sin(a),np.full_like(a,w)]) for q,w in [(r,h),(s,z)]])
         g.add(v,None,geo.grid_quads(2,len(a)),mat=0 if i<5 else 1)
@@ -28,11 +27,19 @@ def site():
     return g
 
 
-def build(scene):
-    from realkit import bl, geo
-    mats = [bl.material(str(i),lambda n: n.out(n.principled(Base_Color=(*col,1),Metallic=.66 if not i else 0,Roughness=.57)))
-            for i,col in enumerate([(.22,.24,.28),(.048,.04,.032),(.21,.16,.10)])]
-    bl.obj('ground',bl.mesh('ground',site(),mats,smooth=False))
-    models = people.figures(["crew","crew2"])
-    for x,y,yaw,k in CREW:
-        bl.obj('guide',models[k],geo.xform(geo.rot([0,0,1],np.radians(yaw)),(x,y,0)))
+def crane():
+    from realkit import geo
+    g = geo.Geo()
+    point = np.array([0,0,9.])
+    heel = np.array([7.,4.,1.])
+    normal = np.array([.23,0,.20])
+    for side in [1,-1]:
+        g.add(*geo.tube([heel+normal*side,point+normal*side],.055))
+    q = np.linspace(0,1,25)
+    g.add(*geo.tube(heel+(point-heel)*q[:,None]+normal*np.where(np.arange(len(q))[:,None]%2,-1,1),.023))
+    g.add(*geo.tube([heel+[.4,0,1.5],point+normal],.014))
+    g.add(*geo.tube([heel+[.4,0,1.5],point+normal*2],.008))
+    g.add(*geo.box(.46,.12,.33,WORK))
+    for offset in [-.42,.42]:
+        g.add(*geo.tube([WORK-[0,0,1.6],WORK+[offset,.2,-2.5]],.013))
+    return g

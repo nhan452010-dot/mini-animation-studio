@@ -1,15 +1,15 @@
 """Katakai at blue hour. Reproject the crew meshes to preserve fingers and helmet rims."""
-import sys
+
 from functools import lru_cache
 
 import cv2
 import numpy as np
 
-from film import HERE, Frame, Light, camera_at, path_at, shot
+from film import Frame, Light, camera_at, path_at, shot
 from kits.pyro.palette import black_body
 from kits.world import people
-from shots.s13.s13_raster import arrays, mesh
-from shots.s13.s13_site import CREW, WORK, site
+from shots.s13.s13_raster import arrays, mesh, earth
+from shots.s13.s13_site import CREW, WORK, site, crane
 
 S = shot("S13")
 SKY = np.array(S["look"]["ambient"])
@@ -32,12 +32,10 @@ def models():
         m.polygons.foreach_get('vertices',t.ravel())
         m.polygons.foreach_get('material_index',mat)
         models.append((v.astype(float),t,mat+3))
-    return models,arrays(site())
+    return models,arrays(site()),arrays(crane())
 
 
 def prepare(size,quality):
-    if "realkit" not in sys.modules:
-        sys.path.insert(0,str(HERE.parents[1]/"styles/realistic/blender"))
     models()
 
 
@@ -46,14 +44,46 @@ def dusk(cam,size):
     horizon = cam.project([0,10000,0],size)[1]
     y = (horizon-np.arange(h,dtype='f'))/cam.focal(h)
     hdr = np.empty((h,w,3),'f')
-    hdr[:] = (np.array(S["look"]["zenith"])+np.exp(-abs(y[:,None])*6)*np.array(S["look"]["horizon"]))[:,None]
+    hdr[:] = (np.array(S["look"]["zenith"])+np.exp(-abs(y[:,None])*10)*np.array(S["look"]["horizon"])*[1.9,1.4,.85])[:,None]
     rng = np.random.default_rng(13)
     for i in range(3):
         a = np.linspace(-1,1,500)
-        ridges = .105-.028*i+.035*np.sin(a*13+i*5)+.009*np.sin(a*49+i)+rng.normal(0,.002,len(a))
+        ridges = .082-.026*i+.027*np.sin(a*13+i*5)+.009*np.sin(a*49+i)+rng.normal(0,.002,len(a))
         x,z,_ = cam.project(np.c_[a*900,np.full(len(a),900),ridges*900],size)
         cv2.fillPoly(hdr,[np.rint(np.vstack([np.c_[x,z],[w*3,h*3],[-w*3,h*3]])).astype('i')],[(.112,.089,.107),(.053,.048,.072),(.023,.024,.04)][i])
-    return hdr
+    n = 1500
+    p = rng.uniform([-170,70,.8],[95,320,9],(n,3))
+    p[:,2] += 2*np.sin(p[:,0]*.18)
+    x,z,_ = cam.project(p,size)
+    for i in np.where((x>0)&(x<w)&(z>0)&(z<h))[0]:
+        col = (rng.uniform(.05,1.)**3*4*black_body(1800+2500*rng.random())).tolist()
+        cv2.circle(hdr,(round(x[i]),round(z[i])),int(h*rng.uniform(.0001,.0016)),col,-1)
+    return cv2.GaussianBlur(hdr,(0,0),h*.0015)
+
+
+@lru_cache(1)
+def texture():
+    rng = np.random.default_rng(113)
+    n = np.ones((1024,1024),'f')
+    for r in [16,64,256,1024]:
+        n += cv2.resize(rng.normal(0,.16,(r,r)).astype('f'),n.shape)
+    return np.maximum(.15,n)
+
+
+def guides(body,t,paint,crew):
+    from realkit import geo
+    for x,y,yaw,k in CREW:
+        v,tri,mat = crew[k]
+        if k:
+            # Bend the elbows up first. Meet the paper with the palms and
+            # withdraw just before the load passes the collar.
+            v = v.copy()
+            lift = np.clip((t-S["t0"]-.38)*2.6,0,1)*np.clip((body[2]-.75)*3,0,1)
+            dz = np.clip(body[2]-1.2,-.22,.9)
+            arm = np.clip((v[:,1]-.115)/.28,0,1)*np.clip((v[:,2]-.93)*12,0,1)
+            v[:,2] += arm*lift*dz
+            v[:,1] += arm*lift*(.19-.23*max(0,dz-.4))
+        paint(v@geo.rot([0,0,1],np.radians(yaw)).T+[x,y,0],tri,mat)
 
 
 def frame(t,size,quality):
@@ -64,12 +94,17 @@ def frame(t,size,quality):
     body = path_at(S["body"],t)
     hdr = dusk(cam,size)
     z = np.full((h,w),np.inf,'f')
+    earth(hdr,z,cam.pos,cam.forward,cam.right,cam.up,cam.focal(h),texture(),np.array(CREW),WORK)
     paint = lambda v,tri,m: mesh(hdr,z,cam,v,tri,m,COLOUR,lamps(t)[0],SKY)
-    crew,ground = models()
+    crew,ground,rig = models()
     paint(*ground)
-    for x,y,yaw,k in CREW:
-        v,tri,mat = crew[k]
-        paint(v@geo.rot([0,0,1],np.radians(yaw)).T+[x,y,0],tri,mat)
+    paint(*rig)
+    guides(body,t,paint,crew)
     v,tri = geo.icosphere(5)[:2]
     paint(v*.60+body,tri.astype('i'),np.full(len(tri),7,'i'))
+    x,y,d = cam.project(WORK,size)
+    if d>.1:
+        r = cam.focal(h)/d
+        for q in [-.13,0,.13]:
+            cv2.ellipse(hdr,(round(x+q*r),round(y)),(round(.054*r),round(.128*r)),0,0,360,(22.,12.,4.),-1)
     return Frame(hdr,z)

@@ -51,3 +51,31 @@ def mesh(hdr,z,cam,verts,tri,mat,colours,lamp,sky):
 def arrays(g):
     v,t,q,mt,mq,_ = g.arrays()
     return v,np.vstack([t,q[:,[0,1,2]],q[:,[0,2,3]]]).astype('i'),np.r_[mt,mq,mq].astype('i')
+
+
+@nb.njit(cache=True,parallel=True)
+def earth(hdr,depth,origin,forward,right,up,f,noise,crew,lamp):
+    h,w = depth.shape
+    for j in nb.prange(h):
+        for i in range(w):
+            u,v = (i+.5-w/2)/f,(h/2-j-.5)/f
+            dz = forward[2]+u*right[2]+v*up[2]
+            if dz >= -.005:
+                continue
+            d = -origin[2]/dz
+            x = origin[0]+d*(forward[0]+right[0]*u+up[0]*v)
+            y = origin[1]+d*(forward[1]+right[1]*u+up[1]*v)
+            r = np.sqrt(x*x+y*y)
+            if r<.85:
+                continue
+            depth[j,i] = d
+            soil = noise[int(y*212)%1024,int(x*212)%1024]
+            shadow = .08+.92*min(1.,max(0.,(r-1.21)*3.3))
+            for k in range(len(crew)):
+                distance = (x-crew[k,0])**2+(y-crew[k,1])**2
+                shadow *= 1-.92*np.exp(-13*distance)
+            warm = (2.5/((x-lamp[0])**2+(y-lamp[1])**2+lamp[2]**2))**1.5
+            fog = 1-np.exp(-max(0.,r-10)*.045)
+            for c in range(3):
+                lit = (.009,.012,.018)[c]+warm*(.21,.095,.039)[c]
+                hdr[j,i,c] = shadow*soil*lit*(1-fog)+fog*(.024,.022,.033)[c]
