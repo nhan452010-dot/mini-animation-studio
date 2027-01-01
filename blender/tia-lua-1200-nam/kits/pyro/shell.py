@@ -67,7 +67,7 @@ def _layer(c, age, shutter):
     tail, seed, n = c.get("tail", 0.35), c.get("seed", 1), c.get("stars", 220)
     if age >= 1.12 * life + tail or not n:
         return None
-    style = c.get("style")
+    style, single = c.get("style"), c.get("grains") is not None               # {} means grains with the usual numbers
     i = np.arange(n)
     d = rnd.sphere(n, seed, c.get("disorder", 0.25))
     if "ring" in c:
@@ -83,13 +83,13 @@ def _layer(c, age, shutter):
     lives = life * (0.88 + 0.24 * rnd.uniform(seed, i, 5)) * np.where(draw < 0.08, 0.45, 1)
     size = c.get("size", max(0.12, radius * 0.004)) * (0.67 + 0.66 * rnd.uniform(seed, i, 6))
     power = (0.003 + rnd.uniform(seed, i, 7) ** 3.8) * (draw >= 0.03)
-    if c.get("grains"):                                                       # seen from inside, stars of one kind burn alike
+    if single:                                                                # seen from inside, stars of one kind burn alike
         power = (0.35 + rnd.uniform(seed, i, 7) ** 2) * (draw >= 0.03)
     power *= _charge(c) / max(power.sum(), 1e-9)
     sink = c.get("sink", 9.81 / k) * (0.78 + 0.44 * rnd.uniform(seed, i, 8))
     # Upper stars lose more height than lower ones: a slightly compressed sphere as it falls.
     sink += d[:, 2] * (0.09 * radius / life)
-    split = style == "crossette" and age >= 0.34 * life
+    split = style == "crossette" and (single or age >= 0.34 * life)           # grains keep their place in line only if the four arms exist from the start
     if split:
         impulse, when = _arms(c, seed, i, d, life)
         i, v0, spread, lives, size, power, sink = (np.repeat(a, 4, axis=0) for a in (i, v0, spread, lives, size, power / 4, sink))
@@ -107,9 +107,9 @@ def _layer(c, age, shutter):
         p, v = fly(origin, v0[:, None], k, s[..., None], breeze, sink[:, None, None], c.get("settle"))
         if split:
             dt = np.maximum(s - when[:, None], 0)[..., None]
-            kick = np.exp(-1.9 * dt)
+            kick = np.exp(-grains.BREAK * dt)
             p += impulse[:, None] * (1 - kick)
-            v += impulse[:, None] * (1.9 * kick) * (dt > 0)
+            v += impulse[:, None] * (grains.BREAK * kick) * (dt > 0)
         return p, v
 
     first = colour(c.get("colour", "gold"))
@@ -139,13 +139,13 @@ def _layer(c, age, shutter):
     if tail <= 0 or not age:
         return head
 
-    if c.get("grains"):
+    if single:
         eye = camera_at(shot_at(c["t"] + age), c["t"] + age).pos
         second = colour(c["to"]) if "to" in c else first
         turn = c.get("change", 0.5) * np.clip(1 - 0.14 * spread, 0.55, 1.45)
         steady = smooth(0, 0.055, age) * (1 - smooth(1.0 * life, 1.0 * life + tail, age))
         return Segments.join([head, grains.shed(origin, v0, k, breeze[:, 0], sink, c.get("settle", 1 / k), lives, power * c.get("tailPower", 0.55) * steady, first, second, turn, age, tail,
-                                                min(shutter, age), eye, seed, **c["grains"])])
+                                                min(shutter, age), eye, seed, arms=(impulse, when) if split else None, **c["grains"])])
 
     # Pin the emission times to each star. Only the partial first and last intervals change length as the shutter advances.
     m = c.get("nodes", 12)
@@ -219,7 +219,7 @@ def segments(c, t, shutter):
 
 def lights(c, t):
     grains_ = c.get("grains")
-    fire = segments({**c, "grains": {**grains_, "most": 200}} if grains_ else c, t, 1 / 60)          # as a lamp a trail needs few grains, and the same number from everywhere
+    fire = segments({**c, "grains": {**grains_, "most": 200}} if grains_ is not None else c, t, 1 / 60)          # as a lamp a trail needs few grains, and the same number from everywhere
     if fire is None or not len(fire.a):
         return []
     rgb = fire.rgb.sum(0)

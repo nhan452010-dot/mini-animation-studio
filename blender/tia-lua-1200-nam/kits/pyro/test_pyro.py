@@ -125,9 +125,16 @@ def test_energy():
 def test_grains():
     """The trail of single grains is the same trail: as bright as the smooth one, equally bright from near and far, and no grain jumps from one moment to the next."""
     shell = dict(kind="shell", t=0, pos=[0, 0, 200], radius=80, stars=60, colour="red", tail=2.0, life=4.0, power=5, sparks=False, seed=9)
-    for t in (0.8, 1.6, 3.0):
-        smooth, single = (api.segments([c], t).rgb.sum() for c in (shell, {**shell, "grains": {}}))
-        assert abs(single / smooth - 1) < 0.12, (t, single / smooth)
+    for style in (None, "crossette"):
+        for t, most in ((0.8, 0.25), (1.6, 0.12), (2.2, 0.12), (3.0, 0.12)):         # grains carry more of the light close to the star, so a trail that still grows is brighter
+            smooth, single = (api.segments([{**shell, "style": style, **g}], t) for g in ({}, {"grains": {}}))
+            assert len(single.r) > 2 * len(smooth.r) and abs(single.rgb.sum() / smooth.rgb.sum() - 1) < most, (style, t, single.rgb.sum() / smooth.rgb.sum())
+
+    # The four arms of a broken star: the newest grains sit right behind every head, not on the way the whole star would have gone.
+    arms = api.segments([{**shell, "style": "crossette", "stars": 1, "disorder": 0, "grains": {}}], 2.6)
+    heads, trail = arms.a[:4], arms.a[4:]
+    assert min(np.linalg.norm(heads[i] - heads[j]) for i in range(4) for j in range(i)) > 15
+    assert all(np.sort(np.linalg.norm(trail - h, axis=1))[5] < 1.5 for h in heads)
 
     rest = dict(x0=np.zeros(3), v0=np.array([[30.0, 0, 20]]), k=1.2, breeze=np.zeros((1, 3)), sink=np.array([8.0]), settle=0.8, lives=np.array([5.0]), power=np.ones(1),
                 first=np.array([1.0, 0.1, 0.05]), second=np.array([1.0, 0.1, 0.05]), turn=np.array([2.0]), tail=1.5, shutter=1 / 60, seed=4)

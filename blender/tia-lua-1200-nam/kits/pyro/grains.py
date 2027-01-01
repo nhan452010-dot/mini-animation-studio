@@ -11,7 +11,8 @@ import numpy as np
 from film.types import Segments
 
 GOLDEN = 0.6180339887498949
-FULL = 1.095             # so that a trail of grains gives as much light as a smooth trail of the same power
+BREAK = 1.9              # 1/s, how fast the arms of a broken star lose their push
+FULL = 1.095             # so that a grown trail of grains gives as much light as a smooth trail of the same power
 
 
 @nb.njit(cache=True, inline="always")
@@ -31,7 +32,7 @@ def _normal(key, channel):
 
 
 @nb.njit(cache=True, parallel=True)
-def _shed(start, x0, v0, k, breeze, sink, settle, lives, power, first, second, turn, age, tail, shutter, eye, near, most, scatter, grain, metal, short, seed, a, b, rgb, r):
+def _shed(start, x0, v0, impulse, when, k, breeze, sink, settle, lives, power, first, second, turn, age, tail, shutter, eye, near, most, scatter, grain, metal, short, seed, a, b, rgb, r):
     for i in nb.prange(len(sink)):
         for j in range(start[i + 1] - start[i]):
             at = start[i] + j
@@ -51,10 +52,12 @@ def _shed(start, x0, v0, k, breeze, sink, settle, lives, power, first, second, t
             heavy = 2.0 + 5.0 * _u(key, 3)                                            # m/s, how fast this grain falls
             kick = scatter * (0.35 + 1.3 * _u(key, 4))
             d2 = 0.0
+            part = max(born - when[i], 0.0)                                           # since the star broke into arms
+            ae = np.exp(-BREAK * part)
             for c in range(3):
                 down = -1.0 if c == 2 else 0.0
-                p = x0[c] + v0[i, c] * (1 - e) / k + breeze[i, c] * (born - (1 - e) / k) + down * sink[i] * (born - settle * (1 - q))
-                v = v0[i, c] * e + breeze[i, c] * (1 - e) + down * sink[i] * (1 - q)
+                p = x0[c] + v0[i, c] * (1 - e) / k + breeze[i, c] * (born - (1 - e) / k) + down * sink[i] * (born - settle * (1 - q)) + impulse[i, c] * (1 - ae)
+                v = v0[i, c] * e + breeze[i, c] * (1 - e) + down * sink[i] * (1 - q) + (impulse[i, c] * BREAK * ae if part > 0 else 0.0)
                 v = 0.10 * v + kick * _normal(key, 5 + 2 * c)
                 w = breeze[i, c] + down * heavy
                 a[at, c] = p + (v - w) * (1 - ge) * gq + w * old
@@ -92,19 +95,22 @@ def _shed(start, x0, v0, k, breeze, sink, settle, lives, power, first, second, t
             r[at] = grain * (0.6 + 0.9 * _u(key, 15)) * (1 - 0.5 * u)
 
 
-def shed(x0, v0, k, breeze, sink, settle, lives, power, first, second, turn, age, tail, shutter, eye, seed, near=6000, most=40000, scatter=1.6, grain=0.03, metal=0.06, short=2.4) -> Segments:
+def shed(x0, v0, k, breeze, sink, settle, lives, power, first, second, turn, age, tail, shutter, eye, seed, near=6000, most=40000, scatter=1.6, grain=0.03, metal=0.06, short=2.4, arms=None) -> Segments:
     """near: grains of one trail for a lens 60 m away (twice as near: twice as many). scatter: m/s sideways. metal: part of the grains that burn white and gold.
-    short: above 1 most grains die near the star and few reach the end of the tail; the smaller, the longer the trail looks."""
+    short: above 1 most grains die near the star and few reach the end of the tail; the smaller, the longer the trail looks.
+    arms: (metres sideways (n, 3), second of the break (n,)) for a star that breaks into arms on its way."""
+    impulse, when = arms or (np.zeros_like(v0), np.full(len(v0), np.inf))
     s = np.linspace(max(age - tail, 0), min(age, float(lives.max())), 24)[None, :, None]
     e, q = np.exp(-k * s), np.exp(-s / settle)
     p = x0 + v0[:, None] * (1 - e) / k + breeze[:, None] * (s - (1 - e) / k) - np.array([0, 0, 1.0]) * sink[:, None, None] * (s - settle * (1 - q))
+    p = p + impulse[:, None] * (1 - np.exp(-BREAK * np.maximum(s - when[:, None, None], 0)))
     gap = np.linalg.norm(p[:, 1:] - p[:, :-1], axis=2).max(1) * 0.5
     d = np.maximum(np.linalg.norm(p - eye, axis=2).min(1) - gap, 4.0)
     count = np.where(power > 0, np.clip(near * 60 / d, 60, most), 0).astype(np.int64) + 1
     start = np.concatenate([[0], np.cumsum(count)])
     n = start[-1]
     a, b, rgb, r = np.empty((n, 3)), np.empty((n, 3)), np.zeros((n, 3)), np.empty(n)
-    _shed(start, np.asarray(x0, float), v0, float(k), breeze, sink, float(settle), lives, power, np.asarray(first, float), np.asarray(second, float), turn, float(age), float(tail),
+    _shed(start, np.asarray(x0, float), v0, impulse, when, float(k), breeze, sink, float(settle), lives, power, np.asarray(first, float), np.asarray(second, float), turn, float(age), float(tail),
           float(shutter), np.asarray(eye, float), float(near), float(most), float(scatter), float(grain), float(metal), float(short), int(seed), a, b, rgb, r)
     on = r > 0
     return Segments(a[on], b[on], rgb[on], r[on], np.ones(on.sum(), np.uint8))
