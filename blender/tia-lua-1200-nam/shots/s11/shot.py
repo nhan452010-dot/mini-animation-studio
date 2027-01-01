@@ -7,6 +7,9 @@ from film import Light, camera_at, shot
 from kits import world
 from kits.pyro.palette import colour
 from shots.s11 import s11_bench as bench
+from shots.s11.s11_gas import march
+from kits.pyro.flight import smooth
+from film import spark_at, FILM
 
 S = shot("S11")
 FLAMES = [c for c in S["pyro"] if c["kind"] == "flame"]
@@ -26,16 +29,18 @@ def frame(t, size, quality):
     lights = []
     if cue:
         hue = colour(cue.get("colour", "amber"))
-        gain = min(1, (t - cue["t"]) / cue["grow"]) if "grow" in cue else 1
-        lights.append(Light(LAMP.pos, hue * cue["power"] * .22 * gain, LAMP.size))
+        age = t - cue["t"]
+        gain = smooth(0, cue["grow"], age) if "grow" in cue else 1
+        flash = max(0, 1 - age*FILM["fps"]/4)**2 if cue.get("whole") else 0
+        breath = 1 + .045*np.sin(21*t) + .032*np.sin(32*t)
+        lights.append(Light(LAMP.pos, hue * cue["power"] * gain * breath * (.64 + 1.9*flash), LAMP.size))
+    if spark_at(S, t):
+        lights.append(Light(LAMP.pos, colour("ember")*.001, LAMP.size))
     view = world.relit(prepare(size, quality), lights, cam, S["look"])
     if cue:
         x, y, depth = cam.project(cue["pos"], size)
-        v, u = np.ogrid[:size[1], :size[0]]
-        scale = cam.focal(size[1]) / depth
-        h = (y - v) / (scale * cue["height"] * max(.01, gain))
-        r = (u - x) / (scale * cue["width"])
-        mask = np.maximum(0, 1 - 4 * (h - .5)**2 - 5 * r**2)
-        view.hdr += mask[..., None] * hue * 4
-        view.z[mask > 0] = depth
+        radius = cue["width"] * .5 * (.2 + .8*gain)
+        height = cue["height"] * (.04 + .96*gain) * breath
+        march(view.hdr, view.z, x, y, depth, cam.focal(size[1])/depth, radius, height, t, hue, "colour" in cue, flash,
+              {"look": 36, "draft": 56, "final": 96}[quality], -cam.forward[2])
     return world.finish(S, t, cam, view, lights=lights)
