@@ -20,7 +20,7 @@ def march(hdr, z, cx, cy, depth, scale, radius, height, time, hue, salt, flash, 
         a = 12*rise - 19*time
         b = 21*rise - 32*time
         drift = v*(.55*sin(6*time - 3*v) + .29*sin(a*.62) + .12*sin(b))
-        width = .92 + .08*sin(a) + .045*sin(b) + flash*.45
+        width = .92 + .08*sin(a) + .045*sin(b) + flash*.32
         for col in range(max(0, int(cx - 2.6*scale*radius)), min(z.shape[1], int(cx + 2.6*scale*radius))):
             x = (col + .5 - cx) / (scale*radius)
             u = x - drift
@@ -39,28 +39,28 @@ def march(hdr, z, cx, cy, depth, scale, radius, height, time, hue, salt, flash, 
                 q = sin(b - 4*u + 2.4*p - 3*y)
                 eddy = p + .46*q + .19*sin(2*b + 5*q - 7*y + 2*u)
                 h += (.018 + .093*h)*eddy
-                dx = u + (.055 + .17*h)*eddy
+                dx = u + (.055 + .12*h)*eddy
                 dy = y + .20*h*sin(a + 5*x)
                 r = sqrt(dx*dx + dy*dy) / width
-                cone = .39 + .42*(1 - exp(-10*max(h, 0.))) - .79*h*h
+                cone = .29 + .52*(1 - exp(-10*max(h, 0.))) - .79*h*h
                 d = r - cone
                 gas = bell((h-.07)/.12)
                 base += gas * (bell(d/.076) + .24*bell(d/.23)) * min(1., max(0., (h+.05)*14))
                 if h < .045 or h > 1.16:
                     continue
-                front = d + .075 + .055*sin(b + x*6 + 3*y)
+                front = d + .052 + .069*sin(b + x*6 + 3*y)
                 mix = min(1., (h-.045)*6) * min(1., (1.16-h)*3)
-                hollow = max(0., .50 - 1.53*h)
+                hollow = max(0., .67 - 1.35*h)
                 burn = min(1., max(0., (r - hollow)*9))
-                hot += mix * burn * (bell(front/.085) + .24*bell(front/.21)) * (.83 + .25*q)
+                hot += mix * burn * (bell(front/.047) + .085*bell(front/.175)) * (.92 + .62*q)
                 fringe += mix * (bell((d-.066)/.16) + .12*bell(d/.39))
             if hot + base + fringe < 1e-5:
                 continue
-            energy = (1 + 1.8*flash)*3.4/steps
+            energy = (1 + .88*flash)*3.4/steps
             for c in range(3):
                 foot = hue[c] if salt else (.055, .25, 1.)[c]
                 edge = hue[c] if salt else (1., .175, .013)[c]
                 core = hue[c] if salt else (1., .63, .23)[c]
-                hdr[row, col, c] += energy * (2.8*base*foot + 6*hot*core + .62*fringe*edge)
+                hdr[row, col, c] += energy * (1.7*base*foot + 5.3*hot*core + .22*fringe*edge)
             if energy*(hot + base + fringe) > .012:
                 z[row, col] = depth
