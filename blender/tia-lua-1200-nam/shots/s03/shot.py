@@ -52,8 +52,18 @@ def frame(t, size, quality):
     fire.mountains(cam, view, S, t)
     fire.blaze(cam, view, S, t)
     layers(view, cam, t, size)
-    sparks = Segments.join([embers(t, cam), flight.trails(t, S, cam)])
-    return world.finish(S, t, cam, view, sparks, lights, flight.sleeve(t, S), move=(cam, cam))
+    # A zoom approximates the dolly at the house, but misses the nearby coal
+    # by 53 pixels at the cut. Translate its track so its centre projects
+    # exactly where the moving camera sees it, keeping its apparent radius.
+    scene = S
+    offset = np.zeros(3)
+    if (point := spark_at(S, t)) is not None:
+        moving = camera_at(S, t)
+        depth = moving.view(point["pos"])[2]
+        offset = cam.pos - moving.pos + cam.forward * depth * (cam.focal(1) / moving.focal(1) - 1)
+        scene = dict(S, spark=[dict(k, pos=k["pos"] + offset) for k in S["spark"]])
+    sparks = Segments.join([embers(t, cam, offset), flight.trails(t, S, cam)])
+    return world.finish(scene, t, cam, view, sparks, lights, flight.sleeve(t, S), move=(cam, cam))
 
 
 def illumination(t):
@@ -68,7 +78,7 @@ def illumination(t):
     return [Light(li.pos, k * glow * fire + v * hot, li.size) for li, k, v in zip(LAMPS, powers, bursts)]
 
 
-def embers(t, cam):
+def embers(t, cam, offset):
     from kits.pyro import grains
 
     parts = []
@@ -101,6 +111,7 @@ def embers(t, cam):
         e = 0.0025 * rng.random(len(path)) ** 2 * (1 - lag / 0.24) ** 2
         e[0] = 0.11
         path[0] = point["pos"]
+        path += offset
         parts.append(Segments(path, path + [0, 0, 0.002], e[:, None] * [1, 0.58, 0.22], np.full(len(path), 0.003), np.ones(len(path), np.uint8)))
     for cue in (BANG, ROOF, REST[-1]):
         age = t - cue["t"]
