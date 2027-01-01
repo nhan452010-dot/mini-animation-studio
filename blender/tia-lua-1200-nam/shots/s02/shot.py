@@ -9,7 +9,7 @@ from film import Light, Puffs, Frame, Segments, camera_at, lens_at, spark_at
 from kits import ember, world
 from kits.look import api as look
 from kits.pyro import api as pyro
-from kits.pyro.palette import black_body
+from kits.pyro.palette import black_body, colour
 
 
 def prepare(size, quality):
@@ -42,7 +42,7 @@ def bed(t, size, quality, radius):
     return rgb, z
 
 
-def burn(rgb, z, cam, R):
+def burn(rgb, z, cam, R, light):
     h, w = z.shape
     v, u = np.indices(z.shape, dtype=np.float32)
     f = cam.focal(h)
@@ -59,6 +59,9 @@ def burn(rgb, z, cam, R):
     # the front arrives. Keep this noise fixed to the bed as the camera sinks.
     pores = cv2.remap(grain, x * 61 + 256, y * 61 + 256, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
     rgb *= np.exp(0.46 * fissure + 0.37 * pores - 0.13)[..., None]
+    if R > 0:
+        spill = cv2.remap(light, x * 16 + 256, y * 16 + 256, cv2.INTER_LINEAR)
+        rgb += spill * ((0.035 + fuel) * np.exp(0.5 * fissure))[..., None]
     hot = np.exp(-np.maximum(behind, 0) / 0.35 - np.maximum(-behind, 0) * 8)
     fire = (fuel**1.2 + 0.008) * hot * min(1, R * 2) * np.exp(fissure * 0.94)
     # The front ignites the skin first. Heat soaks into deeper grains behind it
@@ -128,36 +131,41 @@ def jets(t, R):
     rng = np.random.default_rng(178)
     delay = distance(*points[:, :2].T) - rng.uniform(0, 0.5, len(points))
     active = (delay < R) & (delay > R - 1.45) & (kind > 0) & (points[:, 2] > -0.17)
-    cues = []
+    parts = []
+    # Irradiance on the mortar in bed coordinates, sampled on the actual
+    # facets in burn(). Each grain lights a patch about two neighbours across.
+    light = np.zeros((512, 512, 3), np.float32)
     for i in np.flatnonzero(active):
         p = points[i] + [0, 0, r[i] * 0.65]
         heat = np.sin(np.pi * (R - delay[i]) / 1.45)
-        cues.append(
-            dict(
-                kind="flame",
-                pos=p * 0.001,
-                width=r[i] * 0.00115,
-                height=(0.0006 + 0.005 * r[i]) * heat * (0.79 + 0.32 * np.sin(i * 72 + t * 16)),
-                t=S["front"]["t"],
-                t1=S["t1"],
-                whole=True,
-                life=0.19,
-                rate=210,
-                power=heat**2 * 7e-7,
-                colour="blue" if kind[i] == 1 else "violet",
-                seed=int(i) + 21,
-            )
-        )
-    gas = pyro.segments(cues, t)
-    # Bend each tongue along a smooth eddy. Sample the curve inside long
-    # streaks so the thin tips turn without breaking into angular zigzags.
+        salt = "blue" if kind[i] == 1 else "violet"
+        x, y = np.rint(p[:2] * 16 + 256).astype(int)
+        v, u = np.ogrid[-30:31, -30:31]
+        spill = np.maximum(0, 1 / (1 + (u*u + v*v) / 64) - 0.07)
+        light[y-30:y+31, x-30:x+31] += spill[..., None] * colour(salt) * heat**2 * 0.68
+
+        h = (0.0006 + 0.005 * r[i]) * heat * (0.79 + 0.32 * np.sin(i * 72 + t * 16))
+        root = p * 0.001
+        cue = dict(kind="flame", pos=root, width=r[i] * 0.00155, height=h, t=S["front"]["t"], t1=S["t1"],
+                   whole=True, life=0.22, rate=290, power=heat**2 * 6e-7, colour=salt, seed=int(i) + 21)
+        gas = pyro.segments([cue], t)
+        # A very hot base turns to thin, nearly transparent salt vapour.
+        q = np.clip((gas.a[:, 2] - root[2]) / max(h, 1e-8), 0, 1)
+        gas.rgb *= ((1 - q)**1.65 * 1.65)[:, None]
+        gas.rgb += gas.rgb[:, 2:] * colour("white") * (4 * np.exp(-13*q))[:, None]
+        gas.r *= 0.18
+        parts.append(gas)
+        foot = root + [0, 0, 0.095 * h]
+        parts.append(Segments(root[None], foot[None], (colour("white") * heat**3 * r[i] * 2e-7)[None], np.array([r[i] * 0.000095])))
+    gas = Segments.join(parts)
+
     def bend(point):
         x, y, z = point.T * 1000
-        point[:, 0] += 0.000056 * z * np.sin(5 * z + 3 * x - 14 * t + np.sin(5 * y))
+        point[:, 0] += 0.000083 * z * np.sin(5 * z + 6 * x - 14 * t + np.sin(8 * y))
         return point
 
     knots = [bend(gas.a + (gas.b - gas.a) * u) for u in np.linspace(0, 1, 4)]
-    return Segments.join([Segments(a, b, gas.rgb / 3, gas.r) for a, b in zip(knots, knots[1:])])
+    return Segments.join([Segments(a, b, gas.rgb / 3, gas.r) for a, b in zip(knots, knots[1:])]), light
 
 
 def smoke(rgb, z, cam, t, R):
@@ -178,7 +186,8 @@ def smoke(rgb, z, cam, t, R):
 def frame(t, size, quality):
     cam, R = camera_at(S, t), front(t)
     rgb, z = bed(t, size, quality, R)
-    burn(rgb, z, cam, R)
+    gas, light = jets(t, R)
+    burn(rgb, z, cam, R, light)
     k = spark_at(S, min(t, S["spark"][-1]["t"]))
     remnant = np.exp(-max(0, R - 1) * 0.7)
     # The fissures still shine at one percent radiance. Close them gradually
@@ -210,6 +219,8 @@ def frame(t, size, quality):
         spray = pyro.segments([real], cue["t"] + (t - cue["t"]) / clock, shutter=1 / (60 * clock))
         spray.rgb *= 0.33
         spray.r *= 0.32
-        seg = Segments.join([jets(t, R), flying(t), spray])
+        seg = Segments.join([flying(t), spray])
         look.sparks(rgb, z, cam, seg, lens=lens)
-    return Frame(look.defocus(rgb, z, cam, lens).clip(0), z)
+    rgb = look.defocus(rgb, z, cam, lens).clip(0)
+    look.sparks(rgb, z, cam, gas, lens=lens)
+    return Frame(rgb, z)
