@@ -11,6 +11,7 @@ from kits import world
 from kits.pyro import api as pyro
 from kits.world import valley
 from kits.world.sky import directions
+from s16_cloud import cloud, crossing
 
 S = shot("S16")
 MOON = np.array(S["look"]["moon"]["dir"])
@@ -61,11 +62,20 @@ def background(t, cam, size):
     land, z, lamps = np.zeros_like(d), np.full((h, w), 5000.), None
     if t < 61.65:
         land, z, lamps = ground(cam, d, t)
-    above = ease(61.32, 61.6, t)
-    z = np.minimum(z, np.maximum(cam.pos[2]-475., 1)/np.maximum(-d[..., 2], .0001)) if above else z
-    land = land*(1-above) + np.array([.07, .095, .15])*above
+    if t > 61.26:
+        above = ease(61.26, 61.58, t)
+        if lamps is not None:
+            lamps.rgb *= 1-above
+        silver, alpha = cloud(cam, d, t)
+        sky = (1-above)*sky + above*(1-alpha)
+        land = land*(1-above) + silver*above
+        cloud_z = np.maximum(cam.pos[2]-481., 9)/np.maximum(-d[..., 2], .023)
+        z = np.minimum(z, cloud_z)
     depth = np.where(sky >= 1, np.inf, z*(d@cam.forward))
-    return world.View((land*(1-sky[..., None])).astype(np.float32), depth.astype(np.float32), sky, np.zeros_like(sky)), lamps
+    view = world.View((land*(1-sky[..., None])).astype(np.float32), depth.astype(np.float32), sky, np.zeros_like(sky))
+    if 61.12 < t < 61.72:
+        crossing(view, cam, d)
+    return view, lamps
 
 
 def shell(out, t, cam, size):
@@ -75,14 +85,29 @@ def shell(out, t, cam, size):
     k = ease(63.2, 64.47, t)
     pole = (1-k)*np.array([.30, -.42, -.42]) - k*q/np.linalg.norm(q)*.666
     centre = q - .666*pole/np.linalg.norm(pole)
+    # Ease the last few centimetres into the cut. The lens is still pitching up to the fuse.
+    stop = ease(64., 64.4, t)
+    last = camera_at(S, 64.5)
+    ray = spark_at(S, 64.5)["pos"]-last.pos
+    hit = last.view(last.pos+ray)
+    locked = np.stack([cam.right, cam.up, cam.forward]).T@hit
+    centre += stop*(locked*(1+.666/np.linalg.norm(ray)) - centre)
     d = directions(cam, size)
     along = d@centre
     delta = along*along - (centre@centre - .6**2)
     i = delta > 0
     dist = along[i] - np.sqrt(delta[i])
     n = (dist[:, None]*d[i] - centre)/.6
-    shade = np.maximum(0, -n[:, 2])*(1-ease(61.4, 63.25, t))
-    out.hdr[i] = [.011, .008, .006] + shade[:, None]*GOLD
+    fade = 1-ease(61.38, 62.6, t)
+    under = np.maximum(0, .32-n[:, 2])**2
+    light = np.maximum(0., n@MOON)
+    limb = np.sqrt(delta[i])/.6
+    silver = np.exp(-9*limb)*(.4 + .6*light) + .7*light**2
+    rgb = np.array([.024, .013, .007])*(1-ease(63, 64.39, t)) + (under*fade)[:, None]*GOLD
+    rgb += silver[:, None]*np.array([.68, .81, 1.2])
+    dist_to_fuse = np.linalg.norm(.6*n + centre-q, axis=1)
+    glow = (point["power"]*(1-ease(64.22, 64.41, t)))*.0035/(dist_to_fuse**2+.0001)
+    out.hdr[i] = rgb + glow[:, None]*GOLD
     out.z[i] = dist*(d[i]@cam.forward)
 
 
@@ -94,7 +119,7 @@ def frame(t, size, quality):
         return replace(c, vfov=cam.vfov)
     view, lamps = background(t, cam, size)
     sparks = pyro.segments(S["pyro"], t, shutter)
-    sparks.rgb *= 1-ease(61.4, 63.16, t)
+    sparks.rgb *= (1-ease(61.38, 62.16, t))**3
     fire = Segments.join([lamps, sparks])
     move = (lens(t-shutter/2), lens(t+shutter/2))
     out = world.finish(S, t, cam, view, fire, own_spark=True, move=move)
