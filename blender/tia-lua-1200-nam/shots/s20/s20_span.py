@@ -112,7 +112,7 @@ def hit(nodes, ox, oy, oz, dx, dy, dz, limit):
 
 
 @nb.njit(cache=True, parallel=True)
-def trace(nodes, origin, basis, focal, width, height):
+def trace(nodes, origin, basis, focal, width, height, lamps, ambient):
     hdr = np.zeros((height, width, 3), np.float32)
     depth = np.full((height, width), np.inf, np.float32)
     sky = np.zeros_like(depth)
@@ -133,10 +133,27 @@ def trace(nodes, origin, basis, focal, width, height):
             if k < 0:
                 sky[j, i] = 1
             else:
-                hdr[j, i, :] = (.02 + .11*abs(nx) + .18*abs(nz)) * (.13, .28, 1., 1., 1., 6.)[int(nodes[k, 6])]
+                if wet[j, i]:
+                    t += water
+                x, y, z = ox+t*dx, oy+t*dy, abs(oz+t*dz)
+                kind = int(nodes[k, 6])
+                under = abs(y) < 14 and z <= 29.01 and abs(x) < 90
+                albedo = (.06, .045, .07, .28, .13, .46)[kind]
+                for channel in range(3):
+                    hdr[j,i,channel] = 0 if under else ambient[channel]*albedo
+                for light in lamps:
+                    if under and light[2] > 29:
+                        continue
+                    u, v, w = light[0]-x, light[1]-y, light[2]-z
+                    d2 = u*u + v*v + w*w + light[6]
+                    dot = (nx*u + ny*v + nz*w) / np.sqrt(d2)
+                    amount = albedo * max(dot, .035) / (np.pi * d2)
+                    for channel in range(3):
+                        hdr[j,i,channel] += light[channel+3]*amount
     return hdr, depth, sky, wet
 
 
-def traced(cam, size):
+def traced(cam, size, lights, look):
     basis = np.stack([cam.right, cam.up, cam.forward])
-    return world.View(*trace(bridge(), cam.pos, basis, cam.focal(size[1]), *size))
+    lamps = np.array([[*li.pos, *(li.rgb * look["lightGain"]), li.size**2] for li in lights]).reshape(-1, 7)
+    return world.View(*trace(bridge(), cam.pos, basis, cam.focal(size[1]), *size, lamps, np.array(look["ambient"])))
