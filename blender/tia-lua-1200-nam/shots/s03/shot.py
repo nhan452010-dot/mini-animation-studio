@@ -75,7 +75,16 @@ def embers(t, cam):
     # Updraught at the two broken eaves carries light past the black pines.
     for side in (-1, 1):
         drift = dict(
-            REST[-1], pos=[side * 1.85, -1.98, 3.15], t=ROOF["t"], dir=[side * 0.63, -0.26, 1], seed=211 + side, rate=460, cone=46, power=0.18, speed=9.4
+            REST[-1],
+            pos=[side * 1.85, -1.98, 3.15],
+            t=ROOF["t"],
+            dir=[side * 0.63, -0.26, 1],
+            seed=211 + side,
+            rate=940,
+            uneven=1,
+            cone=46,
+            power=0.18,
+            speed=9.4,
         )
         dust = pyro.segments([drift], t, 1 / 90)
         dust.rgb *= 0.013

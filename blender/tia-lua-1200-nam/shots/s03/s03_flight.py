@@ -82,16 +82,17 @@ def people_at(t, s, cam, size, hdr, z):
     mask = (z < before).astype(np.uint8)
     radius = max(1, round(size[1] / 540))
     edge = mask - cv2.erode(mask, np.ones((1 + 2 * radius, 1 + 2 * radius), np.uint8))
-    rim = edge * cv2.GaussianBlur(1 - mask.astype(np.float32), (0, 0), 2 * radius)
-    hdr += rim[:, :, None] * np.array([0.46, 0.098, 0.013], np.float32)
+    rim = cv2.GaussianBlur(edge.astype(np.float32), (0, 0), radius) * mask
+    hdr += rim[:, :, None] * np.array([0.23, 0.051, 0.008], np.float32)
 
 
 def sleeve(t, s):
     age = t - s["events"][3]["t"] + 0.05
     lag = np.linspace(0, 0.52, 16)
-    p = np.array([runner(age - a, 1) for a in lag]) + [0.27, -0.16, 1.39]
-    p[:, 2] += lag * 0.79
-    return Puffs(p, 0.07 + 0.31 * lag, np.where((lag < age) & (age - lag < 1.84), 0.55 * (1 - lag / 0.55), 0), np.arange(len(p)) + 6.0)
+    p = np.array([runner(age - a, 1) for a in lag]) + [0.36, -0.16, 1.37]
+    p[:, 2] += lag * 1.27
+    p[:, 0] += lag * (0.49 + 0.15 * np.sin(lag * 19 + age * 8))
+    return Puffs(p, 0.07 + 0.31 * lag, np.where((lag < age) & (age - lag < 1.84), 1.05 * (1 - lag / 0.55), 0), np.arange(len(p)) + 6.0)
 
 
 @lru_cache(maxsize=1)
@@ -132,6 +133,9 @@ def pieces():
 
 def launch(cam, p, v):
     v = v.copy()
+    # The two lintel fragments fan out past the runners, clear of their heads.
+    v[333, 0] -= 3.4
+    v[337, 0] += 3.1
     for i, side, seconds in [(35, -1, 1.32), (311, 1, 1.58)]:
         target = cam.pos + [side * 0.53, 0.92, 0.16]
         v[i] = (target - p[i]) / seconds + [0, 0, 4.905 * seconds]
