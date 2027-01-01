@@ -4,15 +4,16 @@ from functools import lru_cache
 import cv2
 import numpy as np
 
-from film import Camera, Frame, Light, camera_at, sample, shot
+from film import Camera, Frame, Light, Segments, camera_at, sample, shot
 from kits import world
 from kits.pyro import api as pyro
+from s07_fire import filings
 from s07_hall import SCREEN, empress, stage
 
 S = shot("S07")
 FUSE, BURST, LEFT, RIGHT = S["pyro"]
 DARK, FLASH, RISE = [e["t"] for e in S["events"]]
-LAMP = np.array([0., -2.35, .24])
+LAMP = np.array([0., -1.98, .22])
 PLACES = [Light(np.array(c["pos"]) + [0, 0, h], np.ones(3), r) for c, h, r in ((BURST, 0, .16), (LEFT, .89, .55), (RIGHT, .89, .55))]
 PLACES.append(Light(LAMP, np.ones(3), .055))
 POSES = [empress(r, u) for r, u in [(0., 0.), (.13, .04), (.69, .28), (1., .66), (1., 1.)]]
@@ -34,11 +35,11 @@ def masks(cam, size, t):
         result = np.zeros(size[::-1], np.uint8)
         for p in shape:
             if shadow:
-                p = LAMP + (p - LAMP) * (SCREEN - LAMP[1]) / (p[:, 1:] - LAMP[1])[:, :1]
+                p = LAMP + (p - LAMP) * (SCREEN - LAMP[1]) / (p[:, 1:2] - LAMP[1])
             xy = np.stack(cam.project(p, size)[:2], -1)
             cv2.fillPoly(result, [np.rint(xy * 16).astype(np.int32)], 255, cv2.LINE_AA, shift=4)
         return result.astype(np.float32) / 255
-    return mask(False), cv2.GaussianBlur(mask(True), (0, 0), size[1] / 185)
+    return mask(False), cv2.GaussianBlur(mask(True), (0, 0), size[1] / 244)
 
 
 def frame(t, size, quality):
@@ -51,17 +52,24 @@ def frame(t, size, quality):
     age = t - FLASH
     burst = max(0, 1 - abs(age) / BURST["flash"]) ** 2
     lit = np.clip(age * 5, 0, 1)
-    power = [burst * 2, lit * 1.2, lit * 1.2, lit * 13]
+    power = [burst * 2, lit * .54, lit * .54, lit * 11]
     if t < FLASH:
         power = [.00002 + .025 * np.clip((DARK - t) * 10, 0, 1), 0, 0, .006]
     lights = [Light(li.pos, GOLD * v, li.size) for li, v in zip(PLACES, power)]
     view = world.relit(p, lights, lens, S["look"])
+    if DARK <= t < FLASH:
+        # Only the gold inlay catches room light during the hold.
+        edge = np.clip(view.hdr[..., :1] * 25, 0, 1)
+        return Frame((edge * np.array([.007, .004, .001], np.float32)), view.z)
     body, wings = masks(cam, size, now)
     view.hdr *= (1 - .97 * wings * (view.z > SCREEN - p.cam.pos[1] - .32))[..., None]
     view.hdr *= (1 - .995 * body)[..., None]
     view.z[body > .5] = -cam.pos[1] - .4
-    if DARK <= t < FLASH:
-        return Frame(view.hdr, view.z)
     fire = pyro.segments(S["pyro"], t)
     fire.one = np.full(len(fire.r), 2, np.uint8)
+    if t < FLASH:
+        fire.rgb *= .045 * np.clip((DARK - t) * 12, 0, 1)
+        fire.r *= .42
+    else:
+        fire = Segments.join([fire, filings(LEFT, t, cam.pos, .006), filings(RIGHT, t, cam.pos, .006)])
     return world.finish(S, t, cam, view, fire, lights, pyro.puffs(S["pyro"], t))

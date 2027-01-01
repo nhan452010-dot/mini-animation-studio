@@ -1,9 +1,10 @@
 """Chase at ankle height through the court at Lin'an."""
 import numpy as np
 
-from film import Light, camera_at, shot, spark_at
+from film import Light, Segments, camera_at, shot, spark_at
 from kits import world
 from kits.pyro import api as pyro
+from s06_fire import filings
 from s06_hall import GOLD, RED, STONE, WOOD, dais, materials
 
 S = shot("S06")
@@ -65,7 +66,10 @@ def frame(t, size, quality):
     lamps = [Light(p, np.array([3., .72, .15]), .52) for p in sorted(LAMPS, key=lambda p: abs(p[1] - cam.pos[1]))[:8]]
     fire = Light(rat + [0, 0, .041], np.array([.32, .134, .036]), .064)
     view = world.traced("s06", build, cam, size, [fire, *lamps], S["look"], t, spp={"look": 4, "draft": 8, "final": 16}[quality], shine=True)
-    sparks = pyro.segments(S["pyro"], t)
+    sparks = Segments.join([pyro.segments(S["pyro"], t, .005), filings(JET, t, cam.pos, .005)])
+    height = np.searchsorted(STEPS, sparks.a[:, 1]) * .18
+    for p in (sparks.a, sparks.b):
+        p[:, 2] = np.maximum(p[:, 2], height + .002)
     sparks.one = np.ones(len(sparks.r), np.uint8)
-    move = tuple(camera_at(S, t + dt) for dt in (-1/120, 1/120))
+    move = tuple(camera_at(S, t + dt) for dt in (-1/240, 1/240))
     return world.finish(S, t, cam, view, sparks, [fire], move=move)
