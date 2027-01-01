@@ -57,14 +57,35 @@ def build():
     pot(stone, 290, 25, [(44, 0), (51, 8), (51, 16), (67, 69), (69, 79), (66, 82), (60, 82), (58, 79), (51, 40), (0, 38)])
     pot(coal, 290, 25, [(57, 39), (57, 59.65), (0, 59.65)])
     pot(brass, 140, 30, [(27, 0), (32, 6), (46, 16), (55, 37), (56, 41), (52, 41), (48, 26), (0, 26)])
-    honey = solid("honey", (0.96, 0.28, 0.008), 0.235, 0.5)
-    pot(
-        honey,
-        140,
-        30,
-        [(52, 30), (52, 39), (51, 38), (49, 36), (46, 35), (38, 35), (36, 36), (33, 37), (29, 35), (23, 35), (19, 37), (15, 35), (10, 37), (0, 38)],
-    )
-    pot(honey, 146, 14, [(16, 35), (9, 37), (5, 40), (4, 49), (3.2, 56), (3.6, 70), (2.95, 81), (2, 116), (2.3, 128), (2, 154), (3, 306)])
+    # Tinted transmission through the thin stream and glossy skin. Let the
+    # passing light reach the bronze below the pool and return through it.
+    def syrup(n, thin):
+        body = n.principled(Base_Color=(0.76, 0.187, 0.008, 1), Roughness=0.17, IOR=1.49, Coat_Weight=0.52, Coat_Roughness=0.105)
+        tint = (1, 0.65, 0.18, 1) if thin else (0.87, 0.37, 0.039, 1)
+        glass = n.mixs(0.52 if thin else 0.33, body, n.bsdf("transp", tint))
+        # The optical path shortens at the silhouette. A ray through the
+        # edge loses very little light and leaves a soft coloured penumbra.
+        if thin:
+            path = n.new("ShaderNodeLightPath")
+            chord = n.m("ABSOLUTE", n.v("DOT_PRODUCT", n.geo("Normal"), n.geo("Incoming")))
+            shadow = n.bsdf("transp", n.mix(chord, (1, 1, 1, 1), (0.84, 0.67, 0.27, 1)))
+            glass = n.mixs(path.outputs["Is Shadow Ray"], glass, shadow)
+        n.out(glass)
+
+    pool = bl.material("honey", lambda n: syrup(n, False))
+    amber = bl.material("stream", lambda n: syrup(n, True))
+    angle = np.arange(160) * np.pi / 80
+    radius = np.linspace(51.8, 0, 89)[:, None]
+    x, y = radius * np.cos(angle), radius * np.sin(angle)
+    d = np.hypot(x - 6, y + 16)
+    height = 35 + 4.2 * np.exp((radius - 52) / 1.85) + 5.5 * np.exp(-d / 5.8)
+    height += 0.65 * np.cos(0.69*d) * np.exp(-d / 23)
+    add(pool, (np.stack([x+140, y+30, height], 2), None, geo.grid_quads(len(radius), len(angle))))
+    u = np.geomspace(1, 272, 92) - 1
+    curve = np.stack([146 + 0.024*u + 0.9*np.sin(u/36), 14 + 0.017*u, 35 + u], 1)
+    width = 2.18 + 1.6 * np.exp(-u/34) + 10.5 * np.exp(-u/3.8) + 0.18*np.sin(u/13)
+    add(amber, geo.tube(curve, width, n=72))
+
     rng = np.random.default_rng(128)
     from scipy.spatial.transform import Rotation
 
