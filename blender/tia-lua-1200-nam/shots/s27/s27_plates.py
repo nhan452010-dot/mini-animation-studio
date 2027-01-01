@@ -6,6 +6,7 @@ import numpy as np
 
 from film import Camera, Light, shot, spark_at
 from kits import world
+from s27_garden import decorate
 from s27_people import adult, child
 from s27_yard import house
 
@@ -46,7 +47,7 @@ def courtyard(cam, size, quality, fire):
         if x.max() < 0 or x.min() > w:
             continue
         p = plate(i, quality)
-        view = world.relit(p, [fire, window], p.cam, S["look"], own=.55)
+        view = world.relit(p, [fire, window], p.cam, S["look"], own=.36)
         rows, cols = p.z.shape
         src = np.float32([[0,0], [cols,0], [cols,rows], [0,rows]]) - .5
         matrix = cv2.getPerspectiveTransform(src, np.float32(np.column_stack((x, y))) - .5)
@@ -55,4 +56,6 @@ def courtyard(cam, size, quality, fire):
         hdr *= 1 - alpha[..., None]
         hdr += layer[..., :3]
         z[alpha > .5] = d.mean()
+        if i == 0:
+            decorate(hdr, z, cam, size)
     return hdr, z
