@@ -15,6 +15,7 @@
   ],
   "pyro": [],
   "midnight": {"t0": 99.0, "t1": 102.6, "count": 70, "from": -48, "to": -132},
+  "flyby": {"t": 101.8, "radius": 0.74, "stars": 680, "seed": 1818},
   "look": {
     "crisp": 1, "whiteAt": 5, "exposure": 1.2,
     "lightGain": 1.0,
