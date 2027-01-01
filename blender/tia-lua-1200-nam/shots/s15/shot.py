@@ -93,7 +93,7 @@ def frame(t, size, quality):
         fire = burn(t,x)
         fire.rgb *= dying**3
     else:
-        lights = [Light(l.pos,GOLD*28*np.exp(-7*age),l.size) for l in p.lamps[-2:]]
+        lights = [Light(l.pos,GOLD*k*np.exp(-9*age),l.size) for l,k in zip(p.lamps[-2:],(16.,3.2))]
         fire = charge(cam,age)
         fire.r = np.minimum(fire.r,.0016)
         fire.rgb *= .35
@@ -119,11 +119,19 @@ def frame(t, size, quality):
         sx,sy,_ = cam.project([0,0,0],size)
         u,v = (xp-sx)/h,(y-sy)/h
         r = np.hypot(u,v)
+        # The bore stays a hole behind the fire, not a lit plate.
+        hdr[(z>cam.pos[2]+.02)&(r*cam.pos[2]/cam.focal(1)<.66)] *= np.float32([.30,.13,.05])
         eddy = cv2.remap(smoke(),np.broadcast_to(210+u*410/(age+.37),r.shape).astype('f'),
                          np.broadcast_to(170+v*410/(age+.37)-age*160,r.shape).astype('f'),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
-        gas = np.exp(-age*14)*np.maximum(0.,1-r*r/.22)**2*eddy**2
-        gas += .18*np.exp(-age*5)*np.exp(-((r-.15-age*.78)/.24)**2)*eddy
-        hdr += gas[...,None]*np.array([32.,12.,4.])
+        # A jet out of the bore: white at the root, torn tongues outside, thin enough to see steel and sacks through it.
+        bearing = np.arctan2(v,u)
+        tongue = np.clip(.5+.30*np.sin(bearing*7+1.3)+.24*np.sin(bearing*17-age*21)+.20*np.sin(bearing*31+3),0,1)
+        torn = np.maximum(0.,eddy*1.5-.72)**2.2
+        edge = .17+1.55*age*(.45+.55*tongue)
+        gas = np.exp(-age*16)*np.exp(-(r/(.16+.5*age))**2)*(.35+1.5*torn)
+        gas += .30*np.exp(-age*8)*np.exp(-np.maximum(0.,r-edge)/.035)*torn*(.25+.75*tongue)
+        heat = np.clip(gas*1.7,0,1)[...,None]
+        hdr += gas[...,None]*(np.array([26.,8.2,1.7])*(1-heat)+np.array([30.,19.,10.])*heat)
         if age >= 1/6-1e-6 and t < S["black"][1][0]:
             rise(hdr,z,cam.forward,cam.right,cam.up,cam.focal(h),cam.pos[2],age-1/6,pulp())
     # A needle tapers to zero at both ends. The stationary coal would
