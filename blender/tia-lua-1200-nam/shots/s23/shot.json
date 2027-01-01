@@ -44,12 +44,12 @@
   "hands": [{"t": 89.8, "duration": 1.0, "pos": [-0.62, 0.2, 1.58]}, {"t": 91.4, "duration": 1.2, "pos": [0.72, 0.22, 2.05]}],
   "look": {
     "exposure": 1.0,
-    "lightGain": 1.0, "haloGain": 1.1,
+    "lightGain": 1.0, "haloGain": 0.72,
     "bloom": 0.19, "crisp": 1, "whiteAt": 5,
-    "stars": 0.22,
+    "stars": 0.105,
     "ambient": [0.008, 0.012, 0.022],
-    "horizon": [0.018, 0.026, 0.046],
-    "zenith": [0.002, 0.004, 0.012],
+    "horizon": [0.012, 0.018, 0.034],
+    "zenith": [0.001, 0.002, 0.008],
     "haze": [0.014, 0.022, 0.038, 260.0]
   },
   "fstop": 16.0,
