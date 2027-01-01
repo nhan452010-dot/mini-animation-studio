@@ -36,7 +36,10 @@ def _clinker(rgb, depths, eye, axes, focal, radius, cx, cy, span, t):
 
 def draw(hdr, z, cam, at, r, t, kelvin=1900.0, tint=(1.0, 1.0, 1.0), power=1.0, light=(0.0, 0.0, 0.0), sun=(0.0, 0.0, 1.0)):
     t %= api.LOOP
-    api.draw(hdr, z, cam, at, r, t, kelvin, tint, power, light, sun)
+    # Twenty whole heartbeats rotate both the crust and the pores together
+    # without shifting the heat pulse or the drift of the loose ash.
+    phase = t + 20
+    api.draw(hdr, z, cam, at, r, phase, kelvin, tint, power, light, sun)
     h, w = z.shape
     cx, cy, d = cam.project(at, (w, h))
     if d <= 1.1 * r or kelvin >= 3000 or power <= 0:
@@ -44,7 +47,7 @@ def draw(hdr, z, cam, at, r, t, kelvin=1900.0, tint=(1.0, 1.0, 1.0), power=1.0, 
     f = cam.focal(h)
     span = r * f / d
     axes = np.stack((cam.right, cam.up, cam.forward))
-    _clinker(hdr, z, (cam.pos - at) / r, axes, f, r, cx, cy, span * 1.14, t)
+    _clinker(hdr, z, (cam.pos - at) / r, axes, f, r, cx, cy, span * 1.14, phase)
     if span < 12:
         return
 
