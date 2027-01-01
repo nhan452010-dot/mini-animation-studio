@@ -42,14 +42,14 @@
   "look": {
     "exposure": 1.0,
     "lightGain": 1.0,
-    "bloom": 0.24,
-    "stars": 0.8,
+    "bloom": 0.19, "crisp": 1, "whiteAt": 5,
+    "stars": 0.22,
     "ambient": [0.008, 0.012, 0.022],
     "horizon": [0.018, 0.026, 0.046],
     "zenith": [0.002, 0.004, 0.012],
     "haze": [0.014, 0.022, 0.038, 260.0]
   },
-  "fstop": 2.0,
+  "fstop": 16.0,
   "water": {"calm": 1.0},
   "events": [
     {"t": 89.35, "what": "the first flower opens without a sound"},
