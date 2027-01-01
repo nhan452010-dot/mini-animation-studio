@@ -21,12 +21,12 @@ def _weight(d2, falloff, sigma, radius, blend):
 
 
 @nb.njit(cache=True)
-def _splat(img, zbuf, ax, ay, bx, by, z, sig, coc, rgb):
+def _splat(img, zbuf, ax, ay, bx, by, z, sig, coc, rgb, needle):
     h, w = img.shape[:2]
     # Reuse a small scratch buffer for the many short, thin tails of a burst.
     weights = np.empty(512, np.float32)
     for i in range(len(ax)):
-        s, r = sig[i], coc[i]
+        s, r, beat = sig[i], coc[i], needle[i]
         dx, dy = bx[i] - ax[i], by[i] - ay[i]
         length2 = dx * dx + dy * dy
         mix = min(1., max(0., (r / s - 1.5) / 2.5))
@@ -64,28 +64,37 @@ def _splat(img, zbuf, ax, ay, bx, by, z, sig, coc, rgb):
                         px = x + .5 - ax[i]
                         u = min(1., max(0., (px * dx + py * dy) * inv))
                         d2 = (px - u * dx) ** 2 + (py - u * dy) ** 2
-                        f = _weight(d2, falloff, s, r, mix) if d2 < reach * reach else 0.0
+                        if beat > 0:                                  # one spark flickers on its way, and its line is thin and dark at both ends
+                            glow = (4 * u * (1 - u)) ** 0.7
+                            d2 /= (0.55 + 0.45 * glow) ** 2
+                            glow *= 1 + 0.22 * np.sin(6.2832 * (beat + u * (0.6 + 1.6 * beat)))
+                            f = glow * _weight(d2, falloff, s, r, mix) if d2 < reach * reach else 0.0
+                        else:
+                            f = _weight(d2, falloff, s, r, mix) if d2 < reach * reach else 0.0
                         if small:
                             weights[k] = f
                     k += 1
                     if not draw:
                         total += f
                     elif f > 0 and 0 <= y < h and 0 <= x < w and zbuf[y, x] >= z[i]:
-                        factor = f / total
+                        factor = f / max(total, 1e-12)
                         for c in range(3):
                             img[y, x, c] += rgb[i, c] * factor
 
 
-def draw(hdr: np.ndarray, z: np.ndarray, cam: Camera, seg: Segments, gain: float = 1.0, soft: float = 0.75, lens: tuple | None = None) -> None:
-    """Adds the streaks to `hdr` in place. `z` hides what is behind the world, `soft` is the smallest blur in pixels,
+def draw(hdr: np.ndarray, z: np.ndarray, cam: Camera, seg: Segments, gain: float = 1.0, soft: float | None = None, lens: tuple | None = None) -> None:
+    """Adds the streaks to `hdr` in place. `z` hides what is behind the world, `soft` is the smallest blur in pixels (0.75, at full size 0.65),
     `lens` = film.lens_at(...) blurs what is out of focus."""
     if not len(seg.a):
         return
     h, w = hdr.shape[:2]
+    if soft is None:
+        soft = 0.75 if h <= 540 else 0.65
     a, b, f = cam.view(seg.a), cam.view(seg.b), cam.focal(h)
     near = NEAR * 1.5
     keep = (a[:, 2] > near) | (b[:, 2] > near)
     a, b, rgb, r = a[keep], b[keep], seg.rgb[keep], seg.r[keep]
+    needle = np.zeros(len(a)) if seg.one is None else np.where(seg.one[keep] == 2, 1e-3 + np.modf(np.abs(rgb.sum(1)) * 7919.0)[0], 0)
     for p, q in ((a, b), (b, a)):                                    # cut streaks that pass the lens
         out = p[:, 2] <= near
         u = ((near - p[out, 2]) / (q[out, 2] - p[out, 2]))[:, None]
@@ -102,4 +111,4 @@ def draw(hdr: np.ndarray, z: np.ndarray, cam: Camera, seg: Segments, gain: float
     e = rgb * ((f / dist) ** 2)[:, None] * gain
     m = (np.abs(ax) < 4 * w) & (np.abs(bx) < 4 * w) & (np.abs(ay) < 4 * h) & (np.abs(by) < 4 * h) & (e.max(1) > 1e-7)
     _splat(hdr, z, ax[m].astype(np.float32), ay[m].astype(np.float32), bx[m].astype(np.float32), by[m].astype(np.float32),
-           dist[m].astype(np.float32), sig[m].astype(np.float32), coc[m].astype(np.float32), e[m].astype(np.float32))
+           dist[m].astype(np.float32), sig[m].astype(np.float32), coc[m].astype(np.float32), e[m].astype(np.float32), needle[m].astype(np.float32))

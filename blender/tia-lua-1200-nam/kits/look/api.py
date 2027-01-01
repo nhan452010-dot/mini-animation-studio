@@ -52,7 +52,7 @@ _CHAPTERS = (
 
 
 @nb.njit(cache=True)
-def _print(x, light, grade, flash, grain, dither):
+def _print(x, light, grade, flash, grain, dither, hot):
     h, w = x.shape[:2]
     out = np.empty(x.shape, np.uint8)
     for y in range(h):
@@ -67,7 +67,7 @@ def _print(x, light, grade, flash, grain, dither):
             tint = 1 / (1 + (m / .065)**2)
             # Only the source can bleach. Scattered light keeps its colour.
             source = max(x[y, j, 0], x[y, j, 1], x[y, j, 2])
-            white = min(1., max(0., np.log2(max(1., source / 12)) / 5)) ** 1.6
+            white = min(1., max(0., np.log2(max(1., source / hot)) / 5)) ** 1.6
             for c in range(3):
                 channel = light[y, j, c] / max(peak, 1e-12)
                 channel *= 1 + tint * (grade[c] - 1)
@@ -94,7 +94,7 @@ def develop(hdr: np.ndarray, shot: dict, t: float) -> np.ndarray:
     # Keeping some direct light preserves the sharp centre of a moving point.
     height = x.shape[0]
     if height > 540:
-        fraction = .6
+        fraction = .6 * (1 - .999 * float(look.get("crisp", 0.)))                 # 1: every pixel of the finer sensor counts, for fires of thousands of thin sparks
         sigma = .75 * np.sqrt(((height / 540)**2 - 1) / fraction)
         peak = np.maximum.reduce(cv2.split(light))
         bright = light * (fraction * (1 - .18 / np.maximum(.18, peak)) / (1 + peak / 24))[..., None]
@@ -109,4 +109,4 @@ def develop(hdr: np.ndarray, shot: dict, t: float) -> np.ndarray:
     rng = np.random.default_rng(round(t * 1e6) % (1 << 64))
     # Stochastic rounding contributes 1/6 code squared on average.
     grain = rng.standard_normal(x.shape[:2], dtype=np.float32) * float(np.sqrt((255 * .006)**2 - 1/6))
-    return _print(x, light, grade, flash, grain, rng.random(x.shape[:2], dtype=np.float32))
+    return _print(x, light, grade, flash, grain, rng.random(x.shape[:2], dtype=np.float32), float(look.get("whiteAt", 12.)))

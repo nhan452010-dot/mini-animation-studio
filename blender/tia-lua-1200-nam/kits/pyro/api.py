@@ -12,11 +12,13 @@ palette.SALTS or [r, g, b]; without it the fire is hot metal of `kelvin`), wind 
     shell      radius (m), stars [220], life [2.6 s], drag [1.7], sink and settle (how heavy stars rain down), disorder [.25], spread [.05], ring (flat ring, 0 to 1),
                to and change [.5] (second colour and when), glitter (0 to 1), pistil {radius, colour, stars …} (a small shell in its heart), tail [.35 s], nodes [12],
                tailPower [.55], sparks and speckle [true], smoke [16 puffs], smokiness [1]
+               grains {} : the trail is no smooth line but thousands of single glowing grains, for a camera near or inside the shell. Keys: near [6000 grains for a trail 60 m away],
+               scatter [1.6 m/s], grain [.03 m], metal [.06: share that burns white and gold], short [2.4: smaller = longer trail]. Costs about 10 s a picture at full size with 1,000 stars
                Optional style selects a shell pattern. Choose peony (no tail), chrysanthemum, willow, kamuro, palm, crossette (four-way split), strobe, pistil.
                Explicit keys override style defaults. A shell's charge scales with radius and power. Stars and nodes distribute that charge.
     Sampling references are 400 sparks per blast, 400 per second for jets, 26 per cracker. A small flash scales with radius, a weak jet with speed squared.
     A downward curtain scales with span above 50 m. Increasing count, rate or sparks redistributes this charge.
-    flowers    count, radius, colours, each [.12 of the radius], stars [46], seconds [.8]: small shells that open inside a large one ("a thousand wheels")
+    flowers    count, radius, colours, each [.12 of the radius], stars [46], seconds [.8]: small shells that open inside a large one ("a thousand wheels"). grains as above
     dust       t1, radius, colours (from the edge to the heart), spacing [6 m], range [90 m], glints [.15], grow [.3 s], sink [6]: single sparks that stand in the air round the
                camera, for a flight through a burst. They light nothing. Weak power
     comet      to [x, y, z], seconds, tail [.8 s], wobble [0]            one body that climbs and leaves sparks

@@ -5,7 +5,7 @@ from time import perf_counter
 import numpy as np
 
 from film import FILM, shot
-from kits.pyro import api
+from kits.pyro import api, grains
 
 # One giant willow, 800 m wide: the largest single shell this kit has to carry. Fixed here, so that the film can change without this test.
 GIANT = [dict(kind="shell", t=64.5, pos=[0, 0, 800], radius=400, stars=900, colour="white", to="gold", change=0.1, life=8.8, tail=3.4, nodes=22, drag=0.95, sink=62, settle=1.7, power=1100,
@@ -122,6 +122,30 @@ def test_energy():
     assert shares[0] == 1 and shares[-1] < 0.25 and np.max(abs(np.diff(shares))) < 0.13
 
 
+def test_grains():
+    """The trail of single grains is the same trail: as bright as the smooth one, equally bright from near and far, and no grain jumps from one moment to the next."""
+    shell = dict(kind="shell", t=0, pos=[0, 0, 200], radius=80, stars=60, colour="red", tail=2.0, life=4.0, power=5, sparks=False, seed=9)
+    for style in (None, "crossette"):
+        for t, most in ((0.8, 0.25), (1.6, 0.12), (2.2, 0.12), (3.0, 0.12)):         # grains carry more of the light close to the star, so a trail that still grows is brighter
+            smooth, single = (api.segments([{**shell, "style": style, **g}], t) for g in ({}, {"grains": {}}))
+            assert len(single.r) > 2 * len(smooth.r) and abs(single.rgb.sum() / smooth.rgb.sum() - 1) < most, (style, t, single.rgb.sum() / smooth.rgb.sum())
+
+    # The four arms of a broken star: the newest grains sit right behind every head, not on the way the whole star would have gone.
+    arms = api.segments([{**shell, "style": "crossette", "stars": 1, "disorder": 0, "grains": {}}], 2.6)
+    heads, trail = arms.a[:4], arms.a[4:]
+    assert min(np.linalg.norm(heads[i] - heads[j]) for i in range(4) for j in range(i)) > 15
+    assert all(np.sort(np.linalg.norm(trail - h, axis=1))[5] < 1.5 for h in heads)
+
+    rest = dict(x0=np.zeros(3), v0=np.array([[30.0, 0, 20]]), k=1.2, breeze=np.zeros((1, 3)), sink=np.array([8.0]), settle=0.8, lives=np.array([5.0]), power=np.ones(1),
+                first=np.array([1.0, 0.1, 0.05]), second=np.array([1.0, 0.1, 0.05]), turn=np.array([2.0]), tail=1.5, shutter=1 / 60, seed=4)
+    near, far = (grains.shed(**rest, age=2.0, eye=np.array([0, -d, 10.0])) for d in (25.0, 900.0))
+    assert len(near.r) > 20 * len(far.r) and abs(near.rgb.sum() / far.rgb.sum() - 1) < 0.25
+    assert near.one.all() and np.isfinite(near.a).all()
+    before, after = (grains.shed(**rest, age=a, eye=np.array([0, -60.0, 10])) for a in (2.0, 2.0 + 1e-3))
+    gap = np.sqrt(((before.a[:, None] - after.a[None, :]) ** 2).sum(2)).min(1)
+    assert np.quantile(gap, 0.99) < 0.05                                         # in a thousandth of a second the grains only drift on, a few die
+
+
 def test_speed():
     for name, cues, t, limit in (("giant", GIANT, 69.0, 0.060), ("finale", FINALE, 82.0, 1.5)):
         times = []
@@ -139,5 +163,6 @@ if __name__ == "__main__":
     test_styles()
     test_sources()
     test_energy()
+    test_grains()
     test_speed()
     print("pyro OK")

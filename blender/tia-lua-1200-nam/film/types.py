@@ -12,18 +12,22 @@ import numpy as np
 
 @dataclass
 class Segments:
-    """Glowing streaks. a, b (n, 3): the two ends in metres; rgb (n, 3): intensity of the whole streak, averaged over the shutter; r (n,): radius in metres."""
+    """Glowing streaks. a, b (n, 3): the two ends in metres; rgb (n, 3): intensity of the whole streak, averaged over the shutter; r (n,): radius in metres.
+    one (n,), may be missing: 1 for a single spark that flew from b to a while the shutter was open, 0 for a trail that glows along its whole length,
+    2 for the line of a single spark as sweep() leaves it, drawn as a needle."""
     a: np.ndarray
     b: np.ndarray
     rgb: np.ndarray
     r: np.ndarray
+    one: np.ndarray | None = None
 
     @staticmethod
     def join(parts: list["Segments"]) -> "Segments":
         parts = [p for p in parts if p is not None and len(p.a)]
         if not parts:
             return Segments(np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0))
-        return Segments(*(np.concatenate([getattr(p, k) for p in parts]) for k in ("a", "b", "rgb", "r")))
+        one = np.concatenate([np.zeros(len(p.a), np.uint8) if p.one is None else p.one for p in parts])
+        return Segments(*(np.concatenate([getattr(p, k) for p in parts]) for k in ("a", "b", "rgb", "r")), one)
 
 
 @dataclass
