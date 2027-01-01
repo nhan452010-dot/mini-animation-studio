@@ -28,7 +28,8 @@ def landing():
                 for k in range(4):
                     a = np.linspace(0, 2 * np.pi, 32)
                     g.add(
-                        *geo.tube(np.stack([x + 0.056 * np.cos(a), y + 0.056 * np.sin(a), 0.44 + 0.011 * k + 0.003 * np.sin(a)], 1), 0.006), mat=1
+                        *geo.tube(np.stack([x + 0.056 * np.cos(a), y + 0.056 * np.sin(a), 0.44 + 0.011 * k + 0.003 * np.sin(a)], 1), 0.006),
+                        mat=1,
                     )
 
     # Each clump has its own lean. Split leaves fall away from the stiff central stem.
@@ -128,6 +129,30 @@ def resolve(near, shade, colours, hdr, z, sky):
                 z[y, x] = total / hits
 
 
+def clip(cam, v, tri, mat):
+    """Cut the long timbers at the near plane before projection as the camera passes above them."""
+    depth = (v - cam.pos) @ cam.forward
+    inside = depth[tri] >= 0.01
+    keep = inside.all(axis=1)
+    points, faces, materials = [], [], []
+    for i in np.flatnonzero(~keep & inside.any(axis=1)):
+        poly = []
+        a = tri[i, -1]
+        for b in tri[i]:
+            if (depth[a] >= 0.01) != (depth[b] >= 0.01):
+                poly.append(len(v) + len(points))
+                points.append(v[a] + (v[b] - v[a]) * ((0.01 - depth[a]) / (depth[b] - depth[a])))
+            if depth[b] >= 0.01:
+                poly.append(b)
+            a = b
+        for j in range(2, len(poly)):
+            faces.append([poly[0], poly[j - 1], poly[j]])
+            materials.append(mat[i])
+    if points:
+        return np.vstack([v, points]), np.vstack([tri[keep], faces]), np.concatenate([mat[keep], materials])
+    return v, tri[keep], mat[keep]
+
+
 def layer(cam, size, lights, look, actors=None):
     bank, still = place()
     objects = [bank, *(still if actors is None else actors)]
@@ -135,6 +160,7 @@ def layer(cam, size, lights, look, actors=None):
     offsets = np.cumsum([0] + [len(o[0]) for o in objects])
     tri = np.vstack([o[1] + offsets[i] for i, o in enumerate(objects)])
     mat = np.concatenate([o[2] for o in objects])
+    v, tri, mat = clip(cam, v, tri, mat)
     albedo = np.array(
         [
             [0.085, 0.054, 0.032],

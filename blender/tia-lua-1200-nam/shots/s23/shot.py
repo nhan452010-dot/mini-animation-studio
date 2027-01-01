@@ -76,6 +76,7 @@ def frame(t, size, quality):
     cam = camera_at(S, t)
     view = world.lake(cam, size)
     blooms, lights = field(t)
+    # The beams of the shared jetty cross the near plane on the way up. Clip in world space.
     front = jetty.layer(cam, size, lights, S["look"], actors(t))
     view = world.over(front, view)
     power = sum((li.rgb / (li.pos @ li.pos + 2) for li in lights), np.zeros(3))
