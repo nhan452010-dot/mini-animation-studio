@@ -107,10 +107,15 @@ def guides(body,t,paint,crew):
             y0,z0 = v[:,1].copy(),v[:,2]-1.34
             v[:,1] = np.cos(angle)*y0-np.sin(angle)*z0+.148*arm*lift
             v[:,2] = np.sin(angle)*y0+np.cos(angle)*z0+1.34
-            lean = np.clip((v[:,2]-.31)/.95,0,1)
+            # Brace outside the sacks. Keep the forward boot planted while
+            # the knees and hips take the shift in weight.
+            back = .115+.095*(v[:,0]*np.sign(x)>0)
+            v[:,1] -= back*np.clip((.79-v[:,2])/.55,0,1)
+            v[:,1] += .083*lift*np.exp(-((v[:,2]-.51)/.15)**2)
+            lean = np.clip((v[:,2]-.65)/.63,0,1)
             v[:,1] += lean*(.058+.264*lift)
             # Keep both hands just outside the wrapped paper.
-            reach = np.sqrt(x*x+y*y)-np.sqrt(np.maximum(0.,.61**2-(v[:,2]-body[2])**2-v[:,0]**2))
+            reach = np.sqrt(x*x+y*y)-np.sqrt(np.maximum(0.,.614**2-(v[:,2]-body[2])**2-v[:,0]**2))
             v[:,1] = np.minimum(v[:,1],reach)
         paint(v@geo.rot([0,0,1],np.radians(yaw)).T+[x,y,0],tri,mat)
 

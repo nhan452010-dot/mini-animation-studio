@@ -11,19 +11,28 @@ def site():
     from realkit import geo
     g = geo.Geo()
     a = np.arange(192)*np.pi/96
-    profile = [(BORE,-5),(BORE,.29),(.64,LIP),(.85,LIP),(RIM,.29),(RIM,0)]
-    for i,((r,h),(s,z)) in enumerate(zip(profile,profile[1:])):
+    profile = [(BORE,-5),(BORE,.291),(.635,.299),(.64,LIP),(.647,LIP),(.649,.298),(.652,LIP),
+               (.752,LIP),(.754,.298),(.756,LIP),(.839,LIP),(.841,.299),(.843,LIP),(.854,LIP),(RIM,.29),(RIM,0)]
+    for (r,h),(s,z) in zip(profile,profile[1:]):
         v = np.vstack([np.column_stack([q*np.cos(a),q*np.sin(a),np.full_like(a,w)]) for q,w in [(r,h),(s,z)]])
-        g.add(v,None,geo.grid_quads(2,len(a)),mat=0 if i<5 else 1)
+        g.add(v,None,geo.grid_quads(2,len(a)),mat=0)
     for i in range(16):
         x,y = .71*np.cos(i*np.pi/8),.71*np.sin(i*np.pi/8)
-        g.add(*geo.tube([[x,y,LIP],[x,y,LIP+.04]],.031,n=6))
-    v,tri = geo.icosphere(4)[:2]
+        for n,r,z0,z1 in [(32,.046,0,.006),(6,.035,.006,.034),(32,.018,.034,.041)]:
+            g.add(*geo.tube([[x,y,LIP+z] for z in (z0,z1-.002,z1)], [r,r,r-.002], n=n))
+    v,tri = geo.icosphere(5)[:2]
     rng = np.random.default_rng(92)
+    rng.uniform(size=48)  # S15 draws three twists per bolt before shaping the sacks.
     for i in range(10):
-        sack = np.sign(v)*abs(v)**.62*[.187,.32,.124]+[1.13,0,.124]
-        sack[:,2] *= 1+.04*np.sin(16*v[:,0]+21*v[:,1]+i)*np.exp(-3*abs(v[:,2]))
-        g.add(sack@geo.rot([0,0,1],i*np.pi/5+rng.uniform(-.02,.02)).T,tri,mat=2)
+        x,y,z = v.T
+        phase = rng.uniform(0,6)
+        fold = .035*np.sin(x*23+y*16+phase+z*3)*np.exp(-abs(z)*3)
+        q = np.sign(v)*abs(v)**.57
+        q[:,2] *= 1+fold+.04*np.sin(y*13+phase)
+        q[:,:2] *= (1+fold+.06*np.exp(-abs(z)*9))[:,None]
+        turn = i*np.pi/5+rng.uniform(-.015,.015)
+        sack = q*[.21,.327,.136]+[rng.uniform(1.1,1.14),0,.138]
+        g.add(sack@geo.rot([0,0,1],turn).T,tri,mat=2)
     g.add(*geo.tube([WORK-[0,0,2.5],WORK+[0,0,.24]],.024))
     return g
 
