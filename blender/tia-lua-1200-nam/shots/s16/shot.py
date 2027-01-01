@@ -86,13 +86,15 @@ def shell(out, t, cam, size):
     """Exact nearest intersection with the 1.2 m paper sphere. It shares our velocity, so the valley streaks behind it."""
     point = spark_at(S, t)
     q = point["pos"] - cam.pos
-    k = ease(63.2, 64.47, t)
+    # The two paths overshoot by 1.5 m between their last keys in world
+    # space. Interpolate the remaining separation in the tracking frame.
+    stop = ease(63.7, 64.4, t)
+    if t > 63.7:
+        start = spark_at(S, 63.7)["pos"] - camera_at(S, 63.7).pos
+        end = spark_at(S, 64.5)["pos"] - camera_at(S, 64.5).pos
+        q = start*(1-stop) + end*stop
+    k = ease(63.2, 64.4, t)
     pole = (1-k)*np.array([.30, -.42, -.42]) - k*q/np.linalg.norm(q)*.666
-    # Ground-space interpolation of two fast paths overshoots by 1.5 m between
-    # their last keys. Ease the separation in the tracking frame for the eclipse.
-    stop = ease(63.78, 64.4, t)
-    ray = spark_at(S, 64.5)["pos"] - camera_at(S, 64.5).pos
-    q += stop*(ray-q)
     centre = q - .666*pole/np.linalg.norm(pole)
     d = directions(cam, size)
     along = d@centre
