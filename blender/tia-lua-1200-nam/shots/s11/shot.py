@@ -3,13 +3,14 @@ from functools import lru_cache
 
 import numpy as np
 
-from film import Light, camera_at, shot
+from film import FILM, Light, Segments, camera_at, shot, spark_at
 from kits import world
 from kits.pyro.palette import colour
 from shots.s11 import s11_bench as bench
+from shots.s11 import s11_spatula as spatula
+from shots.s11.s11_sparks import spray
 from shots.s11.s11_gas import march
 from kits.pyro.flight import smooth
-from film import spark_at, FILM
 
 S = shot("S11")
 FLAMES = [c for c in S["pyro"] if c["kind"] == "flame"]
@@ -20,6 +21,7 @@ SAMPLES = {"look": 24, "draft": 48, "final": 128}
 
 @lru_cache(1)
 def prepare(size, quality):
+    spatula.plate(size, SAMPLES[quality])
     return world.plates("s11", bench.build, camera_at(S, S["t0"]), size, [LAMP], heart=(0, 0, 0), spp=SAMPLES[quality], shine=True)
 
 
@@ -43,4 +45,6 @@ def frame(t, size, quality):
         height = cue["height"] * (.04 + .96*gain) * breath
         march(view.hdr, view.z, x, y, depth, cam.focal(size[1])/depth, radius, height, t, hue, "colour" in cue, flash,
               {"look": 36, "draft": 56, "final": 96}[quality], -cam.forward[2])
-    return world.finish(S, t, cam, view, lights=lights)
+    spatula.lay(view, cam, size, SAMPLES[quality], lights, S["look"], t, [c["t"] for c in BLASTS])
+    sparks = Segments.join([spray(c, t, cam) for c in BLASTS])
+    return world.finish(S, t, cam, view, sparks, lights=lights)
