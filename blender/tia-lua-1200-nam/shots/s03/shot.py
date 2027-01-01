@@ -3,10 +3,11 @@ from functools import lru_cache
 
 import numpy as np
 
-from film import Camera, Light, camera_at, shot
+from film import Camera, Light, Segments, camera_at, shot
 from kits import world
 from kits.pyro import api as pyro
 from shots.s03 import s03_workshop as workshop
+from shots.s03 import s03_flight as flight, s03_fire as fire
 
 S = shot("S03")
 BANG, ROOF, *REST = S["pyro"]
@@ -22,6 +23,9 @@ def plate(size, quality, opened):
 
 
 def prepare(size, quality):
+    flight.cast()
+    for name in ("window-fire", "roof-fire", "smoke-column"):
+        fire.element(name)
     for opened in (False, True):
         plate(size, quality, opened)
 
@@ -33,23 +37,28 @@ def frame(t, size, quality):
     cam = Camera(p.cam.pos, cam.right, cam.up, cam.forward, angle)
     lights = illumination(t)
     view = world.relit(p, lights, cam, S["look"])
-    return world.finish(S, t, cam, view, embers(t, cam), lights, move=(cam, cam))
+    mountains = view.sky > .001
+    if mountains.any():
+        fire.mountains(cam,view,S,t)
+    fire.blaze(cam,view,S,t)
+    layers(view,cam,t,size)
+    sparks = Segments.join([embers(t,cam),flight.trails(t,S,cam)])
+    return world.finish(S,t,cam,view,sparks,lights,flight.sleeve(t,S),move=(cam,cam))
 
 
 def illumination(t):
     # The quick white pressure front reaches the trees well before the red afterglow.
     a, b = t - BANG["t"], t - ROOF["t"]
     flash = lambda s: np.exp(-11*s) if s >= 0 else 0
-    glow = 1 + .14*np.sin(17*a) + .09*np.sin(32*a)
+    glow = 1 + .18*np.sin(17*a) + .09*np.sin(32*a)
     fire = np.array([1., .285, .043])
     hot = np.array([1., .79, .54])
-    powers = [16, 7, 7, 108 if b >= 0 else 4, 90]
+    powers = [24, 11, 11, 168 if b >= 0 else 4, 165]
     bursts = [210*flash(a), 95*flash(a), 95*flash(a), 880*flash(b), 2100*flash(a)+350*flash(b)]
     return [Light(li.pos, k*glow*fire + v*hot, li.size) for li, k, v in zip(LAMPS, powers, bursts)]
 
 
 def embers(t, cam):
-    from film import Segments
     from kits.pyro import grains
     parts = []
     for cue in (BANG, ROOF, REST[-1]):
@@ -73,3 +82,18 @@ def embers(t, cam):
     for p in (fire.a, fire.b):
         p[:,2] = np.maximum(p[:,2], -.23*p[:,2])
     return fire
+
+
+def layers(view,cam,t,size):
+    total = np.zeros_like(view.hdr)
+    free = np.zeros_like(view.sky)
+    count = 5 if size[0] > 1000 else 3
+    for j,dt in enumerate(np.linspace(-1/120,1/120,count)):
+        image,z = view.hdr.copy(),view.z.copy()
+        flight.debris(t+dt,S,cam,size,image,z)
+        flight.people_at(t+dt,S,cam,size,image,z)
+        total += image
+        free += z >= view.z
+        if j == count//2:
+            depth = z
+    view.hdr,view.z,view.sky = total/count,depth,view.sky*free/count
