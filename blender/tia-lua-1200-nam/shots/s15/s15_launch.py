@@ -30,9 +30,18 @@ def rise(hdr, depth, forward, right, up, f, height, age):
                 hit += 1
                 nx,ny,nz = s*x/.6,s*y/.6,(s*z+d)/.6
                 longitude = np.arctan2(ny,nx)+3*t
-                paper = 1+.12*np.sin(71*longitude)+.07*np.cos(131*nz+2*longitude)
-                if abs(np.cos(2*longitude)) < .052 or abs(nz-.87)<.012:
-                    paper *= .28
+                # Match the seven laps of kraft on the descending shell.
+                # The lifting slings are gone. Keep seams fixed to the paper
+                # through all sixteen shutter samples, including at the pole.
+                lat = np.arcsin(min(1.,max(-1.,nz)))*7/np.pi+3.5
+                row = min(6,int(lat))
+                count = round(63*np.sin((row+.5)*np.pi/7))
+                strip = (longitude/(2*np.pi)*count-.5*(row%2)-.12*np.sin(2*(lat-row)+row))%count
+                paper = 1+.215*np.sin(int(strip)*74.3+row*27.8)
+                paper *= 1-.22*np.exp(-31*(strip%1))-.15*np.exp(-80*(lat-row))
+                paper *= 1+.045*np.sin(nx*413+ny*57)*np.cos(ny*269+nz*73)
+                if abs(nz-.362)<.011:
+                    paper *= .48
                 grazing = max(.0,1-np.sqrt(disc)/.6)
                 light += paper*(.05+.23*max(0.,nx-ny)+4*grazing**3)*np.exp(-10*max(t-.14,0))
             if hit:

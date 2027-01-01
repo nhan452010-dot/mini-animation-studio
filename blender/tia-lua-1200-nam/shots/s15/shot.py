@@ -54,7 +54,7 @@ def charge(cam, age):
     m = heads.r<BLAST["radius"]*.5
     a,b = heads.a[m],heads.b[m]
     fraction = rng.uniform(.12,.74,(len(a),1))
-    tips = Segments(a,a+(b-a)*fraction,heads.rgb[m]*.14,heads.r[m]*.042)
+    tips = Segments(a,a+(b-a)*fraction,heads.rgb[m]*.037,heads.r[m]*.029)
     return Segments.join([dust,tips])
 
 
@@ -69,7 +69,7 @@ def burn(t, pos):
     trail += kick*(u[:,None]+.008)
     e = rng.uniform(.00005,.002,len(u))*np.exp(-u*46)
     embers = Segments(trail,trail-kick*np.minimum(u[:,None],1/100),e[:,None]*black_body(1500+2200*np.exp(-45*u)),.0015*np.ones(len(e)))
-    coal = Segments(pos[None],pos[None],np.array([[.18,.128,.064]]),np.array([.011]))
+    coal = Segments(pos[None],pos[None],np.array([[.0038,.0027,.00145]]),np.array([.004]))
     return Segments.join([embers, coal, pyro.segments([FUSE],t)])
 
 
@@ -126,7 +126,9 @@ def frame(t, size, quality):
         hdr += gas[...,None]*np.array([32.,12.,4.])
         if age >= 1/6-1e-6 and t < S["black"][1][0]:
             rise(hdr,z,cam.forward,cam.right,cam.up,cam.focal(h),cam.pos[2],age-1/6)
-    fire.one = np.full(len(fire.a),2,np.uint8)
+    # A needle tapers to zero at both ends. The stationary coal would
+    # disappear if the renderer applied that envelope to a point.
+    fire.one = np.where(np.any(fire.a!=fire.b,axis=1),2,0).astype(np.uint8)
     keep = cam.view(fire.a)[:,2] > .4
     sparks(hdr,z,cam,Segments(*(v[keep] for v in (fire.a,fire.b,fire.rgb,fire.r,fire.one))))
     if t>=S["black"][1][1]:
@@ -139,5 +141,9 @@ def smoke():
     rng = np.random.default_rng(BLAST["seed"])
     a = np.ones((512,512),'f')
     for n in (5,11,21,43,95,192):
-        a += cv2.resize(rng.normal(0,.27/n**.16,(n,n)).astype('f'),a.shape,interpolation=cv2.INTER_CUBIC)
+        # Interpolate across the tile boundary too. Resizing each octave
+        # with clamped edges cut a visible rectangle into the flash.
+        field = rng.normal(0,.27/n**.16,(n,n)).astype('f')
+        uv = np.arange(len(a),dtype='f')*n/len(a)
+        a += cv2.remap(field,*np.meshgrid(uv,uv),cv2.INTER_CUBIC,borderMode=cv2.BORDER_WRAP)
     return np.maximum(.03,a)
