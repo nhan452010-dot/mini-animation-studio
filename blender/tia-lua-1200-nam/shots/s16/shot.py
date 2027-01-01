@@ -5,13 +5,15 @@ from functools import lru_cache
 import cv2
 import numpy as np
 
-from film import Light, Segments, camera_at, shot, spark_at
+from film import Light, Segments, camera_at, path_at, shot, spark_at
 from film.camera import Camera
 from kits import world
 from kits.pyro import api as pyro
 from kits.world import valley
 from kits.world.sky import directions
 from s16_cloud import cloud, crossing
+from s16_field import festival, flash
+from s16_paper import embers, overlaps
 
 S = shot("S16")
 MOON = np.array(S["look"]["moon"]["dir"])
@@ -47,12 +49,16 @@ def ground(cam, d, t):
     draw = lambda layer: cv2.remap(layer, u, v, cv2.INTER_LINEAR)
     land = draw(p.dome)*[.038, .046, .084] + draw(p.own)*1.3
     land += draw(p.lit[0])*GOLD*(.4 + 7*np.exp(-6*(t-60)))
-    land += draw(p.wet)[..., None]*[.003, .008, .025]
+    wet = draw(p.wet)[..., None]
+    wave = .45 + .2*np.sin(x*.45 + y*2-t*4) + .19*np.sin(y*5 + x*.13 + t*2)
+    land *= 1 - .94*wet
+    land += wet*wave[..., None]*[.006, .013, .037]
+    flash(land, x, y, t)
     land *= (1-ease(1050, 2110, z))[..., None]
-    lamps = valley.lanterns(t, 1.2)
+    lamps = valley.lanterns(t, 2.7)
     a = lamps.a * [-1, -1, 1] - [0, 530, valley.height(0., -530.)+.3]
     fire = Segments(a, a, lamps.rgb, lamps.r, np.ones(len(a), np.uint8))
-    return land, z, fire
+    return land, z+10, Segments.join([fire, festival()])
 
 
 def background(t, cam, size):
@@ -107,20 +113,31 @@ def shell(out, t, cam, size):
     rgb += silver[:, None]*np.array([.68, .81, 1.2])
     dist_to_fuse = np.linalg.norm(.6*n + centre-q, axis=1)
     glow = (point["power"]*(1-ease(64.22, 64.41, t)))*.0035/(dist_to_fuse**2+.0001)
-    out.hdr[i] = rgb + glow[:, None]*GOLD
+    out.hdr[i] = (rgb + glow[:, None]*GOLD)*overlaps(n, t) + .003*(1-stop)
     out.z[i] = dist*(d[i]@cam.forward)
+    embers(out, S, cam, centre+cam.pos, .666*pole/np.linalg.norm(pole), t, size)
 
 
 def frame(t, size, quality):
     cam = camera_at(S, t)
-    shutter = (1-.69*ease(61.48, 63.17, t))/58
+    shutter = (1-.93*ease(61.43, 61.83, t))*(1-ease(64., 64.4, t))/72
     def lens(at):
         c = camera_at(S, np.clip(at, 60, 64.5), jolt=t)
         return replace(c, vfov=cam.vfov)
     view, lamps = background(t, cam, size)
-    sparks = pyro.segments(S["pyro"], t, shutter)
-    sparks.rgb *= (1-ease(61.38, 62.16, t))**3
-    fire = Segments.join([lamps, sparks])
+    jet, dust = S["pyro"]
+    # Solve in the translating frame: fresh shavings inherit most of the shell's
+    # speed. The detached grains in the air get the full shutter travel.
+    source = {**jet, "pos": [0, 0, 0]}
+    path = source.pop("path")
+    sparks = pyro.segments([source], t, shutter)
+    here = path_at(path, t)
+    past = path_at(path, t-shutter)
+    sparks.a += here
+    sparks.b += past + .15*(here-past)
+    sparks.rgb *= .024*(1-ease(61.36, 61.77, t))**2
+    haze = pyro.segments([dust], t, shutter)
+    fire = Segments.join([lamps, sparks, haze])
     move = (lens(t-shutter/2), lens(t+shutter/2))
     out = world.finish(S, t, cam, view, fire, own_spark=True, move=move)
     shell(out, t, cam, size)

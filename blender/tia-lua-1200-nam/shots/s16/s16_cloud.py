@@ -86,7 +86,7 @@ def crossing(view, cam, d):
         r = np.clip(reach, -40, 40)
         u = cam.pos[0] + d[..., 0]*r
         v = cam.pos[1] + d[..., 1]*r
-        turbulence = cv2.remap(field(), 8*u+144*i, 8*v+327*i, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        turbulence = cv2.remap(field(), (8*u+144*i).astype(np.float32), (8*v+327*i).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
         radius = np.hypot(u, v)
         edge = np.maximum(0, radius + 1.5*turbulence - 2.6)
         through = np.exp(-.5*(dz/7.4)**2)
