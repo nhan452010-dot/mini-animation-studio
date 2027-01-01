@@ -9,6 +9,7 @@ from kits import world
 from kits.pyro import api as pyro
 from kits.pyro import grains
 from kits.pyro.palette import black_body, colour
+from shots.s09.s09_bench import furniture, tongues
 from shots.s09.s09_intaglio import SCALE, impression
 
 S = shot("S09")
@@ -38,7 +39,7 @@ def jump(t, eye):
             power = rng.uniform(.4, 1.4, n) * c["power"]
             sink = np.full(n, 981 / c["drag"])
             tail = grains.shed(origin, velocity, c["drag"], np.zeros_like(velocity), sink, 1 / c["drag"], life, power, colour("gold"), colour("amber"),
-                               np.full(n, .43), age, .18, 1 / 60, eye * 100, seed, near=175, scatter=6, grain=.018, short=1.45)
+                               np.full(n, .43), age, .18, 1 / 60, eye * 100, seed, near=310, scatter=11, grain=.018, short=1.45)
             tail.a /= 100
             tail.b /= 100
             tail.r /= 100
@@ -47,15 +48,20 @@ def jump(t, eye):
             parts.append(tail)
     jet = pyro.segments(JETS, t)
     jet.one = np.ones(len(jet.a), np.uint8)
-    return Segments.join([jet, *parts])
+    # A hot point at the leading end of each shutter streak.
+    tips = Segments(jet.a, jet.a, jet.rgb * .31, jet.r * .75)
+    hero = spark_at(S, t)
+    p = hero["pos"][None]
+    point = Segments(p, p, colour("gold")[None] * .00092 * hero["power"], np.array([hero["r"] * .52]))
+    return Segments.join([jet, tips, point, *parts])
 
 
-def scorch(x, y, hdr, z, t):
+def scorch(x, y, hdr, z, t, pos):
     age = t - FLAME["t"] + .1
     if age <= 0:
         return
     cx, cy, _ = FLAME["pos"]
-    radius = .112 * age ** .76
+    radius = .098 * age ** .76
     d = np.hypot((x - cx - .038) * 1.02, (y - cy + .035) * 1.15)
     region = (d < radius + .038) & (x > .094) & (x < .31)
     p = np.column_stack((x[region], y[region]))
@@ -64,9 +70,12 @@ def scorch(x, y, hdr, z, t):
     h = hdr[region] * b.shade[:, None] * (1 - b.toast[:, None] * [.45, .77, .95])
     h = h * (1 - b.char[:, None]) + .008 * b.char[:, None]
     h = h * (1 - b.hole[:, None]) + .00065 * b.hole[:, None]
-    h += b.rim[:, None] * 19 * black_body(1780)
+    heat = .55 + .45 * np.sin(p[:, 0] * 277 + p[:, 1] * 329 - 12 * t)
+    h += (b.rim * (3 + 22 * heat))[:, None] * black_body(1370 + 640 * heat)
+    h += ((1 - b.hole) * np.exp(-abs(spread) * 43))[:, None] * [.23, .053, .004]
     hdr[region] = h * (1 - b.flakes[:, None]) + b.flakes[:, None] * [.15, .061, .01]
     z[region] -= b.lift + b.flake_lift
+    tongues(hdr, x, y, pos, t, t - FLAME["t"], cx + .038, cy - .035, radius, FLAME["height"])
 
 
 def bench(cam, size, quality, t, lights):
@@ -78,7 +87,9 @@ def bench(cam, size, quality, t, lights):
     z = -float(cam.pos[2]) / dz
     x, y = float(cam.pos[0]) + dx * z, float(cam.pos[1]) + dy * z
     empty = np.zeros_like(z)
-    paper = (abs(x) < .31) & ((abs(y + .42) < .43) | (abs(y - .52) < .43))
+    grain = np.sin(x * 1917 + y * 4677) + np.sin(x * 3319 - y * 2155)
+    edge = np.maximum(abs(x) - .31, np.minimum(abs(y + .42), abs(y - .52)) - .43)
+    paper = edge + .00023 * grain + .00034 * np.sin(142 * (x + y)) < 0
     texture = np.zeros((*z.shape, 2), np.float32)
     for cy, drawing in zip((-.42, .52), prepare(size, quality)):
         texture += cv2.remap(drawing, (.31 + x) * (1000 * SCALE), (.43 + cy - y) * (1000 * SCALE), cv2.INTER_LINEAR)
@@ -86,6 +97,7 @@ def bench(cam, size, quality, t, lights):
     sepia = np.array(key["rgb"], np.float32)
     candle = (1 + .04 * np.sin(17 * t)) * .53 / (.16 + (x - .46)**2 + (y - .14)**2)
     illumination = candle[..., None] * sepia + np.array(S["look"]["ambient"], np.float32)
+    illumination *= (.16 + 1.18 * np.exp(-((x - .095)**2 / .062 + (y - .25)**2 / .74)))[..., None]
     for li in lights:
         a, b, height = map(float, li.pos)
         falloff = height / ((x - a)**2 + (y - b)**2 + height**2 + float(li.size)**2 + .0001)**1.5
@@ -97,7 +109,9 @@ def bench(cam, size, quality, t, lights):
     glint = np.exp(-((x - .3 * y - .26 + float(cam.pos[0])) / .09)**2)
     alb = np.where(paper, texture[..., 0] + 2.7 * glint * texture[..., 1], .034)
     hdr = (alb[..., None] * illumination).astype(np.float32)
-    scorch(x, y, hdr, z, t)
+    hdr *= (1 + .043 * grain + .27 * np.exp(-abs(edge) * 721))[..., None]
+    furniture(hdr, z, x, y, cam.pos, t)
+    scorch(x, y, hdr, z, t, cam.pos)
     return world.View(hdr, z, empty, empty)
 
 
@@ -106,5 +120,5 @@ def frame(t, size, quality):
     lights = pyro.lights(S["pyro"], t)
     view = bench(cam, size, quality, t, lights)
     fire = jump(t, cam.pos)
-    move = tuple(camera_at(S, np.clip(t + dt, S["t0"], S["t1"])) for dt in (-1 / 120, 1 / 120))
-    return world.finish(S, t, cam, view, fire, lights, move=move)
+    move = tuple(camera_at(S, np.clip(t + dt, S["t0"], S["t1"])) for dt in (-1 / 1000, 1 / 1000))
+    return world.finish(S, t, cam, view, fire, lights, own_spark=True, move=move)
