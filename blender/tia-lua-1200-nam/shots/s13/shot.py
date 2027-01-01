@@ -83,16 +83,27 @@ def guides(body,t,paint,crew):
     from realkit import geo
     for x,y,yaw,k in CREW:
         v,tri,mat = crew[k]
+        v = v.copy()
+        # The stock pose looks up. Follow the descending load around the neck,
+        # easing into the coat so the helmet stays rigid with the skull.
+        pitch = np.clip(np.arctan2(body[2]-1.55,np.hypot(x,y))-.39,-.98,.2)
+        neck = np.clip((v[:,2]-1.39)/.10,0,1)
+        angle = pitch*neck*neck*(3-2*neck)
+        y0,z0 = v[:,1]-.03,v[:,2]-1.46
+        v[:,1] = .03+np.cos(angle)*y0-np.sin(angle)*z0
+        v[:,2] = 1.46+np.sin(angle)*y0+np.cos(angle)*z0
         if k:
             # Bend the elbows up first. Meet the paper with the palms and
             # withdraw just before the load passes the collar.
-            v = v.copy()
             lift = np.clip((t-S["t0"]-.38)*2.6,0,1)*np.clip((body[2]-.75)*3,0,1)
             dz = np.clip(body[2]-1.22,-.22,.65)
             # Rotate about the shoulder rather than stretching out the forearm.
             arm = np.maximum(np.clip((abs(v[:,0])-.144)*13,0,1),np.clip((v[:,1]-.145)*10,0,1))
             arm *= np.clip((v[:,2]-.95)*12,0,1)*np.clip((1.46-v[:,2])*10,0,1)
-            angle = lift*(.36+1.42*dz)*arm
+            # The far guide releases first. Bring the palms back down as
+            # the load clears the hands instead of holding an empty cradle.
+            drop = np.clip((.96-body[2]+.055*np.sign(x))/.55,0,1)
+            angle = (lift*(.36+1.42*dz)-.64*drop*drop*(3-2*drop))*arm
             y0,z0 = v[:,1].copy(),v[:,2]-1.34
             v[:,1] = np.cos(angle)*y0-np.sin(angle)*z0+.148*arm*lift
             v[:,2] = np.sin(angle)*y0+np.cos(angle)*z0+1.34
