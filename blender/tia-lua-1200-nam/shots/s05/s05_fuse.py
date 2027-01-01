@@ -23,28 +23,28 @@ def light(c,t,head):
     age = t-times
     i = np.flatnonzero((age>=0)&(age<2/30))
     if not len(i):
-        return [Light(head["pos"],np.array([.21,.071,.014]),.12)]
+        return [Light(head["pos"],np.array([1.17,.42,.058]),.12)]
     pulse = (.95+.7*np.sin(33*times[i])+.28*np.sin(77*times[i]))*(1+1.9*rnd.uniform(c["seed"],i,10)**2)
     energy = (.36+1.12*(age[i]<1/30))*pulse
     # Combine coincident charges at their centre of energy.
-    return [Light(np.average(centres[i],axis=0,weights=energy),np.array([1.,.53,.205])*energy.sum()*.62,.23)]
+    return [Light(np.average(centres[i],axis=0,weights=energy),np.array([1.,.53,.205])*energy.sum()*.87,.23)]
 
 
 def shower(c,t,cam,head):
     times,centres = knots(c)
-    metal = pyro.segments([c],t,1/95)
+    metal = pyro.segments([c],t,1/165)
     white = np.linalg.norm(metal.a-metal.b,axis=1)<1.e-6
     metal.one = np.ones(len(metal.r),np.uint8)
     metal.rgb *= np.where(white,.084,.015)[:,None]
-    metal.r[white]*=.28
+    metal.r[white]*=.235
     parts = [metal]
     for i in np.flatnonzero((times<t)&(times>t-.31)):
         n = c["sparks"]
         j = i*n+np.arange(n)
         v = rnd.directions(c["seed"],j,2)*(c["speed"]*(.3+.7*rnd.uniform(c["seed"],j,5)))[:,None]
         life = .34*(.4+.6*rnd.uniform(c["seed"],j,6))
-        parts.append(grains.shed(centres[i],v,4.,np.tile([1.2,.3,0.],(n,1)),np.full(n,9.81/4),.25,life,np.full(n,.00056),
-                                 [1,.49,.061],[1,.19,.004],np.full(n,.42),t-times[i],.114,1/100,cam.pos,int(i)+37,
+        parts.append(grains.shed(centres[i],v,4.,np.tile([1.2,.3,0.],(n,1)),np.full(n,9.81/4),.25,life,np.full(n,.00031),
+                                 [1,.49,.061],[1,.19,.004],np.full(n,.42),t-times[i],.114,1/300,cam.pos,int(i)+37,
                                  most=96,scatter=.16,grain=.00057,metal=.11))
     # Fast fragments strike the stones and come back up, losing energy.
     i = np.flatnonzero((times<t)&(times>t-.48))
@@ -63,15 +63,19 @@ def shower(c,t,cam,head):
     parts.append(Segments(p,q,e[:,None]*[1,.34,.048],np.full(len(j),.00073),np.ones(len(j),np.uint8)))
     if t>=c["t1"]:
         parts.append(spin(t-c["t1"],head["pos"]))
-    return Segments.join(parts)
+    fire = Segments.join(parts)
+    fire.rgb[:,2] *= .31
+    fire.rgb[:,1] *= 1.14
+    return fire
 
 
 def spin(age,origin):
-    u = np.linspace(0,min(.088,age),175)
+    rng = np.random.default_rng(139)
+    u = rng.uniform(0,min(.088,age),155)
     theta = (age-u)*96
-    r = .015+u*1.74
-    p = origin+np.stack((r*np.cos(theta),r*np.sin(theta),u*.39),axis=1)
-    return Segments(p,p-[0,.006,0],(.00014*(1-u/.09)**2)[:,None]*[1,.52,.09],np.full(len(u),.00088),np.ones(len(u),np.uint8))
+    r = .009+u*rng.uniform(1.05,2.4,len(u))
+    p = origin+np.stack((r*np.cos(theta),r*np.sin(theta),u*rng.uniform(-.35,.76,len(u))),axis=1)
+    return Segments(p,p-[0,.003,0],(.00024*(1-u/.09)**2)[:,None]*[1,.52,.09],np.full(len(u),.00088),np.ones(len(u),np.uint8))
 
 
 def smoke(c,t):
@@ -79,7 +83,7 @@ def smoke(c,t):
     i = np.flatnonzero((t>times)&(t-times<1.6))
     a = t-times[i]
     pos = centres[i]+rnd.directions(c["seed"],i,27)*np.sqrt(a[:,None])*.54+a[:,None]*[.31,.11,.58]
-    return Puffs(pos,.045+.69*np.sqrt(a),.31*(1-a/1.6),i+81.)
+    return Puffs(pos,.045+.69*np.sqrt(a),.55*(1-a/1.6),i+81.)
 
 
 @lru_cache(maxsize=1)
@@ -113,7 +117,7 @@ def wrappers(c,t,cam,size,view,lights):
     li = lights[0]
     power = li.rgb[0]/(.11+np.sum((li.pos-p)**2,axis=1))
     glint = np.abs(rotations[:,:,2]@cam.forward)
-    shade = dye[active]*(.15+.85*glint)*(.105+.57*power)
+    shade = dye[active]*(.43+.84*glint)*(.24+.88*power)
     ink = shade[:,None]*[1,.018,.005]
     colour = (ink[:,None]*np.array([1.,1.,.47,.47])[None,:,None]).reshape(-1,3)
     triangles(*cam.project(corners.reshape(-1,3),size),f.reshape(-1,3),colour,view.hdr,view.z)
@@ -126,7 +130,7 @@ def wrappers(c,t,cam,size,view,lights):
     side = np.where(i%2,1,-1)
     end = attach+np.stack((side*.083,.024*np.sin(i),-.113+.017*np.sin(7*i)),1)
     distance = np.linalg.norm(attach-li.pos,axis=1)
-    light = .11+.67*li.rgb[0]/(.14+distance**2)
+    light = .22+.85*li.rgb[0]/(.14+distance**2)
     cord = np.vstack([li.pos,attach])
     tube(view,cam,size,cord[:-1],cord[1:],.0033,np.tile([.16,.048,.009],(len(i),1)))
     for lo,hi,rgb in [(0,.08,[.09,.025,.006]),(.08,.14,[.89,.42,.071]),(.14,.88,[.74,.012,.004]),(.88,.94,[.93,.4,.08]),(.94,1.,[.44,.008,.002])]:

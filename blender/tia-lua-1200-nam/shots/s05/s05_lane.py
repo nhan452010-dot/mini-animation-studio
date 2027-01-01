@@ -67,7 +67,7 @@ def surface(y,z,side):
             if rim>.038 and abs((a+.022)%.177-.0885)>.011 and abs((z-.12)%.261-.13)>.012:
                 if rim>.087 or (.05 < rim < .067):
                     shade = .31+.5*seed+.23*noise(y*2,z*2)+.1*noise(98*y,98*z)
-                    light = (.15+.66*math.exp(-((z-1.41)**2+u*u)*2.0))*shade
+                    light = (.079+.41*math.exp(-((z-1.41)**2+u*u)*2.0))*shade
                     return .2,.1,.036,light
         if .11<z<.57 and a>.12 and a<.77:
             wood*=.61
@@ -142,7 +142,7 @@ def ray(ox,oy,oz,dx,dy,dz,lights):
         r,g,b,emit = surface(y,z,side)
         nx = -side
     elif kind==5:
-        light = (.18+1.92*rim**2)*(1-.8*belt*belt)
+        light = (.135+1.83*rim**2)*(1-.8*belt*belt)
         if abs(belt)>.86:
             light=.011
         elif (belt*14)%1<.127:
@@ -153,7 +153,7 @@ def ray(ox,oy,oz,dx,dy,dz,lights):
         r,g,b,ny = .32*fold,.009*fold,.003*fold,-1.
     else:
         knot = .6+.33*noise((x+y)*42,z*3)+.12*noise(y*12,z*70)
-        r,g,b = .125*knot,.021*knot,.007*knot
+        r,g,b = .183*knot,.028*knot,.007*knot
         if kind==3:
             nx=-side
         else:
@@ -173,7 +173,7 @@ def ray(ox,oy,oz,dx,dy,dz,lights):
             nh = (nx*ux+ny*uy+uz)/math.sqrt((1+nx*nx+ny*ny)*(ux*ux+uy*uy+uz*uz)+1e-12)
             rough = .0017+.029*(1-wet)**3
             fresnel = .035+.55*(1-min(1.,abs(dz*inv)))**5
-            spec = wet*fresnel*rough*.08/(d2*(1-nh*nh+rough)**2)
+            spec = wet*fresnel*rough*.22/(d2*(1-nh*nh+rough)**2)
         R += (r*diffuse+spec)*lights[j,3]
         G += (g*diffuse+spec)*lights[j,4]
         B += (b*diffuse+spec)*lights[j,5]
@@ -196,6 +196,6 @@ def render(w,h,eye,basis,f,lights):
 
 def traced(cam,size,fire):
     gate = round(cam.pos[1]/3)
-    lights = [[*li.pos,*li.rgb] for li in fire]+[[s*1.46,3*i-.17,2.43,.47,.12,.024] for i in range(gate-1,gate+4) for s in (-1,1)]
+    lights = [[*li.pos,*li.rgb] for li in fire]+[[s*1.46,3*i-.17,2.43,.79,.154,.025] for i in range(gate-1,gate+4) for s in (-1,1)]
     hdr,z = render(*size,cam.pos,np.array([cam.right,cam.up,cam.forward]),cam.focal(size[1]),np.array(lights))
     return world.View(hdr,z,np.zeros_like(z),np.zeros_like(z))

@@ -3,6 +3,9 @@ import numpy as np
 
 from film import Camera,camera_at,shot,spark_at
 from kits import world
+from kits.look import api as look
+from kits.look.sweep import sweep
+from film import Segments, lens_at
 from shots.s05 import s05_fuse as fuse, s05_lane
 
 S = shot("S05")
@@ -24,4 +27,10 @@ def frame(t,size,quality):
     view = s05_lane.traced(cam,size,lights)
     fuse.wrappers(CUE,t,cam,size,view,lights)
     fire = fuse.shower(CUE,t,cam,head)
-    return world.finish(S,t,cam,view,fire,lights,fuse.smoke(CUE,t),move=(lens(-1/120),lens(1/120)))
+    frame = world.finish(S,t,cam,view,None,lights,fuse.smoke(CUE,t),own_spark=True,move=(lens(-1/120),lens(1/120)))
+    # A coal flashes for a fraction of the shutter. Let the gates sweep past it.
+    point = head["pos"][None]
+    core = Segments(point,point,np.array([[.024,.015,.005]]),np.array([head["r"]*.29]),np.ones(1,np.uint8))
+    fire = sweep(Segments.join([fire,core]),cam,lens(-.0015),lens(.0015),size)
+    look.sparks(frame.hdr,frame.z,cam,fire,lens=lens_at(S,t))
+    return frame

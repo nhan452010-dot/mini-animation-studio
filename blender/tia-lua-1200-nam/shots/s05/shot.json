@@ -22,7 +22,7 @@
   ],
   "look": {
     "exposure": 1.0,
-    "lightGain": 1.0,
+    "lightGain": 1.0, "smokeGain": 0.68,
     "bloom": 0.13, "whiteAt": 3.5, "crisp": 1,
     "ambient": [0.01, 0.009, 0.012],
     "horizon": [0.02, 0.012, 0.01],
