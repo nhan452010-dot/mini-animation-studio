@@ -68,14 +68,17 @@ def glitter(view, cam, lights, t):
     ray = cam.forward + u[:, None]*cam.right + v[:, None]*cam.up
     xy = cam.pos[:2] - cam.pos[2]*ray[:, :2]/np.minimum(ray[:, 2:], -.002)
     a, b = xy.T
-    slope = np.sin(a*2 + b*7 - 3*t) + .7*np.sin(b*17 - a*.83 + 4*t) + .35*np.sin(b*28 + 5*a + 7*t)
+    # Distant facets merge into the broad reflection instead of making a moiré pattern.
+    phase = 1.2*np.sin(a*.33+b*.8) + .43*np.cos(a*1.37-b*.3)
+    slope = np.sin(a*.67 + b*2 - 3*t + phase) + .7*np.sin(b*5 - a*.83 + 4*t) + .35*np.sin(b*11 + 2*a + 7*t)
+    slope *= np.clip(45/np.maximum(1, b-cam.pos[1]), .24, 1)
     angle = np.arctan2(ray[:, 0], ray[:, 1]) + .046*slope
     shine = np.zeros((len(x), 3))
     for li in lights:
         d = li.pos-cam.pos
         diff = angle - np.arctan2(d[0], d[1])
         shine += np.exp(-32*diff**2)[:, None] * li.rgb / (d@d + li.size**2)
-    view.hdr[y, x] += view.wet[y, x, None] * (.037 + 2.8*np.maximum(.48*slope, 0)**4)[:, None] * shine
+    view.hdr[y, x] += view.wet[y, x, None] * (.08 + 1.65*np.maximum(.48*slope, 0)**4)[:, None] * shine
     view.sky[y, x] *= 1 - view.wet[y, x]
     view.wet.fill(0)
 

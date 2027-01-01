@@ -4,7 +4,7 @@ import numpy as np
 from kits.world import people
 
 
-TOPS = np.array([[-4.6, -291, 3.62], [4.25, -291.6, 3.35], [-8, -285, 3.13], [9.1, -284, 3.2], [.28, -279, 3.2]])
+TOPS = np.array([[-4.6, -291, 3.01], [4.25, -291.6, 3.14], [-8, -285, 3.13], [9.1, -284, 3.2], [.28, -279, 3.2]])
 
 
 def angles(t):
@@ -24,7 +24,7 @@ def reeds(bl, geo, mat):
     n = 3000
     x = rng.uniform(-4.4, 4.4, n)
     y = rng.uniform(-295.6, -290, n)
-    h = rng.uniform(.56, 1.25, n)*(.64 + .36*np.minimum(abs(x)/2.4, 1))
+    h = rng.uniform(.56, 1.49, n)*(.59 + .41*np.minimum(abs(x)/2.4, 1))
     lean = rng.normal(0, 1, n)
     along = np.linspace(0, 1, 5)[None]
     widths = (.004 + rng.random(n)*.009)[:, None] * (1-along**2)
@@ -55,7 +55,7 @@ def lanterns(bl, geo):
         return bl.material("bank", lambda n: n.out(n.bsdf("diffuse", (*rgb, 1))))
 
     wood = matt((.036, .017, .009))
-    silk = bl.material("silk", lambda n: n.out(n.bsdf("emit", (1, .23, .025, 1), 3.8)))
+    silk = bl.material("silk", lambda n: n.out(n.bsdf("emit", (1, .23, .025, 1), 2.4)))
     g = geo.Geo()
     for x, y, z in TOPS:
         g.add(*geo.tube([(x+.29, y, 0), (x+.29, y, z+.1)], .035))
@@ -66,6 +66,9 @@ def lanterns(bl, geo):
     a = np.linspace(-1.15, 1.15, 39)
     r = .188*np.cos(a)**.65*(1+.026*np.cos(np.arange(len(a))*np.pi))
     g.add(*geo.tube([(0, 0, -.55+.23*np.sin(u)) for u in a], r, 32), mat=1)
+    for j in range(3, 38, 4):
+        z = -.55+.23*np.sin(a[j])
+        g.add(*geo.tube([(0, 0, z-.004), (0, 0, z+.004)], r[j]*1.055, 32))
     for z in (-.78, -.35):
         g.add(*geo.tube([(0, 0, z), (0, 0, z+.03)], .115, 24))
     g.add(*geo.tube([(0, 0, -.78), (0, 0, -.89), (0, 0, -1)], [.008, .018, .027]), mat=1)
@@ -111,8 +114,8 @@ def build(scene):
 
     raise_arms = lift(cast[3])
     group = []
-    for i, x, y, z, yaw in [(1, -3, -293, .45, -16), (2, -2, -293, .44, -24), (0, -1.05, -292.45, .48, -5),
-                            (6, -1.05, -292.45, 1.63, -5), (3, 1.03, -292.86, .46, 12), (5, 2.1, -293, .67, 20), (4, 3, -292.9, .4, 15)]:
+    for i, x, y, z, yaw in [(1, -3, -293, .45, -16), (2, -2, -293, .44, -24), (0, -1.05, -292.05, .48, -5),
+                            (6, -1.05, -292.05, 1.57, -5), (3, 1.03, -292.45, .46, 12), (5, 2.1, -293, .67, 20), (4, 3, -292.9, .4, 15)]:
         ob = bl.obj("watcher", cast[i])
         ob.location = (x, y, z)
         ob.rotation_euler.z = np.radians(yaw)
@@ -124,6 +127,6 @@ def build(scene):
         raise_arms(t)
         for ob in group:
             ob.scale.z = 1 - .15*hit
-        group[3].location.z = 1.63 - .15*hit
+        group[3].location.z = 1.57 - .15*hit
 
     return update
