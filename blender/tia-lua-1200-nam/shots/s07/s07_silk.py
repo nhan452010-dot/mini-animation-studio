@@ -21,7 +21,7 @@ def weave():
     petal = .5+.5*np.cos(24*a)
     filigree = ring(1.71, .008) + ring(1.744, .012) + ring(1.56+.115*petal, .009) + ring(1.8+.15*petal, .007)
     medallion = 1.3*np.exp(-(r/1.32)**4) + .51*rays*ring(1.3, .8) + 1.3*filigree
-    return ((.23 + medallion) * np.clip(.98+leaf, .25, 2)).astype(np.float32)
+    return ((.014 + medallion) * np.clip(.98+leaf, .25, 2)).astype(np.float32)
 
 
 def gild(view, cam, screen, body, wings, lit):
@@ -36,7 +36,9 @@ def gild(view, cam, screen, body, wings, lit):
     wall = view.z > d-.15
     # Only the floor light is interrupted. Firelight still reaches the wall from the sides.
     key = np.array([.142, .058, .014], np.float32) * lit
-    view.hdr *= (1 - .94*wings*wall)[..., None]
+    view.hdr *= np.where(wall, .29*(1 - .94*wings), .83)[..., None]
+    # A second pass of reflected gold along the high folds separates the feather tips from the dark pillars.
+    silk += .55*np.exp(-((v-.62)**2*2.7 + (np.abs(u)-2.71)**2*.93))
     view.hdr += (silk * wall * (1-.995*wings))[..., None]*key
     # Scattered fountain light in the smoke between her and the screen separates the two silhouettes.
     vapour = np.exp(-((v+1.58)**2*2.2 + u**2*.75))
@@ -45,4 +47,8 @@ def gild(view, cam, screen, body, wings, lit):
     below = np.maximum(0, -cv2.Sobel(body, cv2.CV_32F, 0, 1))
     rim = np.minimum(1, .185*side+.24*below)
     view.hdr *= (1-body)[..., None]
-    view.hdr += (rim*body*(.22+.65*np.minimum(1, np.abs(u))))[..., None]*np.array([1.5, .63, .12], np.float32)*lit
+    # Raking light on black silk. Only the sleeve ridges near the two sources catch it.
+    tucks = np.sin(18*u+7*np.sin(2*v)+2*np.sin(4*u+v))
+    sheen = body * np.minimum(1, np.abs(u)**3) * (.5+.5*tucks)**5
+    view.hdr += sheen[..., None]*np.array([.047, .011, .002], np.float32)*lit
+    view.hdr += (rim*body*(.17+.38*np.minimum(1, np.abs(u))))[..., None]*np.array([1.5, .63, .12], np.float32)*lit

@@ -8,7 +8,7 @@ import numpy as np
 from film import HERE, Puffs, path_at, Light, Segments, camera_at, lens_at, shot, spark_at
 from kits import world
 from kits.look import api as look
-from kits.look.sweep import sweep
+from kits.look.sweep import smear, sweep
 from kits.pyro import api as pyro
 from kits.world import people
 from s06_feast import banquet, bays
@@ -33,7 +33,7 @@ def hall():
     g = geo.Geo()
     bays(g)
     g.merge(dais(), geo.xform(t=SEAT))
-    for panel in empress(0., 0.):
+    for panel in empress(0., .075):
         # Fan the convex parts; the trailing cuffs follow their sewn seams.
         if len(panel) == 76:
             g.add(panel + SEAT, quads=[(i, i+1, 74-i, 75-i) for i in range(37)], mat=INK)
@@ -115,7 +115,7 @@ def actors(g, t, cam):
     p = spark_at(S, t)["pos"]
     direction = 2 * np.pi * t * JET["spin"]
     d = np.array([np.cos(direction), np.sin(direction), 0])
-    g.add(*geo.tube([p - .168*d, p - .021*d], .035, 36), mat=10)
+    g.add(*geo.tube([p - .168*d, p - .008*d], .035, 36), mat=10)
     for a in (.024, .033, .134, .146):
         g.add(*geo.tube([p - a*d, p - (a+.005)*d], .036, 36), mat=GOLD)
     banquet(g, t)
@@ -143,20 +143,20 @@ def frame(t, size, quality):
     from realkit import geo
     cam = camera_at(S, t)
     rat = spark_at(S, t)["pos"]
-    lamps = [Light(p, np.array([4., 1.07, .28]), .52) for p in sorted(LAMPS, key=lambda p: abs(p[1] - cam.pos[1]))[:8]]
-    fire = Light(rat + [0, 0, .041], np.array([.35, .167, .047]), .064)
+    lamps = [Light(p, np.array([5.4, 1.55, .42]), .52) for p in sorted(LAMPS, key=lambda p: abs(p[1] - cam.pos[1]))[:8]]
+    fire = Light(rat + [0, 0, .041], np.array([.62, .27, .062]), .064)
     g = geo.Geo().merge(hall())
     actors(g, t, cam)
     view, wet = render(g, size, cam, {"look": 4, "draft": 8, "final": 16}[quality], [fire, *lamps])
     sparks = Segments.join([pyro.segments(S["pyro"], t, .005), filings(JET, t, cam.pos, .005)])
     depth = cam.view(sparks.a)[:, 2]
-    sparks.rgb *= (.66*np.clip((depth-.38)/.54, 0, 1)**2)[:, None]
+    sparks.rgb *= (.83*np.clip((depth-.27)/.52, 0, 1)**1.35)[:, None]
     height = np.searchsorted(STEPS, sparks.a[:, 1]) * .18
     for p in (sparks.a, sparks.b):
         p[:, 2] = np.maximum(p[:, 2], height + .002)
-    sparks.rgb *= np.where(sparks.a[:, 2:] <= height[:, None]+.003, .13, 1)
+    sparks.rgb *= np.where(sparks.a[:, 2:] <= height[:, None]+.003, .24, 1)
     sparks.one = np.ones(len(sparks.r), np.uint8)
-    move = tuple(camera_at(S, t + dt) for dt in (-1/620, 1/620))
+    move = tuple(camera_at(S, t + dt) for dt in (-1/500, 1/500))
     mirror = Segments(*(p * [1, 1, -1] + np.column_stack((0*height, 0*height, 2*height)) for p in (sparks.a, sparks.b)), sparks.rgb, sparks.r, sparks.one)
     reflected = np.zeros_like(view.hdr)
     look.sparks(reflected, np.full_like(view.z, np.inf), cam, sweep(mirror, cam, *move, size), lens=lens_at(S, t))
@@ -164,6 +164,12 @@ def frame(t, size, quality):
     # Shorter exposure for the hot grit. At ground level dust sweeps through the field faster than the columns.
     grains = sweep(sparks, cam, *move, size)
     motion = tuple(camera_at(S, t + dt) for dt in (-1/120, 1/120))
-    from kits.look.sweep import smear
+    # The table blocks the soft pools. Light reflected from the red cloth reaches its underside.
+    view.hdr *= 1.23 + .73*np.exp(-((cam.pos[1]-12.85)/1.34)**2)
+    view.hdr *= 1 - .94*np.clip((cam.pos[1]-29.2)/.9, 0, 1)**2
     view.hdr = smear(view.hdr, view.z, cam, *motion)
-    return world.finish(S, t, cam, view, grains, [fire], puffs=smoke(t))
+    # The burning paper lip further lights the smoke but stays smaller than the tube itself.
+    # As the nozzle turns away the body hides the lip. Hot flakes spill over the top of the paper.
+    lip = rat + [0, 0, .029]
+    core = Segments(np.stack((rat, lip)), np.stack((rat, lip)), np.array([[.012, .007, .0028], [.0022, .00125, .00042]]), np.array([.009, .004]))
+    return world.finish(S, t, cam, view, Segments.join([grains, core]), [fire], own_spark=True, puffs=smoke(t))

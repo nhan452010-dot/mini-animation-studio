@@ -72,8 +72,8 @@ struct Hall {
         }
         if (m==4) {
             float radius=sqrtf(sq(p.x)+sq(p.z-3.57f));
-            float design=1.f+.18f*cosf(68*radius)+.45f*sat(4*(cosf(36*atan2f(p.x,p.z-3.57f))-.7f));
-            out=dye*(design*.32f*expf(-sq(radius*.51f)));
+            float design=1.f+.68f*expf(-sq((radius-1.72f)*47))+.32f*sat(4*(cosf(96*atan2f(p.x,p.z-3.57f))-.7f));
+            out=V{.15f,.062f,.013f}*(design*expf(-sq(radius*.52f)));
         }
         if (m==7 || m==8) {
             float rim=sq(sq(1-fabsf(dot(n,unit(d)))));

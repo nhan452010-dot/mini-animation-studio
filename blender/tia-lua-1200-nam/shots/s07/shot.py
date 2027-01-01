@@ -32,6 +32,14 @@ def masks(cam, size, t):
     k = float(sample([RISE - .15, RISE, RISE + .28, RISE + .53, RISE + .8], np.arange(5), t))
     i = min(3, int(k))
     shape = [a + (b - a) * (k - i) for a, b in zip(POSES[i], POSES[i + 1])]
+    # Silk unfurls from the raised wrists and curls back at the tips. The top layer leads.
+    for j, panel in enumerate(p for p in shape if len(p) == 76):
+        level = (j % 7)/6
+        u = np.r_[np.linspace(0, 1, 38), np.linspace(1, 0, 38)]
+        shoulder = np.exp(-((u-.08)/.17)**2)
+        panel[:, 2] += .16*shoulder*(1-k/4) + k/4*(.105*u**3 - .105*np.sin(np.pi*u) + .048*np.sin(8*u+level*3)*u)
+        panel[:, 2] += (k/4)**3 * (.082-.26*level)*u**4
+        panel[:, 0] *= 1 + .08*np.sin(11*level)*u**4*k/4
     def mask(shadow):
         result = np.zeros(size[::-1], np.uint8)
         for p in shape:
@@ -52,8 +60,8 @@ def frame(t, size, quality):
     lens = Camera(p.cam.pos, cam.right, cam.up, cam.forward, np.degrees(2 * np.arctan(zoom * np.tan(np.radians(cam.vfov) / 2))))
     age = t - FLASH
     burst = max(0, 1 - abs(age) / BURST["flash"]) ** 2
-    lit = np.clip(age * 5, 0, 1)
-    power = [burst * 2, lit * .54, lit * .54, lit * 11]
+    lit = np.clip(age * 5, 0, 1) * (.96 + .04*np.sin(23*age))
+    power = [burst * 2, lit * .33, lit * .33, lit * 6.8]
     if t < FLASH:
         power = [.00002 + .025 * np.clip((DARK - t) * 10, 0, 1), 0, 0, .006]
     lights = [Light(li.pos, GOLD * v, li.size) for li, v in zip(PLACES, power)]
@@ -72,8 +80,11 @@ def frame(t, size, quality):
     fire = pyro.segments(S["pyro"], t, .008)
     fire.one = np.full(len(fire.r), 2, np.uint8)
     if t < FLASH:
-        fire.rgb *= .045 * np.clip((DARK - t) * 12, 0, 1)
+        # A tapering trail on the floor, ending under the front rail.
+        fire.rgb *= .07 * np.clip((DARK - t) * 12, 0, 1)
+        fire.a[:, 2] *= .52
+        fire.b[:, 2] *= .52
         fire.r *= .42
     else:
         fire = Segments.join([fire, filings(LEFT, t, cam.pos, .006), filings(RIGHT, t, cam.pos, .006)])
-    return world.finish(S, t, cam, view, fire, lights, pyro.puffs(S["pyro"], t))
+    return world.finish(S, t, cam, view, fire, lights, pyro.puffs(S["pyro"], t), own_spark=DARK-.035 < t < FLASH)
