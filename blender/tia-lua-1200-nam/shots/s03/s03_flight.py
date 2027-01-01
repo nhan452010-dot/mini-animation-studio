@@ -58,11 +58,8 @@ def runner(age, side):
 
 
 def people_at(t, s, cam, size, hdr, z):
-    import cv2
-
     if not s["events"][2]["t"] - 0.33 < t < s["events"][3]["t"] + 2.2:
         return
-    before = z.copy()
     for index, side in enumerate((-1, 1)):
         age = t - s["events"][2 + index]["t"] + 0.05
         if not -0.27 < age < 2.2:
@@ -77,13 +74,21 @@ def people_at(t, s, cam, size, hdr, z):
         pos = runner(age, side)
         pos[0] += side * np.clip(-age - 0.15, 0, 0.17) * 5
         body = body * (1 - 0.075 * index) + pos
-        triangles(*cam.project(body, size), f, np.array([[0.0017, 0.0011, 0.0014]]), hdr, z)
-    # A narrow copper rim separates black sleeves from flying timbers.
-    mask = (z < before).astype(np.uint8)
-    radius = max(1, round(size[1] / 540))
-    edge = mask - cv2.erode(mask, np.ones((1 + 2 * radius, 1 + 2 * radius), np.uint8))
-    rim = cv2.GaussianBlur(edge.astype(np.float32), (0, 0), radius) * mask
-    hdr += rim[:, :, None] * np.array([0.23, 0.051, 0.008], np.float32)
+        # Fire behind: only what turns away from us towards the door or the roof catches light.
+        normal = np.cross(body[f[:, 1]] - body[f[:, 0]], body[f[:, 2]] - body[f[:, 0]])
+        normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9)
+        centre = body[f].mean(1)
+        eye = cam.pos - centre
+        normal *= np.sign((normal * eye).sum(1, keepdims=True))                       # the side we see
+        glow = np.zeros(len(f))
+        for lamp, power in (((0, -2.3, 1.4), 9.0), ((0, -1.0, 4.6), 14.0)):
+            way = np.asarray(lamp) - centre
+            d2 = (way**2).sum(1)
+            glow += power * np.maximum(0, (normal * way).sum(1) / np.sqrt(d2) + .05) / (d2 + 1)
+        # Close to the lens they cross many pixels while the shutter is open: a lit edge would print stripes, so they turn black.
+        away = np.clip((np.linalg.norm(cam.pos - pos) - 4.2) / 2.6, 0, 1)
+        colour = away * glow[:, None] * np.array([0.75, 0.20, 0.035]) + [0.0017, 0.0011, 0.0014]
+        triangles(*cam.project(body, size), f, colour, hdr, z)
 
 
 def sleeve(t, s):

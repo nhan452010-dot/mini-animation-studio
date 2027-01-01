@@ -63,7 +63,7 @@ def frame(t, size, quality):
         offset = cam.pos - moving.pos + cam.forward * depth * (cam.focal(1) / moving.focal(1) - 1)
         scene = dict(S, spark=[dict(k, pos=k["pos"] + offset) for k in S["spark"]])
     sparks = Segments.join([embers(t, cam, offset), flight.trails(t, S, cam)])
-    return world.finish(scene, t, cam, view, sparks, lights, flight.sleeve(t, S), move=(cam, cam))
+    return world.finish(scene, t, cam, view, sparks, lights, flight.sleeve(t, S), own_spark=True, move=(cam, cam))
 
 
 def illumination(t):
@@ -109,10 +109,23 @@ def embers(t, cam, offset):
         path = np.array([spark_at(S, t - u)["pos"] for u in lag])
         path += rng.normal(0, 0.45, path.shape) * lag[:, None]
         e = 0.0025 * rng.random(len(path)) ** 2 * (1 - lag / 0.24) ** 2
-        e[0] = 0.11
         path[0] = point["pos"]
         path += offset
-        parts.append(Segments(path, path + [0, 0, 0.002], e[:, None] * [1, 0.58, 0.22], np.full(len(path), 0.003), np.ones(len(path), np.uint8)))
+        # The coal itself: a clump of needles round a small white kernel, never a disc.
+        away = rng.normal(size=(len(path), 3))
+        away /= np.linalg.norm(away, axis=1, keepdims=True)
+        reach = 0.03 + 0.16 * rng.random(len(path)) ** 3
+        parts.append(Segments(path, path + away * reach[:, None], 0.55 * e[:, None] * [1, 0.50, 0.14], np.full(len(path), 0.0011), np.full(len(path), 2, np.uint8)))
+        n = 120
+        out = rng.normal(size=(n, 3))
+        out /= np.linalg.norm(out, axis=1, keepdims=True)
+        far = 0.012 + 0.27 * rng.random(n) ** 2.2
+        core = path[0]
+        start = core + out * far[:, None] - [0, 0, 0.5] * far[:, None] ** 2
+        end = start + (out - [0, 0, 1] * far[:, None]) * (0.018 + 0.05 * rng.random((n, 1)) ** 2)
+        e = 0.00040 * rng.random(n) ** 2 * (1 - far / 0.30)
+        parts.append(Segments(start, end, e[:, None] * [1, 0.56, 0.17], np.full(n, 0.0010), np.full(n, 2, np.uint8)))
+        parts.append(Segments(core[None], core[None] + [0, 0, 0.001], np.array([[0.030, 0.022, 0.012]]), np.array([0.010]), np.ones(1, np.uint8)))
     for cue in (BANG, ROOF, REST[-1]):
         age = t - cue["t"]
         if age <= 0:
