@@ -57,7 +57,9 @@ def frame(t, size, quality):
     view = world.relit(prepare(size, quality), lights, cam, S["look"])
     if cue:
         # Reflections in the thin walls of the glassware survive more bounces than the brass.
-        view.hdr *= (1 + 2.25*smooth(.55, .63, view.z))[..., None]
+        # A blue flame loses more light to the warm brass and wood.
+        reflection = 4.8 if "colour" not in cue else 3.25 + .95*hue[2]
+        view.hdr *= (1 + (reflection-1)*smooth(.55, .63, view.z))[..., None]
         x, y, depth = cam.project(cue["pos"], size)
         radius = cue["width"] * .5 * (.2 + .8*gain)
         height = cue["height"] * (.04 + .96*gain) * breath
