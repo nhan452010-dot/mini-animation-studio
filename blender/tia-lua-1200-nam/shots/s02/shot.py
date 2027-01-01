@@ -29,6 +29,10 @@ def bed(t, size, quality, radius):
     sources = lamps()
     for i, lamp in enumerate(sources):
         lamp.rgb = black_body(2100 if not i else 2450) * MM**2 * (8 if not i else 9 * min(1, radius / 4))
+    # Match the pool of warm light in the mortar. As the first grains catch,
+    # their own radiation takes over from the coal without lighting the corners.
+    contact = max(0, 1 - radius / 2)**2
+    sources[0].rgb *= 1 + 3.9 * contact
     a, b = plates(size, quality)
     view = world.slide(a, b, sources, camera(t), S["look"])
     z = view.z / SCALE
