@@ -97,7 +97,7 @@ def fan(t, cam):
         fade = smooth(0, .06, age)*smooth(1.24, .86, age)
         reach = rng.uniform(.93, 1.07)
         if j < first:
-            fade *= smooth(.95, .78, age)
+            fade *= smooth(.916, .76, age)
         s = .239+reach*(.79*age+.17*age**2)
         # The radiant stays just above frame as the camera pitches down.
         if near:
@@ -109,8 +109,15 @@ def fan(t, cam):
         c = h*h-(R+altitude)**2
         q = b*b-c*(direction@direction)
         depth = 1e6*(-b+np.copysign(np.sqrt(max(q, 0)), -c))/(direction@direction)
-        depth = np.clip(depth, 12000, 180000)
-        close = np.exp(-((age-.79)/.195)**2) if near else 0.
+        # The first pairs cross the lower frame before we have climbed to their
+        # shell. When the prescribed ray points into the sea, stage the end
+        # of the wake on a nearer plane, clear of the surface.
+        ground = b*b-(h*h-R*R)*(direction@direction)
+        if b < 0 and ground > 0:
+            limit = 1e6*(-b-np.sqrt(ground))/(direction@direction)
+            depth = min(depth, .56*limit) if h < R+altitude else depth
+        depth = np.clip(depth, 12000, 220000)
+        close = np.exp(-((age-.755)/.195)**2) if near else 0.
         depth = (1-close)*depth + close*650
         head = cam.pos + depth*direction
         lamps.append([head[0]*1e-6, head[1]*1e-6, R, 160, *(metal*fade*.19)])
