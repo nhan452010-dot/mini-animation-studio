@@ -24,7 +24,7 @@ def weave():
     return ((.014 + medallion) * np.clip(.98+leaf, .25, 2)).astype(np.float32)
 
 
-def gild(view, cam, screen, body, wings, lit):
+def gild(view, cam, screen, body, wings, lit, rise):
     h, w = view.z.shape
     x = (np.arange(w, dtype=np.float32)+.5-w/2) / np.float32(cam.focal(h))
     y = (h/2-.5-np.arange(h, dtype=np.float32)[:, None]) / np.float32(cam.focal(h))
@@ -41,7 +41,7 @@ def gild(view, cam, screen, body, wings, lit):
     silk += .55*np.exp(-((v-.62)**2*2.7 + (np.abs(u)-2.71)**2*.93))
     view.hdr += (silk * wall * (1-.995*wings))[..., None]*key
     # Scattered fountain light in the smoke between her and the screen separates the two silhouettes.
-    vapour = np.exp(-((v+1.58)**2*2.2 + u**2*.75))
+    vapour = np.exp(-((v+2.37-.79*rise)**2*2.2 + u**2*.75))
     view.hdr += (vapour * wall)[..., None] * np.array([.32, .113, .018], np.float32)*lit
     side = np.abs(cv2.Sobel(body, cv2.CV_32F, 1, 0))
     below = np.maximum(0, -cv2.Sobel(body, cv2.CV_32F, 0, 1))

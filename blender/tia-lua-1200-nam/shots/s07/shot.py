@@ -75,7 +75,7 @@ def frame(t, size, quality):
             cv2.line(edge, a, b, 1, max(1, round(size[1]*.0035)))
         return Frame(edge[..., None]*np.array([.0048, .0036, .0017], np.float32), view.z)
     body, wings = masks(cam, size, now)
-    gild(view, cam, SCREEN, body, wings, lit)
+    gild(view, cam, SCREEN, body, wings, lit, np.clip((t - RISE + .15) * 1.5, 0, 1))
     view.z[body > .5] = -cam.pos[1] - .4
     fire = pyro.segments(S["pyro"], t, .008)
     fire.one = np.full(len(fire.r), 2, np.uint8)
