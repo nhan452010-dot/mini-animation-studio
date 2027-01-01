@@ -111,5 +111,5 @@ def frame(t, size, quality):
     frame = world.finish(S, t, cam, view, fire, lights, smoke(t), own_spark=True, move=(cam, cam))
     # Pull up the steep facets in the foreground, where Fresnel losses are strongest.
     slope = np.clip((np.arange(size[1], dtype=np.float32) / size[1] - .59) / .41, 0, 1)
-    frame.hdr *= (1 + 1.12 * np.minimum(1., slope[:, None] * 4) * view.wet)[..., None]
+    frame.hdr *= (1 + 1.12 * np.minimum(1., slope[:, None] * 1.8) * view.wet)[..., None]
     return frame
