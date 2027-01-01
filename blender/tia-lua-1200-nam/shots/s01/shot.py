@@ -63,6 +63,11 @@ def frame(t, size, quality):
         hdr, z = trace(t, cam, size, quality)
         hdr *= room
         air(hdr, z, cam, t, k, room)
+        # A graduated exposure keeps the lower title clear during the orbit.
+        if t < 3.85:
+            fall = np.clip((np.arange(h) / h - 0.33) / 0.41, 0, 1)
+            stops = sample([0.9, 1.24, 2.85, 3.4, 3.85], [0, 6, 6, 4, 0], t)
+            hdr *= np.exp2(-stops * fall**2 * (3 - 2 * fall))[:, None, None]
     ember.draw(
         hdr,
         z,
@@ -72,9 +77,9 @@ def frame(t, size, quality):
         t,
         k["kelvin"],
         k["tint"],
-        k["power"] * (1 + 10 * np.clip(1 - k["r"] * cam.focal(h) / cam.view(k["pos"])[2] / h / 0.036, 0, 1) ** 2),
+        k["power"] * sample([0.85, 1.4, 2.15, 2.85], [1, 0.22, 0.28, 1], t) * (1 + 10 * np.clip(1 - k["r"] * cam.focal(h) / cam.view(k["pos"])[2] / h / 0.036, 0, 1) ** 2),
     )
     if t >= 2:
         return Frame(hdr, z)
     focus, aperture = lens_at(S, t)
-    return Frame(look.defocus(hdr, z, cam, (focus, aperture * sample([0, 0.65, 2], [1, 0.22, 0.21], t))), z)
+    return Frame(look.defocus(hdr, z, cam, (focus, aperture * sample([0, 0.65, 1.35, 2], [1, 0.22, 0.035, 0], t))), z)

@@ -6,7 +6,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from film import HERE, lens_at, shot, spark_at
+from film import HERE, lens_at, sample, shot, spark_at
 from kits.pyro.palette import black_body
 
 S = shot("S01")
@@ -198,6 +198,8 @@ def trace(t, cam, size, quality):
     camera.matrix_world = bl.Matrix(np.column_stack((cam.right, cam.up, -cam.forward)).tolist()).to_4x4()
     camera.location = cam.pos
     focus, stop = lens_at(S, t)
+    # Stop down during the overhead pass to resolve the hearth behind the coal.
+    stop *= sample([0.85, 1.35, 2.6, 3.7], [1, 0.07, 0.11, 1], t)
     camera.data.lens = cam.focal(1080) * camera.data.sensor_height / 1080
     camera.data.dof.focus_distance = focus
     camera.data.dof.aperture_fstop = camera.data.lens / (1000 * stop)
