@@ -15,11 +15,12 @@ TOP, BOTTOM = .008, -.071
 PALETTE = np.array([colour(c) for c in ("blue", "teal", "green", "gold", "red", "violet")], np.float32)
 
 # Each figure is the outline of one illuminated seven-segment display.
-DIGITS = ("bc", "abged", "abgcd")
+DIGITS = ("hij", "abged", "abgcd")
 BARS = np.array([
-    [0., .035, .025, .0036], [.026, .019, .0041, .014],
-    [.026, -.019, .0041, .014], [0., -.035, .025, .0036],
-    [-.026, -.019, .0041, .014], [-.026, .019, .0041, .014], [0., 0., .024, .0036],
+    [0., .035, .025, .0036, 0.], [.026, .019, .0041, .014, 0.],
+    [.026, -.019, .0041, .014, 0.], [0., -.035, .025, .0036, 0.],
+    [-.026, -.019, .0041, .014, 0.], [-.026, .019, .0041, .014, 0.], [0., 0., .024, .0036, 0.],
+    [.006, .001, .0041, .032, 0.], [-.006, .024, .012, .0037, .59], [.006, -.032, .017, .0036, 0.],
 ])
 
 
@@ -27,14 +28,15 @@ def firing(t):
     """Cues fall on hundredths of a second. Several tubes can share one instant."""
     y, x = np.mgrid[:ROWS, :COLS]
     sweep = 1.03 * x / (COLS - 1) + .31 * y / (ROWS - 1)
-    rhythm = .043 * np.sin(y * .46 + x * .112) + .053 * np.sin(y * .24 - x * .37)
+    rhythm = .071 * np.sin(y * .35 + x * .115) + .065 * np.sin(y * .24 - x * .29)
     when = np.rint((sweep + rhythm) * 100) / 100
     age = t - np.maximum(0, when)
-    attack = np.exp(-np.maximum(age, 0) / .060)
-    fired = np.where(age >= 0, .17 + 1.36 * attack, .0).astype(np.float32)
+    attack = np.exp(-np.maximum(age, 0) / .037)
+    echo = .23 * np.exp(-((age - .140 - .016 * np.sin(y * .57)) / .023)**2)
+    fired = np.where(age >= 0, .115 + 1.58 * attack + echo, .0).astype(np.float32)
     family = (y // 4 + (x + y // 2) // 14) % len(PALETTE)
     rgb = PALETTE[family] * fired[..., None] + [.0062, .012, .018]
-    return rgb.astype(np.float32), fired
+    return rgb.astype(np.float32), fired, cv2.GaussianBlur(rgb.astype(np.float32), (0, 0), 1.55, sigmaY=1.95)
 
 
 @lru_cache(1)
@@ -88,8 +90,10 @@ def rounded(x, y, width, height, radius):
 def figure(x, y, digit):
     d = .25
     for i in range(len(digit)):
-        cx, cy, hw, hh = digit[i]
-        u, v = abs(x - cx), abs(y - cy)
+        cx, cy, hw, hh, angle = digit[i]
+        xx, yy = x - cx, y - cy
+        u = abs(xx * np.cos(angle) + yy * np.sin(angle))
+        v = abs(yy * np.cos(angle) - xx * np.sin(angle))
         if hw > hh:
             s = max(v - hh, u + .72 * v - hw)
         else:
@@ -99,7 +103,7 @@ def figure(x, y, digit):
 
 
 @nb.njit(cache=True, parallel=True)
-def glass(size, eye, right, up, forward, f, digit, cue, fired, t, backdrop, hot, shimmer):
+def glass(size, eye, right, up, forward, f, digit, cue, fired, reflection, t, backdrop, hot, shimmer):
     w, h = size
     hdr = np.empty((h, w, 3), np.float32)
     zbuf = np.empty((h, w), np.float32)
@@ -120,31 +124,57 @@ def glass(size, eye, right, up, forward, f, digit, cue, fired, t, backdrop, hot,
             bx = int(min(bw - 1, max(0, (j / w + .11 * (eye[0] - .09)) * bw)))
             by = int(min(bh - 1, max(0, (i / h - .067 * eye[2]) * bh)))
             r, g, b = backdrop[by, bx]
+            # Cool city lights refract around the raised frame and are lost to the desk below.
+            r *= .86
+            g *= .86
+            b *= .86
             zbuf[i, j] = 14.
             plate = rounded(x, z + .002, .159, .117, .012)
-            surround = rounded(x, z + .003, .172, .124, .015)
+            surround = rounded(x, z + .003, .174, .124, .015)
             cover = 1 - ease(-pitch, pitch, surround)
             if cover > 0:
                 zbuf[i, j] = depth
                 shade = (1. - ease(-.006, -.0015, plate)) * .52 + .48
                 bezel = np.exp(-((surround + .0012) / .0015) ** 2)
                 lip = np.exp(-((plate + .0008) / .0008) ** 2)
-                streak = np.exp(-((z + .5 * x - .079) / .031) ** 2)
+                streak = np.exp(-((z + .55 * x - .064) / .043) ** 2)
+                rim_light = np.exp(-((z - .083 + x * .35) / .078) ** 2)
+                lip *= .58 + 1.7 * rim_light
+                bezel *= .60 + 1.25 * rim_light
                 r = r * (1 - cover) + cover * (.0012 * shade + .005 * bezel + .004 * lip + .0018 * streak)
                 g = g * (1 - cover) + cover * (.0022 * shade + .013 * bezel + .010 * lip + .0048 * streak)
                 b = b * (1 - cover) + cover * (.0041 * shade + .022 * bezel + .021 * lip + .012 * streak)
-            # A reflected copy of the light field falls on the sloped shoulders of the glass desk.
-            rx = (abs(x) - .170) * 1.26
-            rz = -.049 + (z + .080) * .48 + np.sin(x * 19.) * .018
-            if rx > -.008 and BOTTOM < rz < TOP:
-                gi = int(min(ROWS - 1, max(0, (TOP - rz) / rise * ROWS)))
-                gj = int(min(COLS - 1, max(0, rx / length * COLS)))
-                rr, rg, rb = cue[gi, gj if x < 0 else COLS - gj - 1]
-                gain = .075 * np.exp(-rx * 11) * np.exp(-((z + .050) / .043) ** 2)
-                gain *= .33 + .67 * np.sin((z + .0006 * np.sin(x * 78)) * 349) ** 8
+            # Curving shoulders of the desk pick up broad reflected cue waves, behind the bevel.
+            rx = (abs(x) - .168) * 1.91
+            rz = -.045 + (z + .047) * .51 + np.sin(x * 13.) * .019
+            if rx > -.010 and BOTTOM < rz < TOP:
+                gy = min(ROWS - 1.001, max(0., (TOP - rz) / rise * (ROWS - 1)))
+                unmirrored = rx / length
+                gx = min(COLS - 1.001, max(0., (unmirrored if x < 0 else 1 - unmirrored) * (COLS - 1)))
+                ii, jj = int(gy), int(gx)
+                a, c = gx - jj, gy - ii
+                gain = .33 * np.exp(-max(0., rx) * 7.9 - ((z + .035) / .071) ** 2)
+                gain *= ease(-.010, .010, rx) * (1 - ease(.25, .29, rx))
+                gain *= .43 + .57 * np.sin((z + .0016 * np.sin(x * 58)) * 245) ** 6
+                rr = rg = rb = 0.
+                for k in range(3):
+                    colour = ((1 - a) * reflection[ii, jj, k] + a * reflection[ii, jj + 1, k]) * (1 - c)
+                    colour += ((1 - a) * reflection[ii + 1, jj, k] + a * reflection[ii + 1, jj + 1, k]) * c
+                    if k == 0:
+                        rr = colour
+                    elif k == 1:
+                        rg = colour
+                    else:
+                        rb = colour
                 r += rr * gain
                 g += rg * gain
                 b += rb * gain
+            # A narrow reflection from a light beyond the workstation bends at the glass bevel.
+            glass_edge = np.exp(-((abs(x) - .181 - .18 * (z + .01)**2) / .0028) ** 2)
+            glass_edge *= np.exp(-((z - .054) / .046) ** 2)
+            r += glass_edge * (.018 if x < 0 else .003)
+            g += glass_edge * (.010 if x < 0 else .016)
+            b += glass_edge * (.005 if x < 0 else .028)
             if plate < 0:
                 div = np.exp(-((z - .025) / .00050) ** 2) * (1 - ease(.122, .144, abs(x)))
                 marker = np.exp(-((x - (LEFT + length * t / 1.5)) / .00062) ** 2)
@@ -167,8 +197,8 @@ def glass(size, eye, right, up, forward, f, digit, cue, fired, t, backdrop, hot,
                 if abs(x) < .113 and z > .026:
                     s = figure(x + .009, z - .073, digit)
                     body = (1 - ease(-pitch, pitch, s)) * hot
-                    echo = figure(x + .007, z - .0714, digit)
-                    ghost = (1 - ease(pitch, 3 * pitch, echo)) * .045
+                    echo = figure(x + .004 - .003 * x / .11, z - .0689 + .016 * x, digit)
+                    ghost = (1 - ease(-pitch, .0027, echo)) * .068
                     r += body * .69 + ghost * .32
                     g += body * .94 + ghost * .73
                     b += body + ghost
@@ -182,7 +212,7 @@ def glass(size, eye, right, up, forward, f, digit, cue, fired, t, backdrop, hot,
             if cover > 0:
                 # RGB stripe and black matrix fade before they fall below the sensor's Nyquist limit.
                 lattice = max(0., 1 - pitch / .0008) * .43
-                subpixel = (x * 3810) % 1
+                subpixel = (x * 2440) % 1
                 fill = 1 - .24 * ease(.35, .49, abs((z * 1350) % 1 - .5))
                 r *= 1 - lattice * (1 - fill * (1 - abs(subpixel - .18)))
                 g *= 1 - lattice * (1 - fill * (1 - abs(subpixel - .50)))
@@ -200,27 +230,36 @@ def glass(size, eye, right, up, forward, f, digit, cue, fired, t, backdrop, hot,
             # on the cover. Its silhouette reaches in from the side and never reaches a cue.
             finger_depth = (-.065 - eye[1]) / dy
             fx, fz = eye[0] + dx * finger_depth, eye[2] + dz * finger_depth
-            tip_x, tip_z = .112 - .0041 * shimmer, -.020 - .0040 * shimmer
+            tip_x, tip_z = .121 - .0051 * shimmer, -.017 - .0040 * shimmer
             fu = .897 * (fx - tip_x) - .442 * (fz - tip_z)
             fv = .442 * (fx - tip_x) + .897 * (fz - tip_z)
-            radius = .0122 + min(.015, max(0., fu * .17))
-            d = np.hypot(min(0., fu), fv + .011 * ease(.032, .092, fu)) - radius
+            radius = .0108 + min(.019, max(0., fu * .147))
+            bend = .013 * ease(.025, .092, fu)
+            d = np.hypot(min(0., fu), fv + bend) - radius
             shade = 1 - ease(-.0007, .0016, d)
             if shade > 0:
                 zbuf[i, j] = finger_depth
-                cross = fv / radius
-                rim = np.exp(-((cross - .65) / .27) ** 2) * np.exp(-max(0., fu) / .081)
-                digit_light = hot * np.exp(-(fu + .004) ** 2 / .001) * .043
-                nail = 1 - ease(-.0008, .0009, rounded(fu - .002, fv - .0038, .011, .0052, .0045))
-                lines = .94 + .06 * np.cos(fu * 2870 + 2.1 * np.sin(fv * 510))
-                cuff = 1 - .67 * ease(.06, .084, fu + .65 * fv)
-                skin = (.0042 + .097 * rim * lines + digit_light * nail) * cuff
-                sweep = .012 * np.exp(-((x - (LEFT + length * t / 1.5)) / .048) ** 2) * (1 - abs(cross) * .3)
-                r = r * (1 - shade) + shade * (skin * 1.02 + sweep * .30)
-                g = g * (1 - shade) + shade * (skin * .53 + sweep * .77)
-                b = b * (1 - shade) + shade * (skin * .43 + sweep)
+                cross = (fv + bend) / radius
+                dome = np.sqrt(max(0., 1 - cross * cross - (min(0., fu) / radius)**2))
+                rim = np.exp(-((cross - .67) / .33) ** 2) * np.exp(-max(0., fu) / .056)
+                tip_light = np.exp(-((fu + .002) / .020) ** 2)
+                nail_curve = rounded(fu - .002 + .28 * fv, fv - .0039, .0091, .0050, .0033)
+                nail = 1 - ease(-.001, .0004, nail_curve)
+                cuticle = np.exp(-((nail_curve - .0003) / .0012) ** 2) * ease(-.004, .008, fu)
+                pores = .92 + .08 * np.cos(fu * 2320 + 2.1 * np.sin(fv * 660)) * np.cos(fv * 1410)
+                crease = 1 - .26 * np.exp(-((fu - .029 + .006 * cross**2) / .0017) ** 2)
+                cuff = 1 - .85 * ease(.057, .091, fu + .65 * fv)
+                skin = (.0035 + (.059 * rim + .016 * dome) * pores * crease) * cuff
+                specular = (1.08 * hot * nail + cuticle) * .027 * tip_light
+                specular *= .18 + .82 * np.exp(-((cross - .53) / .27) ** 2)
+                sweep = .030 * np.exp(-((x - (LEFT + length * t / 1.5)) / .037) ** 2) * (1 - abs(cross) * .52) * cuff
+                r = r * (1 - shade) + shade * (skin + specular * .63 + sweep * .25)
+                g = g * (1 - shade) + shade * (skin * .41 + specular * .80 + sweep * .73)
+                b = b * (1 - shade) + shade * (skin * .32 + specular + sweep)
             elif plate < 0:
-                reflected = np.exp(-(((x - tip_x - .012) / .011) ** 2 + ((z - tip_z + .014) / .010) ** 2))
+                xr, zr = x - tip_x + .012, z - tip_z + .015
+                along, cross = .897 * xr - .442 * zr, .442 * xr + .897 * zr
+                reflected = np.exp(-((along / .020) ** 2 + (cross / .0075) ** 2))
                 r = r * (1 - .37 * reflected) + .021 * reflected
                 g = g * (1 - .46 * reflected) + .013 * reflected
                 b = b * (1 - .48 * reflected) + .010 * reflected
@@ -235,8 +274,8 @@ def frame(t, size, quality):
     phase = int(np.searchsorted([event["t"] for event in S["events"][:3]], t, side="right") - 1)
     phase = min(2, max(0, phase))
     digit = BARS[[ord(c) - ord("a") for c in DIGITS[2 - phase]]]
-    cue, fired = firing(t - S["t0"])
+    cue, fired, reflection = firing(t - S["t0"])
     hot = 1.07 + 2.8 * np.exp(-(t - S["events"][phase]["t"]) / .106)
     shimmer = np.sin(np.pi * (t - S["t0"]) / 1.5)
-    hdr, z = glass(size, cam.pos, cam.right, cam.up, cam.forward, cam.focal(size[1]), digit, cue, fired, t - S["t0"], city(), hot, shimmer)
+    hdr, z = glass(size, cam.pos, cam.right, cam.up, cam.forward, cam.focal(size[1]), digit, cue, fired, reflection, t - S["t0"], city(), hot, shimmer)
     return Frame(hdr, z)
