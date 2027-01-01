@@ -24,18 +24,18 @@
     {"t": 25.0, "pos": [0.0, 31.8877, 0.6415], "r": 0.018}
   ],
   "pyro": [
-    {"kind": "fountain", "t": 20.4, "t1": 25.0, "path": "spark", "spin": 5.0, "cone": 16, "speed": 5.2, "rate": 950, "life": 0.42, "drag": 3.0, "power": 0.0022, "size": 0.0016, "kelvin": 2700, "floor": 0.0, "windy": 0.1, "seed": 31}
+    {"kind": "fountain", "t": 20.4, "t1": 25.0, "path": "spark", "spin": 5.0, "cone": 16, "speed": 5.2, "rate": 1600, "life": 0.42, "drag": 3.0, "power": 0.00068, "size": 0.00084, "kelvin": 2200, "floor": 0.0, "windy": 0.1, "seed": 31}
   ],
   "look": {
     "exposure": 1.0,
     "lightGain": 1.0,
-    "bloom": 0.18,
+    "bloom": 0.135, "crisp": 0.96, "whiteAt": 2.6, "haloGain": 0.07,
     "ambient": [0.012, 0.008, 0.006],
     "horizon": [0.012, 0.006, 0.003],
     "zenith": [0.004, 0.002, 0.001],
     "haze": [0.02, 0.01, 0.005, 70.0]
   },
-  "fstop": 2.8,
+  "fstop": 16, "flight": true, "focus": "spark",
   "events": [
     {"t": 22.2, "what": "the guards hop aside"},
     {"t": 23.95, "what": "it jumps up the three steps"},
