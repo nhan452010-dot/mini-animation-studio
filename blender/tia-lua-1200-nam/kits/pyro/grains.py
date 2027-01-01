@@ -32,7 +32,7 @@ def _normal(key, channel):
 
 
 @nb.njit(cache=True, parallel=True)
-def _shed(start, x0, v0, impulse, when, k, breeze, sink, settle, lives, power, first, second, turn, age, tail, shutter, eye, near, most, scatter, grain, metal, short, seed, a, b, rgb, r):
+def _shed(start, x0, v0, impulse, when, k, breeze, sink, settle, lives, power, first, second, turn, age, tail, shutter, eye, near, most, scatter, grain, metal, short, pale, seed, a, b, rgb, r):
     for i in nb.prange(len(sink)):
         for j in range(start[i + 1] - start[i]):
             at = start[i] + j
@@ -88,16 +88,17 @@ def _shed(start, x0, v0, impulse, when, k, breeze, sink, settle, lives, power, f
             else:
                 w = min(max((born / lives[i] - turn[i]) / 0.05 + 0.5, 0.0), 1.0)
                 deep = 1 + 0.8 * u                                                    # a cooling grain loses its weaker colours first
-                pale = 0.30 * np.exp(-old / 0.12) + 0.10 * _u(key, 16)                # fresh from the star it is almost white
+                wan = pale * (0.30 * np.exp(-old / 0.12) + 0.10 * _u(key, 16))        # fresh from the star it is almost white
                 for c in range(3):
                     own = max(first[c] + (second[c] - first[c]) * w, 1e-4) ** deep
-                    rgb[at, c] = light * (own + (1 - own) * pale)
+                    rgb[at, c] = light * (own + (1 - own) * wan)
             r[at] = grain * (0.6 + 0.9 * _u(key, 15)) * (1 - 0.5 * u)
 
 
-def shed(x0, v0, k, breeze, sink, settle, lives, power, first, second, turn, age, tail, shutter, eye, seed, near=6000, most=40000, scatter=1.6, grain=0.03, metal=0.06, short=2.4, arms=None) -> Segments:
+def shed(x0, v0, k, breeze, sink, settle, lives, power, first, second, turn, age, tail, shutter, eye, seed, near=6000, most=40000, scatter=1.6, grain=0.03, metal=0.06, short=2.4, pale=1.0, arms=None) -> Segments:
     """near: grains of one trail for a lens 60 m away (twice as near: twice as many). scatter: m/s sideways. metal: part of the grains that burn white and gold.
     short: above 1 most grains die near the star and few reach the end of the tail; the smaller, the longer the trail looks.
+    pale: how much white is in a young grain. 1 near the lens, where every grain is a point; about 0.2 for a wide picture, where thousands melt and white would wash out the colour.
     arms: (metres sideways (n, 3), second of the break (n,)) for a star that breaks into arms on its way."""
     impulse, when = arms or (np.zeros_like(v0), np.full(len(v0), np.inf))
     s = np.linspace(max(age - tail, 0), min(age, float(lives.max())), 24)[None, :, None]
@@ -111,6 +112,6 @@ def shed(x0, v0, k, breeze, sink, settle, lives, power, first, second, turn, age
     n = start[-1]
     a, b, rgb, r = np.empty((n, 3)), np.empty((n, 3)), np.zeros((n, 3)), np.empty(n)
     _shed(start, np.asarray(x0, float), v0, impulse, when, float(k), breeze, sink, float(settle), lives, power, np.asarray(first, float), np.asarray(second, float), turn, float(age), float(tail),
-          float(shutter), np.asarray(eye, float), float(near), float(most), float(scatter), float(grain), float(metal), float(short), int(seed), a, b, rgb, r)
+          float(shutter), np.asarray(eye, float), float(near), float(most), float(scatter), float(grain), float(metal), float(short), float(pale), int(seed), a, b, rgb, r)
     on = r > 0
     return Segments(a[on], b[on], rgb[on], r[on], np.ones(on.sum(), np.uint8))

@@ -36,7 +36,8 @@ def check(cues, t):
         return                                                                   # single sparks near the lens: seen, but too weak to light the land
     visible = seg.rgb.sum(axis=0)
     emitted = sum((lamp.rgb for lamp in lamps), np.zeros(3))
-    assert np.allclose(emitted, visible, rtol=0.05, atol=1e-9), (t, emitted, visible)
+    few = 0.01 * visible.max() if any("grains" in c for c in cues) else 1e-9     # a lamp samples a trail with 200 grains: the weakest colour of a red star may be off by 1 % of its red
+    assert np.allclose(emitted, visible, rtol=0.05, atol=few), (t, emitted, visible)
     if t < min(c["t"] for c in cues):
         assert not (len(seg.a) or lamps or len(smoke.r))
 
@@ -146,6 +147,23 @@ def test_grains():
     assert np.quantile(gap, 0.99) < 0.05                                         # in a thousandth of a second the grains only drift on, a few die
 
 
+def test_single_sparks():
+    """What is one spark says so (the flight draws it as a needle), and a trail of single sparks gives the light of the smooth trail."""
+    curtain = dict(kind="waterfall", t=0, t1=4, pos=[-9, 0, 30], along=[9, 0, 30], rate=4000, life=3.0, seed=5)
+    for c in (curtain, dict(kind="blast", t=0, pos=[0, 0, 0], speed=9, flash=0), dict(kind="crackers", t=0, t1=4, count=900, pos=[0, 0, 0], along=[0, 0, 5])):
+        seg = api.segments([c], 0.4)
+        assert seg.one[:len(seg.r) // 2].all(), c["kind"]
+    even, uneven = (api.segments([{**curtain, "uneven": u}], 3.0) for u in (0, 1))
+    assert np.array_equal(even.a, uneven.a) and abs(uneven.rgb.sum() / even.rgb.sum() - 1) < 0.05
+    light = lambda seg: seg.rgb.sum(1)
+    assert np.quantile(light(uneven), 0.5) < 0.6 * np.quantile(light(even), 0.5) and light(uneven).max() > 2 * light(even).max()
+    comet = dict(kind="comet", t=0, pos=[0, 0, 0], to=[0, 0, 150], seconds=2.0, tail=1.2, power=8, size=0.1, seed=3)
+    for t in (0.6, 1.2, 1.8):
+        smooth, single = (api.segments([{**comet, **g}], t) for g in ({}, {"grains": 4000}))
+        assert len(single.r) > 10 * len(smooth.r) and single.one.all() and not smooth.one[1:].any()
+        assert 0.6 < single.rgb.sum() / smooth.rgb.sum() < 1.6, (t, single.rgb.sum() / smooth.rgb.sum())
+
+
 def test_speed():
     for name, cues, t, limit in (("giant", GIANT, 69.0, 0.060), ("finale", FINALE, 82.0, 1.5)):
         times = []
@@ -164,5 +182,6 @@ if __name__ == "__main__":
     test_sources()
     test_energy()
     test_grains()
+    test_single_sparks()
     test_speed()
     print("pyro OK")
