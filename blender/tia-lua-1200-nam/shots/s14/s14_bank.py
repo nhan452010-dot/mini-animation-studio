@@ -48,7 +48,11 @@ def build(scene):
         g.add(*geo.box(1.54,.42 if z<.5 else .06,.085,(1.88,5.46,z)))
     for x in [1.22,2.54]:
         g.add(*geo.box(.059,.07,.82,(x,5.5,.41)))
-    g.add(v*[.205,.106,.12]+[-.99,4.04,1.18],tri,mat=4)
+    # Turn the carrier towards the water in profile. The blanket rests
+    # across both palms and extends past the torso in silhouette.
+    g.add(v*[.145,.209,.105]+[-.90,4.36,1.12],tri,mat=4)
+    g.add(v*[.098,.108,.096]+[-.86,4.49,1.18],tri,mat=4)
     bl.obj('bench',bl.mesh('rest',g,mats))
-    for mesh,pos,yaw in zip(people.figures(["watch","watch2","sit"]),[(-1.6,4.2,0),(-1.19,4.2,0),(1.53,5.42,0)],[-35,27,0]):
+    family = ["watch",dict(who="lan",arms="carry",look=(0,1,1)),dict(who="ong-tu",pose="sit",lean=.14,look=(1,6,1))]
+    for mesh,pos,yaw in zip(people.figures(family),[(-1.6,4.2,0),(-1.19,4.2,0),(1.53,5.42,0)],[-35,-61,0]):
         bl.obj('family',mesh,geo.xform(geo.rot([0,0,1],np.radians(yaw)),pos))
