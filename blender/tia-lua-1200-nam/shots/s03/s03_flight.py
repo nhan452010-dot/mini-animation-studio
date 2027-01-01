@@ -85,7 +85,9 @@ def people_at(t, s, cam, size, hdr, z):
             way = np.asarray(lamp) - centre
             d2 = (way**2).sum(1)
             glow += power * np.maximum(0, (normal * way).sum(1) / np.sqrt(d2) + .05) / (d2 + 1)
-        colour = glow[:, None] * np.array([0.75, 0.20, 0.035]) + [0.0017, 0.0011, 0.0014]
+        # Close to the lens they cross many pixels while the shutter is open: a lit edge would print stripes, so they turn black.
+        away = np.clip((np.linalg.norm(cam.pos - pos) - 4.2) / 2.6, 0, 1)
+        colour = away * glow[:, None] * np.array([0.75, 0.20, 0.035]) + [0.0017, 0.0011, 0.0014]
         triangles(*cam.project(body, size), f, colour, hdr, z)
 
 
