@@ -7,7 +7,7 @@ from kits.look.api import sparks
 
 S = shot("S25")
 MID = S["midnight"]
-TINTS = np.array([[1, .62, .23], [1, .21, .39], [1, .74, .61], [.48, .28, 1], [.25, .8, 1]])
+TINTS = np.array([[1, .62, .23], [1, .16, .33], [1, .82, .74], [.48, .28, 1], [.25, .8, 1]])
 
 
 def wave(t):
@@ -22,10 +22,10 @@ def wave(t):
         up = np.array([np.cos(lon)*np.cos(lat), np.sin(lon)*np.cos(lat), np.sin(lat)])
         east = np.array([-np.sin(lon), np.cos(lon), 0])
         north = np.cross(up, east)
-        tint = np.array([np.interp(k*4, np.arange(5), c) for c in TINTS.T])
+        tint = np.array([np.interp(k, [0., .31, .427, .67, 1.], c) for c in TINTS.T])
         radius = rng.uniform(.23, .65)
         fade = np.exp(-age*2.03)*min(1., age*25)*min(1., (2.2-age)*4)
-        lamps.append([*(up*R), 1/(radius*.84)**2, *(tint*fade*1.6)])
+        lamps.append([*(up*R), 1/(radius*.97)**2, *(tint*fade*2.05)])
         n = rng.integers(56, 100)
         d = rng.normal(size=(n, 3))
         d /= np.linalg.norm(d, axis=1)[:, None]
@@ -42,11 +42,11 @@ def wave(t):
         strength = rng.lognormal(-.48, 1.1, u.shape)*u**1.15
         strength[:, 0] += 3
         pulse = .72+.28*np.sin(27*age + u*41 + rng.uniform(0, 6, u.shape))
-        light = tint*fade*strength*pulse*.00049*min(1., age*7)
-        end = p - direction[:, None]*u*.031
+        light = tint*fade*strength*pulse*.00043*min(1., age*7)
+        end = p - direction[:, None]*u*.024
         fire.append(Segments(p.reshape(-1, 3), end.reshape(-1, 3), light.reshape(-1, 3), np.full(n*m, .003), np.full(n*m, 2, np.uint8)))
         heart = up[None]*(R+.05+.45*length.mean())
-        fire.append(Segments(heart, heart, tint[None]*fade*(.009+.13*np.exp(-age*11)), np.array([.011])))
+        fire.append(Segments(heart, heart, tint[None]*fade*(.018+.12*np.exp(-age*11)), np.array([.011])))
     return lamps, Segments.join(fire)
 
 
@@ -59,7 +59,8 @@ def frame(t, size, quality):
     if close is not None:
         sparks(view.hdr, view.z, cam, close)
     view.hdr *= smooth(S["t1"], S["spark"][-2]["t"], t)
-    seed(view, cam, spark_at(S, t))
+    sp = spark_at(S, t)
+    seed(view, cam, {**sp, "power": sp["power"]*6, "r": sp["r"]*.77})
     return view
 
 
