@@ -44,7 +44,7 @@
   "hands": [{"t": 89.8, "duration": 1.0, "pos": [-0.62, 0.2, 1.58]}, {"t": 91.4, "duration": 1.2, "pos": [0.72, 0.22, 2.05]}],
   "look": {
     "exposure": 1.0,
-    "lightGain": 1.0,
+    "lightGain": 1.0, "haloGain": 1.1,
     "bloom": 0.19, "crisp": 1, "whiteAt": 5,
     "stars": 0.22,
     "ambient": [0.008, 0.012, 0.022],

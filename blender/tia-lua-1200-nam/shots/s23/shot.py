@@ -4,7 +4,8 @@ import numpy as np
 
 from film import Light, camera_at, shot
 from kits import world
-from shots.s22 import s22_river as river
+from shots.s22 import s22_river as river, s22_jetty as jetty
+from shots.s23.s23_hands import actors
 from shots.s23.s23_bloom import DYES, grow, show, soft
 
 S = shot("S23")
@@ -35,6 +36,10 @@ def field(t):
         blooms.append(grow(flower, k, t, pulse, pull))
         colour = np.array(DYES[flower["colour"]])
         lights.append(Light(p, colour * soft(age / 0.72) * r * r * pulse * 1.5, 0.53 * r))
+    near = S["near"]
+    if t >= near["t"]:
+        blooms.append(grow(near,len(S["flowers"]),t,.52+.46*pulse))
+        lights.append(Light(np.array(near["pos"]),np.array([.34,.52,.85])*soft((t-near["t"])*1.4)*pulse,1.3))
     return blooms, lights
 
 
@@ -42,10 +47,12 @@ def frame(t, size, quality):
     cam = camera_at(S, t)
     view = world.lake(cam, size)
     blooms, lights = field(t)
+    front = jetty.layer(cam, size, lights, S["look"], actors(t))
+    view = world.over(front, view)
     power = sum((li.rgb / (li.pos @ li.pos + 2) for li in lights), np.zeros(3))
 
     def paint(hdr, z, eye):
-        river.banks(hdr, z, eye, t, np.array([0.004, 0.007, 0.013]) + 0.027 * power)
+        river.banks(hdr, z, eye, t, np.array([0.004, 0.007, 0.013]) + 0.044 * power)
         for bloom in blooms:
             show(hdr, z, eye, bloom)
 

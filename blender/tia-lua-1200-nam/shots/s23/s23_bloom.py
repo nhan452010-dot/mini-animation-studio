@@ -17,6 +17,10 @@ def grow(flower, seed, t, pulse=1.0, pull=0):
     rng = np.random.default_rng(812 + seed)
     n = 550 if not seed else int(rng.integers(32, 52)) * 10
 
+    near = flower["colour"] == "pearl"
+    if near:
+        n = 810
+
     def family():
         return rng.random((n // 10, 1)).repeat(10, axis=0)
 
@@ -32,17 +36,40 @@ def grow(flower, seed, t, pulse=1.0, pull=0):
     reach = (0.80 + 0.27 * family()) * (0.83 + 0.24 * single())
     failed = single() < 0.09
     reach *= np.where(failed, 0.3 + 0.42 * single(), 1)
-    u = np.linspace(0, 1, 73 if not seed else 25)[None, :]
+    u = np.linspace(0, 1, 121 if near else 73 if not seed else 25)[None, :]
     blade = filaments(age, u, tilt * (0.55 + 0.45 * spread), azimuth, phase)
+    if near:
+        # The last crown cups the camera. The roots face us and the tips flare out past the sides.
+        angle = azimuth*.53 - .17
+        arc = tilt*.41 + .14 + .77*u
+        opening = filaments(age,u,arc,angle,phase)
+        blade[...,0] = opening[...,0]
+        blade[...,1] = -u*(1.04-.54*u) - .36*opening[...,2]
+        blade[...,2] = .37*u + .89*opening[...,1]
+        spread = 1-(1-spread)**1.65
+    elif seed:
+        # Tilt the bells towards different currents, keeping a few spherical heads of down.
+        roll = rng.uniform(-.56,.56)
+        if seed % 3 == 1:
+            blade = filaments(age,u,tilt*.71+.06,azimuth,phase)
+        elif seed % 3 == 2:
+            blade[...,2] += .52*u**2
+        blade[...,0], blade[...,2] = (np.cos(roll)*blade[...,0]+np.sin(roll)*blade[...,2],
+                                     np.cos(roll)*blade[...,2]-np.sin(roll)*blade[...,0])
     radius = flower["r"] * spread * (0.96 + 0.04 * pulse)
     p = np.array(flower["pos"]) + (reach * radius)[..., None] * blade
     p += (radius * u**2.6)[..., None] * pull
     p[..., 2] += 0.15 * radius
     dye = np.array(DYES[flower["colour"]])
     power = pulse * opened * (0.10 + 1.56 * single() ** 2) * np.where(failed, 0.28, 1.0)
+    if near:
+        dye = (np.array([.32,.66,1.21]) + family()[...,None]*np.array([.95,.13,-.64]))
+        power *= .63
+    else:
+        power *= 1.06*np.exp(-np.linalg.norm(flower["pos"])/57)
     energy = light(u, phase, age, dye) * power[..., None] * (0.66 + 0.7 * u[..., None])
     tips = (3 + 11 * single()).ravel()
-    return p, energy, tips
+    return p, energy, tips * (1 if near else .52)
 
 
 def show(hdr, z, eye, bloom):
