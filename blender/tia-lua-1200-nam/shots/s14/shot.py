@@ -70,5 +70,5 @@ def frame(t,size,quality):
         taper(v.hdr,cam,tip,black_body(2150))
     for i,(light,blur) in enumerate(zip(lamps(t),[slide,1-slide])):
         flame = light.pos[2]+(.014*np.sin(t*24) if i==0 else -.049*(1-light.rgb[0]/.16)/.65)
-        shade(cam,v.hdr,depth,light.pos,light.rgb*6,flame,t,h*.007*blur)
+        shade(cam,v.hdr,depth,light.pos,light.rgb*6,flame,t,h*.007*blur,calm=i==1)
     return Frame(np.maximum(v.hdr,0),depth)

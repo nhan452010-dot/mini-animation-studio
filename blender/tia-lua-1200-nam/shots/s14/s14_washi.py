@@ -19,7 +19,7 @@ def fibres():
     return n
 
 
-def shade(cam, hdr, depth, pos, power, flame, t, blur):
+def shade(cam, hdr, depth, pos, power, flame, t, blur, calm):
     h,w = depth.shape
     px,py,d = cam.project(pos, (w,h))
     scale = cam.focal(h)/d
@@ -41,9 +41,21 @@ def shade(cam, hdr, depth, pos, power, flame, t, blur):
         z += (cam.pos[2]-z)*front/d
     theta = np.arcsin(np.clip(u/np.maximum(radius,.03),-1,1))
     lon = phi+theta
-    collar = (z<.027)|(z>.362)
+    # The collar has its own cylindrical front, independent of the
+    # narrowing paper. Project both edges using that same radius.
+    lip = np.sqrt(np.maximum(0,.104**2-u*u))
+    height = pos[2]+(py-y-area[0].start-.5)/scale
+    collar_z = height+(cam.pos[2]-height)*lip/d
+    collar = (collar_z<.027)|(collar_z>.362)
+    z = np.where(collar,collar_z,z)
+    front = np.where(collar,lip,front)
     outer = np.where(collar,.104,radius)
-    visible = (abs(u)<outer)&(z>.006)&(z<.383)&(depth[area]>d-front-.002)
+    # Isolated splats at the tips of reprojected grass break into dots.
+    # Resolve visibility before compositing the luminous paper.
+    clear = (depth[area]>d-front-.002).astype("f")
+    clear = cv2.medianBlur(clear,3)
+    coverage = cv2.GaussianBlur(clear,(0,0),max(.65,h*.0016))
+    visible = (abs(u)<outer)&(z>.006)&(z<.383)
     tex = cv2.remap(fibres(),((lon+np.pi)*240).astype('f'),(z*1930).astype('f'),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
     cane = np.exp(-12*np.sin(rib)**2)
     frame = np.exp(-65*np.sin(lon*5+.8)**2)
@@ -51,7 +63,8 @@ def shade(cam, hdr, depth, pos, power, flame, t, blur):
     paper *= (.42+.58*np.maximum(0,np.cos(theta))**.8)
     r2 = (z-flame)**2+u*u*.33
     light = .012+.007/(r2+.007)
-    dx = u-.004*np.sin(7*t+z*90)*min(1.,power[0])
+    swing = .00065 if calm else .004
+    dx = u-swing*np.sin(7*t+z*90)*min(1.,power[0])
     wick = .006+.003*np.tanh((flame-z)*80)
     flame_shape = np.exp(-(dx/wick)**2-((z-flame)/.018)**2)
     light += 92*flame_shape+.88*np.exp(-(dx/.047)**2-((z-flame)/.063)**2)
@@ -60,10 +73,12 @@ def shade(cam, hdr, depth, pos, power, flame, t, blur):
     edge = np.minimum(abs(z-.027),abs(z-.362))
     wood = .004+.22*np.exp(-edge*680)+.022*np.maximum(0,np.cos(u*32+1.7))**16
     colour[collar] = (wood[...,None]*(power+.06))[collar]
-    layer = np.dstack([colour*visible[...,None],visible]).astype('f')
+    alpha = coverage*visible
+    layer = np.dstack([colour*alpha[...,None],alpha]).astype('f')
     if blur>.35:
         layer = cv2.GaussianBlur(layer,(0,0),blur)
     dst[:] = dst*(1-layer[...,3:])+layer[...,:3]
+    visible &= clear>.5
     depth[area][visible] = (d-front)[visible]
 
 
