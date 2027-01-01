@@ -13,7 +13,7 @@
   ],
   "front": {"t": 11.1, "seconds": 1.25, "radius": 0.011},
   "white": [
-    {"t": 12.5, "seconds": 0.28, "amount": 1.0}
+    {"t": 12.5, "seconds": 0.15, "amount": 1.0}
   ],
   "look": {
     "exposure": 1.0,
