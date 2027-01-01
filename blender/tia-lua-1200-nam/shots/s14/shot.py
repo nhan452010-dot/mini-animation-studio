@@ -22,8 +22,11 @@ def lamps(t):
 
 @lru_cache(1)
 def bank(size,quality):
+    # The last view tilts too far up to see the grass during the slide.
+    # Sample the middle of the low flame hold for the third plate.
+    times = [S["t0"],(S["t0"]+S["t1"]-.05)/2,(S["events"][1]["t"]+S["t1"])/2]
     return [world.plates("s14",build,camera_at(S,t),size,lamps(t),heart=(0,0,0),spp={"look":24,"draft":48,"final":128}[quality],shine=True)
-            for t in np.linspace(S["t0"],S["t1"]-.05,3)]
+            for t in times]
 
 
 def prepare(size,quality):
@@ -50,6 +53,13 @@ def frame(t,size,quality):
     bg = town(cam,size,t)
     bg *= 1-.978*np.minimum(silhouette,1)[...,None]
     ground = v.hdr*(v.z<3)[...,None]
+    # Ground newly exposed behind individual blades has no depth samples.
+    # Borrow diffuse light from the banks of each gap without covering grass.
+    holes = (v.z>100)&(y/h>bank_edge)
+    if holes.any():
+        k = 2*round(h*.022)+1
+        weights = cv2.blur((v.z<3).astype('f'),(k,k))
+        ground[holes] = cv2.blur(ground,(k,k))[holes]/np.maximum(weights[holes,None],.25)
     ground *= 2.4
     ground = cv2.GaussianBlur(ground,(0,0),h*.001)
     v.hdr[:] = ground+bg*mask[...,None]
