@@ -49,7 +49,7 @@ def frame(t, size, quality):
     if cue:
         # Reflections in the thin walls of the glassware survive more bounces than the brass.
         # A blue flame loses more light to the warm brass and wood.
-        reflection = 4.8 if "colour" not in cue else 3.25 + .95*hue[2]
+        reflection = 4.8 if "colour" not in cue else 3.18 + 1.02*hue[2]
         view.hdr *= (1 + (reflection-1)*smooth(.55, .63, view.z))[..., None]
     # The back of the room stays out of focus even through transparent gas.
     image = world.finish(S, t, cam, view, lights=lights)
@@ -58,7 +58,7 @@ def frame(t, size, quality):
         radius = cue["width"] * .5 * (.2 + .8*gain)
         height = cue["height"] * (.04 + .96*gain) * breath
         march(image.hdr, image.z, x, y, depth, cam.focal(size[1])/depth, radius, height, t, hue, "colour" in cue, flash,
-              {"look": 36, "draft": 56, "final": 96}[quality], -cam.forward[2])
+              {"look": 56, "draft": 84, "final": 144}[quality], -cam.forward[2])
     spatula.lay(image, cam, size, tool, lights, S["look"], t, [c["t"] for c in BLASTS])
     sparks = Segments.join([spray(c, t, cam) for c in BLASTS])
     look.sparks(image.hdr, image.z, cam, sparks, lens=lens_at(S, t))
