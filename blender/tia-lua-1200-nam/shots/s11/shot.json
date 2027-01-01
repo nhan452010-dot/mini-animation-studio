@@ -28,7 +28,7 @@
     "zenith": [0.0004, 0.0004, 0.0006],
     "haze": [0, 0, 0, 50.0]
   },
-  "fstop": 2.8,
+  "fstop": 5.6,
   "events": [
     {"t": 40.55, "what": "the wick takes fire"},
     {"t": 43.0, "what": "red"},
