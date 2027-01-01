@@ -18,20 +18,20 @@
   ],
   "pyro": [
     {"kind": "fountain", "t": 25.0, "t1": 25.32, "pos": [0, -0.5, 0.08], "spin": 5, "cone": 16, "speed": 3.2, "rate": 500, "life": 0.3, "drag": 4, "power": 0.01, "size": 0.004, "floor": 0, "windy": 0, "seed": 41},
-    {"kind": "blast", "t": 25.75, "pos": [0, 0.1, 0.25], "count": 900, "speed": 11, "power": 0.045, "life": 1.5, "size": 0.006, "push": [0, -0.15, 0.55], "radius": 0.35, "flash": 0.16, "seed": 42},
-    {"kind": "fountain", "t": 25.78, "t1": 28.6, "pos": [-0.95, 0.2, 0.1], "dir": [-0.55, -0.1, 1], "cone": 15, "speed": 9, "rate": 520, "life": 1.0, "drag": 1.3, "power": 0.03, "size": 0.006, "floor": 0, "windy": 0.1, "seed": 43},
-    {"kind": "fountain", "t": 25.78, "t1": 28.6, "pos": [0.95, 0.2, 0.1], "dir": [0.55, -0.1, 1], "cone": 15, "speed": 9, "rate": 520, "life": 1.0, "drag": 1.3, "power": 0.03, "size": 0.006, "floor": 0, "windy": 0.1, "seed": 44}
+    {"kind": "blast", "t": 25.75, "pos": [0, 0.1, 0.25], "count": 900, "speed": 11, "smoke": 15, "wind": [0, 0, 0], "power": 0.024, "life": 1.5, "size": 0.002, "push": [0, -0.15, 0.55], "radius": 0.35, "flash": 0.16, "seed": 42},
+    {"kind": "fountain", "t": 25.78, "t1": 28.6, "pos": [-0.95, 0.2, 0.1], "dir": [-0.55, -0.1, 1], "cone": 19, "speed": 10.5, "rate": 1250, "life": 1.0, "drag": 1.3, "power": 0.009, "size": 0.002, "kelvin": 2200, "floor": 0, "windy": 0.1, "seed": 43},
+    {"kind": "fountain", "t": 25.78, "t1": 28.6, "pos": [0.95, 0.2, 0.1], "dir": [0.55, -0.1, 1], "cone": 19, "speed": 10.5, "rate": 1250, "life": 1.0, "drag": 1.3, "power": 0.009, "size": 0.002, "kelvin": 2200, "floor": 0, "windy": 0.1, "seed": 44}
   ],
   "look": {
     "exposure": 1.0,
     "lightGain": 1.0,
-    "bloom": 0.18,
+    "bloom": 0.135, "crisp": 0.96, "whiteAt": 2.6, "haloGain": 0.07,
     "ambient": [0.007, 0.005, 0.004],
     "horizon": [0.006, 0.003, 0.002],
     "zenith": [0.003, 0.002, 0.001],
     "haze": [0.008, 0.004, 0.002, 40.0]
   },
-  "fstop": 4.0,
+  "fstop": 16,
   "events": [
     {"t": 25.32, "what": "dead silence"},
     {"t": 25.75, "what": "gold bursts out from under the throne"},

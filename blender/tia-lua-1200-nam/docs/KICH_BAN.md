@@ -269,9 +269,9 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 
 ### Cảnh 20 · Lao qua cầu (73,5 – 78,0)
 
-- **Hình:** cầu dây văng giữa thành phố đêm, pháo bắn đồng bộ dọc cả mặt cầu. Ta rơi từ 200 mét, nghiêng người lách giữa hai chùm dây cáp, chui xuống gầm cầu, **xuyên qua thác lửa bạc**, lướt sát mặt nước rồi vọt lên trời, **giữa hai bức tường pháo hoa** nở sát hai bên đường bay. Những bông cuối tắt ở 77,8: trong một thoáng, trời trống không.
-- **Máy quay:** kiểu flycam góc nhìn người lái (FPV), ống 12 – 16 mm, khoảng 100 mét mỗi giây, nghiêng tối đa 26 độ. Bốn giây rưỡi không có chỗ nghỉ.
-- **Ánh sáng:** pháo trên cầu, thác bạc, thành phố; mặt nước soi lại tất cả.
+- **Hình:** cầu dây văng giữa thành phố đêm, pháo bắn đồng bộ dọc cả mặt cầu. Ta rơi từ 200 mét, **lao thẳng qua ruột một quả pháo vừa nở**, từng tia lửa vút qua hai bên, nghiêng người lách giữa hai chùm dây cáp, chui xuống gầm cầu, **xuyên qua bốn lớp thác lửa vàng**, lướt sát mặt nước rồi vọt lên trời, **giữa hai bức tường pháo hoa** nở sát hai bên đường bay. Những bông cuối tắt ở 77,8: trong một thoáng, trời trống không.
+- **Máy quay:** kiểu flycam góc nhìn người lái (FPV), ống 12 – 16 mm, nghiêng tối đa 26 độ. Tốc độ tăng dần từ 90 lên 170 mét mỗi giây, chậm lại một lần duy nhất trong thác lửa (40 mét mỗi giây, từ 75,9 tới 76,6), rồi vọt ra.
+- **Ánh sáng:** pháo trên cầu, thác lửa, thành phố; mặt nước soi lại tất cả.
 - **Tiếng:** gió đổi theo từng chỗ lách, cáp quất trái phải, tiếng gầm trong thác lửa, nước, rồi trời mở.
 - **Nối:** cả hai cảnh cùng nhìn lên một bầu trời.
 

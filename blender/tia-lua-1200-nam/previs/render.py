@@ -4,6 +4,7 @@ import numpy as np
 from film import Frame, Light, Segments, camera_at, lens_at, sample, spark_at
 from kits.ember import draw as ember
 from kits.look import api as look
+from kits.look.sweep import smear, sweep
 from kits.pyro import api as pyro
 from kits.pyro.palette import black_body
 
@@ -83,6 +84,9 @@ def frame(s: dict, t: float, size=(480, 270), over: int = 2) -> Frame:
         ember(hdr, z, cam, *close)
     lens = lens_at(s, t)
     hdr = look.defocus(hdr, z, cam, lens)
+    if s.get("flight"):                                                       # fast cameras: the way of 1/60 s is in the picture, or the flight cannot be judged
+        way = [camera_at(s, min(max(t + d, s["t0"]), s["t1"] - 1e-3), jolt=t) for d in (-1 / 120, 1 / 120)]
+        hdr, seg = smear(hdr, z, cam, *way), sweep(seg, cam, *way, big)
     look.sparks(hdr, z, cam, seg, lens=lens)
     if over > 1:
         hdr = hdr.reshape(h, over, w, over, 3).mean((1, 3))
