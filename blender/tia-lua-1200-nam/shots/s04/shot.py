@@ -111,10 +111,15 @@ def hash_cell(x, y, seed):
 @nb.njit(cache=True, inline="always")
 def noise(x, y, seed):
     i, j = int(np.floor(x)), int(np.floor(y))
-    u, v = smooth(0., 1., x - i), smooth(0., 1., y - j)
-    a = hash_cell(i, j, seed) * (1 - u) + hash_cell(i + 1, j, seed) * u
-    b = hash_cell(i, j + 1, seed) * (1 - u) + hash_cell(i + 1, j + 1, seed) * u
-    return a * (1 - v) + b * v
+    fx, fy = x - i, y - j
+    u, v = smooth(0., 1., fx), smooth(0., 1., fy)
+    g = np.empty(4)
+    for k in range(4):
+        di, dj = k & 1, k >> 1
+        turn = 6.2831853 * hash_cell(i + di, j + dj, seed)
+        g[k] = np.cos(turn) * (fx - di) + np.sin(turn) * (fy - dj)
+    n = (g[0] * (1 - u) + g[1] * u) * (1 - v) + (g[2] * (1 - u) + g[3] * u) * v
+    return min(1., max(0., .5 + .78 * n))
 
 
 @nb.njit(cache=True)
@@ -132,7 +137,8 @@ def stamp(field, p, q, r0, r1, reach, x0, z0, step):
         for j in range(left, right):
             dx, dz = x0 + j * step - p[0], z0 - i * step - p[1]
             u = min(1., max(0., (dx * a + dz * b) / norm))
-            d = np.sqrt((dx - a * u) ** 2 + (dz - b * u) ** 2) - r0 - (r1 - r0) * u
+            ex, ez = dx - a * u, dz - b * u
+            d = np.sqrt(1.35 * (.7071 * (ex + ez)) ** 2 + .78 * (.7071 * (ex - ez)) ** 2) - r0 - (r1 - r0) * u
             field[i, j] = min(field[i, j], d)
 
 
@@ -153,9 +159,15 @@ def ink_fields(t, shape, x0, z0, step, heat_start):
                 break
             u0, u1 = keys[k], min(progress, keys[k + 1])
             tip = p + (q - p) * ((u1 - u0) / (keys[k + 1] - u0))
-            width = .017 if char == "火" else .0125
-            r0, r1 = width * (1.24 - .79 * np.array([u0, u1]) ** 1.5)
-            stamp(stroke, p, tip, r0, r1, reach, x0, z0, step)
+            width = .0165 if char == "火" else .0112
+            m = max(2, int(np.ceil((u1 - u0) * 16)) + 1)
+            uu = np.linspace(u0, u1, m)
+            # A soft brush: pressed down, lifted, pressed once more, drawn off.
+            press = .74 + .30 * np.exp(-(uu / .16) ** 2) + .17 * np.exp(-((uu - .84) / .15) ** 2)
+            rr = width * press * (1 - .62 * np.clip((uu - .88) / .12, 0, 1) ** 1.5)
+            pts = p + (tip - p) * np.linspace(0, 1, m)[:, None]
+            for e in range(m - 1):
+                stamp(stroke, pts[e], pts[e + 1], rr[e], rr[e + 1], reach, x0, z0, step)
         np.minimum(dry, stroke, out=dry)
         wait = heat_start + .32 * i / (count - 1)
         if t >= wait:
@@ -213,12 +225,12 @@ def surface(ink, heat, strands, x0, z0, step, lamp, age):
             depth = .66 + .27 * pulp + .11 * fibre + .52 * strand
             ripple = noise(x * 4.3, z * 6., 8)
             fox = noise(x * 28 + 2 * pulp, z * 39, 18) ** 4 * noise(x * 7, z * 8, 7) ** 2
-            side = .006 + .155 * np.exp(-((x + .29) / .37) ** 2 - ((z - .01 + .27 * x) / .36) ** 2)
+            side = .010 + .40 * np.exp(-((x + .29) / .37) ** 2 - ((z - .01 + .27 * x) / .36) ** 2)
             side *= .33 + .68 * ripple
             side *= .61 + .39 * np.exp(-((z + .14 + .5 * x) / .21) ** 2)
             side *= 1. - .62 * smooth(.19, .63, x + .29 * z)
             across_page = np.exp(-((z + .86 * x - .338) / .065)**2 - ((x - .32) / .23)**2)
-            side += .171 * across_page * (.68 + .32 * ripple)
+            side += .42 * across_page * (.68 + .32 * ripple)
             lit = side * depth * (1. - .68 * fox)
             ruling = abs((x + .21 + .0012 * (pulp - .5)) % .42 - .21)
             cinnabar = (1. - smooth(.0005, .0024, ruling)) * (.28 + .56 * fibre + .13 * pulp)
@@ -301,14 +313,14 @@ def cinders(hdr, z, cam, t):
         grains_out = grains.shed(
             p, velocity, 2.2, np.zeros_like(velocity), np.full(count, 1.4), .31, life, power,
             np.array([1., .58, .20]), np.array([1., .32, .047]), np.full(count, .20),
-            age, .16, 1 / 60, cam.pos * scale, 800 + k, near=62, most=79, scatter=4.8, grain=.014, metal=.23, short=1.7,
+            age, .16, 1 / 60, cam.pos * scale, 800 + k, near=62, most=150, scatter=4.8, grain=.014, metal=.04, short=1.0,
         )
         if not len(grains_out.a):
             continue
         a, b = grains_out.a / scale, grains_out.b / scale
-        rgb = grains_out.rgb
-        needles = Segments(a, b, rgb * .083, grains_out.r / (scale * 1.35), np.full(len(a), 2, np.uint8))
-        heads = Segments(a, a, rgb * [.027, .047, .068], grains_out.r / (scale * 1.4))
+        rgb = grains_out.rgb * [.62, .50, .12]                     # gold, like the sparks of S05 behind the paper
+        needles = Segments(a, b, rgb * .060, grains_out.r / (scale * 3.0), np.full(len(a), 2, np.uint8))
+        heads = Segments(a, a, rgb * [.016, .010, .003], grains_out.r / (scale * 2.6))
         look.sparks(hdr, z, cam, needles, soft=.64)
         look.sparks(hdr, z, cam, heads, soft=.59)
 
