@@ -9,7 +9,7 @@ from kits import world
 from kits.pyro import api as pyro
 from kits.pyro import grains
 from kits.pyro.palette import black_body, colour
-from shots.s09.s09_intaglio import SCALE, engrave
+from shots.s09.s09_intaglio import SCALE, impression
 
 S = shot("S09")
 JETS = S["pyro"][:2]
@@ -18,7 +18,7 @@ FLAME = S["pyro"][-1]
 
 @lru_cache(3)
 def prepare(size, quality):
-    return [engrave(london) for london in (False, True)]
+    return [impression(london, size[1]) for london in (False, True)]
 
 
 def jump(t, eye):
@@ -79,9 +79,9 @@ def bench(cam, size, quality, t, lights):
     x, y = float(cam.pos[0]) + dx * z, float(cam.pos[1]) + dy * z
     empty = np.zeros_like(z)
     paper = (abs(x) < .31) & ((abs(y + .42) < .43) | (abs(y - .52) < .43))
-    ink = empty.copy()
+    texture = np.zeros((*z.shape, 2), np.float32)
     for cy, drawing in zip((-.42, .52), prepare(size, quality)):
-        ink += cv2.remap(drawing, (.31 + x) * (1000 * SCALE), (.43 + cy - y) * (1000 * SCALE), cv2.INTER_LINEAR) / 255
+        texture += cv2.remap(drawing, (.31 + x) * (1000 * SCALE), (.43 + cy - y) * (1000 * SCALE), cv2.INTER_LINEAR)
     key = S["look"]["key"]
     sepia = np.array(key["rgb"], np.float32)
     candle = (1 + .04 * np.sin(17 * t)) * .53 / (.16 + (x - .46)**2 + (y - .14)**2)
@@ -94,7 +94,8 @@ def bench(cam, size, quality, t, lights):
     a, b, height = map(float, hero["pos"])
     pool = .0017 / ((x - a)**2 + (y - b)**2 + height**2 + .0006)
     illumination += pool[..., None] * colour("amber")
-    alb = np.where(paper, .78 - .743 * ink, .034)
+    glint = np.exp(-((x - .3 * y - .26 + float(cam.pos[0])) / .09)**2)
+    alb = np.where(paper, texture[..., 0] + 2.7 * glint * texture[..., 1], .034)
     hdr = (alb[..., None] * illumination).astype(np.float32)
     scorch(x, y, hdr, z, t)
     return world.View(hdr, z, empty, empty)
