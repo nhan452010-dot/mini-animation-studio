@@ -38,13 +38,25 @@ def bridge():
         box((x, 0, 62), (4, 28, 4), STONE)
         box((x, 0, 92), (3, 50, 3), STONE)
 
+    for side in (-1, 1):
+        box((0, 12.3*side, 32.45), (835, .45, .9), STEEL)
+        for x in range(-408, 409, 12):
+            box((x, 12.3*side, 33.06), (.72, .56, .36), STEEL)
+        for y in (-7, 7):
+            box((side*43, y, 28.4), (89, .65, 1.2), STEEL)
+    for x in range(-84, 85, 7):
+        box((x, 0, 28.8), (.44, 26, .52), STEEL)
     rng = np.random.default_rng(61)
     for side in (-1, 1):
         box((side * 650, 400, 1), (1000, 1800, 4), BANK)
         for i in range(340):
             x, y = side * (176 + rng.uniform() ** 1.5 * 550), rng.uniform(-330, 1250)
             h = rng.uniform(15, 47) + (rng.uniform(45, 120) if rng.random() < .15 else 0)
-            box((x, y, 3 + h/2), (*rng.uniform(15, 32, 2), h), GLASS)
+            w, d = rng.uniform(15, 32, 2)
+            if abs(y) > d/2 + 17 or abs(x) > 440:
+                box((x, y, 3 + h/2), (w, d, h), GLASS)
+                if h > 54:
+                    box((x, y, h+6), (w*.75, d*.65, 6.), GLASS)
     return tree(np.array(objects))
 
 
@@ -111,6 +123,91 @@ def hit(nodes, ox, oy, oz, dx, dy, dz, limit):
     return best, limit, nx, ny, nz
 
 
+@nb.njit(cache=True)
+def hash2(x, y):
+    k = int(x)*78563 + int(y)*974693
+    k = ((k ^ (k >> 16)) * 73244475) & 0xffffffff
+    return ((k ^ (k >> 15)) & 65535) / 65536.
+
+
+@nb.njit(cache=True)
+def surface(p, x, y, z, nx, ny, nz, dx, dy, dz, lamps, ambient):
+    kind = int(p[6])
+    under = abs(y) < 14 and z <= 29.01 and abs(x) < 90
+    a = (.05, .052, .045, .22, .11, .35)[kind]
+    r = g = b = shine = 0.
+    if kind == GLASS and nz == 0:
+        # Mullions, intermittent occupied floors and corner strips of reflected sky.
+        u = (x-p[7]) if nx == 0 else (y-p[8])
+        seed = int(p[7]*157 + p[8])
+        row, col = int(z/3.38), int(np.floor(u/2.8))
+        a *= .54 + .5*hash2(col, seed)
+        if .1 < (u/2.8)%1 < .87 and .25 < (z/3.38)%1 < .82:
+            room = hash2(seed+row, col)
+            tint = hash2(col+seed, row)
+            if room < .16 + .3*hash2(seed, row//3):
+                light = .07 + 1.45*hash2(seed + col, row+512)**4
+                if .7*hash2(seed, 13) + .3*tint < .44:
+                    r, g, b = light*.4, light*.68, light
+                else:
+                    r, g, b = light, light*(.47 + .38*tint), light*(.2 + .38*tint)
+            elif hash2(seed, 2) > .85:
+                b, g = .026, .01
+        else:
+            a *= .55
+        shine = .06
+    elif kind == BANK and abs(x) < 152:
+        edge = max(0., 1-abs((y%14)-7)/1.7)
+        r, g, b = edge*1.8, edge*.75, edge*.21
+    elif kind == STAY:
+        # Amber grazes one side of the sheathing from the sockets below.
+        rim = .06 + .37 * (.5 + .5*ny)**2
+        groove = ((z + .08*np.arctan2(ny,nx)) % .65) < .07
+        if groove:
+            rim *= .53
+        r, g, b = rim, .48*rim, .13*rim
+        shine = .07
+    elif kind == STONE:
+        a *= (.68 + .29*hash2(np.floor(x*4+y*3),int(z*7)) + .11*np.sin(2.1*z))
+        if z % 3.6 < .085:
+            a *= .45
+        if z > 60:
+            stripe = max(0., 1 - abs(nx)/.31)
+            r, g, b = .012*stripe, .08*stripe, .16*stripe
+    elif kind == ROAD and nz > .5:
+        puddle = np.sin(.72*x+.8*y) + .6*np.sin(3*y-.35*x) + .1*np.sin(5*x+y)
+        shine = .03 + .12*max(0., puddle)
+        a *= .75 + .44*hash2(int(x*31),int(y*32))
+        if abs(y) < .14 or abs(y) > 11 or (x%9 < 4.8 and abs(y)%3.6 < .17):
+            a *= 6
+        edge = max(0., 1-abs(x%12-6)*.7)
+        r, g, b = .07*edge, .033*edge, .012*edge
+    elif kind == ROAD:
+        a = .16 if z%1 > .09 else .04
+    elif kind == STEEL and z > 32.8:
+        r, g, b = 2.9, 1.48, .53
+    if not under:
+        r += a*ambient[0]
+        g += a*ambient[1]
+        b += a*ambient[2]
+    inv = 1/np.sqrt(dx*dx+dy*dy+dz*dz)
+    dot = 2*(dx*nx + dy*ny + dz*nz)
+    rx, ry, rz = (dx-dot*nx)*inv, (dy-dot*ny)*inv, (dz-dot*nz)*inv
+    for light in lamps:
+        if under and light[2] > 29:
+            continue
+        u, v, w = light[0]-x, light[1]-y, light[2]-z
+        d2 = u*u + v*v + w*w + light[6]
+        inv = 1/np.sqrt(d2)
+        diffuse = max((nx*u + ny*v + nz*w)*inv, .03)
+        spec = max(0., (rx*u + ry*v + rz*w)*inv)**24 if shine > 0 else 0.
+        amount = (a * diffuse / np.pi + shine * spec) / d2
+        r += light[3]*amount
+        g += light[4]*amount
+        b += light[5]*amount
+    return r, g, b
+
+
 @nb.njit(cache=True, parallel=True)
 def trace(nodes, origin, basis, focal, width, height, lamps, ambient):
     hdr = np.zeros((height, width, 3), np.float32)
@@ -136,20 +233,17 @@ def trace(nodes, origin, basis, focal, width, height, lamps, ambient):
                 if wet[j, i]:
                     t += water
                 x, y, z = ox+t*dx, oy+t*dy, abs(oz+t*dz)
-                kind = int(nodes[k, 6])
-                under = abs(y) < 14 and z <= 29.01 and abs(x) < 90
-                albedo = (.06, .045, .07, .28, .13, .46)[kind]
-                for channel in range(3):
-                    hdr[j,i,channel] = 0 if under else ambient[channel]*albedo
-                for light in lamps:
-                    if under and light[2] > 29:
-                        continue
-                    u, v, w = light[0]-x, light[1]-y, light[2]-z
-                    d2 = u*u + v*v + w*w + light[6]
-                    dot = (nx*u + ny*v + nz*w) / np.sqrt(d2)
-                    amount = albedo * max(dot, .035) / (np.pi * d2)
-                    for channel in range(3):
-                        hdr[j,i,channel] += light[channel+3]*amount
+                vz = -dz if wet[j,i] else dz
+                hdr[j,i,0], hdr[j,i,1], hdr[j,i,2] = surface(nodes[k], x, y, z, nx, ny, nz, dx, dy, vz, lamps, ambient)
+                if wet[j,i] and abs(ox + water*dx) < 92:
+                    # The rippling surface picks up the gold directly under each outlet.
+                    across = oy + water*dy
+                    if abs(across) < 35:
+                        for light in lamps:
+                            if light[2] < 29:
+                                dist = (light[0]-ox-water*dx)**2 + 6*(light[1]-across)**2 + light[6]
+                                for c in range(3):
+                                    hdr[j,i,c] += .003*light[c+3]/dist
     return hdr, depth, sky, wet
 
 

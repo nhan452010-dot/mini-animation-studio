@@ -32,6 +32,43 @@ def visible(points, planes):
     return keep
 
 
+@nb.njit(cache=True)
+def integrate(a, b, rgb, r, one, keep, cell):
+    """Sum unresolved grains in subpixel volumes before the two sweeps.
+
+    Keep both shutter endpoints and energy, so a dense patch follows its own velocity.
+    Never combine the heads, or grains close enough to resolve individually.
+    """
+    table = np.full(2*len(a)+1, -1, np.int32)
+    keys = np.empty(len(a), np.int64)
+    n = 0
+    for i in range(len(a)):
+        if not keep[i]:
+            continue
+        if cell > 0 and one[i] and r[i] < .04:
+            x = int(np.floor(a[i, 0]/cell))
+            y = int(np.floor(a[i, 1]/cell))
+            z = int(np.floor(a[i, 2]/cell))
+            key = (x*1048576 + y)*1048576 + z
+            slot = ((x*73856093) ^ (y*19349663) ^ (z*83492791)) % len(table)
+            j = table[slot]
+            if j >= 0 and keys[j] == key:
+                e = rgb[i,0] + rgb[i,1] + rgb[i,2]
+                f = e/(e + rgb[j,0] + rgb[j,1] + rgb[j,2] + 1e-25)
+                for c in range(3):
+                    a[j,c] += f*(a[i,c]-a[j,c])
+                    b[j,c] += f*(b[i,c]-b[j,c])
+                    rgb[j,c] += rgb[i,c]
+                continue
+            keys[n] = key
+            table[slot] = n
+        for c in range(3):
+            a[n,c], b[n,c], rgb[n,c] = a[i,c], b[i,c], rgb[i,c]
+        r[n], one[n] = r[i], one[i]
+        n += 1
+    return n
+
+
 def frusta(cam, size):
     x, y = .55*np.array(size)/cam.focal(size[1])
     views = []
@@ -66,7 +103,12 @@ def fire(t, cam, size):
                 spread = np.average(((seg.a-centre)**2).sum(1), weights=seg.rgb.sum(1))
                 lights.append(Light(centre, total, np.sqrt(spread + .01)))
         keep = visible(seg.a, planes)
-        parts.append(Segments(*(v[keep] for v in (seg.a, seg.b, seg.rgb, seg.r, seg.one))))
+        arrays = seg.a, seg.b, seg.rgb, seg.r, seg.one
+        distance = np.linalg.norm(cam.pos-cue["pos"]) - cue.get("radius", 0)
+        cell = .48*distance/cam.focal(size[1]) if distance > 45 and cue["kind"] == "shell" else 0.
+        n = integrate(*arrays, keep, cell)
+        if n:
+            parts.append(Segments(*(v[:n].copy() for v in arrays)))
     return Segments.join(parts), lights
 
 
