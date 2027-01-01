@@ -6,7 +6,7 @@ import numpy as np
 from film import Camera, Segments
 
 from . import api as look
-from .sweep import sweep
+from .sweep import smear, sweep
 
 CAM = Camera.looking([0, 0, 0], [0, 1, 0], 60)
 RGB = np.array([[1., 0.3, 0.05]])
@@ -61,6 +61,19 @@ class Sweep(unittest.TestCase):
         self.assertLess(np.corrcoef(x, y)[0, 1] * -1, -.95)                      # the camera goes right, so the spark goes left while it climbs: a falling diagonal in pixels
         middle, tip = line[118:138].max(), max(line[y.min()].max(), line[y.max()].max())
         self.assertLess(tip, .5 * middle)
+
+
+    def test_smeared_land_has_no_copies(self):
+        """A lamp on a wall 10 m away becomes one soft stroke: no row of copies at full size, soft ends, the same light."""
+        before, after = (Camera(np.array([x, 0., 0.]), CAM.right, CAM.up, CAM.forward, CAM.vfov) for x in (-.5, .5))
+        hdr = np.zeros((1080, 600, 3), np.float32)
+        hdr[538:542, 298:302] = 1
+        line = smear(hdr, np.full((1080, 600), 10., np.float32), CAM, before, after)[540, :, 0].astype(float)
+        on = np.nonzero(line > 0)[0]
+        np.testing.assert_allclose(line.sum(), 4, rtol=.05)
+        middle = line[on[0] + len(on) // 3:on[-1] - len(on) // 3]
+        self.assertLess(np.ptp(middle) / middle.mean(), .35)
+        self.assertLess(line[on[0] + 3], .3 * middle.mean())
 
 
 class Defocus(unittest.TestCase):

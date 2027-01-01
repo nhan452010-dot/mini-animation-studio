@@ -51,7 +51,7 @@ def frame(t, size, quality):
     lens = lambda s: (lambda c: Camera(c.pos, c.right, c.up, c.forward, cam.vfov))(camera_at(S, float(np.clip(s, S["t0"], S["t1"] - 1e-3)), jolt=t))
     lights = pyro.lights(S["pyro"], t)
     iris = key("iris", t)                                                        # the lens stops down inside the fire
-    view = world.relit(land(t, size, quality), lights, cam, S["look"], own=4.0)
+    view = world.relit(land(t, size, quality), lights, cam, S["look"], own=1.8)
     view.hdr *= key("valley", t)
     puffs = pyro.puffs(S["pyro"], t)
     puffs.density = puffs.density * np.clip(np.linalg.norm(puffs.pos - cam.pos, axis=1) / np.maximum(puffs.r, 1e-6) - 0.4, 0, 1)      # smoke that we enter opens, it does not pop

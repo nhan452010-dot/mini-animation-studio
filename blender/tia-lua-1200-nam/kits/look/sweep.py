@@ -92,24 +92,27 @@ def _smear(img, z, m0, d0, m1, d1, most):
                 out[y, x] = img[y, x]
                 continue
             cut = min(1.0, 0.22 * h / length)                                          # a blur longer than this only costs time
-            r = g = b = 0.0
+            r = g = b = total = 0.0
             for k in range(n):
                 u = (k + 0.5) / n * 2 - 1
+                open_ = 1 - u * u                                                      # a shutter opens and closes: a smeared lamp ends softly, not like a cut bar
+                total += open_
                 e = 0 if u < 0 else 2
                 gx, gy = x + abs(u) * ends[e] * cut, y + abs(u) * ends[e + 1] * cut
                 gx, gy = min(max(gx, 0.0), w - 1.001), min(max(gy, 0.0), h - 1.001)
                 i, j = int(gx), int(gy)
                 p, s = gx - i, gy - j
-                for (a, c, v) in ((j, i, (1 - p) * (1 - s)), (j, i + 1, p * (1 - s)), (j + 1, i, (1 - p) * s), (j + 1, i + 1, p * s)):
+                for (a, c, v) in ((j, i, open_ * (1 - p) * (1 - s)), (j, i + 1, open_ * p * (1 - s)), (j + 1, i, open_ * (1 - p) * s), (j + 1, i + 1, open_ * p * s)):
                     r += img[a, c, 0] * v
                     g += img[a, c, 1] * v
                     b += img[a, c, 2] * v
-            out[y, x, 0], out[y, x, 1], out[y, x, 2] = r / n, g / n, b / n
+            out[y, x, 0], out[y, x, 1], out[y, x, 2] = r / total, g / total, b / total
     return out
 
 
-def smear(hdr: np.ndarray, z: np.ndarray, cam: Camera, before: Camera, after: Camera, most: int = 40) -> np.ndarray:
+def smear(hdr: np.ndarray, z: np.ndarray, cam: Camera, before: Camera, after: Camera, most: int | None = None) -> np.ndarray:
     h, w = z.shape
+    most = most or round(0.18 * h)                                                     # fewer steps than pixels would leave a pattern of copies
 
     def rays(c):
         dx, dy = c.right / c.focal(h), -c.up / c.focal(h)
