@@ -17,18 +17,18 @@
     {"t": 20.5, "pos": [0.1, -12.45, 0.05], "r": 0.018}
   ],
   "pyro": [
-    {"kind": "crackers", "t": 18.4, "t1": 20.35, "pos": [0.22, 0.6, 1.32], "along": [0.22, -11.6, 1.05], "count": 78, "sparks": 26, "power": 0.045, "speed": 8, "seed": 21}
+    {"kind": "crackers", "t": 18.4, "t1": 20.35, "pos": [0.22, 0.6, 1.32], "along": [0.22, -11.6, 1.05], "count": 78, "sparks": 26, "size": 0.00095, "power": 0.045, "speed": 8, "seed": 21}
   ],
   "look": {
     "exposure": 1.0,
     "lightGain": 1.0,
-    "bloom": 0.2,
+    "bloom": 0.13, "whiteAt": 3.5, "crisp": 1,
     "ambient": [0.01, 0.009, 0.012],
     "horizon": [0.02, 0.012, 0.01],
     "zenith": [0.002, 0.002, 0.005],
     "haze": [0.03, 0.015, 0.01, 60.0]
   },
-  "fstop": 2.8,
+  "fstop": 16,
   "events": [
     {"t": 18.5, "what": "the first cracker, in the middle of the picture"},
     {"t": 20.35, "what": "the last cracker throws a spinning spark to the floor"}
