@@ -58,6 +58,7 @@ Render with `--jobs 1`: Blender uses all cores by itself, and two of them fill t
 `dust` cues (single sparks at arm's length: they show how fast we are; `size` .012, else they become bars) and something of known size that races by below. Slow down once, in the most beautiful place, or nobody sees it.
 A shell that the camera comes near to gets `grains` (head of `kits/pyro/api.py`): its trails are then thousands of single sparks. Give `pyro.segments` the same shutter as the camera has, and keep the field `one` when you make new
 `Segments` from old ones (it says "a single spark": the flight draws it as one needle). About 10 s a picture at full size inside a shell of 1,000 stars, on top of the land.
+A flight of a traced shot works the same way: `world.traced` for the picture of this second, then `world.finish(..., move=...)`. The storyboard draws shots with `"flight": true` with the same open shutter: `./tia clip s20 --preset look` shows how a flight should feel.
 
 **Painted**: make `hdr` (h, w, 3) and `z` (h, w) yourself and return `film.Frame(hdr, z)`. With sky and water around it: `view = world.lake(cam, size)`, then `world.finish(...)`.
 

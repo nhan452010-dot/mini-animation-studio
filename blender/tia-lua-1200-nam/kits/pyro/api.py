@@ -13,7 +13,8 @@ palette.SALTS or [r, g, b]; without it the fire is hot metal of `kelvin`), wind 
                to and change [.5] (second colour and when), glitter (0 to 1), pistil {radius, colour, stars …} (a small shell in its heart), tail [.35 s], nodes [12],
                tailPower [.55], sparks and speckle [true], smoke [16 puffs], smokiness [1]
                grains {} : the trail is no smooth line but thousands of single glowing grains, for a camera near or inside the shell. Keys: near [6000 grains for a trail 60 m away],
-               scatter [1.6 m/s], grain [.03 m], metal [.06: share that burns white and gold], short [2.4: smaller = longer trail]. Costs about 10 s a picture at full size with 1,000 stars
+               scatter [1.6 m/s], grain [.03 m], metal [.06: share that burns white and gold], short [2.4: smaller = longer trail],
+               pale [1: how white a young grain is; .15 for a shell seen from outside, else its colour washes out]. Costs about 10 s a picture at full size with 1,000 stars
                Optional style selects a shell pattern. Choose peony (no tail), chrysanthemum, willow, kamuro, palm, crossette (four-way split), strobe, pistil.
                Explicit keys override style defaults. A shell's charge scales with radius and power. Stars and nodes distribute that charge.
     Sampling references are 400 sparks per blast, 400 per second for jets, 26 per cracker. A small flash scales with radius, a weak jet with speed squared.
@@ -22,9 +23,10 @@ palette.SALTS or [r, g, b]; without it the fire is hot metal of `kelvin`), wind 
     dust       t1, radius, colours (from the edge to the heart), spacing [6 m], range [90 m], glints [.15], grow [.3 s], sink [6]: single sparks that stand in the air round the
                camera, for a flight through a burst. They light nothing. Weak power
     comet      to [x, y, z], seconds, tail [.8 s], wobble [0]            one body that climbs and leaves sparks
+               grains (sparks a second, about 5,000) : the trail is single sparks too; grain [.022 m], scatter [2 m/s], tailPower [1]
     girandola  t1, count, width, height, fan [55 degrees], waves [1], grow (size of the first wave, the last one is 1) [1], seconds [1.7], tail [.9]
     fountain   t1, rate (sparks a second), life [.8], speed [6 m/s], dir [0, 0, 1], cone [25 degrees], spin (turns a second), along [x, y, z] (a curtain from pos to there),
-               drag [1.8], windy [1], floor (height where sparks bounce), streak (s, longer lines)
+               drag [1.8], windy [1], floor (height where sparks bounce), streak (s, longer lines), uneven [0 to 1: many faint sparks, a few that blaze]
     blast      count [400], speed, life [1.6], drag [1.4], push [0, 0, .6], flash [.09 s], radius of the flash [.6 m], smoke [0]
     mine       as blast, default push [0, 0, 3] for a single upshot
     waterfall  as fountain along a line, default dir [0, 0, -1], streak [.12 s] for downward curtains
