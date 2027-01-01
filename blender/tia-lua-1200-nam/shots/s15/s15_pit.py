@@ -31,11 +31,12 @@ def build(scene):
     for i in range(10):
         x,y,z = v.T
         phase = rng.uniform(0,6)
-        seam = np.exp(-abs(z)*9)
-        fold = .06*np.sin(x*23+y*16+phase+z*3)*np.exp(-abs(z)*3)
+        # Filled sacking: a soft cushion with a flat hem at both short ends. Creases run in from the hem and never cut the outline.
         q = np.sign(v)*abs(v)**.57
-        q[:,2] *= 1+fold+.04*np.sin(y*13+phase)
-        q[:,:2] *= (1+fold+.06*seam)[:,None]
+        end = np.clip((abs(y)-.55)/.45,0,1)
+        crease = np.sin(x*31+phase)*np.sin(x*13+2*phase)*end*(.35+.65*abs(z))
+        q[:,2] *= 1+.05*np.sin(y*5+phase)*np.cos(x*4+phase)+.10*crease-.34*end**2
+        q[:,0] *= 1-.07*end**2+.025*np.sin(y*6+phase)
         turn = i*np.pi/5+rng.uniform(-.015,.015)
         rot = geo.rot([0,0,1],turn)
         bag = (q*[.21,.327,.136]+[rng.uniform(1.1,1.14),0,-.162]) @ rot.T
