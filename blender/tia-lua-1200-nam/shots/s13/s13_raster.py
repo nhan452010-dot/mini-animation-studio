@@ -69,7 +69,7 @@ def earth(hdr,depth,origin,forward,right,up,f,noise,crew,lamp):
             if r<.85:
                 continue
             depth[j,i] = d
-            soil = noise[int(y*212)%1024,int(x*212)%1024]
+            soil = .46*noise[int(y*175)%1024,int(x*175)%1024]+.54*noise[int(y*290+x*37)%1024,int(x*290-y*37)%1024]
             shadow = .08+.92*min(1.,max(0.,(r-1.21)*3.3))
             for k in range(len(crew)):
                 distance = (x-crew[k,0])**2+(y-crew[k,1])**2
@@ -79,3 +79,50 @@ def earth(hdr,depth,origin,forward,right,up,f,noise,crew,lamp):
             for c in range(3):
                 lit = (.009,.012,.018)[c]+warm*(.21,.095,.039)[c]
                 hdr[j,i,c] = shadow*soil*lit*(1-fog)+fog*(.024,.022,.033)[c]
+
+
+@nb.njit(cache=True)
+def fibres(hdr,depth,origin,forward,right,up,f,noise,centre,lamp,angle):
+    """Use world space texels so the coarse kraft fibres follow the lift."""
+    h,w = depth.shape
+    for j in range(h):
+        for i in range(w):
+            d = depth[j,i]
+            if not np.isfinite(d):
+                continue
+            u,v = (i+.5-w/2)/f,(h/2-j-.5)/f
+            x = origin[0]+d*(forward[0]+u*right[0]+v*up[0])
+            y = origin[1]+d*(forward[1]+u*right[1]+v*up[1])
+            z = origin[2]+d*(forward[2]+u*right[2]+v*up[2])
+            r2 = x*x+y*y
+            if r2<.38:
+                # Lip blocks the work lamp when the shell sinks into the bore.
+                if z<.33:
+                    for c in range(3):
+                        hdr[j,i,c] *= .042+.958*np.exp((z-.33)*8)
+                z -= centre[2]
+                r = np.sqrt(r2+z*z)
+                if not .591<r<.614:
+                    continue
+                a = np.arctan2(y,x)-angle
+                tex = noise[int(810*z)%1024,int(715*a)%1024]
+                dust = noise[int(1500*z)%1024,int(1200*a)%1024]
+                # Small islands of glossy rice paste catch the lamp.
+                lx,ly,lz = lamp[0]-x,lamp[1]-y,lamp[2]-centre[2]-z
+                length = np.sqrt(lx*lx+ly*ly+lz*lz)
+                vl = np.sqrt(1+u*u+v*v)
+                hx = lx/length-(forward[0]+u*right[0]+v*up[0])/vl
+                hy = ly/length-(forward[1]+u*right[1]+v*up[1])/vl
+                hz = lz/length-(forward[2]+u*right[2]+v*up[2])/vl
+                half = (x*hx+y*hy+z*hz)/(r*np.sqrt(hx*hx+hy*hy+hz*hz))
+                gleam = .18*max(0.,half)**25*max(0.,tex-.83)*dust
+                for c in range(3):
+                    hdr[j,i,c] = hdr[j,i,c]*(.54+.26*tex+.20*dust)+gleam*(1.,.61,.32)[c]
+            elif r2<2.1 and .03<z<.345:
+                # Scuffed annulus and burlap, with a thin highlight at the bore.
+                radius = np.sqrt(r2)
+                surface = noise[int(691*x+213*z)%1024,int(691*y-146*z)%1024]
+                for c in range(3):
+                    hdr[j,i,c] *= (.36+.64*surface)
+                    if .63<radius<.643 and .28<z<.31:
+                        hdr[j,i,c] += (.11,.108,.12)[c]*surface

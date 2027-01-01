@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 from shots.s15.s15_pit import build
-from film import Frame, Light, Segments, camera_at, shot, spark_at
+from film import Camera, Frame, Light, Segments, camera_at, shot, spark_at
 from kits import world
 from kits.look.api import sparks
 from kits.pyro import api as pyro
@@ -43,11 +43,19 @@ def charge(cam, age):
     rng = np.random.default_rng(BLAST["seed"])
     n = BLAST["count"]//10
     v = rng.normal(size=(n,3))
-    v[:,2] = rng.uniform(.05,1,n)
+    v[:,2] = rng.uniform(.5,3,n)
     v *= BLAST["speed"]*rng.uniform(.45,1,(n,1))/np.linalg.norm(v,axis=1)[:,None]
-    return grains.shed(np.array(BLAST["pos"]), v, BLAST["drag"], np.zeros_like(v), np.full(n,5.), .45,
+    dust = grains.shed(np.array(BLAST["pos"]), v, BLAST["drag"], np.zeros_like(v), np.full(n,5.), .45,
                        np.full(n,BLAST["life"]), np.full(n,.005), GOLD, GOLD, np.ones(n), age, .14, 1/60, cam.pos,
                        BLAST["seed"], near=24, most=320, scatter=.48, grain=.0011, metal=.33)
+    heads = pyro.segments([BLAST],BLAST["t"]+age)
+    # The kit includes a sphere of flash illumination. It belongs in the
+    # gas, never in the stream of flying fragments.
+    m = heads.r<BLAST["radius"]*.5
+    a,b = heads.a[m],heads.b[m]
+    fraction = rng.uniform(.12,.74,(len(a),1))
+    tips = Segments(a,a+(b-a)*fraction,heads.rgb[m]*.14,heads.r[m]*.042)
+    return Segments.join([dust,tips])
 
 
 def burn(t, pos):
@@ -69,6 +77,11 @@ def frame(t, size, quality):
     w,h = size
     age = t - BLAST["t"]
     cam = camera_at(S, t)
+    # A jolt through the vertical crosses the camera's world-up pole.
+    # Transport the image axes across it to keep roll continuous.
+    if abs(cam.right[1])>.9:
+        sign = np.sign(cam.right[1])
+        cam = Camera(cam.pos,-sign*cam.up,sign*cam.right,cam.forward,cam.vfov)
     end = S["spark"][-1]["t"]
     if any(a <= t < b for a,b in S["black"]):
         return Frame(np.zeros((h,w,3),np.float32),np.full((h,w),cam.pos[2],np.float32))
@@ -98,13 +111,33 @@ def frame(t, size, quality):
         d = ((xp-sx)**2+(y-sy)**2)*(cam.pos[2]/cam.focal(h))**2
         hdr *= (.85+3.4*np.exp(-d/.009))[...,None]
         hdr[z>cam.pos[2]+.38] *= .12
+        if t>S["spark"][-3]["t"]:
+            radius = .14*dying
+            hdr += np.exp(-d/(radius**2+1e-6))[...,None]*GOLD*.42*dying
         hdr *= min(1.,(end-t)*15)
     else:
-        gas = np.exp(-age*10)*np.maximum(0.,1-(((xp-w/2)**2+(y-h/2)**2)/(h*.48)**2))**2
+        sx,sy,_ = cam.project([0,0,0],size)
+        u,v = (xp-sx)/h,(y-sy)/h
+        r = np.hypot(u,v)
+        eddy = cv2.remap(smoke(),np.broadcast_to(210+u*410/(age+.37),r.shape).astype('f'),
+                         np.broadcast_to(170+v*410/(age+.37)-age*160,r.shape).astype('f'),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
+        gas = np.exp(-age*14)*np.maximum(0.,1-r*r/.22)**2*eddy**2
+        gas += .18*np.exp(-age*5)*np.exp(-((r-.15-age*.78)/.24)**2)*eddy
         hdr += gas[...,None]*np.array([32.,12.,4.])
         if age >= 1/6-1e-6 and t < S["black"][1][0]:
             rise(hdr,z,cam.forward,cam.right,cam.up,cam.focal(h),cam.pos[2],age-1/6)
     fire.one = np.full(len(fire.a),2,np.uint8)
     keep = cam.view(fire.a)[:,2] > .4
     sparks(hdr,z,cam,Segments(*(v[keep] for v in (fire.a,fire.b,fire.rgb,fire.r,fire.one))))
+    if t>=S["black"][1][1]:
+        hdr += np.float32(8.)
     return Frame(hdr,z)
+
+
+@lru_cache(1)
+def smoke():
+    rng = np.random.default_rng(BLAST["seed"])
+    a = np.ones((512,512),'f')
+    for n in (5,11,21,43,95,192):
+        a += cv2.resize(rng.normal(0,.27/n**.16,(n,n)).astype('f'),a.shape,interpolation=cv2.INTER_CUBIC)
+    return np.maximum(.03,a)

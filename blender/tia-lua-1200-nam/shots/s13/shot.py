@@ -8,7 +8,7 @@ import numpy as np
 from film import Frame, Light, camera_at, path_at, shot
 from kits.pyro.palette import black_body
 from kits.world import people
-from shots.s13.s13_raster import arrays, mesh, earth
+from shots.s13.s13_raster import arrays, mesh, earth, fibres
 from shots.s13.s13_site import CREW, WORK, site, crane
 from shots.s13.s13_kraft import PALETTE, load
 
@@ -46,20 +46,27 @@ def dusk(cam,size):
     horizon = cam.project([0,10000,0],size)[1]
     y = (horizon-np.arange(h,dtype='f'))/cam.focal(h)
     hdr = np.empty((h,w,3),'f')
-    hdr[:] = (np.array(S["look"]["zenith"])+np.exp(-abs(y[:,None])*10)*np.array(S["look"]["horizon"])*[1.9,1.4,.85])[:,None]
+    hdr[:] = (np.array(S["look"]["zenith"])+np.exp(-abs(y[:,None])*10)*np.array(S["look"]["horizon"])*[2.2,1.32,.68])[:,None]
+    # A few lines of cirrus stretch along the last strip of copper.
+    u = np.arange(w,dtype='f')/cam.focal(h)+cam.forward[0]
+    cloud = cv2.remap(texture(), np.broadcast_to(u*433,(h,w)).astype('f'),
+                      (y[:,None]*2410+np.sin(u*4)*30).astype('f'),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
+    hdr *= (1+.34*(cloud-1)*np.exp(-abs(y[:,None]-.13)*8))[...,None]
     rng = np.random.default_rng(13)
     for i in range(3):
         a = np.linspace(-1,1,500)
         ridges = .082-.026*i+.027*np.sin(a*13+i*5)+.009*np.sin(a*49+i)+rng.normal(0,.002,len(a))
         x,z,_ = cam.project(np.c_[a*900,np.full(len(a),900),ridges*900],size)
         cv2.fillPoly(hdr,[np.rint(np.vstack([np.c_[x,z],[w*3,h*3],[-w*3,h*3]])).astype('i')],[(.112,.089,.107),(.053,.048,.072),(.023,.024,.04)][i])
-    n = 1500
-    p = rng.uniform([-170,70,.8],[95,320,9],(n,3))
+    n = 3400
+    p = rng.uniform([-170,70,1.4],[95,320,6],(n,3))
     p[:,2] += 2*np.sin(p[:,0]*.18)
     x,z,_ = cam.project(p,size)
+    brightness = rng.uniform(.05,1.,n)**5*4*black_body(1800+2500*rng.random(n)).T
+    radii = h*rng.uniform(.0001,.0016,n)
     for i in np.where((x>0)&(x<w)&(z>0)&(z<h))[0]:
-        col = (rng.uniform(.05,1.)**3*4*black_body(1800+2500*rng.random())).tolist()
-        cv2.circle(hdr,(round(x[i]),round(z[i])),int(h*rng.uniform(.0001,.0016)),col,-1)
+        col = brightness[:,i].tolist()
+        cv2.circle(hdr,(round(x[i]),round(z[i])),int(radii[i]),col,-1)
     return cv2.GaussianBlur(hdr,(0,0),h*.0015)
 
 
@@ -81,12 +88,19 @@ def guides(body,t,paint,crew):
             # withdraw just before the load passes the collar.
             v = v.copy()
             lift = np.clip((t-S["t0"]-.38)*2.6,0,1)*np.clip((body[2]-.75)*3,0,1)
-            dz = np.clip(body[2]-1.2,-.22,.66)
-            arm = np.clip((v[:,1]-.11)/.3,0,1)*np.clip((v[:,2]-.9)*12,0,1)
-            shoulder = np.clip((abs(v[:,0])-.16)*10,0,1)*np.clip((v[:,2]-.96)*9,0,1)*np.clip((1.42-v[:,2])*5,0,1)
-            arm = np.maximum(arm,.5*shoulder)
-            v[:,2] += arm*lift*dz
-            v[:,1] += arm*lift*(.20-.49*max(0,dz-.26))
+            dz = np.clip(body[2]-1.22,-.22,.65)
+            # Rotate about the shoulder rather than stretching out the forearm.
+            arm = np.maximum(np.clip((abs(v[:,0])-.144)*13,0,1),np.clip((v[:,1]-.145)*10,0,1))
+            arm *= np.clip((v[:,2]-.95)*12,0,1)*np.clip((1.46-v[:,2])*10,0,1)
+            angle = lift*(.36+1.42*dz)*arm
+            y0,z0 = v[:,1].copy(),v[:,2]-1.34
+            v[:,1] = np.cos(angle)*y0-np.sin(angle)*z0+.148*arm*lift
+            v[:,2] = np.sin(angle)*y0+np.cos(angle)*z0+1.34
+            lean = np.clip((v[:,2]-.31)/.95,0,1)
+            v[:,1] += lean*(.058+.264*lift)
+            # Keep both hands just outside the wrapped paper.
+            reach = np.sqrt(x*x+y*y)-np.sqrt(np.maximum(0.,.61**2-(v[:,2]-body[2])**2-v[:,0]**2))
+            v[:,1] = np.minimum(v[:,1],reach)
         paint(v@geo.rot([0,0,1],np.radians(yaw)).T+[x,y,0],tri,mat)
 
 
@@ -108,10 +122,12 @@ def frame(t,size,quality):
     v,tri,mat = load()
     yaw = .083*np.sin(2*t)
     paint(v@geo.rot([0,0,1],yaw).T+body,tri,mat)
+    fibres(hdr,z,cam.pos,cam.forward,cam.right,cam.up,cam.focal(h),texture(),body,WORK,yaw)
     x,y,d = cam.project(WORK,(w,h))
     if d>.1:
         r = cam.focal(h)/d
-        for q in [-.13,0,.13]:
-            cv2.ellipse(hdr,(round(x+q*r),round(y)),(round(.054*r),round(.128*r)),0,0,360,(22.,12.,4.),-1)
+        for row in range(-2,3):
+            for col in range(-3,4):
+                cv2.circle(hdr,(round(x+col*.053*r),round(y+row*.054*r)),round(.023*r),(48.,31.,12.),-1)
     hdr *= np.clip((body[2]+.75)*3,0,1)
     return Frame(cv2.resize(hdr,size,interpolation=cv2.INTER_AREA),z[::2,::2].copy())
