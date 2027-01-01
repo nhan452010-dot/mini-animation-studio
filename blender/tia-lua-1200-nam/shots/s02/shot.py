@@ -191,23 +191,39 @@ def smoke(rgb, z, cam, t, R):
     smoke_over(rgb, z, cam, puffs, lamps, S["look"])
 
 
+def coal(rgb, z, cam, t, R):
+    k = spark_at(S, min(t, S["spark"][-1]["t"]))
+    # Cut through a solid shell. The lip of each fracture becomes incandescent
+    # before the bed is exposed. Unbroken islands still occlude passing sparks.
+    split = np.clip((R - 2.6) / 3.8, 0, 1)
+    if split >= 1:
+        return
+    core, depth = rgb.copy(), z.copy()
+    power = k["power"] / (1 + 2.5 * min(R, 3) / 3)
+    ember.draw(core, depth, cam, k["pos"], k["r"], t, k["kelvin"], k["tint"], power)
+    v, u = np.nonzero(depth < z - 1e-6)
+    h, w = z.shape
+    d = depth[v, u]
+    rel = cam.view(k["pos"])
+    x = ((u + 0.5 - w / 2) * d / cam.focal(h) - rel[0]) / k["r"]
+    y = ((h / 2 - v - 0.5) * d / cam.focal(h) - rel[1]) / k["r"]
+    face = core[v, u]
+    seam = np.clip(np.log1p(face[:, 0]) / 3, 0, 1)
+    ridge = np.sin(8*x + 3*np.sin(6*y)) * np.cos(7*y - 3*x) + 0.36 * np.sin(25*y - 10*x) * np.cos(18*x + 4*y)
+    strength = 0.64 + 0.16 * y + 0.12 * ridge - 0.27 * seam
+    gap = strength - split
+    face += (np.exp(-np.abs(gap) * 38) * 5 * split)[:, None] * black_body(2600)
+    solid = gap > 0
+    rgb[v[solid], u[solid]] = face[solid]
+    z[v[solid], u[solid]] = d[solid]
+
+
 def frame(t, size, quality):
     cam, R = camera_at(S, t), front(t)
     rgb, z = bed(t, size, quality, R)
     gas, light = jets(t, R)
     burn(rgb, z, cam, R, light)
-    k = spark_at(S, min(t, S["spark"][-1]["t"]))
-    remnant = np.exp(-max(0, R - 1) * 0.7)
-    # The fissures still shine at one percent radiance. Close them gradually
-    # as the last fragments leave the core, before the four white frames.
-    cooled = np.clip((R - 6.8) / 2.6, 0, 1)
-    remnant *= 1 - cooled**2 * (3 - 2 * cooled)
-    if remnant > 0:
-        core = rgb.copy()
-        depth = z.copy()
-        ember.draw(core, depth, cam, k["pos"], k["r"], t, k["kelvin"], k["tint"], k["power"])
-        rgb += (core - rgb) * remnant
-        z = np.where(depth < z, depth * remnant + np.minimum(z, 0.1) * (1 - remnant), z)
+    coal(rgb, z, cam, t, R)
     lens = (cam.view(K["pos"])[2] + 0.00015, lens_at(S, t)[1] * 0.21)
     if R > 0:
         smoke(rgb, z, cam, t, R)
