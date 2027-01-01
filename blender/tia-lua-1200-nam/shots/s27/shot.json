@@ -12,10 +12,11 @@
     {"t": 113.5, "pos": [0, 0, 0.64], "r": 0.0026, "kelvin": 2000, "power": 1.2}
   ],
   "pyro": [
-    {"kind": "fountain", "t": 108.9, "t1": 112.9, "path": "spark", "dir": [0, 0, 1], "cone": 175, "speed": 1.9, "rate": 1500, "life": 0.24, "drag": 5, "power": 0.0016, "size": 0.0004, "kelvin": 2800, "windy": 0, "seed": 401}
+    {"kind": "fountain", "t": 108.9, "t1": 112.9, "path": "spark", "dir": [0, 0, 1], "cone": 175, "speed": 1.9, "rate": 9200, "uneven": 1, "streak": 0, "life": 0.24, "drag": 5, "power": 0.00015, "size": 0.000096, "kelvin": 2300, "windy": 0, "seed": 401}
   ],
   "look": {
     "exposure": 1.0,
+    "crisp": 1, "whiteAt": 5,
     "lightGain": 1.0,
     "bloom": 0.18,
     "stars": 0.8,

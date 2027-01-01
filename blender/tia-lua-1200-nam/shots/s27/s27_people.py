@@ -9,9 +9,9 @@ def child(scene):
     from realkit import bl
     mesh, = people.figures(["child"])
     ob = bl.obj("watching", mesh)
-    ob.location = (-.325, -.54, -.12)
-    ob.rotation_euler.z = np.radians(-34)
-    ob.scale = (.97, .97, .97)
+    ob.location = (-.31, -.54, -.096)
+    ob.rotation_euler.z = np.radians(-46)
+    ob.scale = (1.04, 1.04, .94)
 
 
 def adult(scene):
@@ -45,7 +45,7 @@ def adult(scene):
 
     g = geo.Geo()
     path = [wrist + [.038, 0, 0], wrist + [.048, 0, 0], [.32, .12, .875], [.43, .15, .86],
-            [.47, .17, .87], [.53, .22, .99], [.61, .24, 1.085]]
+            [.47, .12, .86], [.56, .097, .94], [.69, .086, .976]]
     u = np.linspace(0, 1, 72)
     seam = np.linspace(0, 2*np.pi, 64, endpoint=False)
     folds = 1 + .058*np.sin(7*seam + 13*u[:, None]) + .04*np.sin(46*u[:, None] + 2*np.sin(3*seam))
@@ -53,6 +53,23 @@ def adult(scene):
     cotton = bl.material("indigo", lambda n: n.out(n.principled(Base_Color=(.067, .078, .097, 1), Roughness=.87)))
     bl.obj("sleeve", bl.mesh("sleeve", g, [cotton]))
     mesh, = people.figures(["watch3"])
+    # Replace the near arm with the posed sleeve. Bend the neck towards the spark.
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    old = [v for v in bm.verts if v.co.x < -.157 and v.co.z < 1.305]
+    bmesh.ops.delete(bm, geom=old, context="VERTS")
+    for vert in bm.verts:
+        x, y, z = vert.co
+        pitch = -.89 * np.clip((z - 1.33) / .105, 0, 1)
+        vert.co.y = y*np.cos(pitch) - (z-1.37)*np.sin(pitch)
+        vert.co.z = 1.37 + y*np.sin(pitch) + (z-1.37)*np.cos(pitch)
+    bm.to_mesh(mesh)
+    bm.free()
     ob = bl.obj("grandfather", mesh)
-    ob.rotation_euler.z = np.radians(72)
-    ob.location = (.67, .29, -.40)
+    ob.rotation_euler.z = np.radians(104)
+    ob.location = (.67, .26, -.344)
+    knees = geo.Geo()
+    for y in [.22, .39]:
+        knees.add(*geo.tube([[.27, y, -.1], [.31, y, .352], [.345, y, .395], [.415, y, .39], [.66, y, .35]], [.056, .07, .077, .085, .104], n=36))
+    bl.obj("seated", bl.mesh("trousers", knees, [cotton]))
