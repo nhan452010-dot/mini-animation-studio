@@ -37,7 +37,8 @@ def crowns(grid, eye, rays, t):
     for i in range(h):
         for j in range(w):
             x, y, z = rays[i, j]
-            if z > .12:
+            # Upward rays can still hit the crest while we are inside the top layer.
+            if z > .12 and eye[2] > 515:
                 continue
             fall = max(.012, -z)
             step = 2.1/(.28+fall)
