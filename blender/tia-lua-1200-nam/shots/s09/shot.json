@@ -19,7 +19,7 @@
     {"kind": "flame", "t": 34.6, "t1": 37, "pos": [0.215, 0.49, 0.0], "width": 0.09, "height": 0.15, "power": 0.023, "rate": 80, "life": 0.45, "seed": 63}
   ],
   "look": {
-    "exposure": 1.0,
+    "exposure": 0.87,
     "lightGain": 1.0,
     "bloom": 0.11, "crisp": 0.85, "whiteAt": 3.5,
     "ambient": [0.06, 0.046, 0.032],

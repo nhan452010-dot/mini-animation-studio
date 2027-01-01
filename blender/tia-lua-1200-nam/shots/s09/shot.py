@@ -4,7 +4,7 @@ from functools import lru_cache
 import cv2
 import numpy as np
 
-from film import Segments, camera_at, shot, spark_at
+from film import Puffs, Segments, camera_at, shot, spark_at
 from kits import world
 from kits.pyro import api as pyro
 from kits.pyro import grains
@@ -55,6 +55,29 @@ def jump(t, eye):
     return Segments.join([jet, tips, point, *parts])
 
 
+def convection(t):
+    """Soot and bits of glowing paper lift off the advancing right edge."""
+    rng = np.random.default_rng(FLAME["seed"])
+    born = rng.uniform(0, S["t1"] - FLAME["t"], 286)
+    age = t - FLAME["t"] - born
+    phase = rng.uniform(1.32, 3.21, len(age))
+    radius = .098 * (born + .1)**.76
+    cx, cy, _ = FLAME["pos"]
+    base = np.column_stack((cx + .038 + radius * np.cos(phase), cy - .035 + .87 * radius * np.sin(phase), .006 + born * 0))
+    drift = rng.normal([.065, .012, .41], [.09, .064, .12], base.shape)
+    p = base + drift * age[:, None]
+    life = rng.uniform(.085, .47, len(age))
+    live = (age > 0) & (age < life)
+    heat = (1 - age[live] / life[live]) * np.minimum(1, born[live] * 7)
+    flux = heat**2 * rng.uniform(.000002, .000034, len(age))[live]
+    flakes = Segments(p[live], p[live] - drift[live] / 60, flux[:, None] * black_body(1160 + 1490 * heat),
+                      .00011 * (1 + heat), np.ones(len(heat), np.uint8))
+    old = age[::8]
+    smoke = Puffs(base[::8] + .61 * drift[::8] * old[:, None], .018 + .072 * old,
+                  .17 * np.clip(6 * old, 0, 1) * np.clip(1 - old, 0, 1), FLAME["seed"] + np.arange(len(old)))
+    return flakes, smoke
+
+
 def scorch(x, y, hdr, z, t, pos):
     age = t - FLAME["t"] + .1
     if age <= 0:
@@ -99,6 +122,8 @@ def bench(cam, size, quality, t, lights):
     # Light reaches the two leaves in narrow pools, raking along the ridges of ink.
     gap = np.minimum(abs(y + .32), abs(y - .52))
     illumination *= (.026 + 1.14 * np.exp(-((x - .042)**2 / .032 + gap**2 / .049)))[..., None]
+    # Stop down slightly once the wing catches.
+    illumination *= 1 - .39 * float(np.clip((t - FLAME["t"]) * 1.7, 0, 1))
     for li in lights:
         a, b, height = map(float, li.pos)
         falloff = height / ((x - a)**2 + (y - b)**2 + height**2 + float(li.size)**2 + .0001)**1.5
@@ -120,6 +145,7 @@ def frame(t, size, quality):
     cam = camera_at(S, t)
     lights = pyro.lights([*JETS, FLAME], t)
     view = bench(cam, size, quality, t, lights)
-    fire = jump(t, cam.pos)
+    flakes, smoke = convection(t)
+    fire = Segments.join([jump(t, cam.pos), flakes])
     move = tuple(camera_at(S, np.clip(t + dt, S["t0"], S["t1"])) for dt in (-1 / 1000, 1 / 1000))
-    return world.finish(S, t, cam, view, fire, lights, own_spark=True, move=move)
+    return world.finish(S, t, cam, view, fire, lights, smoke, own_spark=True, move=move)
