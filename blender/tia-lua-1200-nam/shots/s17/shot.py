@@ -37,7 +37,7 @@ def veil(seg: Segments, eye, t) -> Segments:
     q = b * b - ((eye - heart) @ (eye - heart) - r * r)
     root = np.sqrt(np.maximum(q, 0))
     inside = np.where(q > 0, np.clip(np.minimum(d, root - b) - np.maximum(0, -b - root), 0, None), 0)
-    near = np.clip((d - 6) / 45, 0.04, 1)                                        # a thread that the lens touches would be a flat band across the picture: single sparks ("dust") do that job
+    near = np.clip((d - 15) / 130, 0.05, 1) ** 1.6                                      # a thread that the lens touches would be a flat band across the picture: single sparks ("dust") do that job
     return Segments(seg.a, seg.b, seg.rgb * (1.6 * near * np.exp(-inside / S["look"]["smokeReach"]))[:, None], seg.r)
 
 
@@ -48,7 +48,7 @@ def key(name, t):
 
 def frame(t, size, quality):
     cam = camera_at(S, t)
-    lens = lambda s: (lambda c: Camera(c.pos, c.right, c.up, c.forward, cam.vfov))(camera_at(S, float(np.clip(s, S["t0"], S["t1"] - 1e-3))))
+    lens = lambda s: (lambda c: Camera(c.pos, c.right, c.up, c.forward, cam.vfov))(camera_at(S, float(np.clip(s, S["t0"], S["t1"] - 1e-3)), jolt=t))
     lights = pyro.lights(S["pyro"], t)
     iris = key("iris", t)                                                        # the lens stops down inside the fire
     view = world.relit(land(t, size, quality), lights, cam, S["look"], own=4.0)

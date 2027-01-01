@@ -7,7 +7,7 @@ Read this once, before your first shot. Times were measured on 4 cores with 16 G
 | Way | When | What it costs at 1920×1080 | Shots |
 |---|---|---|---|
 | **Plates** | the camera stands, turns or zooms (a small push is a zoom); people hold still | the place once 2 to 10 minutes (B1 measured 578 s for five lamps at 128 samples), then 4 to 5 s a picture | S03 S07 S08 S10 S11 S12 S15 S18 S21 S27 |
-| **Flight** | the camera flies fast through the place and only the fire lights it | one white picture of the land with one lamp for every picture, then the fire on top: at 960×540 about 10 s a picture in all | S17 |
+| **Flight** | the camera flies fast through the place and only the fire lights it | one white picture of the land with one lamp for every picture, then the fire on top: at 960×540 about 11 s a picture (three at a time on 4 cores), and only half a second when just the fire or the look changes: settle the camera first, then play with the fire | S17 |
 | **Traced** | the camera travels through the place, or things near the lens move | every picture 40 to 50 s (24 samples) | S01 S05 S06 S13 S14 S16 S20, jetty and people of S22 until 86 |
 | **Painted** | light, sky, space, paper, screens: a formula per pixel (numpy, numba) | 1 to 25 s a picture | S04 S19 S22 (from 86) S23 S24 S25 S26 S28, the flame of S11 |
 
@@ -54,7 +54,7 @@ def frame(t, size, quality):
 Render with `--jobs 1`: Blender uses all cores by itself, and two of them fill the memory.
 
 **Flight** (the full example is `shots/s17/shot.py`): `world.plates` with the camera of this very second and one lamp that stands for the whole shell, then `relit`. Four things make speed look like speed:
-`"flight": true` in `shot.json` (one curve through all camera keys, no jerk), `world.finish(..., move=(camera before, camera after))` (fire and land smear along the way the camera moves while the shutter is open),
+`"flight": true` in `shot.json` (one curve through all camera keys, no jerk), `world.finish(..., move=(camera before, camera after))` (fire and land smear along the way the camera moves while the shutter is open; give both cameras `jolt=t`, else a shake that starts in between smears the picture),
 `dust` cues (single sparks at arm's length: they show how fast we are) and something of known size that races by below. Slow down once, in the most beautiful place, or nobody sees it.
 
 **Painted**: make `hdr` (h, w, 3) and `z` (h, w) yourself and return `film.Frame(hdr, z)`. With sky and water around it: `view = world.lake(cam, size)`, then `world.finish(...)`.
