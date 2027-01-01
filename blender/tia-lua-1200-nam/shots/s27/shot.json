@@ -25,6 +25,7 @@
     "haze": [0.012, 0.013, 0.021, 80.0],
     "key": {"dir": [0.2, 0.5, 0.84], "rgb": [0.006, 0.008, 0.015]}
   },
+  "focus": "spark",
   "fstop": 1.4,
   "events": [
     {"t": 109.5, "what": "the threads of the cloud are the sparks of a sparkler, same centre"},
