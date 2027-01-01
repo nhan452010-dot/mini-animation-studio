@@ -213,7 +213,7 @@ def surface(ink, heat, strands, x0, z0, step, lamp, age):
             depth = .66 + .27 * pulp + .11 * fibre + .52 * strand
             ripple = noise(x * 4.3, z * 6., 8)
             fox = noise(x * 28 + 2 * pulp, z * 39, 18) ** 4 * noise(x * 7, z * 8, 7) ** 2
-            side = .009 + .19 * np.exp(-((x + .29) / .42) ** 2 - ((z - .01 + .27 * x) / .38) ** 2)
+            side = .006 + .155 * np.exp(-((x + .29) / .37) ** 2 - ((z - .01 + .27 * x) / .36) ** 2)
             side *= .33 + .68 * ripple
             side *= .61 + .39 * np.exp(-((z + .14 + .5 * x) / .21) ** 2)
             side *= 1. - .62 * smooth(.19, .63, x + .29 * z)
@@ -334,7 +334,8 @@ def frame(t, size, quality):
         u = np.clip((age - .34) / (BURN["t1"] - BURN["t"] - .34), 0, 1)
         spread = 1.78 * BURN["radius"] * u**2.42 - np.hypot(dx * .77, dz * 1.12)
         spread += .024 * np.sin(27 * zz + 11 * x) * np.sin(35 * x - 4 * zz)
-        spread -= .020 * (1 - smooth(0., .12, u))
+        spread += .019 * smooth(.385, .433, age)
+        spread -= .027 * (1 - smooth(.351, .437, age))
         # The right-hand margin holds the ink label until its last beat, then peels away.
         release = smooth(WORD_END - .012, WORD_END + .071, t)
         margin = .119 + .042 * np.sin(14 * zz + .8) + .013 * np.sin(37 * zz)

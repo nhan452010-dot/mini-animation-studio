@@ -130,6 +130,7 @@ def glass(size, eye, right, up, forward, f, digit, cue, fired, reflection, t, ba
             b *= .86
             desk = np.exp(-((z + .063 - .11 * x) / .123)**2 - ((abs(x) - .207) / .075)**2)
             desk *= .70 + .30 * np.cos(z * 14 + x * 6)**2
+            desk *= 1 + .60 * (1 - ease(.25, .98, t))
             r += desk * .020
             g += desk * .031
             b += desk * .044
