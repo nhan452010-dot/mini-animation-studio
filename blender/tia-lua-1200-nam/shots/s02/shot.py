@@ -78,6 +78,21 @@ def burn(rgb, z, cam, R, light):
     rgb[:, :, 2] += fire**2 * 1.85
 
 
+def trails(cam, size, seg):
+    # Integrate a continuous cooling trail at subpixel spacing. Short capsules
+    # leave regularly spaced bright joints on the long, near-camera paths.
+    x, y, _ = cam.project(seg.a, size)
+    u, v, _ = cam.project(seg.b, size)
+    n = np.clip(np.ceil(np.hypot(x-u, y-v) * 1.25), 4, 480).astype(int)
+    i = np.repeat(np.arange(len(n)), n)
+    q = (np.arange(n.sum()) - np.repeat(np.cumsum(n)-n, n) + 0.5) / n[i]
+    point = seg.a[i] + (seg.b[i] - seg.a[i]) * q[:, None]
+    white = np.exp(-q * 32)
+    tint = black_body(1100 + 2000 * (1 - q)**3 + 3700 * white)
+    power = seg.rgb[i, 0] / n[i] * (1-q)**2 * (1 + 9 * white)
+    return Segments(point, point, tint * power[:, None], seg.r[i] * (1.0 - 0.85*q))
+
+
 def flying(t):
     # Ejections start on individual crystals. A tumbling shard presents a changing
     # cross section and leaves a narrower, cooling streak over the shutter.
@@ -89,6 +104,11 @@ def flying(t):
     age = t - f["t"] - f["seconds"] * (delay / (f["radius"] * 1000)) ** (2 / 3)
     life = rng.uniform(0.09, 0.31, n)
     v = rng.normal([0, -6, 29], [14, 12, 10], p.shape)
+    # A few shards from the near lip cross the pupil. Keep their direction
+    # fixed in the bed, so the descending lens meets them on different paths.
+    near = (np.arange(n) % 11 == 2) & (np.abs(p[:, 0]) < 6)
+    v[near] = rng.normal([0, -41, 61], [12, 8, 10], (near.sum(), 3))
+    life[near] = 0.29
     g = np.array([0, 0, 98])
 
     def where(a):
@@ -98,24 +118,12 @@ def flying(t):
     keep = (age > 0) & (age < life) & (rng.random(n) < 0.34)
     u = np.clip(age / life, 0, 1)
     start = where(age)
-    end = where(age - 1 / 60)
-    width = r * 2e-5
-    power = rng.uniform(0.1, 1, n) * 2e-7 * (1 - u) ** 2
-    tint = black_body(3100 - 1850 * u)
-    # The bright head dies into a narrow red tail.
-    trail = []
-    for i in range(5):
-        a = start + (end - start) * (i / 5)
-        b = start + (end - start) * ((i + 1) / 5)
-        flux = (0.7**i) * 0.27 * power[:, None] * black_body(3100 - 1850 * u - 90 * i)
-        trail.append(Segments(a[keep], b[keep], flux[keep], width[keep] * (1 - 0.11 * i)))
-    sparks = Segments.join(trail)
+    end = where(age - rng.uniform(0.006, 0.038, n))
     spin = age * 31 + np.arange(n)
+    width = r * (1.7e-5 + 1.2e-5 * np.sin(spin)**2)
+    power = rng.uniform(0.15, 1, n) * 1.5e-7 * (1 - u)**1.6
+    sparks = Segments(start[keep], end[keep], power[keep, None] * colour("white"), width[keep])
     offset = np.stack((np.cos(spin), np.sin(spin), np.sin(2 * spin)), 1) * r[:, None] * 0.00031
-    leaping = keep & (kind > 0)
-    shard = 0.4 * offset[leaping]
-    head = start[leaping]
-    shards = Segments(head - shard, head + shard, (tint * power[:, None] * 0.23)[leaping], 3 * width[leaping])
     # Shortening crystalline tips gather into rounded beads just ahead of ignition.
     melt = (kind == 2) & (age < 0) & (age > -0.1)
     a = 1 + age[melt] * 10
@@ -123,7 +131,7 @@ def flying(t):
     at[:, 2] += r[melt] * 0.00072
     tip = offset[melt] * (1 - a[:, None])
     beads = Segments(at - tip, at + tip, (a**2)[:, None] * [2e-7, 1.5e-7, 8e-8], r[melt] * 0.00045 * (0.2 + a))
-    return Segments.join([sparks, shards, beads])
+    return sparks, beads
 
 
 def jets(t, R):
@@ -217,10 +225,13 @@ def frame(t, size, quality):
             t1=cue["t"] + (cue["t1"] - cue["t"]) / clock,
         )
         spray = pyro.segments([real], cue["t"] + (t - cue["t"]) / clock, shutter=1 / (60 * clock))
-        spray.rgb *= 0.33
-        spray.r *= 0.32
-        seg = Segments.join([flying(t), spray])
-        look.sparks(rgb, z, cam, seg, lens=lens)
+        spray.rgb *= 0.34
+        spray.r *= 0.135
+        fragments, beads = flying(t)
+        look.sparks(rgb, z, cam, beads, lens=lens)
     rgb = look.defocus(rgb, z, cam, lens).clip(0)
     look.sparks(rgb, z, cam, gas, lens=lens)
+    if R > 0:
+        streaks = trails(cam, size, Segments.join([fragments, spray]))
+        look.sparks(rgb, z, cam, streaks, lens=lens)
     return Frame(rgb, z)
