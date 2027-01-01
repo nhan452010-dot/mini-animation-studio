@@ -41,7 +41,7 @@ def rockets(t, eye):
             bearing = np.radians(FAN["fan"] * side * .83)
             a = bearing + rng.normal(0, .051, n // 11) + rng.normal(0, .14, n // 11) * (rng.random(n // 11) < .4)
             force = rng.uniform(.55, 1.05, len(a))
-            velocity = np.column_stack((1.73 * np.sin(a), rng.uniform(.10, .49, len(a)), .59 * np.cos(a)))
+            velocity = np.column_stack((1.52 * np.sin(a), rng.uniform(.10, .49, len(a)), (.56 + .50 * wave / 3) * np.cos(a)))
             velocity *= (force * reach * 1.85)[:, None]
             life = FAN["seconds"] * rng.uniform(.30, .55, len(a))
             power = FAN["power"] * (.06 + rng.random(len(a)) ** 4) * force

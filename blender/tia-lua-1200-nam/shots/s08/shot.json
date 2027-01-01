@@ -12,14 +12,14 @@
     {"t": 32.5, "pos": [-10.0992, -191.023, 1.3738], "r": 0.03}
   ],
   "pyro": [
-    {"kind": "girandola", "t": 28.25, "t1": 32.6, "pos": [6, 0, 50], "width": 70, "count": 2200, "height": 92, "fan": 104, "seconds": 2.0, "tail": 1.0, "power": 24, "size": 0.45, "waves": 4, "grow": 0.5, "seed": 51},
+    {"kind": "girandola", "t": 28.25, "t1": 32.6, "pos": [6, 0, 50], "width": 70, "count": 2200, "height": 92, "fan": 104, "seconds": 2.0, "tail": 1.0, "power": 38, "size": 0.45, "waves": 4, "grow": 0.5, "seed": 51},
     {"kind": "fountain", "t": 28.25, "t1": 33, "pos": [-26, -30, 20], "along": [38, -30, 20], "dir": [0, -0.3, 1], "cone": 35, "speed": 19, "rate": 1450, "life": 1.3, "drag": 1.0, "power": 1.2, "size": 0.047, "seed": 52},
     {"kind": "fountain", "t": 28.9, "t1": 33, "pos": [-128, -26, 14], "along": [-44, -26, 16], "dir": [0, -0.2, 1], "cone": 26, "speed": 26, "rate": 2350, "life": 1.7, "drag": 0.9, "power": 1.6, "size": 0.047, "seed": 53},
     {"kind": "fountain", "t": 28.9, "t1": 33, "pos": [56, -26, 14], "along": [140, -26, 16], "dir": [0, -0.2, 1], "cone": 26, "speed": 26, "rate": 2350, "life": 1.7, "drag": 0.9, "power": 1.6, "size": 0.047, "seed": 54}
   ],
   "look": {
     "exposure": 1.0,
-    "lightGain": 3.8, "smokeGain": 0.40, "whiteAt": 2.95, "crisp": 1,
+    "lightGain": 26, "smokeGain": 0.40, "whiteAt": 2.95, "crisp": 1,
     "bloom": 0.14,
     "stars": 0.046,
     "ambient": [0.012, 0.013, 0.022],
