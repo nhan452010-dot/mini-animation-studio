@@ -35,7 +35,15 @@ can the camera be inside, or can sparks pass on both sides of it? Fire between u
 
 So a shell nearer than about 200 m gets `grains`, and the picture is judged at 1920×1080, at 100 %, never at half size: half size hides exactly these faults.
 
-More fire never means more flashing: stagger the bursts and run `./tia flash` again.
+On 1 January the owner approved these sparks: "Đẹp rồi, dùng cho cả phim" (beautiful, use them for the whole film). So they are the standard for **every** fire in the film, far ones too:
+
+- A shell seen from outside also gets `grains`, with `pale` .15 and `metal` .03, else thousands of white points wash out its colour. `look`: `crisp` 1, `whiteAt` 5, `exposure` about 1.2. S10, S12, S16, S18, S20 and S21 carry tested numbers
+  in their `shot.json`. Start from them. They are a start, not a limit.
+- Fat drops with round heads, like tadpoles or matchsticks, are the old look. Cure: less `power` and `size` for the star, more `tailPower` and a longer `tail`.
+- Waterfalls, jets, crackers and comets are single sparks as well: at least 9,000 a second for a curtain that the camera comes near to, `size` .02, `uneven` 1, `streak` 0; a comet gets `grains` 5,000.
+- A camera that flies gets `move=` in `world.finish`. Without it a near spark is a square, with it a needle.
+
+More fire never means more flashing: stagger the bursts and run `./tia flash` again. The limit stays 3 flashes in one second. One exception, decided by the owner on 1 January: S17 stays at 4, and the film is published with a warning about flashing light.
 The storyboard shows place, size, number and time. It is the floor, not the goal: put your picture beside it, yours has to be better in every point above.
 
 ## Colour by chapter
@@ -48,7 +56,7 @@ The storyboard shows place, size, number and time. It is the floor, not the goal
 | S11, S12 | black | strontium red, barium green, copper blue, then all | first pure colours of the film: nothing before may spoil them |
 | S13 to S16 | blue dusk, then night | gold 2,450 K | the emotional centre, softest contrast |
 | S17, S18 | night, a river of lanterns | all seven colours of the rainbow, red outside, violet in the heart; white only in the first tenth of a second | the peak of the film: we are inside the fire |
-| S19 to S21 | cool city night, glass, water | all colours, silver | hardest contrast, fastest |
+| S19 to S21 | cool city night, glass, water | all colours, the gold of the waterfall | hardest contrast, fastest |
 | S22 to S25 | deep blue, air you can see | blue-white, pearl, rose, pale gold: colours no salt can make (only the meteors of S24 burn in the colours of metals, thin and far) | no smoke at all |
 | S26 | black | copper blue inside, barium green, strontium red outside | the salts of S11 again |
 | S27, S28 | warm home, stars, no moon | iron sparks 2,300 K | back to the first palette |

@@ -21,17 +21,26 @@ def _embers(age, life, hot):
     return black_body(hot * (1 - 0.42 * u)) * ((1 - u) ** 1.6)[..., None]
 
 
+def _each(seg):
+    """Every row is one spark, not a piece of a glowing trail: a camera in flight draws it as a needle (kits/look/sweep.py)."""
+    return Segments(seg.a, seg.b, seg.rgb, seg.r, np.ones(len(seg.r), np.uint8))
+
+
+def _luck(seed, i):
+    return 0.08 + 1.75 * rnd.uniform(seed, i, 21) ** 2                            # no two rockets are equally bright
+
+
 def _trail(at, t, born, life, tail, m, seed, rgb, power, size, kelvin, shutter, i, air):
     """A rocket and the metal it shed. Keep the launch index even after earlier rockets go out."""
     age = t - born
     if not len(i) or not ((age >= 0) & (age < life + tail)).any():
         return None
     scale = 0.67 + 0.66 * rnd.uniform(seed, i, 20)
-    bright = power * (0.08 + 1.75 * rnd.uniform(seed, i, 21) ** 2)
+    bright = power * _luck(seed, i)
     glow = smooth(0, 0.035, age) * (1 - smooth(0.76, 1, age / life))
     on = glow > 0
     head = at(np.maximum(0, np.stack([age, age - shutter], -1)))
-    body = Segments(head[on, 0], head[on, 1], colour(rgb) * (bright * glow)[on, None], size * scale[on])
+    body = _each(Segments(head[on, 0], head[on, 1], colour(rgb) * (bright * glow)[on, None], size * scale[on]))
     if tail <= 0:
         return body
     duration = tail * (0.72 + 0.28 * rnd.uniform(seed, i, 22))[:, None]
@@ -62,8 +71,16 @@ def _comet_segments(c, t, shutter):
         wob = c.get("wobble", 0.0) * np.sin(np.pi * u)
         return a + (b - a) * (1 - (1 - u) ** 2) + wob * np.stack([np.sin(9 * s + seed), np.cos(7.3 * s), 0 * s], -1)
 
-    return _trail(at, t, np.array([c["t"]]), np.array([sec]), c.get("tail", 0.8), 40, seed, c.get("colour", "gold"),
-                  c.get("power", 6.0), c.get("size", 0.25), c.get("kelvin", 2300), shutter, np.arange(1), wind(c))
+    tail, rate, power = c.get("tail", 0.8), c.get("grains", 0), c.get("power", 6.0)
+    body = _trail(at, t, np.array([c["t"]]), np.array([sec]), 0 if rate else tail, 40, seed, c.get("colour", "gold"),
+                  power, c.get("size", 0.25), c.get("kelvin", 2300), shutter, np.arange(1), wind(c))
+    if not rate:
+        return body
+    # Seen from near, the trail is what it really is: single sparks that the body drops on its way up.
+    when = np.linspace(0, sec, 13)
+    shed = {"kind": "fountain", "t": c["t"], "t1": c["t"] + sec, "path": [{"t": c["t"] + s, "pos": p} for s, p in zip(when, at(when))], "dir": (0, 0, -1), "cone": 180, "speed": c.get("scatter", 2.0),
+            "drag": 2.6, "rate": rate, "life": 1.5 * tail, "power": power * _luck(seed, 0) * c.get("tailPower", 1.0) / (98 * tail), "size": c.get("grain", 0.022), "kelvin": c.get("kelvin", 2300), "uneven": 1, "seed": seed + 1}
+    return Segments.join([body, _fountain_segments({**c, **shed, "colour": None}, t, shutter)])
 
 
 def _girandola_segments(c, t, shutter):
@@ -147,7 +164,7 @@ def _fountain_segments(c, t, shutter):
         for point, at in ((x, age), (y, back)):
             dz = point[:, 2] - c["floor"]
             point[:, 2] = c["floor"] + np.where(dz < 0, -0.25 * dz * np.exp(-3 * at), dz)
-    scale = 0.67 + 0.66 * rnd.uniform(seed, i, 9)
+    wide = scale = 0.67 + 0.66 * rnd.uniform(seed, i, 9)
     u = np.clip(age / own, 0, 1)
     if c.get("colour") is None:
         e = _embers(age, own, c.get("kelvin", 2500) * (0.8 + 0.2 * scale))
@@ -158,9 +175,11 @@ def _fountain_segments(c, t, shutter):
     flow = np.clip((c.get("speed", 6.0) / 2) ** 2, 0.05, 1.0)
     if curtain:
         flow *= max(1, np.linalg.norm(np.subtract(c["along"], c["pos"])) / 50)
+    if c.get("uneven"):                                                            # many faint sparks, a few that blaze; the sum stays
+        scale = scale * (1 + c["uneven"] * (1.09 * (0.25 + 6 * rnd.uniform(seed, i, 12) ** 8) - 1))
     e *= (scale * c.get("power", 1.0) * 400 * flow / c["rate"])[:, None]
     on = age < own
-    return Segments(x[on], y[on], e[on], c.get("size", 0.004) * scale[on] * (1 - 0.4 * u[on]))
+    return _each(Segments(x[on], y[on], e[on], c.get("size", 0.004) * wide[on] * (1 - 0.4 * u[on])))
 
 
 def _blast_segments(c, t, shutter):
@@ -184,7 +203,7 @@ def _blast_segments(c, t, shutter):
     # A pinch of salt flashes in a much smaller volume than a mine.
     charge = power * 400 * min(1, c.get("radius", 0.6) / 0.6)
     e *= (charge * scale / max(n, 1))[:, None]
-    parts = [Segments(x[on], (x - vel * min(age, shutter))[on], e[on], size * scale[on])]
+    parts = [_each(Segments(x[on], (x - vel * min(age, shutter))[on], e[on], size * scale[on]))]
     if age < flash:
         hot = colour("white" if hue is None else hue)
         peak = 5 * charge * (1 - age / flash) ** 2
@@ -234,7 +253,7 @@ def _crackers_segments(c, t, shutter):
     # A different two-frame flash for each cracker, independent of spark sample count.
     flash = charge * 3.5 * (1 - smooth(0, 0.065, t - at))
     core = flash > 0
-    return Segments.join([Segments(x[on], back[on], e[on], c.get("size", 0.0025) * scale[on]),
+    return Segments.join([_each(Segments(x[on], back[on], e[on], c.get("size", 0.0025) * scale[on])),
                           Segments(x0[core], x0[core], colour("white") * flash[core, None], np.full(core.sum(), 0.035))])
 
 
