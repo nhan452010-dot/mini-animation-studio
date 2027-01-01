@@ -1,7 +1,7 @@
 """The last bead, on the same clock as the first."""
 import numpy as np
 
-from film import Frame, camera_at, lens_at, sample, shot, spark_at
+from film import Frame, Segments, camera_at, lens_at, sample, shot, spark_at
 from kits import ember
 from kits.look import api as look
 from kits.pyro import api as pyro
@@ -29,7 +29,7 @@ def iron(hdr, z, cam, tip, room, cooling):
     width = .49 + .22*np.exp(-mm/5) + .023*np.sin(13*mm+np.sin(17*mm)) + .032*np.sin(4*mm)
     column = np.arange(w)[None, :] + .5
     u = (column-centre) * (1000*d/cam.focal(h)) * scale / width
-    rng = np.random.default_rng(402)
+    rng = np.random.default_rng(S["pyro"][0]["seed"])
     flecks = rng.uniform(.23, 1., (256, 64))
     oxide = flecks[(mm*11).astype(int)%256, ((u+1)*13).astype(int)%64]
     grain = .15 + oxide**2 + .31*np.sin(23*u+mm)**2
@@ -37,7 +37,7 @@ def iron(hdr, z, cam, tip, room, cooling):
     lit = heat * (.17 + .8*np.exp(-3*(u+.27)**2) + 1.2*np.exp(-85*(u-.57)**2))
     edge = .13 + .39*(u-.16)**2 + .064*np.sin(u*7) + .038*np.sin(19*u)
     on = (np.abs(u) < 1) & (mm > edge)
-    lit *= cooling * (.32+.41*oxide)
+    lit *= cooling * (.28+.45*oxide)
     hdr[:stop][on] = room * lit[on, None] * [1, .245, .045]
     z[:stop][on] = np.broadcast_to(d*scale, on.shape)[on]
 
@@ -63,8 +63,20 @@ def frame(t, size, quality):
     hdr = look.defocus(hdr, z, cam, (focus, min(aperture, .12 * focus)))
     if t < RELEASE:
         sparks = pyro.segments(S["pyro"], t, 1/143)
-        sparks.r *= .28
+        # The last flying flakes still shed iron. Their white tips cool into a
+        # fine spray along the line they just travelled.
+        delta = sparks.a - sparks.b
+        rng = np.random.default_rng(S["pyro"][0]["seed"])
+        bits = []
+        for j in range(17):
+            lag = rng.uniform(.1, 1.62, (len(delta), 1)) if j else np.zeros((len(delta), 1))
+            a = sparks.a - delta * lag + rng.normal(size=delta.shape) * lag * .000094
+            part = rng.uniform(.025, .11, lag.shape) if j else .84
+            colour = np.exp(-lag * [1.75, 2.55, 4.1]) if j else np.array([1.45, 2.2, 3.4])
+            intensity = sparks.rgb * colour * (.12 if j else 1.)
+            bits.append(Segments(a, a-delta*part, intensity, sparks.r*.14))
+        sparks = Segments.join(bits)
         sparks.one = np.full(len(sparks.r), 2, np.uint8)
         fade = np.clip((RELEASE-t)*15, 0, 1)
-        look.sparks(hdr, z, cam, sparks, gain=.004*fade, lens=(focus, .00021))
+        look.sparks(hdr, z, cam, sparks, gain=.004*fade, lens=(focus, .000135))
     return Frame(hdr, z)
