@@ -165,7 +165,9 @@ def frame(t, size, quality):
     grains = sweep(sparks, cam, *move, size)
     motion = tuple(camera_at(S, t + dt) for dt in (-1/120, 1/120))
     # The table blocks the soft pools. Light reflected from the red cloth reaches its underside.
-    view.hdr *= 1.23 + .73*np.exp(-((cam.pos[1]-12.85)/1.34)**2)
+    view.hdr *= .9 + .42*np.exp(-((cam.pos[1]-12.85)/1.34)**2)
+    # The last pool of lantern light ends at the foot of the stairs.
+    view.hdr *= 1 - .59*np.clip((cam.pos[1]-25.95)/2.22, 0, 1)
     view.hdr *= 1 - .94*np.clip((cam.pos[1]-29.2)/.9, 0, 1)**2
     view.hdr = smear(view.hdr, view.z, cam, *motion)
     # The burning paper lip further lights the smoke but stays smaller than the tube itself.
