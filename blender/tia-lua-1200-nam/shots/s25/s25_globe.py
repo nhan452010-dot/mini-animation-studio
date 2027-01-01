@@ -78,7 +78,7 @@ def trace(hdr, z, eye, f, r, u, lamps, low):
             # Tangent column of an exponentially stratified atmosphere.
             altitude = -q/(2*R)
             edge = math.exp(-abs(altitude)/(.147*AIR))
-            blue = .58*edge + .047*math.exp(-abs(altitude)/(.44*AIR))
+            blue = 1.05*edge + .047*math.exp(-abs(altitude)/(.44*AIR))
             if q < 0:
                 blue *= smooth(AIR, .55*AIR, altitude)
                 hdr[i,j,0], hdr[i,j,1], hdr[i,j,2] = blue*.12, blue*.55, blue
@@ -94,14 +94,14 @@ def trace(hdr, z, eye, f, r, u, lamps, low):
             gap = math.sqrt(q+.012*R)-math.sqrt(q)
             cloud = weather(tx-gap*dx*(20 if low else 1), ty-gap*(dy*20 if low else dz))
             air = (1-math.sqrt(q)/R)**(14 if low else 5)
-            blue += .115*air + .004 + .024*cloud
+            blue += .115*air + .004 + .015*cloud
             lights *= (1-.86*cloud)*(1-air)
-            red, green = lights + .14*blue, lights*.49 + .39*blue
+            red, green = lights + .14*blue, lights*.52 + .39*blue
             blue += lights*.123
             for k in range(len(lamps)):
                 lamp = lamps[k]
                 rr = ((x-lamp[0])**2 + (y-lamp[1])**2 + (p-lamp[2])**2)*lamp[3]
-                glow = (.035+cloud*.95+air*.18)/(1+rr)**2
+                glow = (.025+cloud**2*.42+air*.25)/(1+rr)**2
                 red += lamp[4]*glow
                 green += lamp[5]*glow
                 blue += lamp[6]*glow
