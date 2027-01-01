@@ -155,7 +155,64 @@ def build():
             box(stone, (x, 35, z), (93, 141, 0.4))
     for z in [35, 39, 134, 138, 172, 188]:
         pot(brass, -420, 120, [(64 + max(0, 185 - z) * 0.6, z), (65 + max(0, 185 - z) * 0.6, z + 2)])
-    pot(bl.material("fire", lambda n: n.out(n.bsdf("emit", (1, 0.24, 0.035, 1), 3))), -420, 120, [(52, 176), (52, 180), (0, 180)])
+    # Fire below the clinker shines through irregular gaps. Raised faces
+    # crust over first, leaving seams and the sheltered sides incandescent.
+    # Cache the fissure field on the hearth once, instead of evaluating
+    # multiple octaves of 3D noise for each ray through the wide lens.
+    import bpy
+    import cv2
+    from scipy.spatial import cKDTree
+
+    rng = np.random.default_rng(271)
+    size = 768
+
+    def grain(n):
+        return cv2.resize(rng.standard_normal((n, n)).astype(np.float32), (size, size), interpolation=cv2.INTER_CUBIC)
+
+    y, x = np.mgrid[:size, :size]
+    uv = np.stack([x + 4*grain(54), y + 3*grain(62)], axis=2)
+    distance = cKDTree(rng.uniform(0, size, (320, 2))).query(uv, k=2)[0]
+    cracks = np.exp((distance[:, :, 0] - distance[:, :, 1]) / 3)
+    ash = 0.5 + 0.11 * grain(87) + 0.09 * grain(245)
+    warmth = 0.49 + 0.092 * grain(21) + 0.056 * grain(53) + 0.046 * grain(182)
+    data = np.stack([ash, warmth, cracks, np.ones_like(ash)], axis=2).astype(np.float32)
+    skin = bpy.data.images.new("clinker", width=size, height=size, float_buffer=True)
+    skin.colorspace_settings.name = "Non-Color"
+    skin.pixels.foreach_set(data.ravel())
+
+    def surface(n):
+        p = n.v("SCALE", n.v("ADD", n.geo(), (0.48, -0.06, 0)), scale=1/0.12)
+        return n.sep(n.image(skin, p))
+
+    def fire(n):
+        h = surface(n)[1]
+        n.out(n.bsdf("emit", n.ramp(h, [(0.37, (0.065, 0.002, 0.001)), (0.51, (1, 0.155, 0.006)), (0.65, (1, 0.73, 0.34))]), 6))
+
+    def clinker(n):
+        grey, rough, crack = surface(n)
+        upper = n.sep(n.geo("Normal"))[2]
+        heat = n.add(n.mul(rough, 0.82), n.mul(n.sub(1, upper), 0.28))
+        heat = n.add(heat, n.mul(0.28, crack))
+        ember = n.ramp(heat, [(0.3, (0.0009, 0.00045, 0.00025)), (0.48, (0.012, 0.0008, 0.0001)),
+                              (0.61, (0.21, 0.009, 0.0004)), (0.75, (1, 0.13, 0.006)), (0.95, (1, 0.53, 0.1))])
+        ash = n.mul(n.mr(grey, 0.45, 0.6), n.mr(heat, 0.57, 0.34))
+        n.out(n.bsdf("emit", n.mix(ash, ember, (0.056, 0.046, 0.041, 1)), 2.3))
+
+    pot(bl.material("fire", fire), -420, 120, [(52, 176), (52, 180), (0, 180)])
+    lumps = geo.Geo()
+    rng = np.random.default_rng(3145)
+    packing = []
+    v, f = geo.icosphere(1)
+    for radius in [8, 6, 4.4, 3.2, 2, 1.15]:
+        for _ in range(290):
+            xy = rng.uniform(-51, 51, 2)
+            if np.linalg.norm(xy) > 52 - radius * 0.68 or any(np.linalg.norm(xy - a) < 0.84 * (radius + b) for a, b in packing):
+                continue
+            packing.append((xy, radius))
+            scale = rng.uniform(0.69, 1.37, (len(v), 1)) * [1, 1, rng.uniform(0.6, 1.05)]
+            centre = [xy[0] - 420, xy[1] + 120, 180 + radius * rng.uniform(0.02, 0.45)]
+            lumps.add(centre + radius * scale * v, f)
+    add(bl.material("hearth coals", clinker), (np.vstack(lumps.V), np.vstack(lumps.T), None), False)
     shelf = bl.material("shelf", lambda n: n.out(n.bsdf("emit", (0.001, 0.0004, 0.0001, 1), 1)))
     for z in (85, 350, 620):
         box(shelf, (0, 1580, z), (2100, 301, 42))
@@ -199,7 +256,7 @@ def trace(t, cam, size, quality):
     camera.location = cam.pos
     focus, stop = lens_at(S, t)
     # Stop down during the overhead pass to resolve the hearth behind the coal.
-    stop *= sample([0.85, 1.35, 2.6, 3.7], [1, 0.07, 0.11, 1], t)
+    stop *= sample([0.85, 1.35, 2.6, 3.7], [1, 0.027, 0.055, 1], t)
     camera.data.lens = cam.focal(1080) * camera.data.sensor_height / 1080
     camera.data.dof.focus_distance = focus
     camera.data.dof.aperture_fstop = camera.data.lens / (1000 * stop)
