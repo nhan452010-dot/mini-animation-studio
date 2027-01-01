@@ -41,6 +41,7 @@
     "exposure": 1.0,
     "lightGain": 1.0,
     "bloom": 0.18,
+    "whiteAt": 4, "crisp": 0.75,
     "ambient": [0.02, 0.022, 0.032],
     "horizon": [0.01, 0.01, 0.012],
     "zenith": [0.01, 0.01, 0.012],
