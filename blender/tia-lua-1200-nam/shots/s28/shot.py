@@ -68,15 +68,15 @@ def frame(t, size, quality):
         delta = sparks.a - sparks.b
         rng = np.random.default_rng(S["pyro"][0]["seed"])
         bits = []
-        for j in range(17):
-            lag = rng.uniform(.1, 1.62, (len(delta), 1)) if j else np.zeros((len(delta), 1))
-            a = sparks.a - delta * lag + rng.normal(size=delta.shape) * lag * .000094
-            part = rng.uniform(.025, .11, lag.shape) if j else .84
+        for j in range(37):
+            lag = rng.uniform(.09, 1.77, (len(delta), 1)) if j else np.zeros((len(delta), 1))
+            a = sparks.a - delta * lag + rng.normal(size=delta.shape) * lag * .00014
+            part = rng.uniform(.012, .073, lag.shape) if j else .185
             colour = np.exp(-lag * [1.75, 2.55, 4.1]) if j else np.array([1.45, 2.2, 3.4])
-            intensity = sparks.rgb * colour * (.12 if j else 1.)
+            intensity = sparks.rgb * colour * (.084 if j else .72)
             bits.append(Segments(a, a-delta*part, intensity, sparks.r*.14))
         sparks = Segments.join(bits)
         sparks.one = np.full(len(sparks.r), 2, np.uint8)
         fade = np.clip((RELEASE-t)*15, 0, 1)
-        look.sparks(hdr, z, cam, sparks, gain=.004*fade, lens=(focus, .000135))
+        look.sparks(hdr, z, cam, sparks, gain=.004*fade, lens=(focus, .000041))
     return Frame(hdr, z)
