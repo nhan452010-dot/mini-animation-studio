@@ -29,14 +29,14 @@ def threads(age, heart):
     phase = rng.uniform(0, 6.28, (n, 1, 1))
     u = np.linspace(.014, 1., m+1)[None, :, None]
     reach = 7.45*(1-np.exp(-age/1.27))*rng.uniform(.62, 1.19, (n, 1, 1))
-    sway = .045*np.sin(14*u+phase+age)+.016*np.sin(35*u-phase)+.006*np.sin(92*u+phase)
+    sway = .031*np.sin(14*u+phase+age)+.012*np.sin(35*u-phase)+.004*np.sin(92*u+phase)
     tangent = np.cross(direction, [0, 1, 0])[:, None]
     curve = direction[:, None]+sway*tangent+.07*u*np.sin(phase)*np.roll(tangent, 1, axis=2)
     p = heart + reach*u*curve
     v = u[:, 1:, :]*reach/(7.45*(1-np.exp(-age/1.27)))
-    tint = np.exp(-((v-[.28, .62, .96])/.19)**2)@SALTS
-    beat = (.56+.44*np.sin(31*v+phase+age*3))**2
-    light = tint*beat*rng.lognormal(-.5, 1.04, (n, m, 1))*.00016*smooth(0., .38, age)
+    tint = np.exp(-((v-[.255, .53, .84])/.19)**2)@SALTS
+    beat = (.49+.48*np.sin(31*v+phase+age*3))**2
+    light = tint*beat*rng.lognormal(-.5, 1.04, (n, m, 1))*.000145*smooth(0., .38, age)
     return Segments(p[:, 1:].reshape(-1, 3), p[:, :-1].reshape(-1, 3), light.reshape(-1, 3), np.full(n*m, .004))
 
 
@@ -58,17 +58,35 @@ def frame(t, size, quality):
     sparks(hdr, z, cam, Segments(p, p, light*[.72, .84, 1], np.full(len(p), .043)))
     hdr *= cv2.resize(cloud[..., 3], size)[..., None]
     if age > 0:
-        sparks(hdr, z, cam, threads(age, heart))
-        sparks(hdr, z, cam, Segments(heart[None], heart[None], np.array([[1., .77, .6]])*.33, np.array([.064])))
+        # Small knots of glowing gas displaced off the filaments.
+        gas = threads(age, heart)
+        sparks(hdr, z, cam, gas)
+        p = gas.a+rng.normal(size=gas.a.shape)*.047
+        sparks(hdr, z, cam, Segments(p, p+.18*(gas.b-gas.a), gas.rgb*.41, gas.r))
+        sparks(hdr, z, cam, Segments(heart[None], heart[None], np.array([[1., .77, .6]])*.33, np.array([.031])))
     hdr *= cv2.resize(cloud[..., 4], size)[..., None]
     hdr += cv2.resize(cloud[..., :3], size)
     if sp:
         pos = sp["pos"][None]
-        sparks(hdr, z, cam, Segments(pos, pos, sp["tint"][None]*sp["power"]*.14*sp["r"]**2, np.array([sp["r"]])))
+        sparks(hdr, z, cam, Segments(pos, pos, sp["tint"][None]*sp["power"]*.65*sp["r"]**2, np.array([sp["r"]*.65])))
     if handoff > 0:
         # Continue into the first shower of iron sparks at the same centre and angle.
         home = shot("S27")
         camera = camera_at(home, home["t0"])
-        hdr *= 1-.96*handoff
-        sparks(hdr, z, camera, pyro.segments(home["pyro"], t), gain=handoff, lens=lens_at(home, home["t0"]))
+        hdr *= 1-.995*handoff
+        hdr += windows(size)*handoff**3
+        sparks(hdr, z, camera, pyro.segments(home["pyro"], t), gain=handoff*.85, lens=lens_at(home, home["t0"]))
     return Frame(hdr, z)
+
+
+def windows(size):
+    """The last glowing knots resolve into the out-of-focus light of the courtyard."""
+    w, h = size
+    y, x = np.ogrid[-.5:.5:135j, -8/9:8/9:240j]
+    light = np.zeros((135, 240, 3), np.float32)
+    for u, v, rx, ry, power in ((-.61, -.16, .194, .16, .65), (-.02, -.09, .18, .36, .96), (.58, -.175, .19, .135, .7)):
+        blur = np.exp(-(((x-u-.08*y)/rx)**6+((y-v+.13*x)/ry)**6))
+        light += (power*blur)[..., None]*[1, .54, .21]
+    for u in (-.25, .22):
+        light += np.exp(-((x-u)/.038)**2-((y+.13)/.25)**4)[..., None]*[.33, .032, .018]
+    return cv2.resize(cv2.GaussianBlur(light, (0, 0), 4.), (w, h))

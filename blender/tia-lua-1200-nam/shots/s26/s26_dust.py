@@ -49,13 +49,13 @@ def march(w, h, origin, basis, age, source, glows, centre, salts):
                 y = -7.75 + k*.88
                 depth = (y-origin[1])/dy
                 x, z = origin[0]+depth*dx, origin[2]+depth*dz
-                drift = age*(.17 if k < 3 else .025)
+                drift = age*(.58 if k == 0 else .13 if k < 3 else .025)
                 twist = field(x*.65+k*7-drift, z*.74+k*31, 4)
                 u = x+.48*twist-drift
-                v = z-.32*x+.28*twist
+                v = z-.26*x+.28*twist
                 fog = field(u*1.4+11*k, v*2.7-k*13, 6)
                 dense = smooth(-.15, .72, fog+.32*twist)
-                dust = smooth(.21, .74, fog+.46*twist)
+                dust = smooth(.11, .67, fog+.46*twist)
                 if k == 3:
                     out[i,j,4] = tr
                 if dense < .001:
@@ -63,14 +63,16 @@ def march(w, h, origin, basis, age, source, glows, centre, salts):
                 # Folded density sheets have a bright lip and a dark seam.
                 lip = math.exp(-32*(fog-.26)**2)
                 d = (x-centre[0])**2+(y-centre[1])**2+(z-centre[2])**2
-                clear = smooth(.06, .85, abs(a)+abs(b))
-                if k < 3:
+                clear = smooth(.05, .49, abs(a)+abs(b))
+                if k == 0:
                     tr *= 1-.94*dust*clear
                     continue
-                strength = tr*dense*(.26+.74*lip)
-                cold = .004+.003*twist
+                strength = tr*dense*(.08+.92*lip)
+                if k < 3:
+                    strength *= smooth(.31, -.1, age)
+                cold = .0025+.002*twist
                 if source[3] > 0:
-                    cold += source[3]*.029/(.16+(x-source[0])**2+(y-source[1])**2+(z-source[2])**2)
+                    cold += source[3]*.019/(.16+(x-source[0])**2+(y-source[1])**2+(z-source[2])**2)
                 r, g, blue = .49*cold, .71*cold, cold*1.4
                 for l in range(len(glows)):
                     knot = glows[l]
@@ -78,28 +80,28 @@ def march(w, h, origin, basis, age, source, glows, centre, salts):
                         continue
                     rr = ((x-knot[0])**2 + (y-knot[1])**2 + (z-knot[2])**2)/knot[3]**2
                     if rr < 3:
-                        level = knot[4]*math.exp(-2.25*rr)*1.8
-                        rim = level*smooth(.07, .67, rr+.16*twist)
+                        level = knot[4]*math.exp(-2.25*rr)*(5.2 if l == 2 else 2.75)
+                        rim = level*smooth(.28, .87, rr+.16*twist)
                         r += (level-rim)*knot[5]+rim*knot[8]
                         g += (level-rim)*knot[6]+rim*knot[9]
                         blue += (level-rim)*knot[7]+rim*knot[10]
                 if age > 0:
                     radius = math.sqrt(d)
-                    shock = radius*(1+.39*twist+.13*fog)/(front+.01)
+                    shock = radius*(1+.28*twist+.13*fog)/(front+.01)
                     for l in range(3):
-                        line = (shock-(.35+.32*l))/.121
+                        line = (shock-(.35+.32*l))/.096
                         if abs(line) < 3:
-                            light = .85*math.exp(-line*line)
+                            light = .72*math.exp(-line*line)*smooth(.075, .56, fog)*smooth(.035, .49, abs(twist))
                             r += salts[l,0]*light
                             g += salts[l,1]*light
                             blue += salts[l,2]*light
-                    heart = .18/(.06+d)
+                    heart = .066/(.06+d*d)
                     r += heart
                     g += heart*.79
                     blue += heart*.58
                 out[i,j,0] += strength*r
                 out[i,j,1] += strength*g
                 out[i,j,2] += strength*blue
-                tr *= 1-.63*dust
+                tr *= 1-(.94*clear if k < 3 else .78)*dust
             out[i,j,3] = tr
     return out
