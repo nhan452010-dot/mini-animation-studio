@@ -33,13 +33,13 @@ def prepare(size, quality):
 def frame(t, size, quality):
     cam = camera_at(S, t)
     p = plate(size, quality, t >= ROOF["t"])
-    angle = 2 * np.degrees(np.arctan(np.tan(np.radians(cam.vfov / 2)) * cam.pos[1] / p.cam.pos[1]))
+    # Leave room at the plate boundary for the initial pressure wave.
+    guard = 1 - .065 * np.exp(-5*(t-S["t0"]))
+    angle = 2 * np.degrees(np.arctan(np.tan(np.radians(cam.vfov / 2)) * guard * cam.pos[1] / p.cam.pos[1]))
     cam = Camera(p.cam.pos, cam.right, cam.up, cam.forward, angle)
     lights = illumination(t)
     view = world.relit(p, lights, cam, S["look"])
-    mountains = view.sky > .001
-    if mountains.any():
-        fire.mountains(cam,view,S,t)
+    fire.mountains(cam,view,S,t)
     fire.blaze(cam,view,S,t)
     layers(view,cam,t,size)
     sparks = Segments.join([embers(t,cam),flight.trails(t,S,cam)])
@@ -53,7 +53,7 @@ def illumination(t):
     glow = 1 + .18*np.sin(17*a) + .09*np.sin(32*a)
     fire = np.array([1., .285, .043])
     hot = np.array([1., .79, .54])
-    powers = [24, 11, 11, 168 if b >= 0 else 4, 165]
+    powers = [24, 11, 11, 238 if b >= 0 else 4, 208]
     bursts = [210*flash(a), 95*flash(a), 95*flash(a), 880*flash(b), 2100*flash(a)+350*flash(b)]
     return [Light(li.pos, k*glow*fire + v*hot, li.size) for li, k, v in zip(LAMPS, powers, bursts)]
 
@@ -65,8 +65,9 @@ def embers(t, cam):
         age = t - cue["t"]
         if age <= 0:
             continue
-        head = pyro.segments([cue], t, 1/100)
-        head.rgb *= .016
+        head = pyro.segments([cue], t, 1/205)
+        head.rgb *= [.028,.029,.027]
+        head.r *= .58
         head.one = np.ones(len(head.r), np.uint8)
         parts.append(head)
         if cue is REST[-1] or age >= cue["life"]:
@@ -75,9 +76,11 @@ def embers(t, cam):
         start = pyro.segments([cue], cue["t"]+.001, .001)
         v = (start.a-start.b)[:cue["count"]:4]*1000
         n = len(v)
-        parts.append(grains.shed(cue["pos"], v, 1.4, np.tile([1.2,.3,0], (n,1)), np.full(n, 7.), .72,
-                                 np.full(n, cue["life"]*.66), np.full(n, .017), [1,.35,.04], [1,.07,.002], np.full(n,.4),
-                                 age, .24, 1/90, cam.pos, cue["seed"], most=124, scatter=.3, grain=.0025))
+        tail = grains.shed(cue["pos"], v, 1.4, np.tile([1.2,.3,0], (n,1)), np.full(n, 7.), .72,
+                                 np.full(n, cue["life"]*.66), np.full(n, .007), [1,.72,.22], [1,.24,.003], np.full(n,.4),
+                                 age, .26, 1/185, cam.pos, cue["seed"], most=190, scatter=.47, grain=.0016)
+        tail.rgb *= [1,.92,.16]
+        parts.append(tail)
     fire = Segments.join(parts)
     for p in (fire.a, fire.b):
         p[:,2] = np.maximum(p[:,2], -.23*p[:,2])

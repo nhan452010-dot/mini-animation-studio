@@ -59,7 +59,7 @@ def runner(age, side):
 def people_at(t, s, cam, size, hdr, z):
     for index, side in enumerate((-1,1)):
         age = t - s["events"][2+index]["t"]+.05
-        if not -.20 < age < 2.2:
+        if not -.27 < age < 2.2:
             continue
         v,f = cast()[index*8 + int((age+1)*15)%8]
         lean = .19+.22*np.exp(-((age-.24)/.11)**2)
@@ -69,6 +69,7 @@ def people_at(t, s, cam, size, hdr, z):
         body[:,1] += lean*.46
         body[:,2] += .065*abs(np.sin(12*age))
         pos = runner(age, side)
+        pos[0] += side*np.clip(-age-.15,0,.17)*5
         body = body*(1-.075*index)+pos
         triangles(*cam.project(body,size),f,np.array([[.0017,.0011,.0014]]),hdr,z)
 
@@ -76,9 +77,9 @@ def people_at(t, s, cam, size, hdr, z):
 def sleeve(t,s):
     age = t-s["events"][3]["t"]+.05
     lag = np.linspace(0,.52,16)
-    p = np.array([runner(age-a,1) for a in lag])+[.24,-.18,1.38]
+    p = np.array([runner(age-a,1) for a in lag])+[.27,-.16,1.39]
     p[:,2] += lag*.79
-    return Puffs(p,.07+.31*lag,np.where((lag<age)&(age-lag<1.84),.25*(1-lag/.55),0),np.arange(len(p))+6.)
+    return Puffs(p,.07+.31*lag,np.where((lag<age)&(age-lag<1.84),.55*(1-lag/.55),0),np.arange(len(p))+6.)
 
 
 @lru_cache(maxsize=1)
@@ -100,7 +101,22 @@ def pieces():
     vel[338:] += [0,-9,-2.3]
     vel[338:342,0] = [-7,7,-8,8]
     spin = rng.normal(0,6,(n,3))
+    # A low kick has less time to clear the eaves. Give those tiles more
+    # outward velocity so they never hang in mid-air above the walls.
+    for i in range(338):
+        axis = int(abs(pos[i,1])/3 > abs(pos[i,0])/4)
+        side = np.sign(pos[i,axis])
+        edge = (4.45 if axis==0 else 3.38)+.5*scale[i,0]
+        vel[i,axis] = side*max(side*vel[i,axis],(edge-abs(pos[i,axis]))*5.1/vel[i,2])
     return pos,scale,vel,spin,rng.uniform(.24,1,n)
+
+
+def launch(cam,p,v):
+    v = v.copy()
+    for i,side,seconds in [(35,-1,1.32),(311,1,1.58)]:
+        target = cam.pos+[side*.53,.92,.16]
+        v[i] = (target-p[i])/seconds+[0,0,4.905*seconds]
+    return v
 
 
 def debris(t,s,cam,size,hdr,z):
@@ -108,10 +124,7 @@ def debris(t,s,cam,size,hdr,z):
     p,scale,v,spin,shade = pieces()
     when = roof["t"]+np.linalg.norm(p[:338,:2]-roof["pos"][:2],axis=1)*.039
     age = np.maximum(0,t-np.r_[when,np.full(len(p)-338,bang["t"]+.03)])
-    v = v.copy()
-    for i,side,flight in [(35,-1,1.32),(311,1,1.58)]:
-        target = cam.pos+[side*.53,.92,.16]
-        v[i] = (target-p[i])/flight+[0,0,4.905*flight]
+    v = launch(cam,p,v)
     # Paper brakes in the air. Heavy debris ricochets once on the court.
     a = age[:,None]
     flight = p+v*a-a*a*[0,0,4.905]
@@ -120,13 +133,18 @@ def debris(t,s,cam,size,hdr,z):
     hit = np.maximum(age-impact,0)
     flight[:342,:2] -= v[:342,:2]*hit[:342,None]*.88
     flight[:342,2] = np.maximum(flight[:342,2],.062+np.maximum(0,2.4*hit[:342]-4.905*hit[:342]**2))
-    # Keep the lift above the frame of the building until each piece clears the walls.
-    inside = (abs(flight[:338,0]) < 4.25)&(abs(flight[:338,1]) < 3.3)
-    flight[:338,2] = np.maximum(flight[:338,2],inside*3.22)
     from scipy.spatial.transform import Rotation
     ang = spin*np.minimum(a,impact[:,None]+.38)
     ang[:308,0] -= np.sign(p[:308,1])*.34
+    settle = np.clip(hit[:342]/.42,0,1)
+    ang[:342,:2] *= 1-settle[:,None]
+    ang[338:342,0] += settle[338:342]*np.pi/2
     matrix = Rotation.from_rotvec(ang).as_matrix()
+    # Test the lowest corner, including the long end of a rotating beam.
+    low = .5*(np.abs(matrix[:,2,:])*scale).sum(1)
+    inside = (abs(flight[:338,0]) < 4.2)&(abs(flight[:338,1]) < 3.15)
+    flight[:338,2] = np.maximum(flight[:338,2],inside*(3.12+low[:338]))
+    flight[:342,2] = np.maximum(flight[:342,2]-.06*settle,low[:342]+.002)
     cube = np.array([[i,j,k] for k in (-.5,.5) for j in (-.5,.5) for i in (-.5,.5)])
     corners = (cube*scale[:,None]) @ matrix.transpose(0,2,1) + flight[:,None]
     q = np.array([[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]])
@@ -150,8 +168,9 @@ def trails(t,s,cam):
     if t<s["pyro"][1]["t"]:
         return None
     p,scale,v,spin,shade = pieces()
+    v = launch(cam,p,v)
     # Chips shed glowing fragments as the frame comes apart.
-    idx = np.repeat(np.r_[0:308:6,308:338],24)
+    idx = np.repeat(np.r_[0:308:6,35,308:338],39)
     rng = np.random.default_rng(323)
     lag = rng.uniform(0,.18,len(idx))
     roof = s["pyro"][1]
