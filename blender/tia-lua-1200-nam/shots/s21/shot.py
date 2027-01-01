@@ -1,4 +1,7 @@
 """A single wing above the river. Break up the formation as the volley overtakes it."""
+import cv2
+import numpy as np
+
 from film import camera_at, shot
 from kits import world
 from kits.pyro import api as pyro
@@ -6,15 +9,46 @@ from shots.s21.s21_flock import leds
 from shots.s21.s21_quay import plates
 
 S = shot("S21")
+LOOK = {**S["look"], "stars": .035, "smokeGain": .55}
 
 
 def prepare(size, quality):
     plates(size, quality)
 
 
+def promenade(pair, lights, cam):
+    """Keep the silhouettes together. A depth splat alone tears hands away from wrists."""
+    first, last = pair
+    view = world.slide(first, last, lights, cam, LOOK, own=.45)
+    h, w = view.z.shape
+    rows = slice(int(.87*h), h)
+    y, x = np.mgrid[rows, :w].astype(np.float32)
+    ray = cam.forward + ((x+.5-w/2)[..., None]*cam.right - (y+.5-h/2)[..., None]*cam.up)/cam.focal(h)
+    water = -cam.pos[2]/np.minimum(-1e-6, ray[..., 2])
+    # The front rows share a vertical plane. Map it backwards to the wide end of the push.
+    depth = (-397-cam.pos[1])/ray[..., 1]
+    u, v, _ = first.cam.project(cam.pos + ray*depth[..., None], (w, h))
+    xy = (np.stack((u, v), -1) - .5).astype(np.float32)
+    front = world.relit(first, lights, first.cam, LOOK, own=.45)
+    mask = (front.z < 40) & (front.wet < .5)
+    people = cv2.remap(mask.astype(np.float32), xy, None, cv2.INTER_LINEAR)
+    hdr = cv2.remap(front.hdr*mask[..., None], xy, None, cv2.INTER_LINEAR)
+    # Reveal water where the crowd used to be. Leave the skyline and its reflection intact.
+    holes = (view.z[rows] < 40) | ((view.sky[rows] > .98) & (water < 500))
+    view.wet[rows][holes] = 1
+    view.z[rows][holes] = water[holes]
+    view.hdr[rows][holes] = 0
+    view.sky[rows][holes] = 1
+    view.wet[rows] *= 1-people
+    view.sky[rows] *= 1-people
+    view.hdr[rows] = hdr + view.hdr[rows]*(1-people[..., None])
+    view.z[rows] = np.where(people > .5, depth, view.z[rows])
+    return view
+
+
 def frame(t, size, quality):
     cam = camera_at(S, t)
     cues = S["pyro"]
     lights = pyro.lights(cues, t)
-    view = world.slide(*plates(size, quality), lights, cam, S["look"])
-    return world.finish(S, t, cam, view, pyro.segments(cues, t), lights, pyro.puffs(cues, t), paint=leds(t, S["drones"]))
+    view = promenade(plates(size, quality), lights, cam)
+    return world.finish({**S, "look": LOOK}, t, cam, view, pyro.segments(cues, t), lights, pyro.puffs(cues, t), paint=leds(t, S["drones"]))

@@ -70,7 +70,12 @@ def drones(t, d):
 def leds(t, d):
     """Integrate a subpixel LED over the four pixel centres it overlaps, conserving flux."""
     pos, colour = drones(t, d)
-    intensity = colour * (.085 * d["power"] * smooth(d["t0"]-.14, d["t0"]+.4, t))
+    _, _, part, u, *_ = _drone_plan(d["count"])
+    # The two longest paths have fewer lights per metre than the crest and tail.
+    boost = np.where((part < .4) & (u < 2/7), 2.8, 1.)
+    boost[(part > .398) & (part < .4)] = 4.
+    loose = 1 - smooth(d["t0"]+.3, d["form"], t) + smooth(d["open"], d["opened"], t)
+    intensity = colour * (boost[:, None] + 1.2*loose) * (.10 * d["power"] * smooth(d["t0"]-.14, d["t0"]+.4, t))
 
     def paint(image, depth, camera):
         h, w = depth.shape
