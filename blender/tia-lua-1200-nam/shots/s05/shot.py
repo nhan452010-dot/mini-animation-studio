@@ -22,5 +22,6 @@ def frame(t,size,quality):
     head = spark_at(S,t)
     lights = fuse.light(CUE,t,head)
     view = s05_lane.traced(cam,size,lights)
+    fuse.wrappers(CUE,t,cam,size,view,lights)
     fire = fuse.shower(CUE,t,cam,head)
     return world.finish(S,t,cam,view,fire,lights,fuse.smoke(CUE,t),move=(lens(-1/120),lens(1/120)))

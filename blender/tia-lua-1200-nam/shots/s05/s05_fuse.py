@@ -1,10 +1,12 @@
 """A fuse progresses through unevenly spaced knots. Position drives both the
 two-frame pressure flash and the launch of folded paper from the wrapper."""
+from functools import lru_cache
 
 import numpy as np
 
 from film import Light,Puffs,Segments
 from kits.pyro import api as pyro, grains, rnd
+from shots.s03.s03_flight import triangles
 
 
 def knots(c):
@@ -33,7 +35,7 @@ def shower(c,t,cam,head):
     metal = pyro.segments([c],t,1/95)
     white = np.linalg.norm(metal.a-metal.b,axis=1)<1.e-6
     metal.one = np.ones(len(metal.r),np.uint8)
-    metal.rgb *= np.where(white,.037,.022)[:,None]
+    metal.rgb *= np.where(white,.084,.015)[:,None]
     metal.r[white]*=.28
     parts = [metal]
     for i in np.flatnonzero((times<t)&(times>t-.31)):
@@ -41,8 +43,8 @@ def shower(c,t,cam,head):
         j = i*n+np.arange(n)
         v = rnd.directions(c["seed"],j,2)*(c["speed"]*(.3+.7*rnd.uniform(c["seed"],j,5)))[:,None]
         life = .34*(.4+.6*rnd.uniform(c["seed"],j,6))
-        parts.append(grains.shed(centres[i],v,4.,np.tile([1.2,.3,0.],(n,1)),np.full(n,9.81/4),.25,life,np.full(n,.0011),
-                                 [1,.37,.038],[1,.057,.003],np.full(n,.42),t-times[i],.114,1/100,cam.pos,int(i)+37,
+        parts.append(grains.shed(centres[i],v,4.,np.tile([1.2,.3,0.],(n,1)),np.full(n,9.81/4),.25,life,np.full(n,.00056),
+                                 [1,.49,.061],[1,.19,.004],np.full(n,.42),t-times[i],.114,1/100,cam.pos,int(i)+37,
                                  most=96,scatter=.16,grain=.00057,metal=.11))
     # Fast fragments strike the stones and come back up, losing energy.
     i = np.flatnonzero((times<t)&(times>t-.48))
@@ -69,7 +71,7 @@ def spin(age,origin):
     theta = (age-u)*96
     r = .015+u*1.74
     p = origin+np.stack((r*np.cos(theta),r*np.sin(theta),u*.39),axis=1)
-    return Segments(p,p-[0,.006,0],(.00042*(1-u/.09)**2)[:,None]*[1,.52,.09],np.full(len(u),.00088),np.ones(len(u),np.uint8))
+    return Segments(p,p-[0,.006,0],(.00014*(1-u/.09)**2)[:,None]*[1,.52,.09],np.full(len(u),.00088),np.ones(len(u),np.uint8))
 
 
 def smoke(c,t):
@@ -80,3 +82,71 @@ def smoke(c,t):
     return Puffs(pos,.045+.69*np.sqrt(a),.31*(1-a/1.6),i+81.)
 
 
+@lru_cache(maxsize=1)
+def scraps(seed,n):
+    rng = np.random.default_rng(seed)
+    m = 3000
+    index = np.arange(m)%n
+    angle = rng.uniform(0,2*np.pi,m)
+    v = np.stack([np.sin(angle),rng.uniform(-.93,.48,m),np.cos(angle)],1)*rng.uniform(3,11,(m,1))
+    return index,v,rng.uniform(.01,.03,m),rng.uniform(.28,.64,m),rng.uniform(-54,54,(m,3)),rng.uniform(.3,1,m)
+
+
+def wrappers(c,t,cam,size,view,lights):
+    from scipy.spatial.transform import Rotation
+    times,centres = knots(c)
+    index,v,long,aspect,rate,dye = scraps(c["seed"],len(times))
+    a = t-times[index]
+    active = (a>=0)&(a<1.3)
+    age = a[active,None]
+    k = 3.1
+    drift = np.array([.48,.13,-3.5])
+    p = centres[index[active]]+age*drift+(v[active]-drift)*(1-np.exp(-age*k))/k
+    p[:,2] = np.maximum(.009,p[:,2])
+    rotations = Rotation.from_rotvec(rate[active]*(age+.14)).as_matrix()
+    u = rotations[:,:,0]*long[active,None]*.5
+    w = rotations[:,:,1]*(long*aspect)[active,None]*.5
+    crease = rotations[:,:,2]*long[active,None]*.155
+    corners = p[:,None]+np.stack([-u-w,-u+w,w+crease,-w+crease,u+w,u-w],1)
+    face = np.array([[0,1,2],[0,2,3],[3,2,4],[3,4,5]])
+    f = face[None]+6*np.arange(len(p))[:,None,None]
+    li = lights[0]
+    power = li.rgb[0]/(.11+np.sum((li.pos-p)**2,axis=1))
+    glint = np.abs(rotations[:,:,2]@cam.forward)
+    shade = dye[active]*(.15+.85*glint)*(.105+.57*power)
+    ink = shade[:,None]*[1,.018,.005]
+    colour = (ink[:,None]*np.array([1.,1.,.47,.47])[None,:,None]).reshape(-1,3)
+    triangles(*cam.project(corners.reshape(-1,3),size),f.reshape(-1,3),colour,view.hdr,view.z)
+    # Braided cord, red cylinders with dark clay ends and two gilt bands.
+    future = np.flatnonzero(times>t)
+    if not len(future):
+        return
+    i = future[:23]
+    attach = centres[i]+[0,0,.046]
+    side = np.where(i%2,1,-1)
+    end = attach+np.stack((side*.083,.024*np.sin(i),-.113+.017*np.sin(7*i)),1)
+    distance = np.linalg.norm(attach-li.pos,axis=1)
+    light = .11+.67*li.rgb[0]/(.14+distance**2)
+    cord = np.vstack([li.pos,attach])
+    tube(view,cam,size,cord[:-1],cord[1:],.0033,np.tile([.16,.048,.009],(len(i),1)))
+    for lo,hi,rgb in [(0,.08,[.09,.025,.006]),(.08,.14,[.89,.42,.071]),(.14,.88,[.74,.012,.004]),(.88,.94,[.93,.4,.08]),(.94,1.,[.44,.008,.002])]:
+        tube(view,cam,size,attach+lo*(end-attach),attach+hi*(end-attach),.016,light[:,None]*rgb)
+
+
+def tube(view,cam,size,a,b,r,colour):
+    d = b-a
+    d /= np.maximum(1.e-8,np.linalg.norm(d,axis=1,keepdims=True))
+    x = np.cross(d,[1.,0.,0.])
+    x /= np.maximum(1.e-8,np.linalg.norm(x,axis=1,keepdims=True))
+    y = np.cross(d,x)
+    theta = np.arange(12)*np.pi/6
+    n = x[:,None]*np.cos(theta)[None,:,None]+y[:,None]*np.sin(theta)[None,:,None]
+    vertices = np.concatenate([a[:,None]+r*n,b[:,None]+r*n,b[:,None]],axis=1)
+    j = np.arange(12)
+    l = (j+1)%12
+    f = np.stack([np.stack([j,j+12,l],1),np.stack([l,j+12,l+12],1),np.stack([l+12,j+12,j*0+24],1)],1).reshape(-1,3)
+    faces = f[None]+25*np.arange(len(a))[:,None,None]
+    shade = .11+.74*np.maximum(0,n@np.array([.32,.72,.62]))
+    rgb = np.repeat(shade[:,:,None]*colour[:,None],3,1)
+    rgb[:,2::3] = colour[:,None]*.045
+    triangles(*cam.project(vertices.reshape(-1,3),size),faces.reshape(-1,3),rgb.reshape(-1,3),view.hdr,view.z)

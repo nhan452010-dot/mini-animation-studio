@@ -105,7 +105,7 @@ def ray(ox,oy,oz,dx,dy,dz,lights):
     if abs(dy)>1e-7:
         step = 1 if dy>0 else -1
         first = math.floor((oy-.07)/3)
-        for i in range(11):
+        for i in range(13):
             k = first+(i+1 if step==1 else -i)
             d = (3*k+.07-oy)/dy
             if d>t+.58:
@@ -119,7 +119,7 @@ def ray(ox,oy,oz,dx,dy,dz,lights):
                     t,kind = d,4
                 elif abs(a-1.46)<.014 and 1.84<z<3:
                     t,kind = d,2
-            if a<.59 or a>2.32 or z<1.25 or z>3.3:
+            if a<.33 or a>3.1 or z<.52 or z>4.5:
                 continue
             # Intersect an ellipsoid. Bands and tassel follow the same centre.
             lx,ly,lz = math.copysign(1.46,x),k*3-.17,2.37+.12*hash2(k,int(math.copysign(1,x)))
