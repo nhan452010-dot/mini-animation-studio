@@ -82,13 +82,15 @@ def crossing(view, cam, d):
         dz = cam.pos[2]-level
         if abs(dz) >= 24:
             continue
-        reach = dz/np.where(abs(d[..., 2]) < .01, -.01, -d[..., 2])
-        r = np.clip(reach, -40, 40)
-        u = cam.pos[0] + d[..., 0]*r
-        v = cam.pos[1] + d[..., 1]*r
-        turbulence = cv2.remap(field(), (8*u+144*i).astype(np.float32), (8*v+327*i).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
-        radius = np.hypot(u, v)
-        edge = np.maximum(0, radius + 1.5*turbulence - 2.6)
-        through = np.exp(-.5*(dz/7.4)**2)
-        strength = through*(.14 + np.clip(edge*.28, 0, 1)) * np.clip(1+.42*turbulence, .06, 2.5)
-        view.hdr += strength[..., None]*np.array([2.4, 1.1, .22])
+        # Sample the wall of vapour several metres down each ray. A zero
+        # thickness plane would light the entire lens identically at dz=0.
+        x, y = d@cam.right, d@cam.up
+        span = 485 - dz*8
+        u = (span*x + 72*i + 317).astype(np.float32)
+        v = (span*y + 8*dz + 327*i).astype(np.float32)
+        turbulence = cv2.remap(field(), u, v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        radius = np.hypot(x, y) + .055*turbulence
+        edge = np.clip((radius - .24 - .009*dz)*6, 0, 1)
+        through = np.exp(-.5*(dz/6.5)**2)
+        strength = through*(.018 + edge**2)*np.clip(.59+.43*turbulence, .025, 1.6)**2
+        view.hdr += strength[..., None]*np.array([1.85, .72, .12])

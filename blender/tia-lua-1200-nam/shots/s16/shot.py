@@ -79,8 +79,6 @@ def background(t, cam, size):
         z = np.minimum(z, cloud_z)
     depth = np.where(sky >= 1, np.inf, z*(d@cam.forward))
     view = world.View((land*(1-sky[..., None])).astype(np.float32), depth.astype(np.float32), sky, np.zeros_like(sky))
-    if 61.12 < t < 61.72:
-        crossing(view, cam, d)
     return view, lamps
 
 
@@ -90,14 +88,12 @@ def shell(out, t, cam, size):
     q = point["pos"] - cam.pos
     k = ease(63.2, 64.47, t)
     pole = (1-k)*np.array([.30, -.42, -.42]) - k*q/np.linalg.norm(q)*.666
+    # Ground-space interpolation of two fast paths overshoots by 1.5 m between
+    # their last keys. Ease the separation in the tracking frame for the eclipse.
+    stop = ease(63.78, 64.4, t)
+    ray = spark_at(S, 64.5)["pos"] - camera_at(S, 64.5).pos
+    q += stop*(ray-q)
     centre = q - .666*pole/np.linalg.norm(pole)
-    # Ease the last few centimetres into the cut. The lens is still pitching up to the fuse.
-    stop = ease(64., 64.4, t)
-    last = camera_at(S, 64.5)
-    ray = spark_at(S, 64.5)["pos"]-last.pos
-    hit = last.view(last.pos+ray)
-    locked = np.stack([cam.right, cam.up, cam.forward]).T@hit
-    centre += stop*(locked*(1+.666/np.linalg.norm(ray)) - centre)
     d = directions(cam, size)
     along = d@centre
     delta = along*along - (centre@centre - .6**2)
@@ -108,7 +104,7 @@ def shell(out, t, cam, size):
     under = np.maximum(0, .32-n[:, 2])**2
     light = np.maximum(0., n@MOON)
     limb = np.sqrt(delta[i])/.6
-    silver = np.exp(-9*limb)*(.4 + .6*light) + .7*light**2
+    silver = np.exp(-7*limb)*(.67 + .6*light) + .7*light**2
     rgb = np.array([.024, .013, .007])*(1-ease(63, 64.39, t)) + (under*fade)[:, None]*GOLD
     rgb += silver[:, None]*np.array([.68, .81, 1.2])
     dist_to_fuse = np.linalg.norm(.6*n + centre-q, axis=1)
@@ -119,11 +115,17 @@ def shell(out, t, cam, size):
 
 
 def frame(t, size, quality):
+    # Settle into the last orientation by fuse-out. Keep all positional keys.
     cam = camera_at(S, t)
-    shutter = (1-.93*ease(61.43, 61.83, t))*(1-ease(64., 64.4, t))/72
+    if t > 63.8:
+        end = camera_at(S, 64.5)
+        k = ease(63.8, 64.4, t)
+        axis = cam.forward*(1-k) + end.forward*k
+        cam = Camera.looking(cam.pos, cam.pos+axis, cam.vfov*(1-k)+end.vfov*k)
+    shutter = (1-.93*ease(61.43, 61.83, t))*(1-ease(64., 64.4, t))/108
     def lens(at):
         c = camera_at(S, np.clip(at, 60, 64.5), jolt=t)
-        return replace(c, vfov=cam.vfov)
+        return replace(c, vfov=cam.vfov) if t <= 63.8 else replace(cam, pos=c.pos)
     view, lamps = background(t, cam, size)
     jet, dust = S["pyro"]
     # Solve in the translating frame: fresh shavings inherit most of the shell's
@@ -132,13 +134,17 @@ def frame(t, size, quality):
     path = source.pop("path")
     sparks = pyro.segments([source], t, shutter)
     here = path_at(path, t)
-    past = path_at(path, t-shutter)
-    sparks.a += here
-    sparks.b += past + .15*(here-past)
+    move = (lens(t-shutter/2), lens(t+shutter/2))
+    # The two ends are sampled on either side of the frame, including
+    # the motion of the source. Keep the nozzle just inside the paper.
+    here[2] += .12
+    sparks.a += here + move[1].pos-cam.pos
+    sparks.b += here + move[0].pos-cam.pos
     sparks.rgb *= .024*(1-ease(61.36, 61.77, t))**2
     haze = pyro.segments([dust], t, shutter)
     fire = Segments.join([lamps, sparks, haze])
-    move = (lens(t-shutter/2), lens(t+shutter/2))
     out = world.finish(S, t, cam, view, fire, own_spark=True, move=move)
+    if 61.12 < t < 61.72:
+        crossing(out, cam, directions(cam, size))
     shell(out, t, cam, size)
     return out
