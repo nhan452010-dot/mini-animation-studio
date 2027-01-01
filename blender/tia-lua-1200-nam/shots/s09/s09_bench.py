@@ -34,7 +34,8 @@ def furniture(hdr, z, x, y, pos, t):
                 if abs(along) > .304:
                     continue
                 n = (q + k * lift) / radius
-                light = .022 + .16 * max(0., .56 - .83 * n * np.sign(a) + .31 * (lift / radius - 1))
+                light = .003 + .022 * max(0., .56 - .83 * n * np.sign(a) + .31 * (lift / radius - 1))
+                light *= (.48 + .5 * np.cos(6 * along) + .055 * np.sin(1708 * along + 11 * n))**2 + .16
                 if .272 < abs(along) < .279 or abs(along) < .012 or -.67 < n < -.64:
                     light *= .18
                 if abs(along) < .011:
@@ -57,14 +58,14 @@ def furniture(hdr, z, x, y, pos, t):
                     shine = .22 + 4 * u + .11 * np.sin(1120 * r) + .8 * np.exp(-((r - .015) * 930)**2)
                 if shine > 0:
                     for c in range(3):
-                        hdr[i, j, c] = shine * (.68, .34, .089)[c]
+                        hdr[i, j, c] = shine * (.18, .094, .022)[c]
             if a > .31 and -.15 < b < .47:
                 u, v = a - .425, b - .085
                 r = np.hypot(u, v)
                 if r < .086:
                     shine = .06 + .032 * np.sin(560 * r) + .65 * np.exp(-((r - .079) * 490)**2) + .75 * np.exp(-((r - .037) * 430)**2)
                     for c in range(3):
-                        hdr[i, j, c] = shine * (1., .48, .1)[c]
+                        hdr[i, j, c] = shine * (.42, .17, .035)[c]
                 m = dx * dx + dy * dy
                 centre = -(dx * u + dy * v) / m
                 gap = centre * centre + (.024**2 - r * r) / m
@@ -97,25 +98,29 @@ def tongues(hdr, x, y, pos, t, age, cx, cy, radius, height):
             if abs(a) > radius + .06 or b < -.018 or b > radius + .24:
                 continue
             for k in range(3):
-                base = radius * (.29 + k * .27)
+                # Back-project the flame onto the curved, tearing paper edge.
+                lateral = a + .011 * np.sin(92 * a + 4 * k) + .005 * np.sin(294 * a)
+                base = np.sqrt(max(.00001, radius**2 - lateral**2)) * (.77 + .054 * k)
+                base += .004 * np.sin(149 * a + 7 * k) + .002 * np.cos(430 * a + k)
                 h = (b - base) * pos[2] / (cy + base - pos[1])
                 v = h / (height * grow)
                 if not 0 < v < 1.2:
                     continue
                 u = a - h * (x[i, j] - pos[0]) / pos[2]
-                phase = t * 12 + k * 2 - v * 6
+                phase = t * (10 + k) + k * 2 - v * 6
                 u += .011 * v * np.sin(phase + 56 * u) + .004 * np.sin(2 * phase - v * 5 - 104 * u)
                 u += .0016 * np.sin(327 * u + 3 * phase) + .0013 * v * np.cos(608 * u - 13 * v)
-                l = (u + .41 * radius) / (.75 * radius + .005)
+                l = (u + .41 * radius) / (.72 * radius + .005)
                 if abs(l) >= 1:
                     continue
                 flicker = .58 + .26 * np.cos(144 * u + phase) + .18 * np.sin(325 * u + 1.8 * phase)
                 body = (1 - l*l) * flicker - v
                 if body < -.12:
                     continue
-                emit = min(1., max(0., 9 * (body + .12))) * min(1., 12 * v) * grow
+                emit = min(1., max(0., 9 * (body + .12))) * min(1., 15 * v) * grow * min(1., 9 * (1 - abs(l)))
                 # Luminous sheet around cooler, transparent gas.
-                light = emit * (.32 + 2.8 * np.exp(-abs(body) * 17) + 2.1 * np.exp(-v * 6))
+                light = emit * (.08 + 1.4 * np.exp(-abs(body) * 24) + 1.9 * np.exp(-v * 10))
+                light *= .69 + .33 * np.sin(267 * u + phase) + .2 * np.sin(538 * u - phase)
                 hdr[i, j, 0] += light
                 hdr[i, j, 1] += light * (.355 - .23 * v)
                 hdr[i, j, 2] += light * .037 * (1 - min(1., v))

@@ -13,7 +13,7 @@ from shots.s09.s09_bench import furniture, tongues
 from shots.s09.s09_intaglio import SCALE, impression
 
 S = shot("S09")
-JETS = S["pyro"][:2]
+JETS = [dict(c, uneven=.95) for c in S["pyro"][:2]]
 FLAME = S["pyro"][-1]
 
 
@@ -47,7 +47,6 @@ def jump(t, eye):
                 p[:, 2] = np.maximum(p[:, 2], -.18 * p[:, 2])
             parts.append(tail)
     jet = pyro.segments(JETS, t)
-    jet.one = np.ones(len(jet.a), np.uint8)
     # A hot point at the leading end of each shutter streak.
     tips = Segments(jet.a, jet.a, jet.rgb * .31, jet.r * .75)
     hero = spark_at(S, t)
@@ -72,7 +71,7 @@ def scorch(x, y, hdr, z, t, pos):
     h = h * (1 - b.hole[:, None]) + .00065 * b.hole[:, None]
     heat = .55 + .45 * np.sin(p[:, 0] * 277 + p[:, 1] * 329 - 12 * t)
     h += (b.rim * (3 + 22 * heat))[:, None] * black_body(1370 + 640 * heat)
-    h += ((1 - b.hole) * np.exp(-abs(spread) * 43))[:, None] * [.23, .053, .004]
+    h += ((1 - b.hole) * np.exp(-abs(spread) * 85))[:, None] * [.23, .053, .004]
     hdr[region] = h * (1 - b.flakes[:, None]) + b.flakes[:, None] * [.15, .061, .01]
     z[region] -= b.lift + b.flake_lift
     tongues(hdr, x, y, pos, t, t - FLAME["t"], cx + .038, cy - .035, radius, FLAME["height"])
@@ -97,14 +96,16 @@ def bench(cam, size, quality, t, lights):
     sepia = np.array(key["rgb"], np.float32)
     candle = (1 + .04 * np.sin(17 * t)) * .53 / (.16 + (x - .46)**2 + (y - .14)**2)
     illumination = candle[..., None] * sepia + np.array(S["look"]["ambient"], np.float32)
-    illumination *= (.16 + 1.18 * np.exp(-((x - .095)**2 / .062 + (y - .25)**2 / .74)))[..., None]
+    # Light reaches the two leaves in narrow pools, raking along the ridges of ink.
+    gap = np.minimum(abs(y + .32), abs(y - .52))
+    illumination *= (.026 + 1.14 * np.exp(-((x - .042)**2 / .032 + gap**2 / .049)))[..., None]
     for li in lights:
         a, b, height = map(float, li.pos)
         falloff = height / ((x - a)**2 + (y - b)**2 + height**2 + float(li.size)**2 + .0001)**1.5
-        illumination += falloff[..., None] * li.rgb.astype(np.float32) / np.pi
+        illumination += .62 * falloff[..., None] * li.rgb.astype(np.float32) / np.pi
     hero = spark_at(S, t)
     a, b, height = map(float, hero["pos"])
-    pool = .0017 / ((x - a)**2 + (y - b)**2 + height**2 + .0006)
+    pool = .0011 / ((x - a)**2 + (y - b)**2 + height**2 + .0006)
     illumination += pool[..., None] * colour("amber")
     glint = np.exp(-((x - .3 * y - .26 + float(cam.pos[0])) / .09)**2)
     alb = np.where(paper, texture[..., 0] + 2.7 * glint * texture[..., 1], .034)
@@ -117,7 +118,7 @@ def bench(cam, size, quality, t, lights):
 
 def frame(t, size, quality):
     cam = camera_at(S, t)
-    lights = pyro.lights(S["pyro"], t)
+    lights = pyro.lights([*JETS, FLAME], t)
     view = bench(cam, size, quality, t, lights)
     fire = jump(t, cam.pos)
     move = tuple(camera_at(S, np.clip(t + dt, S["t0"], S["t1"])) for dt in (-1 / 1000, 1 / 1000))
