@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+import cv2
 import numba as nb
 import numpy as np
 
@@ -146,7 +147,7 @@ def surface(p, x, y, z, nx, ny, nz, dx, dy, dz, lamps, ambient):
             room = hash2(seed+row, col)
             tint = hash2(col+seed, row)
             if room < .16 + .3*hash2(seed, row//3):
-                light = .07 + 1.45*hash2(seed + col, row+512)**4
+                light = .03 + .68*hash2(seed + col, row+512)**4
                 if .7*hash2(seed, 13) + .3*tint < .44:
                     r, g, b = light*.4, light*.68, light
                 else:
@@ -157,8 +158,8 @@ def surface(p, x, y, z, nx, ny, nz, dx, dy, dz, lamps, ambient):
             a *= .55
         shine = .06
     elif kind == BANK and abs(x) < 152:
-        edge = max(0., 1-abs((y%14)-7)/1.7)
-        r, g, b = edge*1.8, edge*.75, edge*.21
+        edge = max(0., 1-abs((y%14)-7)/1.2) * (.1 + .6*hash2(np.floor(y/14), int(np.sign(x))))
+        r, g, b = edge, edge*.48, edge*.14
     elif kind == STAY:
         # Amber grazes one side of the sheathing from the sockets below.
         rim = .06 + .37 * (.5 + .5*ny)**2
@@ -250,4 +251,7 @@ def trace(nodes, origin, basis, focal, width, height, lamps, ambient):
 def traced(cam, size, lights, look):
     basis = np.stack([cam.right, cam.up, cam.forward])
     lamps = np.array([[*li.pos, *(li.rgb * look["lightGain"]), li.size**2] for li in lights]).reshape(-1, 7)
-    return world.View(*trace(bridge(), cam.pos, basis, cam.focal(size[1]), *size, lamps, np.array(look["ambient"])))
+    view = world.View(*trace(bridge(), cam.pos, basis, cam.focal(size[1]), *size, lamps, np.array(look["ambient"])))
+    # Filter the single-sample bridge before the shutter sweep. Keep depth and sparks sharp.
+    view.hdr = cv2.GaussianBlur(view.hdr, (3, 3), .55)
+    return view

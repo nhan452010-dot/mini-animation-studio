@@ -116,6 +116,11 @@ def frame(t, size, quality):
     cam = camera_at(S, t)
     move = tuple(replace(camera_at(S, t + dt, jolt=t), vfov=cam.vfov) for dt in (-SHUTTER/2, SHUTTER/2))
     sparks, lights = fire(t, cam, size)
+    if t > 77.58:
+        # Let the embers and their reflected light die together before the cut.
+        dim = np.clip((77.88-t)/.30, 0., 1.)**2
+        sparks.rgb[:] *= dim
+        lights = [Light(li.pos, li.rgb*dim, li.size) for li in lights]
     view = traced(cam, size, lights, S["look"])
     puffs = pyro.puffs(S["pyro"], t)
     puffs.density *= np.clip(np.linalg.norm(puffs.pos - cam.pos, axis=1) / np.maximum(puffs.r, .01) - .55, 0, 1)
