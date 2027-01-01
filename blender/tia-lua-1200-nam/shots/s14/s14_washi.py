@@ -51,13 +51,14 @@ def shade(cam, hdr, depth, pos, power, flame, t, blur):
     paper *= (.42+.58*np.maximum(0,np.cos(theta))**.8)
     r2 = (z-flame)**2+u*u*.33
     light = .012+.007/(r2+.007)
-    dx = u-.004*np.sin(7*t+z*90)
-    flame_shape = np.exp(-(dx/.009)**2-((z-flame)/.022)**2)
-    light += 36*flame_shape+.88*np.exp(-(dx/.047)**2-((z-flame)/.063)**2)
+    dx = u-.004*np.sin(7*t+z*90)*min(1.,power[0])
+    wick = .006+.003*np.tanh((flame-z)*80)
+    flame_shape = np.exp(-(dx/wick)**2-((z-flame)/.018)**2)
+    light += 92*flame_shape+.88*np.exp(-(dx/.047)**2-((z-flame)/.063)**2)
     diffuse = np.array([.031,.029,.033])+light[...,None]*power
     colour = paper[...,None]*diffuse
     edge = np.minimum(abs(z-.027),abs(z-.362))
-    wood = .004+.22*np.exp(-edge*680)+.045*np.maximum(0,np.cos(theta*3))**16
+    wood = .004+.22*np.exp(-edge*680)+.022*np.maximum(0,np.cos(u*32+1.7))**16
     colour[collar] = (wood[...,None]*(power+.06))[collar]
     layer = np.dstack([colour*visible[...,None],visible]).astype('f')
     if blur>.35:
@@ -78,18 +79,31 @@ def town(cam, size, t):
     x = rng.uniform(-15,15,n)
     p = np.c_[x,rng.uniform(14,29,n),rng.uniform(.38,1.45,n)+np.sin(x*1.26)*.24+rng.exponential(.29,n)]
     px,py,_ = cam.project(p,size)
-    for i in range(n):
-        r = rng.uniform(.0035,.013)*h
+    # Draw every random property before culling. A light leaving the frame
+    # must not change the brightness of any of its neighbours.
+    radius = rng.uniform(.003,.014,n)*h
+    colours = rng.choice([[1,.41,.114],[1,.72,.31],[.42,.72,1]],size=n,p=[.58,.26,.16])
+    colours *= .075+rng.exponential(.35,(n,1))
+    for i,r in enumerate(radius):
         if px[i]<-r or px[i]>w+r:
             continue
-        light = rng.choice([[1,.41,.114],[1,.72,.31],[.42,.72,1]],p=[.58,.26,.16])*(.08+rng.exponential(.35))
+        light = colours[i]
         cx,cy = round(px[i]),round(py[i])
         cv2.circle(out,(cx,cy),round(r),light.tolist(),-1)
         for j in range(6):
             yy = int(y+(y-cy)*(.4+.16*j))
             dx = round(r*np.sin(j*5+i+2*t))
             cv2.line(out,(cx+dx-round(r),yy),(cx+dx+round(r),yy),(.26*light).tolist(),max(1,round(r*.34)))
-    return cv2.GaussianBlur(out,(0,0),h*.0038)
+    # Nearer, very slow lights in the reeds.
+    a = np.arange(32)
+    phase = a*1.73+t
+    pos = np.c_[rng.uniform(-2,2,32)+.04*np.sin(phase),rng.uniform(.7,2.6,32),rng.uniform(.13,.63,32)+.035*np.sin(phase*1.7)]
+    xx,yy,_ = cam.project(pos,size)
+    for x,y,q in zip(xx,yy,phase):
+        bright = (.5+.5*np.sin(3*q))**5
+        if bright>.045:
+            cv2.circle(out,(round(x),round(y)),round(.004*h),(.95*bright,.61*bright,.14*bright),-1)
+    return cv2.GaussianBlur(out,(0,0),h*.0032)
 
 
 def taper(hdr,cam,tip,light):
@@ -121,7 +135,10 @@ def taper(hdr,cam,tip,light):
     stroke((-.117,-.253),(-.066,-.219),.016,skin(.095))
     oval(-.07,-.222,.022,.012,12,skin(.28))
     oval(-.066,-.226,.012,.007,13,skin(.39))
-    layer = cv2.GaussianBlur(layer,(0,0),h*.0016)
+    # Only the undersides of the fingers see the taper.
+    rim = np.maximum(0,layer[...,3]-np.roll(layer[...,3],-max(1,int(h*.003)),axis=0))
+    layer[...,:3] = .53*layer[...,:3]+rim[...,None]*[.18,.045,.012]
+    layer = cv2.GaussianBlur(layer,(0,0),h*.0027)
     hdr[:] = hdr*(1-layer[...,3:])+layer[...,:3]
     v,u = np.ogrid[:h,:w]
     z = (y-v)/f

@@ -34,6 +34,8 @@ def frame(t,size,quality):
     cam = camera_at(S,t)
     a,b,c = bank(size,quality)
     v = world.slide(a,b,lamps(t),cam,S["look"],plates_c=c)
+    # At the exact first camera relit returns the cached depth array by reference.
+    depth = v.z.copy()
 
     w,h = size
     # Separate the bench in parallax so its free seat is visible past the paper.
@@ -58,5 +60,5 @@ def frame(t,size,quality):
         taper(v.hdr,cam,tip,black_body(2150))
     for i,(light,blur) in enumerate(zip(lamps(t),[slide,1-slide])):
         flame = light.pos[2]+(.014*np.sin(t*24) if i==0 else -.049*(1-light.rgb[0]/.16)/.65)
-        shade(cam,v.hdr,v.z,light.pos,light.rgb*6,flame,t,h*.007*blur)
-    return Frame(np.maximum(v.hdr,0),v.z)
+        shade(cam,v.hdr,depth,light.pos,light.rgb*6,flame,t,h*.007*blur)
+    return Frame(np.maximum(v.hdr,0),depth)
