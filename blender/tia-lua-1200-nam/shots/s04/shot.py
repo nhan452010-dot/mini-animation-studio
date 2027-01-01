@@ -5,7 +5,7 @@ import cv2
 import numba as nb
 import numpy as np
 
-from film import HERE, Frame, Segments, camera_at, shot, spark_at
+from film import FILM, Frame, Segments, camera_at, shot, spark_at
 from kits import world
 from kits.look import api as look
 from kits.pyro import grains
@@ -15,6 +15,7 @@ from previs.past import PLACE, STROKES, _next_picture
 S = shot("S04")
 BURN = S["burn"]
 HANDOFF = shot("S05")
+WORD_END = next(label["t1"] for label in FILM["labels"] if label["style"] == "word")
 COAL = black_body(np.array(1950.0))
 
 
@@ -35,18 +36,63 @@ PATHS = writing()
 
 
 @lru_cache(3)
-def alley(size):
-    if not (HANDOFF_DIR / "shot.py").exists():
-        return _next_picture(size)
-    from run import PRESETS, real
+def alley(size, quality):
+    from run import real
 
-    quality = next(q for q, (dimensions, _) in PRESETS.items() if dimensions == size)
-    return real("S05").frame(HANDOFF["t0"], size, quality).hdr
+    completed = real("S05")
+    if completed is None:
+        return provisional_alley(size)
+    return completed.frame(HANDOFF["t0"], size, quality).hdr
 
-
-# S05 is another card and may land after this one.
-
-HANDOFF_DIR = HERE / "shots" / "s05"
+def provisional_alley(size):
+    """Give the storyboard's practical lamps and red paper some surface until S05 lands."""
+    plate = _next_picture(size).copy()
+    w, h = size
+    yy, xx = np.ogrid[:h, :w]
+    r, g, b = cv2.split(plate)
+    lantern = ((r > .25) & (g < .22 * r) & (b < .15 * r)).astype(np.uint8)
+    count, labels, bounds, centres = cv2.connectedComponentsWithStats(lantern)
+    for k in range(1, count):
+        left, top, width, height, area = bounds[k]
+        if area < 8:
+            continue
+        cx, cy = centres[k]
+        sy, sx = np.ogrid[top:top + height, left:left + width]
+        u, v = (sx - cx) / width, (sy - cy) / height
+        rib = np.sin((u + .33 * u * v**2) * 36 + .7 * v)
+        shading = (1 - .59 * np.minimum(1., 2 * np.hypot(u, v))) * (1 - .35 * np.maximum(0., rib)**5)
+        shading *= .78 + .25 * np.exp(-((v + .18) / .22)**2)
+        mask = labels[top:top + height, left:left + width] == k
+        region = plate[top:top + height, left:left + width]
+        region[mask] *= shading[mask, None]
+    window = (r > .30) & (g >= .22 * r)
+    perspective = (xx - w / 2) / w
+    lattice = np.maximum(np.cos(xx / h * 93), np.cos((yy + .24 * xx * np.sign(perspective)) / h * 87))
+    shading = .51 + .19 * np.sin(22 * perspective + yy / h * 7)**2 + .30 * (1 - np.maximum(0., lattice)**14)
+    plate[window] *= shading[window, None]
+    haze = np.exp(-((yy / h - .50) / .28)**2 - ((xx / w - .49) / .34)**2)
+    plate += haze[..., None] * [.0062, .0028, .0015]
+    cam = camera_at(HANDOFF, HANDOFF["t0"])
+    cue = HANDOFF["pyro"][0]
+    start, end = np.asarray(cue["pos"]), np.asarray(cue["along"])
+    focal = cam.focal(h)
+    # The paper tubes share S05's strand and catch the nearest lantern.
+    for i in range(1, 131):
+        point = start + (end - start) * i / 130
+        spin = i * 2.4
+        tip = point + .045 * np.array([np.cos(spin), .30, np.sin(spin)])
+        a, b, depth = cam.project([point, tip], size)
+        if min(depth) <= .32:
+            break
+        p, q = [tuple(np.rint(v).astype(int)) for v in np.stack([a, b], -1)]
+        width = max(1, round(.022 * focal / depth[0]))
+        bright = .34 + .66 * np.exp(-((i - 5) / 5)**2)
+        cv2.line(plate, p, q, (bright * .13, bright * .018, bright * .012), width)
+        if width > 3:
+            fold = max(1, width // 4)
+            cv2.line(plate, (p[0], p[1] - fold), (q[0], q[1] - fold), (bright * .27, bright * .052, bright * .027), fold)
+            cv2.circle(plate, q, max(1, width // 4), (bright * .055, bright * .011, bright * .005), -1)
+    return cv2.GaussianBlur(plate, (0, 0), max(.55, h / 584))
 
 
 @nb.njit(cache=True, inline="always")
@@ -164,28 +210,33 @@ def surface(ink, heat, strands, x0, z0, step, lamp, age):
             cross = noise((x - .85 * z) * 745, (z + .74 * x) * 145, 6)
             fibre = .64 * long + .36 * cross
             strand = strands[i, j]
-            depth = .69 + .28 * pulp + .11 * fibre + .36 * strand
+            depth = .66 + .27 * pulp + .11 * fibre + .52 * strand
             ripple = noise(x * 4.3, z * 6., 8)
             fox = noise(x * 28 + 2 * pulp, z * 39, 18) ** 4 * noise(x * 7, z * 8, 7) ** 2
             side = .009 + .19 * np.exp(-((x + .29) / .42) ** 2 - ((z - .01 + .27 * x) / .38) ** 2)
-            side *= .37 + .66 * ripple
+            side *= .33 + .68 * ripple
+            side *= .61 + .39 * np.exp(-((z + .14 + .5 * x) / .21) ** 2)
             side *= 1. - .62 * smooth(.19, .63, x + .29 * z)
+            across_page = np.exp(-((z + .86 * x - .338) / .065)**2 - ((x - .32) / .23)**2)
+            side += .171 * across_page * (.68 + .32 * ripple)
             lit = side * depth * (1. - .68 * fox)
             ruling = abs((x + .21 + .0012 * (pulp - .5)) % .42 - .21)
-            cinnabar = (1. - smooth(.0005, .0024, ruling)) * (.32 + .58 * fibre)
+            cinnabar = (1. - smooth(.0005, .0024, ruling)) * (.28 + .56 * fibre + .13 * pulp)
             bleed = 1. - smooth(-.0007, .0023, ink[i, j] + .0018 * (fibre - .5) - .0045 * strand)
             lacquer = (.006 + .14 * max(0, strand)) * smooth(.39, .94, cross) * (.36 + side * 4)
             glow = np.exp(-((x - lamp[0]) ** 2 + (z - lamp[1]) ** 2) / .0030) * lamp[2]
             temperature = heat[i, j] + strand * .0018
+            travelling = noise(x * 151 + .9 * age, z * 121 - 12.1 * age, 31)
+            speck = noise(x * 493 - 9 * age, z * 446 + 5 * age, 32)
             coal = np.exp(-((temperature + .002) / .0052) ** 2)
-            coal *= .11 + 2.9 * smooth(.39, .93, pulp * .44 + fibre * .36 + .20 * ripple)
+            coal *= .045 + 3.9 * smooth(.36, .80, travelling * .45 + speck * .28 + fibre * .27) ** 2
             coal *= 1 - smooth(.32, .67, age)
             char = .72 * (1 - smooth(.001, .011, temperature)) * smooth(.08, .47, age)
-            lit *= 1 - char
-            firelight = .050 * np.exp(-max(0., temperature) / .006) * (1 - smooth(.32, .67, age))
-            hdr[i, j, 0] = lit * (1 - .23 * cinnabar) * (1 - .986 * bleed) + bleed * lacquer + .73 * glow + coal * 2.8 + firelight
-            hdr[i, j, 1] = lit * .67 * (1 - .80 * cinnabar) * (1 - .981 * bleed) + bleed * lacquer * .72 + .29 * glow + coal * .58 + .24 * firelight
-            hdr[i, j, 2] = lit * .38 * (1 - .78 * cinnabar) * (1 - .975 * bleed) + bleed * lacquer * .51 + .08 * glow + coal * .087 + .042 * firelight
+            lit *= (1 - char) * (1 - .24 * smooth(.10, .34, age))
+            firelight = .043 * np.exp(-max(0., temperature) / .006) * (1 - smooth(.32, .67, age))
+            hdr[i, j, 0] = lit * (1 - .23 * cinnabar) * (1 - .986 * bleed) + bleed * lacquer + .73 * glow + coal * 2.6 + firelight
+            hdr[i, j, 1] = lit * .67 * (1 - .80 * cinnabar) * (1 - .981 * bleed) + bleed * lacquer * .72 + .29 * glow + coal * .70 + .24 * firelight
+            hdr[i, j, 2] = lit * .38 * (1 - .78 * cinnabar) * (1 - .975 * bleed) + bleed * lacquer * .51 + .08 * glow + coal * .107 + .042 * firelight
     return hdr
 
 
@@ -249,15 +300,15 @@ def cinders(hdr, z, cam, t):
         p = np.array([x, -.011, zz]) * scale
         grains_out = grains.shed(
             p, velocity, 2.2, np.zeros_like(velocity), np.full(count, 1.4), .31, life, power,
-            np.array([1., .51, .19]), np.array([1., .22, .035]), np.full(count, .20),
-            age, .16, 1 / 60, cam.pos * scale, 800 + k, near=70, most=86, scatter=3.9, grain=.014, metal=.23, short=1.7,
+            np.array([1., .58, .20]), np.array([1., .32, .047]), np.full(count, .20),
+            age, .16, 1 / 60, cam.pos * scale, 800 + k, near=62, most=79, scatter=4.8, grain=.014, metal=.23, short=1.7,
         )
         if not len(grains_out.a):
             continue
         a, b = grains_out.a / scale, grains_out.b / scale
-        rgb = grains_out.rgb * .18
-        needles = Segments(a, b, rgb, grains_out.r / scale, np.full(len(a), 2, np.uint8))
-        heads = Segments(a, a, rgb * [.19, .30, .42], grains_out.r / (scale * 1.2))
+        rgb = grains_out.rgb
+        needles = Segments(a, b, rgb * .083, grains_out.r / (scale * 1.35), np.full(len(a), 2, np.uint8))
+        heads = Segments(a, a, rgb * [.027, .047, .068], grains_out.r / (scale * 1.4))
         look.sparks(hdr, z, cam, needles, soft=.64)
         look.sparks(hdr, z, cam, heads, soft=.59)
 
@@ -284,14 +335,29 @@ def frame(t, size, quality):
         spread = 1.78 * BURN["radius"] * u**2.42 - np.hypot(dx * .77, dz * 1.12)
         spread += .024 * np.sin(27 * zz + 11 * x) * np.sin(35 * x - 4 * zz)
         spread -= .020 * (1 - smooth(0., .12, u))
+        # The right-hand margin holds the ink label until its last beat, then peels away.
+        release = smooth(WORD_END - .012, WORD_END + .071, t)
+        margin = .119 + .042 * np.sin(14 * zz + .8) + .013 * np.sin(37 * zz)
+        margin += .48 * release + np.maximum(abs(zz - .13) - .22, 0)**2 * 8.0
+        space = margin - x
+        mixed = np.maximum(.0, .027 - abs(spread - space))
+        spread = np.minimum(spread, space) - mixed**2 / .108
         burn = world.burn(points, spread, age, seed=44)
         hdr *= (burn.shade * (1 - .95 * burn.char))[..., None]
         rim_lamp = np.exp(-abs(spread) / .037) * (.051 + .032 * np.sin(15 * x + 25 * zz)**2)
         hdr += rim_lamp[..., None] * (1 - burn.hole[..., None]) * [1., .26, .052]
         hdr += burn.rim[..., None] * COAL * 4.4
+        # Warm smoke rises in front of the sheet; a ragged edge still throws its own local light.
+        drift = .030 * np.sin(38 * zz - 7 * age + np.sin(18 * x + 3 * age))
+        veil = np.exp(-((x - .92 * (zz - .13) ** 2 - drift) / (.055 + .21 * age)) ** 2)
+        veil *= np.exp(-((zz - .17 + .18 * (age - .4)) / .21)**2)
+        veil *= (.16 + .84 * np.sin(49 * x + 21 * zz - 4 * age + 2 * np.sin(26 * zz))**4)
+        veil *= smooth(.06, .31, age) * (1 - smooth(.62, 1.05, age))
+        hdr *= 1 - veil[..., None] * .20
+        hdr += veil[..., None] * [.034, .014, .006]
         if burn.hole.max() > 0:
             hdr *= 1 - burn.hole[..., None]
-            back = alley(size)
+            back = alley(size, quality)
             reveal = .38 + .62 * smooth(.47, BURN["t1"] - BURN["t"], age)
             hdr += back * (reveal * burn.hole[..., None])
             smoke = np.exp(-np.abs(spread + .027 * np.sin(23 * x - 7 * age)) / .068)

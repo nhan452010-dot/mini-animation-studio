@@ -20,7 +20,7 @@ BARS = np.array([
     [0., .035, .025, .0036, 0.], [.026, .019, .0041, .014, 0.],
     [.026, -.019, .0041, .014, 0.], [0., -.035, .025, .0036, 0.],
     [-.026, -.019, .0041, .014, 0.], [-.026, .019, .0041, .014, 0.], [0., 0., .024, .0036, 0.],
-    [.006, .001, .0041, .032, 0.], [-.006, .024, .012, .0037, .59], [.006, -.032, .017, .0036, 0.],
+    [.006, .001, .0041, .031, 0.], [-.004, .023, .0118, .0037, .59], [.006, -.032, .017, .0036, 0.],
 ])
 
 
@@ -48,7 +48,7 @@ def city():
     yy, xx = np.ogrid[:h, :w]
     glow = np.exp(-((xx - 575) / 525) ** 2 - ((yy - 285) / 208) ** 2)
     img[:] = [.0011, .0016, .0026]
-    img += glow[..., None] * [.0025, .0040, .0088]
+    img += glow[..., None] * [.0078, .013, .020]
     buildings = np.zeros_like(img)
     for k in range(48):
         x = int(k * 25 + rng.uniform(-15, 4))
@@ -128,6 +128,11 @@ def glass(size, eye, right, up, forward, f, digit, cue, fired, reflection, t, ba
             r *= .86
             g *= .86
             b *= .86
+            desk = np.exp(-((z + .063 - .11 * x) / .123)**2 - ((abs(x) - .207) / .075)**2)
+            desk *= .70 + .30 * np.cos(z * 14 + x * 6)**2
+            r += desk * .020
+            g += desk * .031
+            b += desk * .044
             zbuf[i, j] = 14.
             plate = rounded(x, z + .002, .159, .117, .012)
             surround = rounded(x, z + .003, .174, .124, .015)
@@ -144,10 +149,15 @@ def glass(size, eye, right, up, forward, f, digit, cue, fired, reflection, t, ba
                 r = r * (1 - cover) + cover * (.0012 * shade + .005 * bezel + .004 * lip + .0018 * streak)
                 g = g * (1 - cover) + cover * (.0022 * shade + .013 * bezel + .010 * lip + .0048 * streak)
                 b = b * (1 - cover) + cover * (.0041 * shade + .022 * bezel + .021 * lip + .012 * streak)
+                wash = cover * np.exp(-((z - .067 + .34 * x) / .087)**2 - ((x + .041) / .109)**2)
+                wash *= (.78 + .22 * np.cos(10 * x + 27 * z)) * (.93 + .06 * hot)
+                r += wash * .023
+                g += wash * .036
+                b += wash * .054
             # Curving shoulders of the desk pick up broad reflected cue waves, behind the bevel.
             rx = (abs(x) - .168) * 1.91
             rz = -.045 + (z + .047) * .51 + np.sin(x * 13.) * .019
-            if rx > -.010 and BOTTOM < rz < TOP:
+            if -.010 < rx < .29 and BOTTOM - .019 < rz < TOP + .018:
                 gy = min(ROWS - 1.001, max(0., (TOP - rz) / rise * (ROWS - 1)))
                 unmirrored = rx / length
                 gx = min(COLS - 1.001, max(0., (unmirrored if x < 0 else 1 - unmirrored) * (COLS - 1)))
@@ -155,6 +165,7 @@ def glass(size, eye, right, up, forward, f, digit, cue, fired, reflection, t, ba
                 a, c = gx - jj, gy - ii
                 gain = .33 * np.exp(-max(0., rx) * 7.9 - ((z + .035) / .071) ** 2)
                 gain *= ease(-.010, .010, rx) * (1 - ease(.25, .29, rx))
+                gain *= ease(BOTTOM - .019, BOTTOM + .004, rz) * (1 - ease(TOP - .006, TOP + .018, rz))
                 gain *= .43 + .57 * np.sin((z + .0016 * np.sin(x * 58)) * 245) ** 6
                 rr = rg = rb = 0.
                 for k in range(3):
@@ -198,7 +209,7 @@ def glass(size, eye, right, up, forward, f, digit, cue, fired, reflection, t, ba
                     s = figure(x + .009, z - .073, digit)
                     body = (1 - ease(-pitch, pitch, s)) * hot
                     echo = figure(x + .004 - .003 * x / .11, z - .0689 + .016 * x, digit)
-                    ghost = (1 - ease(-pitch, .0027, echo)) * .068
+                    ghost = (1 - ease(.0011, .0032, echo)) * .032
                     r += body * .69 + ghost * .32
                     g += body * .94 + ghost * .73
                     b += body + ghost
@@ -206,12 +217,16 @@ def glass(size, eye, right, up, forward, f, digit, cue, fired, reflection, t, ba
                 rules = abs((axis * 9.0) % 1 - .5)
                 scale = (1 - ease(.03, .12, rules)) * (1 - ease(.001, .002, abs(abs(x) - .111)))
                 scale *= ease(.02, .06, axis) * (1 - ease(.88, .93, axis))
+                # A hairline reflected in the cover gently bends across the actual row of ticks.
+                cover_glint = .009 * np.exp(-((z - .096 - .86 * (x + .018) ** 2) / .00160) ** 2)
+                cover_glint *= (1 - ease(.044, .120, abs(x + .036))) * ease(.028, .072, abs(x))
+                scale += cover_glint * 5
                 r += scale * .011
                 g += scale * .033
                 b += scale * .051
             if cover > 0:
                 # RGB stripe and black matrix fade before they fall below the sensor's Nyquist limit.
-                lattice = max(0., 1 - pitch / .0008) * .43
+                lattice = max(0., 1 - pitch / .0008) * .33
                 subpixel = (x * 2440) % 1
                 fill = 1 - .24 * ease(.35, .49, abs((z * 1350) % 1 - .5))
                 r *= 1 - lattice * (1 - fill * (1 - abs(subpixel - .18)))
@@ -222,7 +237,7 @@ def glass(size, eye, right, up, forward, f, digit, cue, fired, reflection, t, ba
                 if noise(ci, cj) > .945:
                     dust = np.hypot(u - ci - .23 - .52 * noise(ci + 1, cj),
                                     v - cj - .23 - .52 * noise(ci, cj + 1))
-                    fleck = (1 - ease(.010, .049 + pitch * 145, dust)) * max(.0, .081 * noise(ci + 8, cj + 2))
+                    fleck = (1 - ease(.010, .049 + pitch * 145, dust)) * (.016 + .091 * noise(ci + 8, cj + 2))
                     r += fleck * .66
                     g += fleck * .85
                     b += fleck
@@ -252,10 +267,11 @@ def glass(size, eye, right, up, forward, f, digit, cue, fired, reflection, t, ba
                 skin = (.0035 + (.059 * rim + .016 * dome) * pores * crease) * cuff
                 specular = (1.08 * hot * nail + cuticle) * .027 * tip_light
                 specular *= .18 + .82 * np.exp(-((cross - .53) / .27) ** 2)
-                sweep = .030 * np.exp(-((x - (LEFT + length * t / 1.5)) / .037) ** 2) * (1 - abs(cross) * .52) * cuff
+                sweep = .046 * np.exp(-((x - (LEFT + length * t / 1.5)) / .061) ** 2) * (1 - abs(cross) * .52) * cuff
+                screen_bounce = .0055 * dome * np.exp(-max(0., fu) / .037) * cuff
                 r = r * (1 - shade) + shade * (skin + specular * .63 + sweep * .25)
-                g = g * (1 - shade) + shade * (skin * .41 + specular * .80 + sweep * .73)
-                b = b * (1 - shade) + shade * (skin * .32 + specular + sweep)
+                g = g * (1 - shade) + shade * (skin * .41 + specular * .80 + sweep * .73 + screen_bounce)
+                b = b * (1 - shade) + shade * (skin * .32 + specular + sweep + screen_bounce * 1.4)
             elif plate < 0:
                 xr, zr = x - tip_x + .012, z - tip_z + .015
                 along, cross = .897 * xr - .442 * zr, .442 * xr + .897 * zr
