@@ -10,10 +10,12 @@ from kits.pyro.palette import black_body
 from kits.world import people
 from shots.s13.s13_raster import arrays, mesh, earth
 from shots.s13.s13_site import CREW, WORK, site, crane
+from shots.s13.s13_kraft import PALETTE, load
 
 S = shot("S13")
 SKY = np.array(S["look"]["ambient"])
 COLOUR = np.array([(.25,.27,.31),(.066,.056,.043),(.29,.21,.14),(.13,.08,.05),(.053,.066,.081),(.013,.013,.014),(.67,.65,.59),(.57,.31,.145)])
+COLOUR = np.vstack([COLOUR,PALETTE])
 
 
 def lamps(t):
@@ -79,10 +81,12 @@ def guides(body,t,paint,crew):
             # withdraw just before the load passes the collar.
             v = v.copy()
             lift = np.clip((t-S["t0"]-.38)*2.6,0,1)*np.clip((body[2]-.75)*3,0,1)
-            dz = np.clip(body[2]-1.2,-.22,.9)
-            arm = np.clip((v[:,1]-.115)/.28,0,1)*np.clip((v[:,2]-.93)*12,0,1)
+            dz = np.clip(body[2]-1.2,-.22,.66)
+            arm = np.clip((v[:,1]-.11)/.3,0,1)*np.clip((v[:,2]-.9)*12,0,1)
+            shoulder = np.clip((abs(v[:,0])-.16)*10,0,1)*np.clip((v[:,2]-.96)*9,0,1)*np.clip((1.42-v[:,2])*5,0,1)
+            arm = np.maximum(arm,.5*shoulder)
             v[:,2] += arm*lift*dz
-            v[:,1] += arm*lift*(.19-.23*max(0,dz-.4))
+            v[:,1] += arm*lift*(.20-.49*max(0,dz-.26))
         paint(v@geo.rot([0,0,1],np.radians(yaw)).T+[x,y,0],tri,mat)
 
 
@@ -92,7 +96,8 @@ def frame(t,size,quality):
     w,h = size
     cam = camera_at(S,t)
     body = path_at(S["body"],t)
-    hdr = dusk(cam,size)
+    w,h = 2*w,2*h
+    hdr = dusk(cam,(w,h))
     z = np.full((h,w),np.inf,'f')
     earth(hdr,z,cam.pos,cam.forward,cam.right,cam.up,cam.focal(h),texture(),np.array(CREW),WORK)
     paint = lambda v,tri,m: mesh(hdr,z,cam,v,tri,m,COLOUR,lamps(t)[0],SKY)
@@ -100,11 +105,13 @@ def frame(t,size,quality):
     paint(*ground)
     paint(*rig)
     guides(body,t,paint,crew)
-    v,tri = geo.icosphere(5)[:2]
-    paint(v*.60+body,tri.astype('i'),np.full(len(tri),7,'i'))
-    x,y,d = cam.project(WORK,size)
+    v,tri,mat = load()
+    yaw = .083*np.sin(2*t)
+    paint(v@geo.rot([0,0,1],yaw).T+body,tri,mat)
+    x,y,d = cam.project(WORK,(w,h))
     if d>.1:
         r = cam.focal(h)/d
         for q in [-.13,0,.13]:
             cv2.ellipse(hdr,(round(x+q*r),round(y)),(round(.054*r),round(.128*r)),0,0,360,(22.,12.,4.),-1)
-    return Frame(hdr,z)
+    hdr *= np.clip((body[2]+.75)*3,0,1)
+    return Frame(cv2.resize(hdr,size,interpolation=cv2.INTER_AREA),z[::2,::2].copy())
