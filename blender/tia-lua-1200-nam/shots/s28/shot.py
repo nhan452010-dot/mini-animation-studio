@@ -15,7 +15,7 @@ def prepare(size, quality):
     pass
 
 
-def iron(hdr, z, cam, tip, room):
+def iron(hdr, z, cam, tip, room, cooling):
     """Oxidised iron. The rough crust near the coal gives way to bare wire above it."""
     h, w = z.shape
     x, y, d = cam.project(tip, (w, h))
@@ -26,7 +26,7 @@ def iron(hdr, z, cam, tip, room):
     scale = 1 + .19 * rise / d
     mm = 1000 * rise * scale
     centre = x + (.204 + .008*np.sin(mm*.24)) * rise * cam.focal(h)/d
-    width = .65 + .26*np.exp(-mm/6) + .029*np.sin(17*mm) + .028*np.sin(6*mm)
+    width = .49 + .22*np.exp(-mm/5) + .023*np.sin(13*mm+np.sin(17*mm)) + .032*np.sin(4*mm)
     column = np.arange(w)[None, :] + .5
     u = (column-centre) * (1000*d/cam.focal(h)) * scale / width
     rng = np.random.default_rng(402)
@@ -35,7 +35,9 @@ def iron(hdr, z, cam, tip, room):
     grain = .15 + oxide**2 + .31*np.sin(23*u+mm)**2
     heat = np.exp(-mm/3.3) * (.4 + 1.5*grain) + .018*grain
     lit = heat * (.17 + .8*np.exp(-3*(u+.27)**2) + 1.2*np.exp(-85*(u-.57)**2))
-    on = np.abs(u) < 1
+    edge = .13 + .39*(u-.16)**2 + .064*np.sin(u*7) + .038*np.sin(19*u)
+    on = (np.abs(u) < 1) & (mm > edge)
+    lit *= cooling * (.32+.41*oxide)
     hdr[:stop][on] = room * lit[on, None] * [1, .245, .045]
     z[:stop][on] = np.broadcast_to(d*scale, on.shape)[on]
 
@@ -50,8 +52,8 @@ def frame(t, size, quality):
         # The wire springs back after losing the bead. Its displacement goes to zero at release.
         dt = t - RELEASE
         offset = .00026 * np.sin(45*dt) * np.exp(-abs(dt)*2.7)
-        tip = np.array(S["spark"][0]["pos"]) + [offset, 0, .00092 + .0016 * np.clip(dt*17, 0, 1)]
-        iron(hdr, z, cam, tip, room)
+        tip = np.array(S["spark"][0]["pos"]) + [offset, 0, .00060 + .00145 * np.clip(dt*17, 0, 1)]
+        iron(hdr, z, cam, tip, room, np.exp(-14*max(dt, 0)))
         if dt < 0:
             k["pos"] += [offset, 0, .00013 * np.sin(32*dt)]
     # The kit wraps the rotation. Wrap its time explicitly too, avoiding roundoff at the seam.
@@ -60,8 +62,9 @@ def frame(t, size, quality):
     aperture = width * (room + (1-room) * S["fstop"] / OPENING["fstop"])
     hdr = look.defocus(hdr, z, cam, (focus, min(aperture, .12 * focus)))
     if t < RELEASE:
-        sparks = pyro.segments(S["pyro"], t, 1/250)
+        sparks = pyro.segments(S["pyro"], t, 1/143)
+        sparks.r *= .28
         sparks.one = np.full(len(sparks.r), 2, np.uint8)
         fade = np.clip((RELEASE-t)*15, 0, 1)
-        look.sparks(hdr, z, cam, sparks, gain=.005*fade, lens=(focus, .00065))
+        look.sparks(hdr, z, cam, sparks, gain=.004*fade, lens=(focus, .00021))
     return Frame(hdr, z)
