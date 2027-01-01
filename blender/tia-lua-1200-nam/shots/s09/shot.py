@@ -47,12 +47,23 @@ def jump(t, eye):
                 p[:, 2] = np.maximum(p[:, 2], -.18 * p[:, 2])
             parts.append(tail)
     jet = pyro.segments(JETS, t)
-    # A hot point at the leading end of each shutter streak.
-    tips = Segments(jet.a, jet.a, jet.rgb * .31, jet.r * .75)
+    # Resolve the short wakes too. The horizontal bearing stays fixed under
+    # gravity and drag, so each fragment keeps its place as its parent flies.
+    back = jet.b - jet.a
+    az = np.arctan2(back[:, 1], back[:, 0])
+    tips = Segments(jet.a, jet.a + .085 * back, jet.rgb * [.53, .76, 1.15], jet.r * .78)
+    for i in range(9):
+        phi = az * (17 + i ** 2 * 13) + i * 2.4
+        u = ((i + .57 + .42 * np.sin(phi)) / 9) ** 1.45
+        cross = np.column_stack((np.cos(phi), np.sin(phi), np.sin(3 * phi)))
+        dust = jet.a + u[:, None] * (back + .0023 * cross)
+        dust[:, 2] = np.maximum(0, dust[:, 2])
+        heat = .17 * (1 - u) ** 1.3 * (1 + .75 * np.sin(4 * phi))
+        parts.append(Segments(dust, dust + .04 * (jet.b - dust), jet.rgb * heat[:, None] * [1., .76, .47], jet.r * (.63 - .4 * u)))
     hero = spark_at(S, t)
     p = hero["pos"][None]
     point = Segments(p, p, colour("gold")[None] * .00092 * hero["power"], np.array([hero["r"] * .52]))
-    return Segments.join([jet, tips, point, *parts])
+    return Segments.join([tips, point, *parts])
 
 
 def convection(t):
