@@ -31,12 +31,12 @@ def kernel():
                         f"-Wl,-rpath,{lib}", str(lib / "libembree4.so.4"), "-o", str(tmp)], check=True)
         tmp.replace(target)
     trace = ct.CDLL(str(target)).trace
-    trace.argtypes = [ct.c_int] * 5 + [ct.c_void_p] * 9
+    trace.argtypes = [ct.c_int] * 6 + [ct.c_void_p] * 10
     trace.restype = None
     return trace
 
 
-def render(g, size, cam, samples, lamps):
+def render(g, size, cam, samples, lamps, screen=None):
     w, h = size
     v, t, q, tm, qm, _ = g.arrays()
     tri = np.concatenate((t, q[:, [0, 1, 2]], q[:, [0, 2, 3]])).astype(np.int32)
@@ -47,7 +47,12 @@ def render(g, size, cam, samples, lamps):
     lights = np.array([[p.pos, p.rgb] for p in lamps], np.float32)
     hdr = np.empty((h, w, 3), np.float32)
     z, wet = (np.empty((h, w), np.float32) for _ in range(2))
-    assert lights.shape == (9, 2, 3) and len(mat) == len(tri) and 0 <= mat.min() <= mat.max() < len(COLOR)
-    buffers = [vertices, tri, mat, COLOR, lights, camera, hdr, z, wet]
-    kernel()(w, h, samples, len(v), len(tri), *(a.ctypes.data for a in buffers))
+    assert lights.shape == (4 if screen else 9, 2, 3) and len(mat) == len(tri) and 0 <= mat.min() <= mat.max() < len(COLOR)
+    wings = np.empty_like(z) if screen else np.empty(0, np.float32)
+    if screen:
+        camera = np.vstack((camera, np.array([[0, screen, 0]], np.float32)))
+    buffers = [vertices, tri, mat, COLOR, lights, camera, hdr, z, wet, wings]
+    kernel()(w, h, samples, len(v), len(tri), len(lamps), *(a.ctypes.data for a in buffers))
+    if screen:
+        return hdr, z, wet, wings
     return world.View(hdr, z, np.zeros_like(z), np.zeros_like(z)), wet

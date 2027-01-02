@@ -24,7 +24,7 @@ def weave():
     return ((.014 + medallion) * np.clip(.98+leaf, .25, 2)).astype(np.float32)
 
 
-def gild(view, cam, screen, body, wings, lit, rise):
+def gild(view, cam, screen, wings, lit, rise):
     h, w = view.z.shape
     x = (np.arange(w, dtype=np.float32)+.5-w/2) / np.float32(cam.focal(h))
     y = (h/2-.5-np.arange(h, dtype=np.float32)[:, None]) / np.float32(cam.focal(h))
@@ -43,12 +43,3 @@ def gild(view, cam, screen, body, wings, lit, rise):
     # Scattered fountain light in the smoke between her and the screen separates the two silhouettes.
     vapour = np.exp(-((v+2.37-.79*rise)**2*2.2 + u**2*.75))
     view.hdr += (vapour * wall)[..., None] * np.array([.32, .113, .018], np.float32)*lit
-    side = np.abs(cv2.Sobel(body, cv2.CV_32F, 1, 0))
-    below = np.maximum(0, -cv2.Sobel(body, cv2.CV_32F, 0, 1))
-    rim = np.minimum(1, .185*side+.24*below)
-    view.hdr *= (1-body)[..., None]
-    # Raking light on black silk. Only the sleeve ridges near the two sources catch it.
-    tucks = np.sin(18*u+7*np.sin(2*v)+2*np.sin(4*u+v))
-    sheen = body * np.minimum(1, np.abs(u)**3) * (.5+.5*tucks)**5
-    view.hdr += sheen[..., None]*np.array([.047, .011, .002], np.float32)*lit
-    view.hdr += (rim*body*(.17+.38*np.minimum(1, np.abs(u))))[..., None]*np.array([1.5, .63, .12], np.float32)*lit

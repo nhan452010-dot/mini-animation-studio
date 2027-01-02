@@ -2,6 +2,7 @@
 // Only triangles and one geometry ID. Extra words accommodate nested instance IDs.
 #include <algorithm>
 #include <cmath>
+#include <vector>
 #include <cstdint>
 
 struct V {
@@ -46,10 +47,50 @@ struct Hall {
     void *scene;
     const int *mat;
     const V *color, *lamp;
+    const unsigned *tri;
+    const V *normals;
+
+    V silk(const Ray &r,V p,V eye,int m) const {
+        if(m==3) return {.0006f,.0003f,.0002f}; // unlit face and hair
+        auto f=tri+3*r.prim;
+        V n=unit(normals[f[0]]*(1-r.u-r.v)+normals[f[1]]*r.u+normals[f[2]]*r.v);
+        if(dot(n,eye)<0) n=n*(-1);
+        float grazing=sq(1-sat(dot(n,eye)));
+        V out={.0004f,.00018f,.00012f};
+        // Extend the two jets up and out. Each section can be hidden by a different fold.
+        for(int j=0;j<8;j++) {
+            int i=j<4?j:1+j%2;
+            V v=lamp[2*i]-p;
+            if(j>=4) {
+                float h=j<6?.61f:1.18f;
+                v=v+V{(i==1?-.67f:.67f)*h,-.46f*h,h};
+            }
+            V l=unit(v);
+            float c=dot(n,l);
+            if(c<=0) continue;
+            Ray shadow(p+n*.0006f,v,.998f);
+            rtcOccluded1(scene,&shadow,nullptr);
+            if(shadow.far<0) continue;
+            float spec=sat(dot(n,unit(l+eye)));
+            spec=sq(sq(sq(sq(spec))));
+            float gloss=.018f*c+.09f*spec+.95f*grazing*sqrtf(c);
+            if(m==1) gloss=.21f*c+1.4f*sq(spec);
+            if(m==2) gloss*=1.9f;
+            // The floor beam is flagged off the gown. The jets rake across its folds.
+            float gain=i==3?.056f:(i==0?.53f:(j<4?4.f:2.1f));
+            out=out+lamp[2*i+1]*V{1,.72f,.48f}*(gloss*gain/(.16f+dot(v,v)));
+        }
+        return out;
+    }
     V shade(V o, V d, unsigned seed, float &z, float &wet, bool bounce) const {
         Ray r(o,d);
         rtcIntersect1(scene,&r,nullptr);
         z = r.far;
+        if (normals) {
+            if (r.geom==~0u) return {};
+            wet=1;
+            return silk(r,o+d*z,unit(d)*(-1),mat[r.prim]);
+        }
         if (r.geom==~0u) return {.003f,.0012f,.001f};
         V p=o+d*z, n=unit(r.normal);
         if(dot(n,d)>0) n=n*(-1);
@@ -126,8 +167,8 @@ struct Hall {
     }
 };
 
-extern "C" void trace(int w,int h,int spp,int nv,int nt,const V *v,const unsigned *tri,const int *mat,
-                      const V *color,const V *lamp,const V *camera,V *hdr,float *z,float *wet) {
+extern "C" void trace(int w,int h,int spp,int nv,int nt,int lights,const V *v,const unsigned *tri,const int *mat,
+                      const V *color,const V *lamp,const V *camera,V *hdr,float *z,float *wet,float *wings) {
     auto device=rtcNewDevice("threads=4");
     auto scene=rtcNewScene(device);
     auto g=rtcNewGeometry(device,0);
@@ -138,10 +179,28 @@ extern "C" void trace(int w,int h,int spp,int nv,int nt,const V *v,const unsigne
     rtcAttachGeometry(scene,g);
     rtcReleaseGeometry(g);
     rtcCommitScene(scene);
-    Hall hall{scene,mat,color,lamp};
+    std::vector<V> normals;
+    if(lights==4) {
+        normals.resize(nv);
+        for(int i=0;i<nt;i++) {
+            auto f=tri+3*i;
+            V a=v[f[1]]-v[f[0]], b=v[f[2]]-v[f[0]];
+            V n=unit({a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x});
+            for(int j=0;j<3;j++) normals[f[j]]=normals[f[j]]+n;
+        }
+        for(V &n:normals) n=unit(n);
+    }
+    Hall hall{scene,mat,color,lamp,tri,lights==4?normals.data():nullptr};
     #pragma omp parallel for schedule(dynamic,4) num_threads(4)
     for (int y=0;y<h;y++) for (int x=0;x<w;x++) {
         int i=y*w+x;
+        if(lights==4) {
+            V ray=camera[1]+camera[2]*(x+.5f-.5f*w)+camera[3]*(y+.5f-.5f*h);
+            V wall=camera[0]+ray*((camera[4].y-camera[0].y)/ray.y);
+            Ray shadow(lamp[6],wall-lamp[6],1);
+            rtcOccluded1(scene,&shadow,nullptr);
+            wings[i]=shadow.far<0;
+        }
         V sum={};
         float reflect=0;
         for(int s=0;s<spp;s++) {
