@@ -1,10 +1,12 @@
 """Three beats, a chord and the sphere that becomes the next shot."""
+import cv2
 import numpy as np
 
 from film import camera_at, shot
 from kits import world
 from kits.pyro import api as pyro
 from kits.pyro.palette import colour
+from shots.s12.s12_audience import plates
 from shots.s12.s12_cinders import shower
 
 S = shot("S12")
@@ -44,9 +46,45 @@ def sky(t):
     return fire, lamps, smoke
 
 
+def prepare(size, quality):
+    plates(size, quality)
+
+
+def audience(t, cam, size, quality, lamps):
+    view = world.relit(plates(size, quality), lamps, cam, S["look"])
+    w, h = size
+    # Fingers answer first, shoulders follow. Pin the bottom of the plate.
+    y, x = np.indices((h, w), np.float32)
+    u = x / w
+    beat = t - S["t0"]
+    lift = smooth((beat - .14 - .21*np.cos(14*u))/.62) + .75*smooth((t-CHORD)/.4)
+    flex = np.clip((1-y/h)*5, 0, 1)
+    dx = h*.018*flex*np.sin(4*beat+19*u)
+    dy = h*flex*(.022*np.cos(5*beat-12*u) + .067*lift*np.sin(4*np.pi*u)**4)
+    def bend(a, mode=cv2.INTER_LINEAR):
+        return cv2.remap(a, (x+dx).astype(np.float32), (y+dy).astype(np.float32), mode, borderMode=cv2.BORDER_REPLICATE)
+    view.hdr = bend(view.hdr)
+    view.z = bend(view.z, cv2.INTER_NEAREST)
+    view.sky = bend(view.sky)
+    # Fine scattering at hair and hat edges, from the three banks of stars.
+    mask = cv2.GaussianBlur(view.sky, (0, 0), h/450)
+    nx = cv2.Sobel(mask, -1, 1, 0)*h/1080
+    ny = -cv2.Sobel(mask, -1, 0, 1)*h/1080
+    banks = np.zeros((3, 3), np.float32)
+    for li in lamps:
+        d = li.pos - cam.pos
+        k = li.rgb / (d@d + li.size**2)
+        slope = d@cam.right / np.linalg.norm(d)
+        banks[0 if slope < -.13 else 2 if slope > .13 else 1] += k
+    for slope, k in zip((-1, 0, 1), banks):
+        light = np.maximum(0, nx*slope + ny*(.89-.81*abs(slope)))
+        view.hdr += (light*(1-view.sky))[..., None] * (2.5*k / (1+3*k.max()))
+    return view
+
+
 def frame(t, size, quality):
     cam = camera_at(S, t)
     fire, lamps, smoke = sky(t)
-    out = world.finish(S, t, cam, world.lake(cam, size), fire, lamps, smoke)
+    out = world.finish(S, t, cam, audience(t, cam, size, quality, lamps), fire, lamps, smoke)
     shower(out, cam, t - CHORD, ALONE - CHORD, S["camera"][0]["pos"])
     return out
