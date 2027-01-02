@@ -1,6 +1,7 @@
 """Words in the picture. A letter catches fire where the pen passes, cools to gold, and goes out as embers.
 
     write(picture, t)      picture: BGR, 8 bit, the finished frame of film second t. Returns the same frame with the words of that second.
+    write(picture, t, c)   the same with one caption of your own: the title of the cover picture.
 
 The words, their places and times are "captions" in film.json. Everything is a closed formula of t and a seed: pictures can be made in any order."""
 import json
@@ -124,7 +125,7 @@ def sparks(r, t):
 def splat(img, a, b, light, k):
     """Short needles of light, drawn as rows of small soft points."""
     h, w = img.shape[:2]
-    n = 14
+    n = 28                # a needle is up to 25 pixels long: fewer points would show as a row of dots
     s = np.linspace(0, 1, n)[None, :, None]
     p = a[:, None] * (1 - s) + b[:, None] * s
     e = np.repeat(light[:, None] * (1 - .75 * s), 1, 1) / n * 2.4 * k
@@ -179,15 +180,22 @@ def made(ci, ri, text, size):
     return Row(cap, cap["rows"][ri], text, size)
 
 
-def write(img, t):
-    h, w = img.shape[:2]
+def standing(t, size):
+    """The rows of film.json that stand, write themselves or go out at film second t."""
     rows = []
     for ci, cap in enumerate(FILM["captions"]):
         if not cap["t0"] - .1 <= t < gone(ci) - 1e-6:
             continue
         for ri, row in enumerate(cap["rows"]):
             if row.get("t0", cap["t0"]) - .1 <= t < row.get("t1", cap["t1"]) + (0 if cap.get("cut") else AFTER):
-                rows.append(made(ci, ri, count(row, t) if "count" in row else row["text"], (w, h)))
+                rows.append(made(ci, ri, count(row, t) if "count" in row else row["text"], size))
+    return rows
+
+
+def write(img, t, only=None):
+    """only: one caption of your own instead of those of the film, such as the title of the cover."""
+    h, w = img.shape[:2]
+    rows = [Row(only, row, row["text"], (w, h)) for row in only["rows"]] if only else standing(t, (w, h))
     if not rows:
         return img
     k = h / 1080
@@ -240,8 +248,9 @@ def write(img, t):
     part = np.s_[y0:y1, x0:x1]
     light, shade = light[part], shade[part]
     base = (img[part].astype(np.float32) / 255) ** 2.2
-    # a soft dark bed, so that the words also read on fire
-    bed = np.maximum(np.clip(2.4 * cv2.GaussianBlur(shade, (0, 0), 7 * k), 0, 1) * .7, np.clip(2.2 * cv2.GaussianBlur(shade, (0, 0), 30 * k), 0, 1) * .42)
+    # a soft dark bed, so that the words also read on fire; deeper under the title of the cover, which is seen as small as a stamp
+    wide, deep = (70, .86) if only else (30, .42)
+    bed = np.maximum(np.clip(2.4 * cv2.GaussianBlur(shade, (0, 0), 7 * k), 0, 1) * .7, np.clip(2.2 * cv2.GaussianBlur(shade, (0, 0), wide * k), 0, 1) * deep)
     base *= 1 - bed[..., None]
     if dark is not None:
         base *= 1 - .93 * dark[part][..., None] * np.array([1, .97, .9], np.float32)
