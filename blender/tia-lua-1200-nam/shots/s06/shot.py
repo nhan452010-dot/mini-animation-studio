@@ -85,14 +85,41 @@ def cast():
     return out
 
 
+@lru_cache(1)
+def uniform():
+    """Replace the exposed ankles before posing, so the heel always moves with the boot."""
+    from realkit import geo
+    v, f = cast()[0]
+    f = f[v[f, 2].max(1) > .245]
+    g = geo.Geo().add(v, f, mat=np.where(v[f, 2].mean(1)>1.28, INK, 8))
+    a = np.arange(32)*np.pi/16
+    for side in (-1, 1):
+        # Profile from sole through instep and turned cuff to the gathered trousers.
+        z, width, length, shift = np.array([
+            [0, .056, .128, .048], [.021, .059, .132, .048], [.026, .055, .127, .047],
+            [.05, .054, .121, .043], [.068, .049, .079, .004], [.096, .043, .056, -.018],
+            [.13, .04, .05, -.017], [.164, .047, .055, -.014], [.168, .051, .058, -.014],
+            [.18, .051, .058, -.014], [.184, .044, .053, -.014], [.195, .066, .073, -.012],
+            [.212, .073, .078, -.011], [.229, .067, .071, -.01], [.25, .076, .084, -.008], [.36, .08, .086, 0]
+        ]).T[..., None]
+        crease = 1+.075*(z>.18)*np.cos(8*a+45*z)
+        x = side*(.115+width*crease*np.cos(a)+.17*np.maximum(0, shift+length*np.sin(a)))
+        y = shift+length*crease*np.sin(a)
+        g.add(np.stack((x, y, z+0*a), -1), quads=geo.grid_quads(len(z), len(a)), mat=np.repeat([12]*8+[0, 12]+[13]*5, len(a)))
+        g.add(np.stack((x[0], y[0], 0*a), -1), [(0, j, j+1) for j in range(1, len(a)-1)], mat=12)
+    v, f, q, fm, qm, _ = g.arrays()
+    return v, np.vstack((f, q[:, :3], q[:, [0, 2, 3]])), np.r_[fm, qm, qm]
+
+
 def actors(g, t, cam):
     from realkit import geo
-    guard, lady = cast()
+    _, lady = cast()
+    guard_v, guard_f, uniform_mat = uniform()
     for k, (x, y) in enumerate(DANCERS + GUARDS):
         if y < cam.pos[1] - 1.3:
             continue
         dance = k < len(DANCERS)
-        v, f = lady if dance else guard
+        v, f = lady if dance else (guard_v, guard_f)
         side = np.sign(x)
         u = np.clip((cam.pos[1] + 3.2 - y) / 3.55, 0, 1)
         jump = np.sin(np.pi*u)
@@ -110,7 +137,7 @@ def actors(g, t, cam):
         q = v @ geo.rot((0, 0, 1), yaw).T
         q[:, 0] += side * .09 * jump * v[:, 2]
         q += [x + side * (.42 if dance else .31)*u, y, (.12 if dance else .16)*jump]
-        mat = np.where(v[f, 2].mean(1) > 1.28, INK, 7 if dance else 8)
+        mat = np.where(v[f, 2].mean(1) > 1.28, INK, 7) if dance else uniform_mat
         g.add(q, f, mat=mat)
     p = spark_at(S, t)["pos"]
     direction = 2 * np.pi * t * JET["spin"]
@@ -143,8 +170,10 @@ def frame(t, size, quality):
     from realkit import geo
     cam = camera_at(S, t)
     rat = spark_at(S, t)["pos"]
-    lamps = [Light(p, np.array([5.4, 1.55, .42]), .52) for p in sorted(LAMPS, key=lambda p: abs(p[1] - cam.pos[1]))[:8]]
-    fire = Light(rat + [0, 0, .041], np.array([.62, .27, .062]), .064)
+    lamps = [Light(p, np.array([5.4, 1.55, .42])*.45, .52) for p in sorted(LAMPS, key=lambda p: abs(p[1] - cam.pos[1]))[:8]]
+    angle = 2*np.pi*t*JET["spin"]
+    tip = rat + [.028*np.cos(angle), .028*np.sin(angle), .041]
+    fire = Light(tip, np.array([.62, .27, .062])*28*(1+.064*np.cos(angle)), .03)
     g = geo.Geo().merge(hall())
     actors(g, t, cam)
     view, wet = render(g, size, cam, {"look": 4, "draft": 8, "final": 16}[quality], [fire, *lamps])
@@ -174,4 +203,6 @@ def frame(t, size, quality):
     # As the nozzle turns away the body hides the lip. Hot flakes spill over the top of the paper.
     lip = rat + [0, 0, .029]
     core = Segments(np.stack((rat, lip)), np.stack((rat, lip)), np.array([[.012, .007, .0028], [.0022, .00125, .00042]]), np.array([.009, .004]))
-    return world.finish(S, t, cam, view, Segments.join([grains, core]), [fire], own_spark=True, puffs=smoke(t))
+    # The paper shields the smoke from most of the direct light.
+    scatter = Light(fire.pos, fire.rgb*.31, fire.size)
+    return world.finish(S, t, cam, view, Segments.join([grains, core]), [scatter], own_spark=True, puffs=smoke(t))
