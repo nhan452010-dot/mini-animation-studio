@@ -1,7 +1,11 @@
 # Sound
 
 Half of the suspense is sound, and most of that is silence. The sound follows the clock of `film.json`; the picture never waits for it.
-Everything is synthesised by code (`kits/sound`, on top of `styles/realistic/blender/realkit/synth.py`): no samples, no copied melodies.
+The film has no narrator. Owner, 2 January 2027: "phim này mình dự định không lời luôn. Nên bạn chú ý nhạc phim phải hoành tráng và kỹ lưỡng nhé". So the music tells the story.
+
+- Fireworks, ambience and heart are synthesised by code (`kits/sound`, on top of `styles/realistic/blender/realkit/synth.py`).
+- The music is written by code and played by recorded instruments with free licences (`kits/score`; read its README, two libraries ask for credit). The recordings stay outside this repository.
+  Without them `kits/sound` puts a synthesised sketch in the place of the music. No copied melodies.
 
 ## The heartbeat
 
@@ -16,15 +20,28 @@ Everything is synthesised by code (`kits/sound`, on top of `styles/realistic/ble
 | 44.78 to 45.0 | S11 | black and dead |
 | 59.0 to 59.5 | S15 | digital zero. The longest half second of the film |
 | 64.5 to 67.0 | S17 | room tone, one dog far away, air that rises and breaks off just before the bang |
-| 82.5 to 86.7 | S22 | water only |
-| 103.0 to 107.5 | S26 | space: only the voice |
+| 82.5 to 86.7 | S22 | water, and the sigh of two notes on one cello, hardly there |
+| 102.3 to 103.7 | S26 | space. Then one cello, one note for each colour, until the light at 107.5 |
 
-## Music: one theme
+## Music: five notes
 
-- **Seed**: a lullaby of five notes. First heard in S14 on a thin wooden instrument, for the lantern of the child; the same five notes slower for the other lantern.
-- S07 has its first chord, S08 to S10 its bass, repeated until it tires. S12 is the drop: the full chord made of the three hits of S11.
-- S17 after 67.0: seven rising glass notes, one for each colour we fly through. S18: the theme wide, strings and low brass, under the falling gold. S19 to S21: drive, drums, no melody, faster than comfortable. Cut off at 82.5 in mid roll.
-- S23: the theme in major, played by glass. S25: bells, each a third higher. S26: everything, once. S27, S28: the lullaby alone, last note = first heartbeat.
+F E A C D: a sigh, a reach up, a fall, a step home. D minor until 82.5, D major from 87.2; the road between is silence.
+
+| Shots | What happens to the five notes |
+|---|---|
+| S01 | only the sigh, F E, on an alto flute over a low D |
+| S03, S04 | all five for the first time, dark, in the horns over the burning house; then five strokes of the brush on the đàn tranh |
+| S05, S06 | lane and palace: recorder, plucked strings, wood; always three, three and two |
+| S07, S08 | F E A for the Empress; Rome is a dance in three, each wave of rockets a step higher |
+| S09, S10 | a small overture with trumpets that catches fire; then one bar that returns while the instruments grow old |
+| S11, S12 | three blows D A F; they turn out to belong to B flat, and the five notes turn upwards: colour |
+| S13 | hush, a flute and plucked strings in a Japanese scale, men's voices when the size of the shell is seen |
+| S14 | a music box for the lantern of the child. For the other lantern the cello plays four notes. The fifth is missing |
+| S17, S18 | the great statement: everybody, over 800 metres of fire |
+| S19 to S21 | the machine, the dive, and the đàn tranh for Chim Lạc; the finale outruns the beat and is cut off |
+| S23 to S25 | glass, bells and voices in D major, no drum; then once round the world, each chord a third higher |
+| S26 | one cello, a note for each colour. The missing fifth note is the light at 107.5 |
+| S27, S28 | whole and at home, on the đàn tranh. The last bar rings into the first heartbeat |
 
 ## Shot by shot
 
@@ -33,12 +50,7 @@ Everything far away comes late and dull: 343 metres a second. The BOOM at 67.0 i
 
 ## Mix
 
-- Stems: voice, music, beat, hits, texture. 48 kHz, 24 bit, stereo.
-- Whole film −14 LUFS integrated, true peak at most −1 dBTP. Voice about 9 to 12 dB over music and texture while somebody speaks. Music lower than one would like: the owner asked for that in an earlier film.
+- Stems: music, beat, hits, texture. 48 kHz, 24 bit, stereo. The music also in seven parts.
+- Whole film −14 LUFS integrated, true peak at most −1 dBTP. The music leads; it gives way for a moment under the largest bangs, and ambience steps back while it plays.
 - The low end of THUMP and BOOM must also work on a phone: give both a second layer at 120 to 250 Hz and a short click.
 - Loop: the last 20 ms and the first 20 ms are one continuous signal.
-
-## Voice
-
-28 lines, one male voice, close, calm, never "announcer". About 3.4 syllables a second with uneven natural pauses. Times in `film.json` are the frame; a recording may be 5 % longer or shorter, then the pauses take it up, not the cuts.
-The recording is made by the owner's own account and is not part of this repository.

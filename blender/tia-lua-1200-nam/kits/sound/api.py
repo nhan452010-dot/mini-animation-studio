@@ -1,13 +1,16 @@
 """Sound kit. Deterministic stereo for all 28 shots.
 
-    stems() -> {"hits", "texture", "beat", "music"}   each (2, n) float at 48 kHz, n = the whole film
-    mix(stems, voice=None) -> (2, n)                  finished mix at -14 LUFS, true peak below -1 dB; `voice` (2, n) ducks the rest
+    stems(score=None) -> {"hits", "texture", "beat", "music"}   each (2, n) float at 48 kHz, n = the whole film
+    mix(stems) -> (2, n)                                        finished mix at -14 LUFS, true peak below -1 dB
+
+`score` is the film music of kits/score, played by recorded instruments. Without it a synthesised sketch stands in, so that everybody can make a draft with sound.
 
 Every hit is read from the fireworks cues and beats in the shot files, so sound and picture cannot drift apart. Silence is written, not left over: see QUIET.
 """
 import numpy as np
+from scipy import ndimage
 
-from film import FILM, shot
+from film import shot
 
 from ._common import C as C, N, SR, note, put, synth
 from ._hits import boom as boom, hits as _hits
@@ -50,9 +53,14 @@ def _gate(windows, close=0.005):
     return gate
 
 
-def stems() -> dict[str, np.ndarray]:
+def stems(score: np.ndarray | None = None) -> dict[str, np.ndarray]:
     out = {}
     for name, make in (("hits", _hits), ("texture", _texture), ("beat", _beat), ("music", _music)):
+        if name == "music" and score is not None:
+            if score.shape != (2, N) or not np.isfinite(score).all():
+                raise ValueError(f"Expected a finite stereo score (2, {N}) at {SR} Hz")
+            out[name] = score * synth.db(-15.0 - synth.loudness(score))  # its silences are its own: it plays in space and gives the breath before the great shell
+            continue
         track = np.zeros((2, N))
         make(track)
         rests = DEAD + [SPACE] if name == "texture" else QUIET
@@ -61,43 +69,23 @@ def stems() -> dict[str, np.ndarray]:
     return out
 
 
-def _speech():
-    """Reserve the line even without a recording. Overlapping ramps never double the cut."""
-    key = np.zeros(N)
-    for line in FILM.get("lines", []):
-        a, b = round(SR * line["t0"]), round(SR * line["t1"])
-        i, j = max(0, a - synth.ns(0.09)), min(N, b + synth.ns(0.25))
-        key[i:a] = np.maximum(key[i:a], np.linspace(0, 1, a - i))
-        key[a:b] = 1
-        key[b:j] = np.maximum(key[b:j], np.linspace(1, 0, j - b))
-    return key
+def _balance(stem):
+    """The music leads, because nobody speaks. Bangs stand in front of it, and under the largest of them it gives way for a moment, so that fire is heard as fire."""
+    hits = stem["hits"] * synth.db(1.5)
+    level = np.repeat(synth.short_loudness(hits, 0.05, 0.05), synth.ns(0.05))
+    push = ndimage.maximum_filter1d(np.clip(np.pad(level, (0, max(0, N - len(level))), constant_values=-99)[:N] + 20, 0, 10), synth.ns(0.08))
+    room = ndimage.gaussian_filter1d(push[::48], 35)
+    music = stem["music"] * synth.db(-0.3 * np.interp(np.arange(N), np.arange(len(room)) * 48, room))
+    # Wind, water and small crackle step back behind the orchestra and come forward again when it is silent.
+    heard = np.repeat(synth.short_loudness(stem["music"], 0.1, 0.1), synth.ns(0.1))
+    heard = np.clip((np.pad(heard, (0, max(0, N - len(heard))), constant_values=-99)[:N] + 40) / 12, 0, 1)
+    heard = ndimage.gaussian_filter1d(ndimage.maximum_filter1d(heard[::480], 41, mode="wrap"), 30, mode="wrap")
+    texture = stem["texture"] * synth.db(-1 - 5 * np.interp(np.arange(N), np.arange(len(heard)) * 480, heard))
+    return hits + 0.87 * stem["beat"] + texture + music
 
 
-def _balance(stem, voice):
-    key = _speech()
-    bed = stem["music"] * synth.db(-1.5 - 5.5 * key) + stem["texture"] * synth.db(-1 - 3 * key)
-    front = stem["hits"] + 0.87 * stem["beat"]
-    if voice is not None:
-        if voice.shape != (2, N) or not np.isfinite(voice).all():
-            raise ValueError(f"Expected a finite stereo voice (2, {N}) at {SR} Hz")
-        voice = np.asarray(voice, dtype=float) * _gate(DEAD)
-        if np.max(np.abs(voice)) > 0.001:
-            voice *= synth.db(-17 - synth.loudness(voice))
-            # A real take can spill outside its line. Measure speech and accompaniment
-            # together in 300 ms windows and make extra room for soft words.
-            v = synth.short_loudness(voice, 0.3, 0.05)
-            b = synth.short_loudness(bed, 0.3, 0.05)
-            attenuation = np.where(v > -40, np.clip(b - v + 10.5, 0, 24), 0)
-            centres = np.arange(len(v)) * synth.ns(0.05) + synth.ns(0.15)
-            bed *= np.interp(np.arange(N), centres, synth.db(-attenuation))
-            front *= np.interp(np.arange(N), centres, synth.db(-4 * np.clip((v + 40) / 13, 0, 1)))
-            return front + bed + voice
-    return front + bed
-
-
-def mix(stem: dict[str, np.ndarray], voice: np.ndarray | None = None) -> np.ndarray:
-    """Master a copy, so the same stems can also be used with the private narration."""
-    x = _balance(stem, voice)
+def mix(stem: dict[str, np.ndarray]) -> np.ndarray:
+    x = _balance(stem) * _gate(DEAD)
     for iteration in range(6):
         correction = -14 - synth.loudness(x)
         if abs(correction) < 0.06 and iteration:

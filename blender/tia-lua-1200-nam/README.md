@@ -40,6 +40,7 @@ Pictures go to `out/`. **This repository is public: never commit a render, a sou
 | `shots/sNN/SHOT.md` | what the shot must be: feeling, picture, light, build, sound, acceptance | nobody |
 | `shots/sNN/shot.py` | the real shot. As long as it does not exist the storyboard stands in | the card that owns the shot |
 | `kits/pyro` `kits/world` `kits/look` `kits/sound` `kits/ember` `kits/words` | shared tools (words: the captions). Version 0 works; the names in each `api.py` are frozen, the inside gets better | one card each |
+| `kits/score` | the film music, played by recorded instruments that stay outside the repository; its README has the credit line that every publication needs | music thread |
 | `previs/` | the moving storyboard, drawn by code | nobody |
 | `tasks/` | the cards, one per pull request; `reports/` and `requests/` | each card its own report |
 | `docs/` | LOOK, SOUND, PIPELINE, SOURCES (English) · KICH_BAN (the script in Vietnamese, for the owner) | nobody |
