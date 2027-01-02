@@ -67,7 +67,7 @@ def branches():
                 bright = rng.uniform(.19, 1.6)
                 for phi in angle + np.arange(5)*np.pi*.4:
                     pos = p + r*np.array([np.cos(phi), np.sin(phi)])
-                    leaf(pos, [r, r*.75], -np.degrees(phi), np.array([.94,.58,.012])*bright)
+                    leaf(pos, [r, r*.75], -np.degrees(phi), np.array([.58,.34,.006])*bright)
                 leaf(p, [.48*r, .48*r], 0, [.85,.2,.004])
 
     # A slack cable with glass bulbs, lit even after the wire goes dark.
@@ -79,7 +79,7 @@ def branches():
         old = p
         base = p - [0, rng.uniform(.02, .09)]
         twig(p, base, .009)
-        leaf(base, [.014, .023], 0, np.array([13., 6., 1.75])*rng.uniform(.65, 1.32))
+        leaf(base, [.014, .023], 0, np.array([9., 3.8, 1.18])*rng.uniform(.65, 1.32))
     return plate
 
 

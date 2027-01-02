@@ -40,7 +40,7 @@ def frame(t, size, quality):
     fire = Light(k["pos"], np.array([1, .54, .21]) * (.012 + .24 * live * (1+.1*np.sin(t*31))), .022)
     hdr, z = courtyard(cam, size, quality, fire)
     # Keep the far windows subdued while the lens is in the spray.
-    hdr *= .092 + .908*np.clip((-cam.pos[1]-.64)/1.29, 0, 1)**1.5
+    hdr *= .126 + .874*np.clip((-cam.pos[1]-.64)/1.29, 0, 1)**1.5
     smoke(hdr, z, cam, fire, t)
     hdr = look.defocus(hdr, z, cam, lens_at(S, t))
     wire(hdr, z, cam, k, live)
