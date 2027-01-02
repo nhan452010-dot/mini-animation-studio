@@ -53,7 +53,7 @@ def forks(t):
     age = t - q[:, 0:1]
     duration = q[:, 1:2]
     a, b = np.minimum(age, duration), np.maximum(0, age-SHUTTER)
-    # Three independent grains and a fading wake follow the hottest part of the track.
+    # Independent grains and a fading wake follow the hottest part of the track.
     rng = np.random.default_rng(CUE["seed"] + 1)
     parts = []
     for j in range(11):
@@ -71,11 +71,27 @@ def forks(t):
     return Segments.join(parts)
 
 
+def shavings(base):
+    """Draw a short bright tip and the cooling metal it left behind in the moving camera."""
+    v = base.a - base.b
+    rng = np.random.default_rng(CUE["seed"] + 2)
+    parts = []
+    n = (len(v), 1)
+    for j in range(17):
+        lag = rng.uniform(.08, 1.68, n) if j else np.zeros(n)
+        width = rng.uniform(.018, .097, n) if j else rng.uniform(.15, .36, n)
+        a = base.a - v*lag + rng.normal(size=v.shape) * lag * .00054
+        power = rng.uniform(.032, .14, n) * np.exp(-lag*[1.35, 2.2, 3.8]) if j else np.array([.28, .46, .96])
+        parts.append(Segments(a, a-v*width, base.rgb*power, base.r*.54))
+    return Segments.join(parts)
+
+
 def spray(hdr, z, cam, t, lens):
     if t > CUE["t1"] + CUE["life"]:
         return
-    base = pyro.segments([CUE], t, SHUTTER)
-    grains = Segments.join([base, forks(t)])
+    grains = pyro.segments([CUE], t, SHUTTER)
+    if not len(grains.r):
+        return
     # The kit's flight near plane is 35 cm. Carry the two endpoints into this macro
     # camera directly so the close half of the spray survives the dolly.
     def endpoint(points, at):
@@ -83,8 +99,9 @@ def spray(hdr, z, cam, t, lens):
         return cam.pos + eye.view(points) @ np.stack((cam.right, cam.up, cam.forward))
     grains.a = endpoint(grains.a, t+.5*SHUTTER)
     grains.b = endpoint(grains.b, t-.5*SHUTTER)
+    grains = Segments.join([shavings(grains), forks(t)])
     grains.one = np.full(len(grains.r), 2, np.uint8)
-    look.sparks(hdr, z, cam, grains, gain=1.4, lens=(lens[0], .0016))
+    look.sparks(hdr, z, cam, grains, gain=1.4, lens=(lens[0], .00046))
 
 
 def smoke(hdr, z, cam, fire, t):
@@ -93,5 +110,5 @@ def smoke(hdr, z, cam, fire, t):
     ids = np.flatnonzero((birth < t) & (birth > t-1.26))
     age = t - birth[ids]
     pos = fire.pos + np.stack([-.12*age + .023*np.sin(12*age-4*t), .03 + .04*age, .33*age], 1)
-    puffs = Puffs(pos, .026 + .104*age, .18 * (1-age/1.26), ids)
+    puffs = Puffs(pos, .026 + .104*age, .32 * (1-age/1.26), ids)
     smoke_over(hdr, z, cam, puffs, [fire], S["look"])
