@@ -2,6 +2,7 @@
 
 import cv2
 import numpy as np
+from s02_fracture import break_up, cinders
 from s02_bed import K, MM, S, SCALE, camera, grains, lamps, plates
 
 from kits.world.paint import smoke_over
@@ -204,29 +205,11 @@ def smoke(rgb, z, cam, t, R):
 
 def coal(rgb, z, cam, t, R):
     k = spark_at(S, min(t, S["spark"][-1]["t"]))
-    # Cut through a solid shell. The lip of each fracture becomes incandescent
-    # before the bed is exposed. Unbroken islands still occlude passing sparks.
-    split = np.clip((R - 2.6) / 3.8, 0, 1)
-    if split >= 1:
-        return
-    core, depth = rgb.copy(), z.copy()
-    power = k["power"] / (1 + 2.5 * min(R, 3) / 3)
-    ember.draw(core, depth, cam, k["pos"], k["r"], t, k["kelvin"], k["tint"], power)
-    v, u = np.nonzero(depth < z - 1e-6)
-    h, w = z.shape
-    d = depth[v, u]
-    rel = cam.view(k["pos"])
-    x = ((u + 0.5 - w / 2) * d / cam.focal(h) - rel[0]) / k["r"]
-    y = ((h / 2 - v - 0.5) * d / cam.focal(h) - rel[1]) / k["r"]
-    face = core[v, u]
-    seam = np.clip(np.log1p(face[:, 0]) / 3, 0, 1)
-    ridge = np.sin(8*x + 3*np.sin(6*y)) * np.cos(7*y - 3*x) + 0.36 * np.sin(25*y - 10*x) * np.cos(18*x + 4*y)
-    strength = 0.64 + 0.16 * y + 0.12 * ridge - 0.27 * seam
-    gap = strength - split
-    face += (np.exp(-np.abs(gap) * 38) * 5 * split)[:, None] * black_body(2600)
-    solid = gap > 0
-    rgb[v[solid], u[solid]] = face[solid]
-    z[v[solid], u[solid]] = d[solid]
+    if t < 11.76:
+        power = k["power"] / (1 + 2.5 * min(R, 3) / 3)
+        ember.draw(rgb, z, cam, k["pos"], k["r"], t, k["kelvin"], k["tint"], power)
+    elif t < 12.05:
+        break_up(rgb, z, cam, k, t)
 
 
 def incandescent(rgb, R):
@@ -275,4 +258,5 @@ def frame(t, size, quality):
     if R > 0:
         streaks = trails(cam, size, Segments.join([fragments, spray]))
         look.sparks(rgb, z, cam, streaks, lens=lens)
+        look.sparks(rgb, z, cam, cinders(t, K["pos"]), lens=lens)
     return Frame(rgb, z)
