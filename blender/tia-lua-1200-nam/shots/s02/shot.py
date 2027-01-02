@@ -74,9 +74,10 @@ def burn(rgb, z, cam, R, light):
     heat = (R / (1000 * S["front"]["radius"])) ** 3
     clinker = np.exp(fissure * 1.45 + pores * 0.32 - 0.65)
     glow = soaked * (0.15 + 0.85 * heat) * (0.095 + 3.4 * fuel) * clinker
-    rgb[:, :, 0] += glow * 2.4
-    rgb[:, :, 1] += glow * (0.16 + 0.68 * heat)
-    rgb[:, :, 2] += glow * (0.018 + 0.16 * heat)
+    # The temperature belongs to the grain, even behind the advancing front.
+    q = glow / (glow + 1.1)
+    kelvin = 1050 + 1900 * q
+    rgb += black_body(kelvin) * (glow * (0.55 + 5.5 * q**2) * 1.6)[..., None]
     rgb[:, :, 0] += fire * 16
     rgb[:, :, 1] += fire**1.55 * 6
     rgb[:, :, 2] += fire**2 * 1.85
@@ -142,14 +143,17 @@ def jets(t, R):
     points, r, kind = grains()
     rng = np.random.default_rng(178)
     delay = distance(*points[:, :2].T) - rng.uniform(0, 0.5, len(points))
-    active = (delay < R) & (delay > R - 1.45) & (kind > 0) & (points[:, 2] > -0.17)
+    active = (delay < R) & (kind > 0) & (points[:, 2] > -0.17)
     parts = []
     # Irradiance on the mortar in bed coordinates, sampled on the actual
     # facets in burn(). Each grain lights a patch about two neighbours across.
     light = np.zeros((512, 512, 3), np.float32)
     for i in np.flatnonzero(active):
         p = points[i] + [0, 0, r[i] * 0.65]
-        heat = np.sin(np.pi * (R - delay[i]) / 1.45)
+        # Leave low, uneven tongues over the salts as the front moves on.
+        age = R - delay[i]
+        pulse = 0.36 + 0.14 * np.sin(i * 23 + t * 15)
+        heat = max(np.sin(np.pi * min(age / 1.45, 1)), pulse * min(1, age))
         salt = "blue" if kind[i] == 1 else "violet"
         x, y = np.rint(p[:2] * 16 + 256).astype(int)
         v, u = np.ogrid[-30:31, -30:31]
@@ -222,6 +226,19 @@ def coal(rgb, z, cam, t, R):
     z[v[solid], u[solid]] = d[solid]
 
 
+def incandescent(rgb, R):
+    # The hot cores approach white before their scattered light can wash out
+    # the cool crust. Work on resolved light so out-of-focus grains stay soft.
+    if R <= 3:
+        return
+    red = rgb[..., :1]
+    crust = red**2 / (red**2 + 0.27**2)
+    core = red**2 / (red**2 + 4.8**2)
+    white = red * np.array([1, 0.95, 0.84], np.float32)
+    developed = (rgb + core * (white - rgb)) * (crust / (1 + red/9))
+    rgb += min(1, (R - 3) / 4.5) * (developed - rgb)
+
+
 def frame(t, size, quality):
     cam, R = camera_at(S, t), front(t)
     rgb, z = bed(t, size, quality, R)
@@ -250,6 +267,7 @@ def frame(t, size, quality):
         fragments, beads = flying(t)
         look.sparks(rgb, z, cam, beads, lens=lens)
     rgb = look.defocus(rgb, z, cam, lens).clip(0)
+    incandescent(rgb, R)
     look.sparks(rgb, z, cam, gas, lens=lens)
     if R > 0:
         streaks = trails(cam, size, Segments.join([fragments, spray]))
