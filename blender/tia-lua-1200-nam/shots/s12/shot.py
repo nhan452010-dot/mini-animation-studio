@@ -5,6 +5,7 @@ from film import camera_at, shot
 from kits import world
 from kits.pyro import api as pyro
 from kits.pyro.palette import colour
+from shots.s12.s12_cinders import shower
 
 S = shot("S12")
 CHORD = S["events"][-1]["t"]
@@ -46,4 +47,6 @@ def sky(t):
 def frame(t, size, quality):
     cam = camera_at(S, t)
     fire, lamps, smoke = sky(t)
-    return world.finish(S, t, cam, world.lake(cam, size), fire, lamps, smoke)
+    out = world.finish(S, t, cam, world.lake(cam, size), fire, lamps, smoke)
+    shower(out, cam, t - CHORD, ALONE - CHORD, S["camera"][0]["pos"])
+    return out
