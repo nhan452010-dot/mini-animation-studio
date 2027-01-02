@@ -1,33 +1,29 @@
 """The written music, without the recordings. Run .venv/bin/python -m unittest kits.score.test_score."""
-import importlib.util
 import unittest
 
-MISSING = [m for m in ("soundfile", "soxr", "numba") if importlib.util.find_spec(m) is None]
+from kits.score import api, library, piece, player
 
 
-@unittest.skipIf(MISSING, f"not installed: {MISSING}")
 class ScoreTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from kits.score import api, library, piece, player
-        cls.api, cls.library, cls.player = api, library, player
         cls.notes = piece.write(api.N)[0].notes
 
     def test_every_note_has_a_player(self):
         for q in self.notes:
-            if q.patch in self.player.HOME:
-                self.assertIn(q.patch, self.player.BANK[q.art], q)
+            if q.patch in player.HOME:
+                self.assertIn(q.patch, player.BANK[q.art], q)
                 self.assertGreater(q.pitch, 20, q)
             else:
-                self.assertIn(q.patch, self.library.HITS, q)
+                self.assertIn(q.patch, library.HITS, q)
                 self.assertTrue(q.stem or q.art == "hit", q)
             self.assertTrue(0 < q.d <= 1.1, q)
 
     def test_silence(self):
         # No note begins in a written silence, and none that began before it is held far into it.
-        acts = self.api.ACTS
+        acts = api.ACTS
         for q in self.notes:
-            a, b, _ = acts[self.api._act(q.t)]
+            a, b, _ = acts[api._act(q.t)]
             self.assertTrue(a - 0.06 <= q.t < b + 1e-6, q)
         for (_, end, _), (start, _, _) in zip(acts, acts[1:]):
             self.assertLess(end, start)

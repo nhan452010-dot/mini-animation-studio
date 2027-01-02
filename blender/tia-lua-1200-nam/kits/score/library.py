@@ -4,16 +4,19 @@ Every recording is measured once: its real pitch, the moment it speaks and its l
 octaves differently and a played note is never exactly in tune. The measurements are kept in a small file next to the recordings.
 """
 import json
+import math
 import os
 import re
+import subprocess
+import warnings
 import zlib
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
-import soxr
+from scipy import signal
+from scipy.io import wavfile
 
 SR = 48000
 VERSION = 3  # of the measurement
@@ -117,10 +120,17 @@ SETS |= {k: (*v, "hit") for k, v in HITS.items()}
 @lru_cache(maxsize=900)
 def sound(path):
     """Stereo float32 at 48 kHz."""
-    x, sr = sf.read(path, dtype="float32", always_2d=True)
+    if path.endswith(".flac"):  # ffmpeg comes with setup.sh, a FLAC reader for Python does not
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-ar", str(SR), "-ac", "2", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+        return np.frombuffer(raw, np.float32).reshape(-1, 2).copy()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", wavfile.WavFileWarning)  # loop points and the makers' notes, which we do not need
+        sr, x = wavfile.read(path)
+    x = x.reshape(len(x), -1).astype(np.float32) / (1.0 if x.dtype.kind == "f" else -float(np.iinfo(x.dtype).min))
     if sr != SR:
-        x = soxr.resample(x, sr, SR, quality="HQ")
-    return np.ascontiguousarray((x if x.shape[1] > 1 else np.repeat(x, 2, 1))[:, :2])
+        g = math.gcd(sr, SR)
+        x = signal.resample_poly(x, SR // g, sr // g, axis=0, window=("kaiser", 9.0))
+    return np.ascontiguousarray((x if x.shape[1] > 1 else np.repeat(x, 2, 1))[:, :2], dtype=np.float32)
 
 
 def _level(x, win=0.01):

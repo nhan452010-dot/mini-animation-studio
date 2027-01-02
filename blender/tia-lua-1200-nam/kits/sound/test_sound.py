@@ -73,6 +73,11 @@ class SoundTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             stems(self.score[:, :-1])
 
+    def test_silent_score(self):
+        x = mix(stems(np.zeros_like(self.score)))
+        self.assertTrue(np.isfinite(x).all())
+        self.assertAlmostEqual(synth.loudness(x), -14, delta=0.3)
+
     def test_loop(self):
         # Compare a continuous 40 ms neighbourhood, including slope at the wrap.
         n = round(SR * 0.02)

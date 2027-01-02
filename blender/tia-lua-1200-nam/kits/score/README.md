@@ -4,7 +4,6 @@
 
 ```sh
 kits/score/get.sh                                                   # once: the recordings, about 9 GB, into ~/samples
-.venv/bin/python -m pip install soundfile soxr                      # once
 .venv/bin/python -m kits.score out/nhac.wav                         # the music alone, and its seven parts
 .venv/bin/python -m kits.sound out/temp.wav --score out/nhac.wav    # with fireworks and ambience: the sound of the film
 ```

@@ -86,9 +86,9 @@ def sections(workers=None):
             jobs.append((section, act, notes, WET[section], files[section, act]))
     jobs.sort(key=lambda j: -len(j[2]))
     if jobs:
-        for key in {q.patch for j in jobs for q in j[2]}:  # measure new recordings once, not in four processes at the same time
-            if key not in player.HOME:
-                library.index(key)
+        missing = [f"{key}: {error}" for key, _, error in library.measure_all() if error]  # every recording is measured before four processes ask for it at the same time
+        if missing:
+            raise FileNotFoundError("Recordings are missing, run kits/score/get.sh first.\n" + "\n".join(missing))
         with ProcessPoolExecutor(workers or os.cpu_count()) as pool:
             list(pool.map(_play, jobs))
     out = {s: np.zeros((2, N + piece.TAIL)) for s in WET}

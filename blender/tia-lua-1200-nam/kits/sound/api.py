@@ -59,7 +59,8 @@ def stems(score: np.ndarray | None = None) -> dict[str, np.ndarray]:
         if name == "music" and score is not None:
             if score.shape != (2, N) or not np.isfinite(score).all():
                 raise ValueError(f"Expected a finite stereo score (2, {N}) at {SR} Hz")
-            out[name] = score * synth.db(-15.0 - synth.loudness(score))  # its silences are its own: it plays in space and gives the breath before the great shell
+            loud = synth.loudness(score) if synth.short_loudness(score, 0.4, 0.1).max() > -65 else -15.0  # a silent score stays silent: fireworks and ambience alone
+            out[name] = score * synth.db(-15.0 - loud)  # its silences are its own: it plays in space and gives the breath before the great shell
             continue
         track = np.zeros((2, N))
         make(track)
