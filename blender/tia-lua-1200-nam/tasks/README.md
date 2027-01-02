@@ -35,7 +35,7 @@ Version 0 of every kit works, so no card has to wait for another. Wave 1 first i
 | 3 | the draft film: `./tia film --preset draft --sound …`, `./tia flash`, a sheet. **The owner watches it** | whoever looks after the pull requests |
 | 4 | the owner's remarks: the same card again, with the remarks in the prompt | the account that built the shot |
 | 5 | F0: 1920×1080 | three accounts |
-| 6 | voice, sound and words on the final clips, cover picture | one place, because the voice is private |
+| 6 | music, sound and captions on the final clips, cover picture | one place |
 
 A merged card is not an approval of its picture. Only the owner approves, in own words.
 The prompt of the owner names the card in its first line (`PHIẾU: A1`). Where it says more than the card, the prompt counts.

@@ -5,7 +5,7 @@
 **Camera.** 20 mm, low over the water, rising and turning up in one long curve.
 **Light.** The flowers light the mist and the water, softly, from all sides; the two people are cut out of it as dark shapes with a glowing edge.
 **Build.** Threads as segments (each flower 300 to 900 curves, 24 pieces each) from a formula of growth; a small spark at each tip; reflections by the water kit. The two people: one traced layer with `realkit` (`ong-tu`, and `mai` at 0.68 of her height), standing, each lifts one arm with `reach`; from behind and dark, so 12 samples are enough. Mist lit by the flowers as lamps.
-**Science behind it.** Air that glows where focused laser pulses cross has been shown in the laboratory, millimetres large; safe, silent and big is our invention. The film says "Nếu một ngày…".
+**Science behind it.** Air that glows where focused laser pulses cross has been shown in the laboratory, millimetres large; safe, silent and big is our invention. The captions say "Nếu một ngày…" and "viễn tưởng".
 **Cut in / out.** In: the ember. Out at 95.0: one seed climbs up out of the picture, and we climb with it.
 **Sound.** No bang. Each flower is a soft glass tone; together they make the theme from S14 in a major key. Two heartbeats at 92.3, 93.3 and 94.3 with the light.
 **Never.** Not neon, not a screen saver: threads are uneven, some fail, tips tremble. No hologram grid, no interface.

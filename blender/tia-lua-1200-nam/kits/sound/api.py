@@ -64,7 +64,7 @@ def stems() -> dict[str, np.ndarray]:
 def _speech():
     """Reserve the line even without a recording. Overlapping ramps never double the cut."""
     key = np.zeros(N)
-    for line in FILM["lines"]:
+    for line in FILM.get("lines", []):
         a, b = round(SR * line["t0"]), round(SR * line["t1"])
         i, j = max(0, a - synth.ns(0.09)), min(N, b + synth.ns(0.25))
         key[i:a] = np.maximum(key[i:a], np.linspace(0, 1, a - i))

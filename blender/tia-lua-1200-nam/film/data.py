@@ -1,4 +1,4 @@
-"""The film's data. film.json holds what everybody shares (times, lines, labels, who builds what), shots/sNN/shot.json what belongs to one shot (camera, spark, fire).
+"""The film's data. film.json holds what everybody shares (times, captions, who builds what), shots/sNN/shot.json what belongs to one shot (camera, spark, fire).
 Read numbers from here, never copy them into code. All times are film seconds: there is one clock."""
 import json
 from pathlib import Path
@@ -27,11 +27,6 @@ def shot_at(t: float) -> dict:
         if s["t0"] <= t < s["t1"]:
             return s
     return FILM["shots"][-1] if t >= FILM["seconds"] else FILM["shots"][0]
-
-
-def line_at(t: float) -> dict | None:
-    """The spoken line at film second t."""
-    return next((line for line in FILM["lines"] if line["t0"] <= t < line["t1"]), None)
 
 
 def path_at(keys: list[dict], t: float) -> np.ndarray:

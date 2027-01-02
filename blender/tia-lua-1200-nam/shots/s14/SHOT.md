@@ -6,6 +6,6 @@
 **Light.** The two flames. Far bokeh of the town and of fireflies. The left flame 2,000 K and lively, the right one 1,700 K and steady.
 **Build.** Plates (two lamps, camera slides 1.2 m: render as three plate positions with depth warp, or traced: only 120 pictures). Lantern paper is translucent with visible bamboo ribs. Grass from `realkit.trees.grass_tuft`.
 **Cut in / out.** In: out of the black mortar. Out at 57.0: the low flame is the fuse of S15, same place, same size.
-**Sound.** The quietest place of the first half. A lullaby of five notes for the left lantern, the same five notes slower for the right one. The voice nearly whispers.
+**Sound.** The quietest place of the first half. A lullaby of five notes for the left lantern, the same five notes slower for the right one.
 **Never.** No faces, no grave, no photo of a dead person, no tears. Nothing explains.
-**Done when.** Someone who does not hear the voice understands "a beginning" and "an end"; the two lanterns are never both sharp.
+**Done when.** Someone who does not read the words understands "a beginning" and "an end"; the two lanterns are never both sharp.

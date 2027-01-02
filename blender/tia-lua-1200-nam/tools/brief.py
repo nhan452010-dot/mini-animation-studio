@@ -36,13 +36,11 @@ def main() -> None:
     print("\nwhat happens")
     for e in s.get("events", []):
         print(f'{e["t"]:7.2f}   {e["what"]}')
-    said = [v for v in FILM["lines"] if v["t0"] < t1 and v["t1"] > t0]
-    shown = [v for v in FILM["labels"] if v["t0"] < t1 and v["t1"] > t0]
     print("\nwords")
-    for v in said:
-        print(f'{v["t0"]:7.2f} to {v["t1"]:6.2f}   voice    {v["text"]}')
-    for v in shown:
-        print(f'{v["t0"]:7.2f} to {v["t1"]:6.2f}   {v["style"]:8} {v["text"]}')
+    for c in FILM["captions"]:
+        for v in c["rows"]:
+            if c["t0"] < t1 and c["t1"] > t0:
+                print(f'{v.get("t0", c["t0"]):7.2f} to {v.get("t1", c["t1"]):6.2f}   {v["face"]:8} {v["text"]}')
     print("\nfire")
     for c in s.get("pyro", []):
         print(f'{c["t"]:7.2f}   {c["kind"]:10}', ", ".join(f"{k} {v}" for k, v in c.items() if k not in ("t", "kind", "path"))[:170])

@@ -7,5 +7,5 @@
 **Build.** Three parts: the shell traced (one object, 135 pictures, cheap); the valley as a large plate from above, scaled and hazed by height (`kits/world/valley.py`, the place of S16 to S18); cloud as a volume layer or as 400 soft puffs lit by the moon. Height over time is ballistic with drag, already in the camera keys.
 **Cut in / out.** In behind the shell. Out at 64.5: the middle of the black disc is the point where the great bloom opens. There is no black picture between them.
 **Sound.** A rising whistle with Doppler from the valley's voices, wind, cloud (muffled), then only air. One heartbeat at 63.5 and one at 64.0.
-**Never.** No countdown, no text. The shell is not a rocket: no flames that push it.
+**Never.** No countdown, no text but the height that runs up, whose letters become stars. The shell is not a rocket: no flames that push it.
 **Done when.** Between 62.5 and 64.5 viewers feel weightless; the horizon is level at the end; the cloud does not pop.

@@ -44,4 +44,5 @@ jobs:
         env:
           TIA_WORK: ${{ runner.temp }}/work
         run: |
+          "$RUNNER_TEMP/py/bin/python" -c "from kits.words.letters import fetch; fetch()"
           "$RUNNER_TEMP/py/bin/python" tools/check.py --loop

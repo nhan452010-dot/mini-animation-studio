@@ -73,9 +73,13 @@ The colours of the salts are in `kits/pyro/palette.py: SALTS`. Do not invent oth
 
 ## Words in the picture
 
-- Subtitles: Be Vietnam Pro, two lines at most, centred, inside the middle 70 % of the width, last line ends at 94 % of the height, nothing below 95 %. Labels in the upper left corner, from 6 % of the width, between 8 and 25 % of the height, so that they never lie on the fire; only the title is centred. Only "HỎA DƯỢC" (S04, style `word`) stands right of the characters, dark like ink. `previs/words.py` shows both.
-- Vietnamese marks must be complete (Ố, Ậ, ữ). Words are added at the end in Remotion; shots leave the two zones calm.
-- `--words` shows them over any render. Check that the important thing of the shot is not under them.
+The film has no voice: pictures, captions and music tell it. The captions are in `film.json`, drawn by `kits/words` over the finished pictures (`--words`), so a new text needs no new picture.
+
+- **A letter is fire too.** It catches fire where the pen passes, throws needles, cools to gold with a grain of ember, and burns away from left to right into rising embers. In the future (S23 to S25) it is cold light. Salts have the colour of their flame. "Hỏa dược" (S04) is ink on paper and burns with it; "33.615 drone" (S21) is made of drones.
+- **One hand for each world** (`kits/words/letters.py: FACES`): a dry brush for China and Japan, letters cut in copper for Rome and the 1830s, an engraver's round hand for London, a thin line of light for our time and the future, a running brush for what the film says by itself. A broad pen tells the story through all of them.
+- Place: in the dark part of the picture, mostly upper left from 6 % of the width. Never on the important thing, never on a face. Shots leave the upper left calm.
+- Time: a row stands whole for at least 0.6 s and asks for at most 4.8 syllables a second. `./tia check` measures it, and that the font has every letter (Ố, Ậ, ữ). Look at N, ộ and ữ of a new brush font first.
+- At most one caption at a time, none where the picture speaks alone (S02, S12, S18, S20).
 
 ## Safety: flashing light
 
