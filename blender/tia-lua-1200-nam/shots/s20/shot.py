@@ -82,11 +82,17 @@ def frusta(cam, size):
 
 def fire(t, cam, size):
     planes = frusta(cam, size)
-    parts, lights = [], []
+    parts, lights, curtains = [], [], []
+    # Smoke hangs between the banks of outlets. Reveal the far volley again
+    # through the last sheet of sparks as the camera leaves the bridge.
+    gap = np.clip((abs(cam.pos[1]+4)-9)/13, 0., 1.)
+    transmission = .006 + .994*gap*gap*(3-2*gap)
     for cue in S["pyro"]:
         if t < cue["t"]:
             continue
-        if cue["kind"] != "comet":
+        if cue["kind"] == "fountain":
+            curtains.extend(pyro.lights([cue], t))
+        elif cue["kind"] != "comet":
             lights.extend(pyro.lights([cue], t))
         if cue["kind"] == "shell":
             distance = planes[:, :, :3] @ cue["pos"] - planes[:, :, 3]
@@ -102,6 +108,14 @@ def fire(t, cam, size):
                 centre = np.average(seg.a, axis=0, weights=seg.rgb.sum(1))
                 spread = np.average(((seg.a-centre)**2).sum(1), weights=seg.rgb.sum(1))
                 lights.append(Light(centre, total, np.sqrt(spread + .01)))
+        if cue["kind"] == "fountain":
+            # A row of jets, not a continuous slit. Their streams mix as they fall.
+            x, _, z = seg.a.T
+            jet = np.cos(2.7*x + cue["seed"]) * np.clip(z/29, 0, 1)
+            seg.rgb[:] *= (.48 + .38*jet)[:, None]
+            seg.r[:] *= .64
+        else:
+            seg.rgb[:] *= transmission
         keep = visible(seg.a, planes)
         arrays = seg.a, seg.b, seg.rgb, seg.r, seg.one
         distance = np.linalg.norm(cam.pos-cue["pos"]) - cue.get("radius", 0)
@@ -109,19 +123,19 @@ def fire(t, cam, size):
         n = integrate(*arrays, keep, cell)
         if n:
             parts.append(Segments(*(v[:n].copy() for v in arrays)))
-    return Segments.join(parts), lights
+    return Segments.join(parts), curtains + [Light(li.pos, li.rgb*transmission, li.size) for li in lights], len(curtains)
 
 
 def frame(t, size, quality):
     cam = camera_at(S, t)
     move = tuple(replace(camera_at(S, t + dt, jolt=t), vfov=cam.vfov) for dt in (-SHUTTER/2, SHUTTER/2))
-    sparks, lights = fire(t, cam, size)
+    sparks, lights, ncurtains = fire(t, cam, size)
     if t > 77.58:
         # Let the embers and their reflected light die together before the cut.
         dim = np.clip((77.88-t)/.30, 0., 1.)**2
         sparks.rgb[:] *= dim
         lights = [Light(li.pos, li.rgb*dim, li.size) for li in lights]
-    view = traced(cam, size, lights, S["look"])
+    view = traced(cam, size, lights, S["look"], ncurtains)
     puffs = pyro.puffs(S["pyro"], t)
     puffs.density *= np.clip(np.linalg.norm(puffs.pos - cam.pos, axis=1) / np.maximum(puffs.r, .01) - .55, 0, 1)
     return world.finish(S, t, cam, view, sparks, lights, puffs, move=move)

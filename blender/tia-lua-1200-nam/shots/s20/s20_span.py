@@ -184,7 +184,14 @@ def surface(p, x, y, z, nx, ny, nz, dx, dy, dz, lamps, ambient):
         edge = max(0., 1-abs(x%12-6)*.7)
         r, g, b = .07*edge, .033*edge, .012*edge
     elif kind == ROAD:
-        a = .16 if z%1 > .09 else .04
+        if nz < 0:
+            # Recessed joints, dark seams and stains in the cast soffit.
+            a = .068 + .025*hash2(np.floor(x/3.5), np.floor(y/2))
+            a *= .75 + .35*hash2(np.floor(x*6), np.floor(y*9))
+            if x%3.5 < .08 or y%2 < .05:
+                a *= .28
+        else:
+            a = .16 if z%1 > .09 else .04
     elif kind == STEEL and z > 32.8:
         r, g, b = 2.9, 1.48, .53
     if not under:
@@ -195,7 +202,7 @@ def surface(p, x, y, z, nx, ny, nz, dx, dy, dz, lamps, ambient):
     dot = 2*(dx*nx + dy*ny + dz*nz)
     rx, ry, rz = (dx-dot*nx)*inv, (dy-dot*ny)*inv, (dz-dot*nz)*inv
     for light in lamps:
-        if under and light[2] > 29:
+        if under and not light[7]:
             continue
         u, v, w = light[0]-x, light[1]-y, light[2]-z
         d2 = u*u + v*v + w*w + light[6]
@@ -241,16 +248,16 @@ def trace(nodes, origin, basis, focal, width, height, lamps, ambient):
                     across = oy + water*dy
                     if abs(across) < 35:
                         for light in lamps:
-                            if light[2] < 29:
+                            if light[7]:
                                 dist = (light[0]-ox-water*dx)**2 + 6*(light[1]-across)**2 + light[6]
                                 for c in range(3):
                                     hdr[j,i,c] += .003*light[c+3]/dist
     return hdr, depth, sky, wet
 
 
-def traced(cam, size, lights, look):
+def traced(cam, size, lights, look, ncurtains=0):
     basis = np.stack([cam.right, cam.up, cam.forward])
-    lamps = np.array([[*li.pos, *(li.rgb * look["lightGain"]), li.size**2] for li in lights]).reshape(-1, 7)
+    lamps = np.array([[*li.pos, *(li.rgb * look["lightGain"]), li.size**2, i < ncurtains] for i, li in enumerate(lights)]).reshape(-1, 8)
     view = world.View(*trace(bridge(), cam.pos, basis, cam.focal(size[1]), *size, lamps, np.array(look["ambient"])))
     # Filter the single-sample bridge before the shutter sweep. Keep depth and sparks sharp.
     view.hdr = cv2.GaussianBlur(view.hdr, (3, 3), .55)
