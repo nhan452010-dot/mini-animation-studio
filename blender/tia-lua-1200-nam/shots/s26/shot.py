@@ -10,6 +10,9 @@ from kits.pyro.palette import colour
 
 S = shot("S26")
 SALTS = np.array([colour(c) for c in ("blue", "green", "red")])
+# The first shower of S27: thousands of thin iron grains, seen through a small aperture. A wide one turns each of them into a thick rod.
+IRON = {"rate": 9200, "uneven": 1, "streak": 0, "power": .00015, "size": .000096, "kelvin": 2300}
+PINHOLE = .0016
 
 
 def words(t, age):
@@ -49,7 +52,9 @@ def frame(t, size, quality):
     heart = np.array(S["ignite"]["pos"])*(1-handoff) + (cam.pos+cam.forward*(-cam.pos[1]/cam.forward[1]))*handoff
     source = np.zeros(4) if sp is None else np.r_[sp["pos"], sp["power"]/S["spark"][0]["power"]]
     basis = np.array([cam.forward*cam.focal(h)/h, cam.right, cam.up])
-    cloud = march(w//2, h//2, cam.pos, basis, age, source, words(t, age), heart, SALTS)
+    # The star ignites: its white light runs out through the veils and dies away. No flat white over the whole picture.
+    flare = float(smooth(-.05, .01, age)*np.exp(-max(age, 0)/.17))
+    cloud = march(w//2, h//2, cam.pos, basis, age, source, words(t, age), heart, SALTS, flare)
     hdr = np.zeros((h, w, 3), np.float32)
     z = np.full((h, w), np.inf, np.float32)
     rng = np.random.default_rng(263)
@@ -66,6 +71,10 @@ def frame(t, size, quality):
         sparks(hdr, z, cam, Segments(heart[None], heart[None], np.array([[1., .77, .6]])*.33, np.array([.031])))
     hdr *= cv2.resize(cloud[..., 4], size)[..., None]
     hdr += cv2.resize(cloud[..., :3], size)
+    if flare > .002:
+        y, x = np.ogrid[.5-h/2:h/2, .5-w/2:w/2]
+        r = np.hypot(x, y)/h
+        hdr += (flare**1.5*(2.3/(1+(r/.07)**2) + .13*np.exp(-r/.3)))[..., None].astype("f")*np.array([.93, .98, 1.1], "f")
     if sp:
         pos = sp["pos"][None]
         sparks(hdr, z, cam, Segments(pos, pos, sp["tint"][None]*sp["power"]*.65*sp["r"]**2, np.array([sp["r"]*.65])))
@@ -74,8 +83,10 @@ def frame(t, size, quality):
         home = shot("S27")
         camera = camera_at(home, home["t0"])
         hdr *= 1-.995*handoff
-        hdr += windows(size)*handoff**3
-        sparks(hdr, z, camera, pyro.segments(home["pyro"], t), gain=handoff*.85, lens=lens_at(home, home["t0"]))
+        hdr += windows(size)*handoff**3*.2
+        iron = pyro.segments([{**cue, **IRON} for cue in home["pyro"]], t, 1/145)
+        iron.one = np.full(len(iron.r), 2, np.uint8)
+        sparks(hdr, z, camera, iron, gain=1.4*handoff, lens=(lens_at(home, home["t0"])[0], PINHOLE))
     return Frame(hdr, z)
 
 
