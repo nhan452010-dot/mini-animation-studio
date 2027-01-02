@@ -53,3 +53,29 @@ def crane():
     for offset in [-.42,.42]:
         g.add(*geo.tube([WORK-[0,0,1.6],WORK+[offset,.2,-2.5]],.013))
     return g
+
+
+def yard():
+    """A gravel pad falling away towards the valley. Two compressed wheel ruts cross behind the lift."""
+    from realkit import geo
+    rng = np.random.default_rng(1302)
+    g = geo.Geo()
+    a = np.linspace(0,2*np.pi,768,endpoint=False)
+    edge = 27+3*np.sin(9*a)+np.sin(23*a)+rng.normal(0,.25,len(a))
+    radius = np.r_[np.linspace(.85,6,210),8,12,17]
+    r = np.vstack([np.broadcast_to(radius[:,None],(len(radius),len(a))),edge-1,edge-.35,edge])
+    x,y = r*np.cos(a),r*np.sin(a)
+    d = abs(y-.25*x-.024*x*x-3.34)-.84
+    tread = np.cos(46*x+14*y+24*abs(d))
+    z = rng.normal(0,.003,x.shape)-(.026+.01*tread)*np.exp(-(d/.114)**6)
+    z[-1] = .10+.12*np.sin(13*a)+.05*np.sin(37*a)+rng.normal(0,.028,len(a))
+    g.add(np.stack([x,y,z],-1),None,geo.grid_quads(*x.shape)[:,::-1])
+    v,tri = geo.icosphere(0)[:2]
+    p = rng.uniform([-5,-4,0],[5,6,0],(6800,3))
+    x,y,_ = p.T
+    p = p[(np.hypot(x,y)>1.36)&(abs(abs(y-.25*x-.024*x*x-3.34)-.84)>.13)]
+    size = rng.uniform(.004,.024,(len(p),1,1))*rng.uniform(.55,1.25,(len(p),1,3))
+    stones = p[:,None]+size*(v+rng.normal(0,.14,(len(p),len(v),3)))*[1,1,.63]
+    faces = tri+np.arange(len(p))[:,None,None]*len(v)
+    g.add(stones,faces.reshape(-1,3),mat=np.repeat(rng.integers(0,3,len(p)),len(tri)))
+    return g
