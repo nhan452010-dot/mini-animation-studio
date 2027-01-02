@@ -58,16 +58,16 @@ def audience(t, cam, size, quality, lamps):
     u = x / w
     beat = t - S["t0"]
     lift = smooth((beat - .14 - .21*np.cos(14*u))/.62) + .75*smooth((t-CHORD)/.4)
-    flex = np.clip((1-y/h)*5, 0, 1)
-    dx = h*.018*flex*np.sin(4*beat+19*u)
-    dy = h*flex*(.022*np.cos(5*beat-12*u) + .067*lift*np.sin(4*np.pi*u)**4)
+    flex = np.clip((1-y/h)*3, 0, 1)
+    dx = h*.011*flex*np.sin(4*beat+19*u)
+    dy = h*(.012*np.cos(5*beat-12*u) + .029*(lift-1.85)*np.sin(4*np.pi*u)**4 - .014)
     def bend(a, mode=cv2.INTER_LINEAR):
         return cv2.remap(a, (x+dx).astype(np.float32), (y+dy).astype(np.float32), mode, borderMode=cv2.BORDER_REPLICATE)
-    view.hdr = bend(view.hdr)
+    view.hdr = bend(view.hdr)*.53
     view.z = bend(view.z, cv2.INTER_NEAREST)
     view.sky = bend(view.sky)
     # Fine scattering at hair and hat edges, from the three banks of stars.
-    mask = cv2.GaussianBlur(view.sky, (0, 0), h/450)
+    mask = cv2.GaussianBlur(view.sky, (0, 0), h/650)
     nx = cv2.Sobel(mask, -1, 1, 0)*h/1080
     ny = -cv2.Sobel(mask, -1, 0, 1)*h/1080
     banks = np.zeros((3, 3), np.float32)
@@ -78,7 +78,7 @@ def audience(t, cam, size, quality, lamps):
         banks[0 if slope < -.13 else 2 if slope > .13 else 1] += k
     for slope, k in zip((-1, 0, 1), banks):
         light = np.maximum(0, nx*slope + ny*(.89-.81*abs(slope)))
-        view.hdr += (light*(1-view.sky))[..., None] * (2.5*k / (1+3*k.max()))
+        view.hdr += (light*(1-view.sky))[..., None] * (2.1*k / (1+4*k.max()))
     return view
 
 

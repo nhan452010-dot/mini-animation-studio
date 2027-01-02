@@ -15,12 +15,12 @@ def build(scene):
     cast = people.figures(names)
     # Leave a valley between the raised hands for the last flower.
     for i, (x, y, z, yaw) in enumerate([
-        (-1.05, 1.02, 0, -19), (1.11, 1.08, 0, 23), (-1.62, 2.27, 0, -12), (1.57, 2.14, 0, 18),
-        (.36, 2.58, .08, 7), (-.56, 2.08, 0, -15), (2.46, 1.94, 1.12, 26), (2.46, 1.96, 0, 16)
+        (-1.05, 1.02, 0, -4), (1.11, 1.08, .06, 11), (-1.35, 2.05, .29, -12), (1.37, 2.04, .33, 18),
+        (.23, 2.48, .34, 7), (-.55, 2.08, .28, -15), (.86, 3.02, 1.23, 26), (.86, 3.02, .21, 16)
     ]):
         people.crowd(names[i], [cast[i]], [(x, y, z)], yaw, seed=i+7)
     rng = np.random.default_rng(42)
-    row = [(x, rng.uniform(3, 4.4), rng.uniform(.05, .27)) for x in np.arange(-5, 5, .56)]
+    row = [(x, rng.uniform(3, 4.4), rng.uniform(.35, .63)) for x in np.arange(-5, 5, .56)]
     people.crowd("bank", cast[:6], row, rng.uniform(-25, 25, len(row)))
 
 
