@@ -21,7 +21,8 @@ def build(scene):
     points = rig.Skin(sk.V[ids],sk.weights[ids]).at(*sk.transforms(joints,rotations))
     local = (points-wrist)@basis
     f = f[(local[f,1]>-.068).all(1)]
-    grip = np.array([-.045,-.024,.291])
+    # Leave air between the knuckles and the child behind the wick.
+    grip = np.array([.013,-.024,.291])
     turn = geo.rot([0,1,0],-.32)@np.array([[.8,.36,-.48],[.6,-.48,.64],[0,-.8,-.6]])
     origin = grip-turn@[.021,.092,.069]
     g = geo.Geo()
