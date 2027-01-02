@@ -131,8 +131,9 @@ def encode(files, fps: int, path: Path, sound: Path | None = None, words: bool =
     video = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     if words:
         with mp.get_context("spawn").Pool(jobs) as pool:
-            for img in pool.imap(_worded, files, chunksize=4):
-                video.stdin.write(img.tobytes())
+            for i in range(0, len(files), 16 * jobs):                 # in portions: a slow ffmpeg must not fill the memory with waiting pictures
+                for img in pool.imap(_worded, files[i:i + 16 * jobs], chunksize=4):
+                    video.stdin.write(img.tobytes())
     else:
         for file, _ in files:
             video.stdin.write(cv2.imread(str(file)).tobytes())

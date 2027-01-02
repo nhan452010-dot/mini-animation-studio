@@ -71,7 +71,7 @@ def data() -> None:
 
 def captions() -> None:
     """Words on the picture: one after the other, inside the frame, in letters that the font has, and long enough to read."""
-    from film import FILM
+    from film import FILM, shot
     from kits.words import letters
     from kits.words.api import INKS, pace
     fonts = all((letters.HOME / f[0]).exists() for f in letters.FACES.values())
@@ -97,6 +97,8 @@ def captions() -> None:
         a, _, b = (write(grey, t) for t in (6.6, 15.0, 6.6))
         need(np.array_equal(a, b) and not np.array_equal(a, grey), "kits/words: the same second gives two different pictures, or none")
         need(all(np.array_equal(write(grey, t), grey) for t in (0.0, FILM["seconds"] - 1 / FILM["fps"])), "kits/words: letters or embers lie on the seam of the loop")
+        dark = [t for s in FILM["shots"] for a, b in shot(s["id"]).get("black", []) for t in (a, (a + b) / 2, b - 1 / FILM["fps"])]
+        need(all(np.array_equal(write(grey, t), grey) for t in dark), "kits/words: letters or embers glow where a shot is black")
     else:
         print("the fonts of the captions are missing (setup.sh fetches them): their letters were not checked")
 

@@ -10,7 +10,7 @@ from functools import lru_cache
 import cv2
 import numpy as np
 
-from film import FILM
+from film import FILM, shot
 
 from . import letters
 
@@ -166,6 +166,14 @@ def count(row, t):
 
 
 @lru_cache(96)
+def gone(ci):
+    """The film second at which the last ember of a caption is out. Where a shot is black by order, nothing glows any more."""
+    cap = FILM["captions"][ci]
+    black = [a for s in FILM["shots"] for a, _ in shot(s["id"]).get("black", []) if a >= cap["t1"] - 1e-6]
+    return min([cap["t1"] + (0 if cap.get("cut") else AFTER), *black])
+
+
+@lru_cache(96)
 def made(ci, ri, text, size):
     cap = FILM["captions"][ci]
     return Row(cap, cap["rows"][ri], text, size)
@@ -175,7 +183,7 @@ def write(img, t):
     h, w = img.shape[:2]
     rows = []
     for ci, cap in enumerate(FILM["captions"]):
-        if not cap["t0"] - .1 <= t < cap["t1"] + AFTER:
+        if not cap["t0"] - .1 <= t < gone(ci) - 1e-6:
             continue
         for ri, row in enumerate(cap["rows"]):
             if row.get("t0", cap["t0"]) - .1 <= t < row.get("t1", cap["t1"]) + (0 if cap.get("cut") else AFTER):
@@ -248,3 +256,5 @@ def write(img, t):
 def words(path):
     """Another set of captions, to try them."""
     FILM["captions"] = json.loads(path.read_text())
+    made.cache_clear()
+    gone.cache_clear()
