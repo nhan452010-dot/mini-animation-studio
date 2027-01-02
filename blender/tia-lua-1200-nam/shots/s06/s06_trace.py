@@ -14,8 +14,8 @@ from kits.world.api import WORK
 
 # Rosewood, gold, lacquer, black silk, silk screen, slate, lantern paper, dancer, guard, stoneware, firecracker.
 COLOR = np.array([[.095, .033, .018], [.75, .48, .16], [.35, .028, .014], [.0015, .001, .001],
-                  [.33, .21, .13], [.056, .043, .038], [1.8, .14, .014], [.13, .013, .008], [.037, .042, .055],
-                  [.72, .65, .52], [.68, .093, .009], [.59, .24, .081]], np.float32)
+                  [.33, .21, .13], [.026, .021, .02], [1.8, .14, .014], [.13, .013, .008], [.037, .042, .055],
+                  [.72, .65, .52], [.68, .093, .009], [.59, .24, .081], [.015, .012, .01], [.044, .039, .034]], np.float32)
 
 
 @lru_cache(1)
@@ -51,6 +51,8 @@ def render(g, size, cam, samples, lamps, screen=None):
     wings = np.empty_like(z) if screen else np.empty(0, np.float32)
     if screen:
         camera = np.vstack((camera, np.array([[0, screen, 0]], np.float32)))
+    else:
+        camera = np.vstack((camera, np.array([[lamps[0].size, 0, 0]], np.float32)))
     buffers = [vertices, tri, mat, COLOR, lights, camera, hdr, z, wet, wings]
     kernel()(w, h, samples, len(v), len(tri), len(lamps), *(a.ctypes.data for a in buffers))
     if screen:

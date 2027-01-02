@@ -49,6 +49,7 @@ struct Hall {
     const V *color, *lamp;
     const unsigned *tri;
     const V *normals;
+    float source;
 
     V silk(const Ray &r,V p,V eye,int m) const {
         if(m==3) return {.0006f,.0003f,.0002f}; // unlit face and hair
@@ -109,7 +110,12 @@ struct Hall {
             float y=fabsf(fract(p.y/4)-.5f);
             float silk=.014f+.25f*expf(-sq(y*4.2f)-sq((p.z-2.6f)*.72f));
             if (p.z>4.5f || p.z<.45f) silk*=.07f;
-            return dye*silk;
+            // Hard shadows travel much faster than their casters on the distant screens.
+            V v=lamp[0]-p;
+            Ray shadow(p+n*.00045f,v,.998f);
+            rtcOccluded1(scene,&shadow,nullptr);
+            float falloff=sat(dot(n,unit(v)))/(dot(v,v)+sq(source));
+            return dye*(silk*.32f)+dye*lamp[1]*(shadow.far<0?0:falloff*.62f);
         }
         if (m==4) {
             float radius=sqrtf(sq(p.x)+sq(p.z-3.57f));
@@ -140,12 +146,15 @@ struct Hall {
             gloss=.012f;
         }
         if(m==1) gloss=.8f;
+        if(m==10) out=out+V{.16f,.009f,.001f};
+        if(m==12) gloss=.006f;
+        if(m==13) gloss=.002f;
         V toEye=unit(d)*(-1);
         V ambient=V{.012f,.008f,.007f}*(1+.45f*n.z);
         out=out+dye*ambient;
         for(int i=0;i<=8;i++) {
             V v=lamp[2*i]-p;
-            float e=dot(v,v)+(i==0?.004f:.32f);
+            float e=dot(v,v)+(i==0?sq(source):.32f);
             V l=v*(1.f/sqrtf(e));
             float cosine=dot(n,l);
             if (cosine<0 && m!=7 && m!=8) continue;
@@ -159,7 +168,7 @@ struct Hall {
             spec=sq(spec);
             if (i==0) spec=sq(sq(spec));
             V diffuse=dye*(.3183f*std::max(0.f,cosine));
-            if(m==7 || m==8) diffuse=diffuse+dye*(.17f*sat(-cosine));
+            if(m==7 || m==8) diffuse=diffuse*(m==8?.5f:.8f)+dye*(.11f*sat(-cosine));
             V bright=m==1?dye:V{1,1,1};
             out=out+(diffuse+bright*(gloss*spec*sat(6*cosine)))*lamp[2*i+1]*(1.f/e);
         }
@@ -190,7 +199,7 @@ extern "C" void trace(int w,int h,int spp,int nv,int nt,int lights,const V *v,co
         }
         for(V &n:normals) n=unit(n);
     }
-    Hall hall{scene,mat,color,lamp,tri,lights==4?normals.data():nullptr};
+    Hall hall{scene,mat,color,lamp,tri,lights==4?normals.data():nullptr,camera[4].x};
     #pragma omp parallel for schedule(dynamic,4) num_threads(4)
     for (int y=0;y<h;y++) for (int x=0;x<w;x++) {
         int i=y*w+x;
