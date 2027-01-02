@@ -7,5 +7,5 @@
 **Build.** Plates with water, lamps from `world.lamps(..., 5)`. Four crowds (four sets of plates for the near row, `kits.world.people`), changed in the flash of the bursts at 37.0, 37.65 and 38.4. Fire: "shell" with long tails, `sink` and `settle` for the willow.
 **Cut in / out.** In: a rising tail. Out at 40.0: the sinking ember lands on the wick of S11.
 **Sound.** Deep, soft booms with distance; each a little duller than the one before; the music repeats one bar until it is almost boring. That is the point.
-**Never.** No other colour, not even in the lanterns. The label is a year, nothing else.
+**Never.** No other colour, not even in the lanterns. The years run below the fire, with one line of text.
 **Done when.** The willows look like hair, not like dots; the four crowds are different at a glance; nobody finds a green or blue pixel in the fire.

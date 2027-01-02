@@ -50,42 +50,47 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 
 ---
 
-## 🗣️ Lời đọc
+## ✍️ Chữ trên hình
 
-28 câu, 229 âm tiết, khoảng 69 giây nói trên 116 giây phim. Còn lại dành cho hình, tiếng và khoảng lặng.
+Phim **không có lời đọc**. Hình, chữ và nhạc kể hết câu chuyện. 31 chú thích, mỗi dòng đứng đủ lâu để đọc trọn.
 
-| Câu | Giây | Lời | Cách đọc |
-|---|---|---|---|
-| 1 | 0,5 | Ngọn lửa này… đáng lẽ phải giúp con người sống mãi. | Thật gần, gần như nói riêng. Nghỉ lâu ở dấu ba chấm |
-| 2 | 4,1 | Khoảng năm 850, các nhà giả kim trộn lưu huỳnh, diêm tiêu, mật ong… tìm thuốc trường sinh. | Kể thong thả, mỗi vị thuốc đúng lúc ánh lửa lướt qua nó |
-| 3 | 13,2 | Thứ họ nhận được… là một ngôi nhà cháy rụi. | Tỉnh bơ |
-| 4 | 16,5 | Họ gọi nó là… thuốc lửa. | Hơi cười trong giọng |
-| 5 | 20,6 | Bốn trăm năm sau, một quả "chuột đất" lao thẳng xuống gầm ghế Thái hậu. | Nhanh dần, như đang đuổi theo nó |
-| 6 | 26,0 | Nỗi sợ… hóa thành cái đẹp. | Chậm lại hẳn, ngỡ ngàng |
-| 7 | 28,5 | Rome biến cả tòa lâu đài thành một bông hoa lửa. | Mở rộng, tự hào |
-| 8 | 32,6 | London mừng hòa bình… cháy luôn một góc sân khấu. | Vế sau khô và hóm |
-| 9 | 36,1 | Nhưng suốt bảy trăm năm, pháo hoa gần như chỉ có màu của lửa. | Nặng dần, hơi tiếc |
-| 10 | 40,4 | Cho đến khi ta bỏ kim loại vào lửa. | Hạ giọng, như mách một bí mật |
-| 11 | 43,0 | Stronti. | Ba chữ rơi đúng ba nhịp trống |
-| 12 | 43,75 | Bari. | |
-| 13 | 44,5 | Đồng. | Dứt khoát, rồi tối đen |
-| 14 | 48,9 | Ở Katakai, trước mỗi phát bắn, người ta đọc tên người gửi. | Trang trọng, ấm |
-| 15 | 53,1 | Mừng một đứa trẻ chào đời. | Mỉm cười |
-| 16 | 55,2 | Nhớ một người đã đi xa. | Gần như thì thầm |
-| 17 | 57,9 | Nín thở. | Chỉ còn hơi |
-| 18 | 72,1 | Ngày nay, máy tính châm ngòi. | Sắc, gọn |
-| 19 | 78,2 | Và ba mươi ba nghìn drone vẽ tranh trên trời. | Bay bổng |
-| 20 | 83,2 | Nhưng nó vẫn ồn. Vẫn khói. Và vẫn tắt. | Mệt và thật lòng. Ba câu, ba lần nghỉ |
-| 21 | 87,0 | Nếu một ngày… nó không tắt nữa? | Câu hỏi thật, không diễn |
-| 22 | 90,0 | Không khói. Không tiếng nổ. | Nhẹ như sợ làm vỡ nó |
-| 23 | 92,3 | Nó nghe được nhịp tim bạn. | Thân mật |
-| 24 | 95,8 | Sao băng… rơi đúng giờ hẹn. | Nhanh hơn, hào hứng |
-| 25 | 103,5 | Màu đỏ ấy, màu xanh ấy… vốn sinh ra từ những vì sao. | Rất chậm, giữa im lặng tuyệt đối |
-| 26 | 107,9 | Ta chỉ đưa chúng về nhà. | Ấm lên |
-| 27 | 109,9 | Người xưa đi tìm sự bất tử… | Trở lại giọng câu 1 |
-| 28 | 112,3 | …và tìm thấy vài giây này. | Buông xuống, không nhấn |
+**Chữ cũng là lửa.** Nét bút đi tới đâu chữ bén lửa tới đó, tàn lửa văng ra; rồi chữ nguội dần thành màu vàng than hồng; khi hết việc, nó cháy rụi từ trái sang phải và bay lên thành tàn. Ở phần tương lai chữ làm bằng ánh sáng lạnh, số drone xếp bằng chính những chiếc drone, tên muối kim loại mang đúng màu ngọn lửa của nó.
 
-**Giọng:** nam, trầm, gần micro, như kể cho một người nghe trong đêm. Không phải giọng thuyết minh quảng cáo. Khoảng 3,3 âm tiết mỗi giây, chỗ nghỉ dài ngắn khác nhau.
+| Số | Cảnh | Giây | Chữ (dấu / là xuống dòng) | Kiểu chữ |
+|---|---|---|---|---|
+| 1 | 1 | 0,5 – 3,7 | Tia lửa / 1.200 năm | bút lông một nét, bút ngòi rộng |
+| 2 | 1 | 4,3 – 10,2 | Khoảng năm 850 · Trung Hoa / Các nhà giả kim đi tìm thuốc trường sinh: / lưu huỳnh / diêm tiêu / mật ong | cọ khô, bút ngòi rộng |
+| 3 | 3 | 13,1 – 15,95 | Thứ họ tìm được… / là một ngôi nhà cháy rụi. | bút ngòi rộng |
+| 4 | 4 | 16,1 – 18,2 | Hỏa dược / nghĩa là “thuốc lửa” | cọ khô, bút ngòi rộng |
+| 5 | 5 | 18,5 – 20,45 | Thời Tống / pháo giấy ra đời | cọ khô, bút ngòi rộng |
+| 6 | 6 | 20,8 – 24,3 | Khoảng 1230 · Lâm An / Một quả “chuột đất” lao vào tiệc cung đình | cọ khô, bút ngòi rộng |
+| 7 | 7 | 26,05 – 27,95 | Nỗi sợ / hóa thành cái đẹp | cọ khô |
+| 8 | 8 | 28,4 – 31,9 | 1481 · Roma / Cả một lâu đài nở thành hoa lửa | chữ khắc đồng, bút ngòi rộng |
+| 9 | 9 | 33,55 – 35,95 | 1749 · London / Mừng hòa bình, / cháy luôn một góc sân khấu | thư pháp cung đình Anh, bút ngòi rộng |
+| 10 | 10 | 36,3 – 39,8 | 1110 → 1830 / Bảy trăm năm, pháo hoa gần như chỉ có màu lửa | chữ khắc đồng, bút ngòi rộng |
+| 11 | 11 | 40,15 – 42,85 | Thập niên 1830 / Người ta bỏ kim loại vào lửa | chữ khắc đồng, bút ngòi rộng |
+| 12 | 11 | 43 – 44,78 | Sr / stronti / Ba / bari / Cu / đồng | chữ khắc đồng, đúng màu muối, bút ngòi rộng |
+| 13 | 13 | 48,65 – 51 | Katakai · Nhật Bản / Quả pháo nặng 420 kg | cọ khô, bút ngòi rộng |
+| 14 | 13 | 51,05 – 53 | Mỗi phát bắn mang theo / một lời nhắn | bút ngòi rộng, cọ khô |
+| 15 | 14 | 53,05 – 55,05 | Mừng một đứa trẻ chào đời | bút ngòi rộng |
+| 16 | 14 | 55,1 – 57 | Nhớ một người đã đi xa | bút ngòi rộng |
+| 17 | 15 | 57,3 – 58,9 | Nín thở | cọ khô |
+| 18 | 16 | 60,7 – 64,1 | độ cao / 45 → 770 m | bút ngòi rộng, nét sáng mảnh |
+| 19 | 17 | 65 – 66,65 | Rộng 800 mét | nét sáng mảnh |
+| 20 | 19 | 72 – 73,5 | Máy tính châm ngòi, chuẩn 0,01 giây | nét sáng mảnh |
+| 21 | 21 | 78,1 – 81 | 33.615 drone / Kỷ lục Guinness tại Trung Quốc, tháng 5/2026 | xếp bằng drone, bút ngòi rộng |
+| 22 | 22 | 83 – 86,5 | Nhưng nó vẫn ồn. / Vẫn khói. / Và vẫn tắt. | bút ngòi rộng |
+| 23 | 22 | 86,75 – 89 | Nếu một ngày nó không tắt nữa? | cọ phóng |
+| 24 | 23 | 89,4 – 92 | viễn tưởng / Không khói. / Không tiếng nổ. | nét sáng mảnh |
+| 25 | 23 | 92,2 – 94,3 | Nó nghe được / nhịp tim bạn | nét sáng mảnh |
+| 26 | 24 | 95,6 – 99 | Sao băng / rơi đúng giờ hẹn / Dự án thật của Nhật Bản, mục tiêu 2028 | nét sáng mảnh, bút ngòi rộng |
+| 27 | 25 | 99,5 – 102,5 | Giao thừa chạy quanh Trái Đất | nét sáng mảnh |
+| 28 | 26 | 103,6 – 107,45 | Màu đỏ ấy, / màu xanh ấy… / vốn sinh ra từ những vì sao | bút ngòi rộng |
+| 29 | 26 | 107,7 – 109,5 | Ta chỉ đưa chúng về nhà | bút ngòi rộng |
+| 30 | 27 | 109,95 – 112,25 | Người xưa đi tìm sự bất tử… | cọ phóng |
+| 31 | 27 | 112,4 – 114,95 | …và tìm thấy vài giây này | cọ phóng |
+
+Cảnh 2, 12, 18, 20 để trống có chủ ý: hình đang nói. Lời và giờ nằm trong `film.json`, mục `captions`; đổi chữ không phải dựng lại cảnh nào.
 
 ---
 
@@ -93,12 +98,12 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 
 ### Cảnh 1 · Tàn lửa (0 – 11,0)
 
-- **Hình:** màn đen. Một quả cầu nứt nẻ rực cháy chiếm nửa chiều cao khung hình, xoay chậm, trông y như một hành tinh. Rồi căn phòng hiện dần ra khỏi bóng tối và ta vỡ lẽ: đó chỉ là một mẩu tàn than bé bằng hạt đậu đang lơ lửng trong gian luyện đan. Nó trôi qua lò than, đỉnh đồng, cuốn sách mở, rồi soi sáng từng thứ trên bàn đúng lúc lời đọc gọi tên: lưu huỳnh vàng, diêm tiêu trắng như sương muối, bát mật ong sánh. Sau bàn có hai người áo thụng quay vào nhau trò chuyện, đen và nhòe: họ không hề thấy nó. Nó chìm về phía chiếc cối đá đầy bột xám. Một hơi ấm nhấc nó lên lần cuối ở giây 9,5: hy vọng. Rồi nó rơi.
+- **Hình:** màn đen. Một quả cầu nứt nẻ rực cháy chiếm nửa chiều cao khung hình, xoay chậm, trông y như một hành tinh. Rồi căn phòng hiện dần ra khỏi bóng tối và ta vỡ lẽ: đó chỉ là một mẩu tàn than bé bằng hạt đậu đang lơ lửng trong gian luyện đan. Nó trôi qua lò than, đỉnh đồng, cuốn sách mở, rồi soi sáng từng thứ trên bàn đúng lúc chữ gọi tên: lưu huỳnh vàng, diêm tiêu trắng như sương muối, bát mật ong sánh. Sau bàn có hai người áo thụng quay vào nhau trò chuyện, đen và nhòe: họ không hề thấy nó. Nó chìm về phía chiếc cối đá đầy bột xám. Một hơi ấm nhấc nó lên lần cuối ở giây 9,5: hy vọng. Rồi nó rơi.
 - **Máy quay:** một cú máy liền 11 giây, không cắt. Mở bằng ống macro 150 mm, ngang tầm tàn than, cách nó 3,5 cm. Lùi ra ống 45 mm, nâng lên 37 cm trên mặt bàn, rồi bay kèm tàn than như một con ong, hơi nhìn chúc xuống. Cuối cảnh hạ còn 12 cm và lao theo nó vào cối.
 - **Ánh sáng:** tàn than là ngọn đèn duy nhất. Mỗi đống bột tối om cho tới khi nó bay tới, và tối lại sau lưng nó. Bóng của từng hạt lưu huỳnh quét dài theo đường bay.
 - **Tiếng:** nhịp tim 60 nhịp một phút ngay từ khung hình đầu. Than nổ tí tách. Mọi tiếng động tắt một phần tư giây trước khi chạm.
-- **Chữ:** tên phim TIA LỬA 1.200 NĂM (0,25 – 3,4), rồi NĂM 850 · TRUNG HOA
 - **Nối:** tàn than chạm bột ngay giữa khung hình.
+- **Chữ:** “Tia lửa / 1.200 năm” (0,5); “Khoảng năm 850 · Trung Hoa / Các nhà giả kim đi tìm thuốc trường sinh: / lưu huỳnh / diêm tiêu / mật ong” (4,3)
 
 ### Cảnh 2 · Hạt thuốc bắt lửa (11,0 – 12,5)
 
@@ -115,6 +120,7 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Ánh sáng:** trăng lạnh viền mép. Còn lại là lửa: nó soi mặt dưới tán thông, cột khói và khoảng sân trước mặt ta.
 - **Tiếng:** cú nổ lớn nhất từ đầu phim, mảnh vỡ rơi lộp độp trên ngói, tiếng la xa không rõ lời.
 - **Nối:** một đốm lửa từ mái nhà bay lên góc trái đứng yên thành đầu ngọn bút.
+- **Chữ:** “Thứ họ tìm được… / là một ngôi nhà cháy rụi.” (13,1)
 
 ### Cảnh 4 · Thuốc lửa (16,0 – 18,5)
 
@@ -122,8 +128,8 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Máy quay:** nhìn thẳng vuông góc mặt giấy, ống 24 mm, rồi đẩy tới chui qua lỗ cháy.
 - **Ánh sáng:** một ngọn đèn thấp bên trái; khi giấy cháy thì viền lửa là đèn.
 - **Tiếng:** lông bút sột soạt sát tai, rồi tiếng lửa hít một hơi nhẹ.
-- **Chữ:** HỎA DƯỢC
 - **Nối:** lỗ cháy mở rộng đúng vào viên pháo đầu tiên.
+- **Chữ:** “Hỏa dược / nghĩa là “thuốc lửa”” (16,1)
 
 ### Cảnh 5 · Dây pháo giấy (18,5 – 20,5)
 
@@ -131,8 +137,8 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Máy quay:** ống siêu rộng 17 mm, chạy giật lùi 6 – 7 mét mỗi giây, luôn chỉ cách chỗ nổ một sải tay và **không bao giờ đi thẳng**: vượt lên trên dây pháo, chui xuống dưới dây, chỉ cách nền đá 60 cm, lại vượt lên, mỗi lần nghiêng về một phía. Cuối cảnh hạ xuống cách nền 12 cm, đúng độ cao của cảnh sau.
 - **Ánh sáng:** mỗi viên pháo là một ngọn đèn sống hai khung hình, giữa chúng chỉ có đèn lồng mờ.
 - **Tiếng:** nhịp pháo thật, lúc dồn lúc thưa, không đều tăm tắp như súng máy. Dưới đó đã nghe tiếng rít của chuột đất.
-- **Chữ:** THỜI TỐNG
 - **Nối:** viên cuối rơi ra một đốm lửa, chạm nền thì xoay tít: đó chính là con chuột đất.
+- **Chữ:** “Thời Tống / pháo giấy ra đời” (18,5)
 
 ---
 
@@ -144,8 +150,8 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Máy quay:** ống 15 mm, **cao 12 cm trên sàn**, đuổi theo cách nó hơn một mét, tốc độ khoảng 7 mét mỗi giây, máy nghiêng theo từng khúc cua.
 - **Ánh sáng:** chuột đất là ngọn đèn thấp và gắt, nên bóng của mọi người khổng lồ, chạy loạn trên tường. Đèn lồng là những vũng đỏ mềm. Người chỉ có viền sáng từ phía sau.
 - **Tiếng:** tiếng rít cao dần theo từng khúc cua, tiếng váy, tiếng hít vào, một chiếc bát rơi vỡ sau lưng (22,35). Nhạc cung đình đứt giữa nốt.
-- **Chữ:** ~1230 · LÂM AN
 - **Nối:** nó lọt vào gầm ghế; cảnh sau cho thấy đúng khoảnh khắc ấy nhìn từ phía trước.
+- **Chữ:** “Khoảng 1230 · Lâm An / Một quả “chuột đất” lao vào tiệc cung đình” (20,8)
 
 ### Cảnh 7 · Dưới ngai Thái hậu (25,0 – 28,0)
 
@@ -154,6 +160,7 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Ánh sáng:** một đốm lửa thấp trước mặt bà hắt bóng lên tường; hai vòi vàng viền bà từ phía sau.
 - **Tiếng:** từ 25,32 đến 25,75 im tuyệt đối, đến tiếng nền của căn phòng cũng không. Rồi tiếng lửa ấm và hợp âm đầu tiên của chủ đề chính.
 - **Nối:** một tia lửa bay lên trong cái bóng trở thành quả rocket đầu tiên trên bầu trời Rome.
+- **Chữ:** “Nỗi sợ / hóa thành cái đẹp” (26,05)
 
 ### Cảnh 8 · Lâu đài thành hoa lửa (28,0 – 32,5)
 
@@ -161,8 +168,8 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Máy quay:** đứng yên bên bờ, cao 1,8 m trên mặt nước; hình lớn dần nhờ thu ống kính lại rất chậm, từ 18 lên 20 mm.
 - **Ánh sáng:** chỉ có vàng. Tường lâu đài sáng lên theo từng đợt rồi chìm lại vào nâu.
 - **Tiếng:** bốn đợt rocket như bốn hơi thở, chuông nhà thờ xa, đám đông "ồ" đúng một lần.
-- **Chữ:** 1481 · ROMA
 - **Nối:** một quả rocket rơi đúng xuống tờ tranh khắc.
+- **Chữ:** “1481 · Roma / Cả một lâu đài nở thành hoa lửa” (28,4)
 
 ### Cảnh 9 · Tranh khắc bốc cháy (32,5 – 36,0)
 
@@ -170,8 +177,8 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Máy quay:** ống 35 mm, cách mặt giấy 0,7 m, lướt tới trước và nghiêng dần từ bên này sang bên kia, không lúc nào nhìn vuông góc.
 - **Ánh sáng:** một ngọn nến ngoài khung, rồi chính góc giấy cháy.
 - **Tiếng:** giấy, nến, lửa lách tách. Một câu kèn kiểu thế kỷ 18 do ta tự viết, đứt ngang khi giấy bén lửa.
-- **Chữ:** 1749 · LONDON
 - **Nối:** một tia lửa bay lên trước lỗ cháy đen, thành rocket của cảnh sau.
+- **Chữ:** “1749 · London / Mừng hòa bình, / cháy luôn một góc sân khấu” (33,55)
 
 ### Cảnh 10 · Chỉ có màu lửa (36,0 – 40,0)
 
@@ -179,8 +186,8 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Máy quay:** ống 20 mm, ngang tầm mắt trong đám đông, nâng dần gần một mét; ở cuối cảnh nét chuyển theo đốm tàn đang rơi tới.
 - **Ánh sáng:** chỉ vàng và hổ phách, kể cả đèn lồng. Không một điểm xanh nào được phép lọt vào.
 - **Tiếng:** ầm trầm và xa, mỗi tiếng đục hơn tiếng trước. Nhạc lặp đúng một ô nhịp tới mức gần chán. Đó là chủ ý.
-- **Chữ:** 1110 → 1830 (số chạy)
 - **Nối:** một đốm tàn rời chùm liễu lớn, chìm thẳng về phía ống kính, cuối cùng sáng hơn cả bầu trời.
+- **Chữ:** “1110 → 1830 / Bảy trăm năm, pháo hoa gần như chỉ có màu lửa” (36,3)
 
 ---
 
@@ -192,8 +199,8 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Máy quay:** đứng yên cách nửa mét, thu gần lại rất chậm từ 46 tới 53 mm. Ngọn lửa ở chính giữa.
 - **Ánh sáng:** chỉ ngọn lửa. Đồng thau và thủy tinh mang màu của nó ra tới mép khung hình.
 - **Tiếng:** ba cú trống đúng 43,0 · 43,75 · 44,5. Ba nốt ấy ghép lại thành hợp âm của cú bùng nổ sắp tới. Rồi không còn gì.
-- **Chữ:** THẬP NIÊN 1830 · Sr · STRONTI · Ba · BARI · Cu · ĐỒNG
 - **Nối:** đen 0,22 giây.
+- **Chữ:** “Thập niên 1830 / Người ta bỏ kim loại vào lửa” (40,15); “Sr / stronti / Ba / bari / Cu / đồng” (43)
 
 ### Cảnh 12 · Màu (45,0 – 48,5)
 
@@ -213,8 +220,8 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Máy quay:** ống 32 mm. Mở từ ngay dưới quả pháo, lùi ra 8 mét ngang tầm ngực, rồi nâng lên 3,6 mét nhìn vào miệng nòng khi quả pháo chìm xuống.
 - **Ánh sáng:** trời xanh thẫm từ trên, vệt cam cuối chân trời, một đèn làm việc.
 - **Tiếng:** gió, dây thừng căng, xích. Nhịp tim quay lại, chậm.
-- **Chữ:** KATAKAI · NHẬT BẢN, rồi QUẢ PHÁO 420 KG
 - **Nối:** quả pháo mất hút trong ống đen.
+- **Chữ:** “Katakai · Nhật Bản / Quả pháo nặng 420 kg” (48,65); “Mỗi phát bắn mang theo / một lời nhắn” (51,05)
 
 ### Cảnh 14 · Hai chiếc đèn (53,0 – 57,0)
 
@@ -223,8 +230,9 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Ánh sáng:** chỉ hai ngọn lửa, hậu cảnh là đốm sáng nhòe của thị trấn.
 - **Tiếng:** chỗ yên nhất nửa đầu phim. Một câu ru năm nốt cho chiếc đèn trái, vẫn năm nốt ấy chậm hơn cho chiếc đèn phải.
 - **Nối:** ngọn lửa thấp chính là ngòi cháy của cảnh sau, cùng chỗ, cùng cỡ.
+- **Chữ:** “Mừng một đứa trẻ chào đời” (53,05); “Nhớ một người đã đi xa” (55,1)
 
-> Đây là trái tim của phim. Không giải thích, không nước mắt, không bia mộ. Người không nghe lời đọc vẫn phải hiểu: một khởi đầu và một lời tạm biệt.
+> Đây là trái tim của phim. Không giải thích, không nước mắt, không bia mộ. Người không đọc chữ vẫn phải hiểu: một khởi đầu và một lời tạm biệt.
 
 ### Cảnh 15 · Nín thở (57,0 – 60,0)
 
@@ -233,6 +241,7 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Ánh sáng:** một đốm lửa bò làm nổi vành thép, bu lông và bao cát; sau đó chỉ còn quầng sáng thu nhỏ dần trong ống.
 - **Tiếng:** tiếng xì đi một vòng quanh đầu người nghe. Từ 59,0 đến 59,5 **tắt hẳn tiếng (mức 0 tuyệt đối)**. 59,5: THỤP, nghe bằng ngực nhiều hơn bằng tai.
 - **Nối:** quả pháo che kín ống kính: đen hai khung hình, trắng một khung hình.
+- **Chữ:** “Nín thở” (57,3)
 
 ### Cảnh 16 · Bay lên cùng quả pháo (60,0 – 64,5)
 
@@ -241,22 +250,23 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Ánh sáng:** từ dưới là tia lửa và thung lũng, từ trên là trăng. Hai nguồn đổi chỗ cho nhau: đó là điểm ngoặt của cảnh.
 - **Tiếng:** rít cao dần, gió, mây bịt tai, rồi chỉ còn không khí. Hai nhịp tim lẻ ở 63,5 và 64,0.
 - **Nối:** tâm chiếc đĩa đen chính là điểm bông lửa sẽ mở.
+- **Chữ:** “độ cao / 45 → 770 m” (60,7)
 
 ### Cảnh 17 · Bay xuyên quả pháo (64,5 – 70,5)
 
 - **Hình:** lướt sát mặt sông đêm rộng như hồ, đầy đèn hoa đăng. Phía trước, một chấm sáng nở thành **quả cầu bảy màu rộng 800 mét**, bóng nó nở theo dưới nước. Máy tăng tốc. Bờ sông, ngôi làng, cánh rừng lao vút dưới bụng máy, rồi máy ngóc thẳng lên. Đúng 67,0 ta **đâm thủng lớp lửa đỏ**, rồi cứ khoảng một phần mười giây lại xuyên qua một màu: cam, vàng, lục, lam ngọc, lam. Tới trái tim màu tím, chuyến bay chậm lại: những sợi lửa treo quanh ta như một cây liễu bằng ánh sáng, hàng chục bông hoa nhỏ nở ra gần xa. Máy nghiêng cánh, **lượn một vòng cung bay ra** và ngoái nhìn lại: cả quả pháo bảy màu đang rủ xuống thung lũng và dòng sông đèn.
 - **Máy quay:** một đường bay liền mạch: bắt đầu 200 mét mỗi giây, tới gần 900 ngay trước lớp lửa đỏ, trong lõi còn khoảng 190. Ống kính rất rộng (góc đứng 74 – 79 độ), nghiêng tới 30 độ ở khúc cua.
 - **Ánh sáng:** chỉ quả pháo: trắng trong một phần mười giây, rồi bảy màu. Bên trong pháo, ống kính khép bớt để màu nào ra màu ấy, không cháy trắng.
-- **Tiếng:** 2,5 giây đầu không có tiếng nổ, chỉ tiếng đêm, một con chó rất xa và tiếng gió dâng dần. **67,0: BÙM**, tiếng lớn nhất phim, đúng lúc xuyên lớp đỏ. Rồi mỗi màu một nốt thủy tinh cao dần, hoa nhỏ nổ lách tách quanh tai, tiếng gió lượn từ trái sang phải. Không lời đọc.
-- **Chữ:** RỘNG 800 MÉT (trong lúc còn im lặng)
+- **Tiếng:** 2,5 giây đầu không có tiếng nổ, chỉ tiếng đêm, một con chó rất xa và tiếng gió dâng dần. **67,0: BÙM**, tiếng lớn nhất phim, đúng lúc xuyên lớp đỏ. Rồi mỗi màu một nốt thủy tinh cao dần, hoa nhỏ nổ lách tách quanh tai, tiếng gió lượn từ trái sang phải.
 - **Nối:** từ vòng cung đáp xuống giữa những người đang đứng dưới quả pháo.
+- **Chữ:** “Rộng 800 mét” (65)
 
 ### Cảnh 18 · Dưới cơn mưa bảy màu (70,5 – 72,0)
 
 - **Hình:** bên bờ sông, giữa mọi người, ngay dưới quả pháo ta vừa bay ra. Bảy màu rơi xuống phía trên họ, và bên dưới, **tám quả nhỏ hơn nở lần lượt từ giữa ra hai bên** thành một dải cầu vồng lửa từ mép hình này tới mép hình kia. Sóng nổ vừa đi qua: cỏ và đèn lồng còn đung đưa. Những cái đầu ngẩng lên, những cánh tay giơ lên, một đứa trẻ trên vai bố.
 - **Máy quay:** ống 12 mm, cao 1,6 m, ngước lên; hơi nghiêng theo đà vòng cung rồi thăng bằng lại trong nửa giây.
 - **Ánh sáng:** bảy màu từ khắp bầu trời, rất mềm vì nguồn sáng rộng bằng cả bầu trời.
-- **Tiếng:** tiếng xèo của hàng nghìn vì sao rơi, đám đông thở ra, chủ đề chính mở rộng. Không lời đọc.
+- **Tiếng:** tiếng xèo của hàng nghìn vì sao rơi, đám đông thở ra, chủ đề chính mở rộng.
 - **Nối:** đúng nhịp.
 
 ### Cảnh 19 · Máy tính châm ngòi (72,0 – 73,5)
@@ -264,8 +274,8 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Hình:** cận cảnh màn hình điều khiển: hàng trăm ô, mỗi ô là một ống phóng trên cầu. Thanh thời gian chạy, các ô sáng lên thành từng đợt sóng màu. Số 3, 2, 1 in trên kính và trên một đầu ngón tay **không hề chạm vào**. Không có số 0: nhát cắt ở 73,5 chính là số 0.
 - **Máy quay:** ống 40 mm, nghiêng sát mặt kính, trượt ngang.
 - **Tiếng:** ba tiếng cạch khô ở 72,0 · 72,5 · 73,0, rồi tiếng rít biến thành gió.
-- **Chữ:** ± 0,01 GIÂY
 - **Nối:** đúng nhịp thứ tư ta lao ra khỏi màn hình xuống thành phố.
+- **Chữ:** “Máy tính châm ngòi, chuẩn 0,01 giây” (72)
 
 ### Cảnh 20 · Lao qua cầu (73,5 – 78,0)
 
@@ -281,8 +291,8 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Máy quay:** ống 22 mm bên bờ sông, gần như đứng yên. Ta bé nhỏ.
 - **Ánh sáng:** drone vàng và trắng; màn kết sáng dần đều, không chớp giật.
 - **Tiếng:** tiếng dàn động cơ tí hon tự chỉnh về cùng một nốt khi con chim hiện đủ. Tiếng nổ như hồi trống vượt nhịp. 82,5: cắt đứt giữa hồi trống.
-- **Chữ:** 33.615 DRONE, dòng nhỏ: Kỷ lục Guinness 5/2026, Trung Quốc
 - **Nối:** trắng, rồi im lặng.
+- **Chữ:** “33.615 drone / Kỷ lục Guinness tại Trung Quốc, tháng 5/2026” (78,1)
 
 ---
 
@@ -293,8 +303,9 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Hình:** mặt nước đen lặng dưới sao, sương mỏng, lau sậy. Ở đầu cầu gỗ vươn ra mặt nước là hai bóng người nhỏ nhìn từ phía sau: **một ông già và một đứa trẻ**, như hai chiếc đèn của cảnh 14. Khói tan dần. Đốm tàn cuối cùng chìm xuống nước. Nó phải tắt ngay bây giờ. **Cách bóng của chính nó hai phân, nó dừng lại.** Từ cam chuyển sang trắng xanh. Nó không tắt.
 - **Máy quay:** ống 33 tới 52 mm, **một cú máy liền**: từ sau lưng hai ông cháu, lướt qua sát bên đứa trẻ, dọc mép cầu gỗ, hạ xuống còn 6 cm trên mặt nước trước mặt họ, luôn theo đốm tàn. Cuối cảnh đốm lửa và bóng nước như hai con mắt của cùng một sinh vật.
 - **Ánh sáng:** đốm tàn soi sương và nước. Khi nó đổi màu, cả màn sương đổi theo.
-- **Tiếng:** một giọt nước, lau sậy xa, giọng đọc gần. Ở 86,7 tiếng xèo của lửa gặp nước bắt đầu rồi **khựng lại**, như thời gian đứng im. 87,2: một nốt cao, trong, rất khẽ. Đó là âm thanh đầu tiên của tương lai.
+- **Tiếng:** một giọt nước, lau sậy xa. Ở 86,7 tiếng xèo của lửa gặp nước bắt đầu rồi **khựng lại**, như thời gian đứng im. 87,2: một nốt cao, trong, rất khẽ. Đó là âm thanh đầu tiên của tương lai.
 - **Nối:** đốm lửa và bóng nước là hạt giống của đóa hoa đầu tiên.
+- **Chữ:** “Nhưng nó vẫn ồn. / Vẫn khói. / Và vẫn tắt.” (83); “Nếu một ngày nó không tắt nữa?” (86,75)
 
 ### Cảnh 23 · Pháo hoa không tiếng (89,0 – 95,0)
 
@@ -302,8 +313,8 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Máy quay:** ống 20 mm, sát mặt nước, nâng lên và ngửa dần theo một đường cong dài.
 - **Ánh sáng:** hoa soi sương và mặt nước từ mọi phía; hai ông cháu là bóng tối có viền sáng.
 - **Tiếng:** không tiếng nổ. Mỗi đóa là một nốt thủy tinh, ghép lại thành câu ru của cảnh 14, lần này ở giọng trưởng.
-- **Chữ:** VIỄN TƯỞNG
 - **Nối:** một hạt sáng bay lên khỏi khung hình, ta bay theo.
+- **Chữ:** “viễn tưởng / Không khói. / Không tiếng nổ.” (89,4); “Nó nghe được / nhịp tim bạn” (92,2)
 
 ### Cảnh 24 · Sao băng đúng hẹn (95,0 – 99,0)
 
@@ -311,8 +322,8 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Máy quay:** ống 25 mm, thẳng đứng lên trời, tăng tốc không ngừng từ 1,8 km tới 132 km, rồi chúi về phía chân trời.
 - **Ánh sáng:** đèn thành phố, sao, dải khí quyển xanh mỏng như sợi chỉ.
 - **Tiếng:** gió mỏng dần tới khi hết không khí. Sao băng không tiếng; thay vào đó là dàn dây rất cao.
-- **Chữ nhỏ:** Dự án thật: sao băng nhân tạo, mục tiêu 2028
 - **Nối:** hạt sáng rơi về phía đường nửa đêm.
+- **Chữ:** “Sao băng / rơi đúng giờ hẹn / Dự án thật của Nhật Bản, mục tiêu 2028” (95,6)
 
 ### Cảnh 25 · Giao thừa quanh Trái Đất (99,0 – 103,0)
 
@@ -320,16 +331,17 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Máy quay:** ống 45 mm từ quỹ đạo, lướt và xoay chậm.
 - **Ánh sáng:** không có mặt trời. Chỉ thành phố, hoa lửa và ánh khí quyển.
 - **Tiếng:** một tiếng chuông truyền từ thành phố này sang thành phố khác, mỗi lần cao hơn một bậc hòa âm (quãng ba). 102,3: tắt hết. Ta đã ra ngoài không gian.
-- **Chữ:** GIAO THỪA CHẠY QUANH TRÁI ĐẤT
 - **Nối:** một đốm sáng rời hành tinh.
+- **Chữ:** “Giao thừa chạy quanh Trái Đất” (99,5)
 
 ### Cảnh 26 · Về nhà (103,0 – 109,5)
 
-- **Hình:** không gian, tối, bụi mờ. Đốm lửa trôi một mình xuyên qua một đám mây lạnh. Nó đi qua đâu, bụi ở đó nhận màu, **đúng lúc lời đọc gọi tên**: chữ "đỏ" thì một mảng đỏ, chữ "xanh" thì một mảng xanh. Rồi nó dừng ở giữa đám mây, và ở 107,5 thắp sáng tất cả từ tim ra: **xanh lam của đồng ở trong, xanh lục của bari bao quanh, đỏ của stronti ngoài cùng**. Đúng ba màu của ngọn đèn cồn ở cảnh 11, giờ rộng nhiều năm ánh sáng.
+- **Hình:** không gian, tối, bụi mờ. Đốm lửa trôi một mình xuyên qua một đám mây lạnh. Nó đi qua đâu, bụi ở đó nhận màu, **đúng lúc chữ gọi tên**: chữ "đỏ" thì một mảng đỏ, chữ "xanh" thì một mảng xanh. Rồi nó dừng ở giữa đám mây, và ở 107,5 thắp sáng tất cả từ tim ra: **xanh lam của đồng ở trong, xanh lục của bari bao quanh, đỏ của stronti ngoài cùng**. Đúng ba màu của ngọn đèn cồn ở cảnh 11, giờ rộng nhiều năm ánh sáng.
 - **Máy quay:** ống 42 mm, theo đốm lửa đi vào, rồi lùi ra khi ánh sáng tới, xoay nhẹ 10 độ.
 - **Ánh sáng:** tinh vân tự sáng; bụi phía trước vẫn đen để có chiều sâu.
-- **Tiếng:** từ 103,0 tới 107,5 không gì ngoài giọng đọc. 107,5: chủ đề chính trọn vẹn, không tiếng nổ.
+- **Tiếng:** từ 103,0 tới 107,5 lặng. 107,5: chủ đề chính trọn vẹn, không tiếng nổ.
 - **Nối:** tim và sợi của tinh vân khớp với đầu và tia của que pháo bông. Lần xem đầu không ai được nhận ra nhát cắt này.
+- **Chữ:** “Màu đỏ ấy, / màu xanh ấy… / vốn sinh ra từ những vì sao” (103,6); “Ta chỉ đưa chúng về nhà” (107,7)
 
 ### Cảnh 27 · Que pháo bông (109,5 – 113,5)
 
@@ -338,6 +350,7 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Ánh sáng:** que pháo soi bàn tay, tay áo người ông và viền má đứa trẻ.
 - **Tiếng:** tiếng lách tách tiếp nhịp của dàn dây; tiếng cười xa; một cánh cửa.
 - **Nối:** vẫn đầu que ấy, gần hơn.
+- **Chữ:** “Người xưa đi tìm sự bất tử…” (109,95); “…và tìm thấy vài giây này” (112,4)
 
 ### Cảnh 28 · Tàn lửa cuối (113,5 – 116,0)
 
@@ -376,7 +389,7 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 | **59,0 – 59,5** | 15 | im tuyệt đối, nửa giây dài nhất phim |
 | 64,5 – 67,0 | 17 | chỉ có tiếng đêm, một con chó xa và gió dâng dần |
 | 82,5 – 86,7 | 22 | chỉ có nước |
-| 103,0 – 107,5 | 26 | không gian: chỉ có giọng đọc |
+| 103,0 – 107,5 | 26 | không gian: lặng |
 
 **Các tiếng nổ lớn, xếp từ mạnh nhất:** 67,0 (BÙM) · 12,5 (nhà nổ) · 59,5 (THỤP) · 45,0 (màu ập vào) · 43,0 / 43,75 / 44,5 (ba kim loại).
 
@@ -392,7 +405,7 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 | "Chuột đất" chạy vào gầm ghế Thái hậu | **Có ghi chép** (Chu Mật, *Tề đông dã ngữ*). "Khoảng 1230" là ta làm tròn từ "những năm đầu đời Lý Tông" | [ifeng](https://history.ifeng.com/c/7eoB80mFCKA) · [Fireworks](https://en.wikipedia.org/wiki/Fireworks) |
 | Rome, lâu đài Sant'Angelo, từ 1481 | **Có tư liệu** | [Turismo Roma](https://www.turismoroma.it/en/node/122247) |
 | London 1749, cánh phải tòa nhà pháo hoa bốc cháy | **Có ghi chép** | [Music for the Royal Fireworks](https://en.wikipedia.org/wiki/Music_for_the_Royal_Fireworks) |
-| Trước thế kỷ 19 pháo hoa gần như chỉ cam và trắng | **Đúng**, có thử nghiệm lẻ nên lời đọc nói "gần như" | [Smithsonian](https://ssec.si.edu/stemvisions-blog/evolution-fireworks) |
+| Trước thế kỷ 19 pháo hoa gần như chỉ cam và trắng | **Đúng**, có thử nghiệm lẻ nên chữ viết "gần như" | [Smithsonian](https://ssec.si.edu/stemvisions-blog/evolution-fireworks) |
 | Katakai: 120 cm, 420 kg, đọc lời người gửi | **Thật** | [nippon.com](https://www.nippon.com/en/japan-topics/g02448/) |
 | 33.615 drone | **Kỷ lục Guinness** 20/5/2026 tại Đô Giang Yển. Con chim Lạc và dòng sông là của ta | [Guinness](https://www.guinnessworldrecords.com/world-records/373319-most-unmanned-aerial-vehicles-uavs-airborne-simultaneously-5-kg-or-less) |
 | Ánh sáng plasma lơ lửng, không khói | **Phòng thí nghiệm đã làm được, cỡ vài milimét.** To, an toàn, nghe nhịp tim là tưởng tượng | [IEEE Spectrum](https://spectrum.ieee.org/femtosecond-lasers-create-3d-midair-plasma-displays-you-can-touch) |
@@ -409,7 +422,7 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 - **Ánh chớp:** phim giữ không quá 3 lần chớp mạnh mỗi giây theo chuẩn an toàn cho người dễ co giật. Nên thêm một dòng cảnh báo ở phần mô tả khi đăng.
 - **Pháo nổ bị cấm ở Việt Nam từ 1/1/1995.** Cảnh cuối vì vậy là que pháo bông trong tay người lớn, không phải dây pháo.
 - **Nhãn AI:** TikTok yêu cầu gắn nhãn cho hình tả thực do AI tạo.
-- **Giọng đọc và nhạc:** nhạc, tiếng động do mã tự tạo nên không vướng bản quyền. Giọng đọc phải theo giấy phép của nơi bạn thu.
+- **Nhạc và phông chữ:** nhạc, tiếng động do mã tự tạo nên không vướng bản quyền. Chín phông chữ đều theo giấy phép SIL OFL, dùng được cho phim thương mại.
 
 ---
 
@@ -417,4 +430,4 @@ Bề ngang dành cho **quy mô**: lâu đài với hai dãy vòi lửa, bầu tr
 
 - **Đăng trước Tết.** Mùng Một Tết 2027 là 6/2/2027; phim kết ở một khu vườn Tết nên hợp nhất trong hai tuần trước đó.
 - **Bản cắt 15 giây để câu người xem:** giây 57 đến 72 (nín thở, bay lên, im lặng, BÙM) đứng riêng vẫn trọn một câu chuyện.
-- **Ảnh bìa:** bóng phượng hoàng ở giây 27,2 hoặc quả cầu vàng trên thung lũng ở giây 66,5.
+- **Ảnh bìa:** quả cầu bảy màu ở giây 66,8, tên phim viết bằng cùng nét chữ cháy lửa (`./tia cover`).

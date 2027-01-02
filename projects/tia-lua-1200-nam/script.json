@@ -26,6 +26,13 @@
       "supports": "About 850, alchemists heated sulphur, saltpetre and honey, looking for medicines; hands and faces were burnt and a house burned down"
     },
     {
+      "id": "fireworks",
+      "title": "Fireworks",
+      "url": "https://en.wikipedia.org/wiki/Fireworks",
+      "accessed": "2026-12-30",
+      "supports": "Song dynasty: the first firecrackers of paper tubes with a fuse, strung in rows · A \"ground rat\" firework ran under the seat of the Empress Dowager Gongsheng at a Lantern Festival feast, she left, the feast stopped, later she laughed about it"
+    },
+    {
       "id": "ifeng-history",
       "title": "ifeng history",
       "url": "https://history.ifeng.com/c/7eoB80mFCKA",
@@ -36,13 +43,6 @@
       "id": "baidu-baike",
       "title": "Baidu Baike",
       "url": "https://baike.baidu.com/item/%E5%9C%B0%E8%80%81%E9%BC%A0/10846774",
-      "accessed": "2026-12-30",
-      "supports": "A \"ground rat\" firework ran under the seat of the Empress Dowager Gongsheng at a Lantern Festival feast, she left, the feast stopped, later she laughed about it"
-    },
-    {
-      "id": "fireworks",
-      "title": "Fireworks",
-      "url": "https://en.wikipedia.org/wiki/Fireworks",
       "accessed": "2026-12-30",
       "supports": "A \"ground rat\" firework ran under the seat of the Empress Dowager Gongsheng at a Lantern Festival feast, she left, the feast stopped, later she laughed about it"
     },
@@ -93,14 +93,14 @@
       "title": "nippon.com",
       "url": "https://www.nippon.com/en/japan-topics/g02448/",
       "accessed": "2026-12-30",
-      "supports": "Katakai, Japan: shells of 120 cm and 420 kg; the sender's message is read aloud: births, weddings, people who died"
+      "supports": "Katakai, Japan: shells of 120 cm and 420 kg; the sender's message is read aloud: births, weddings, people who died · The shell opens about 800 m wide"
     },
     {
       "id": "pyromate",
       "title": "Pyromate",
       "url": "https://www.pyromate.com/smartfire.htm",
       "accessed": "2026-12-30",
-      "supports": "Firing systems work with steps of a hundredth of a second"
+      "supports": "Firing systems work with steps of a hundredth of a second (\"chuẩn 0,01 giây\")"
     },
     {
       "id": "guinness-world-records",
@@ -136,29 +136,19 @@
       "url": "https://www.mpia.de/news/science/2019-08-NeutronStars",
       "accessed": "2026-12-30",
       "supports": "Strontium was identified in the merger of two neutron stars; elements such as copper, barium and strontium come from stars"
+    },
+    {
+      "id": "bao-hai-phong",
+      "title": "Báo Hải Phòng",
+      "url": "https://baohaiphong.vn/dot-phao-hoa-can-hieu-cho-dung-202464.html",
+      "accessed": "2026-12-30",
+      "supports": "A sparkler, not a firecracker: firecrackers are banned in Vietnam since 1 January 1995 (Directive 406-TTg)"
     }
-  ],
-  "keepTogether": [
-    "Thái hậu",
-    "giả kim",
-    "diêm tiêu",
-    "thuốc trường sinh",
-    "chuột đất",
-    "pháo hoa",
-    "Katakai",
-    "sao băng",
-    "nhịp tim"
   ],
   "lines": [
     {
-      "id": "l01",
-      "text": "Ngọn lửa này… đáng lẽ phải giúp con người sống mãi.",
-      "kind": "story",
-      "sources": []
-    },
-    {
-      "id": "l02",
-      "text": "Khoảng năm 850, các nhà giả kim trộn lưu huỳnh, diêm tiêu, mật ong… tìm thuốc trường sinh.",
+      "id": "c01",
+      "text": "Tia lửa 1.200 năm",
       "kind": "fact",
       "sources": [
         "zhenyuan-miaodao-yaolue",
@@ -167,8 +157,8 @@
       ]
     },
     {
-      "id": "l03",
-      "text": "Thứ họ nhận được… là một ngôi nhà cháy rụi.",
+      "id": "c02",
+      "text": "Khoảng năm 850 · Trung Hoa Các nhà giả kim đi tìm thuốc trường sinh: lưu huỳnh diêm tiêu mật ong",
       "kind": "fact",
       "sources": [
         "zhenyuan-miaodao-yaolue",
@@ -177,8 +167,8 @@
       ]
     },
     {
-      "id": "l04",
-      "text": "Họ gọi nó là… thuốc lửa.",
+      "id": "c03",
+      "text": "Thứ họ tìm được… là một ngôi nhà cháy rụi.",
       "kind": "fact",
       "sources": [
         "zhenyuan-miaodao-yaolue",
@@ -187,8 +177,26 @@
       ]
     },
     {
-      "id": "l05",
-      "text": "Bốn trăm năm sau, một quả “chuột đất” lao thẳng xuống gầm ghế Thái hậu.",
+      "id": "c04",
+      "text": "Hỏa dược nghĩa là “thuốc lửa”",
+      "kind": "fact",
+      "sources": [
+        "zhenyuan-miaodao-yaolue",
+        "history-of-gunpowder",
+        "clemson-open-textbook"
+      ]
+    },
+    {
+      "id": "c05",
+      "text": "Thời Tống pháo giấy ra đời",
+      "kind": "fact",
+      "sources": [
+        "fireworks"
+      ]
+    },
+    {
+      "id": "c06",
+      "text": "Khoảng 1230 · Lâm An Một quả “chuột đất” lao vào tiệc cung đình",
       "kind": "fact",
       "sources": [
         "ifeng-history",
@@ -197,14 +205,18 @@
       ]
     },
     {
-      "id": "l06",
-      "text": "Nỗi sợ… hóa thành cái đẹp.",
-      "kind": "story",
-      "sources": []
+      "id": "c07",
+      "text": "Nỗi sợ hóa thành cái đẹp",
+      "kind": "fact",
+      "sources": [
+        "ifeng-history",
+        "baidu-baike",
+        "fireworks"
+      ]
     },
     {
-      "id": "l07",
-      "text": "Rome biến cả tòa lâu đài thành một bông hoa lửa.",
+      "id": "c08",
+      "text": "1481 · Roma Cả một lâu đài nở thành hoa lửa",
       "kind": "fact",
       "sources": [
         "turismo-roma",
@@ -212,8 +224,8 @@
       ]
     },
     {
-      "id": "l08",
-      "text": "London mừng hòa bình… cháy luôn một góc sân khấu.",
+      "id": "c09",
+      "text": "1749 · London Mừng hòa bình, cháy luôn một góc sân khấu",
       "kind": "fact",
       "sources": [
         "music-for-the-royal-fireworks",
@@ -221,8 +233,8 @@
       ]
     },
     {
-      "id": "l09",
-      "text": "Nhưng suốt bảy trăm năm, pháo hoa gần như chỉ có màu của lửa.",
+      "id": "c10",
+      "text": "1110 → 1830 Bảy trăm năm, pháo hoa gần như chỉ có màu lửa",
       "kind": "fact",
       "sources": [
         "smithsonian",
@@ -230,8 +242,8 @@
       ]
     },
     {
-      "id": "l10",
-      "text": "Cho đến khi ta bỏ kim loại vào lửa.",
+      "id": "c11",
+      "text": "Thập niên 1830 Người ta bỏ kim loại vào lửa",
       "kind": "fact",
       "sources": [
         "smithsonian",
@@ -239,8 +251,8 @@
       ]
     },
     {
-      "id": "l11",
-      "text": "Stronti.",
+      "id": "c12",
+      "text": "Sr stronti Ba bari Cu đồng",
       "kind": "fact",
       "sources": [
         "smithsonian",
@@ -248,108 +260,118 @@
       ]
     },
     {
-      "id": "l12",
-      "text": "Bari.",
-      "kind": "fact",
-      "sources": [
-        "smithsonian",
-        "live-science"
-      ]
-    },
-    {
-      "id": "l13",
-      "text": "Đồng.",
-      "kind": "fact",
-      "sources": [
-        "smithsonian",
-        "live-science"
-      ]
-    },
-    {
-      "id": "l14",
-      "text": "Ở Katakai, trước mỗi phát bắn, người ta đọc tên người gửi.",
+      "id": "c13",
+      "text": "Katakai · Nhật Bản Quả pháo nặng 420 kg",
       "kind": "fact",
       "sources": [
         "nippon-com"
       ]
     },
     {
-      "id": "l15",
-      "text": "Mừng một đứa trẻ chào đời.",
+      "id": "c14",
+      "text": "Mỗi phát bắn mang theo một lời nhắn",
       "kind": "fact",
       "sources": [
         "nippon-com"
       ]
     },
     {
-      "id": "l16",
-      "text": "Nhớ một người đã đi xa.",
+      "id": "c15",
+      "text": "Mừng một đứa trẻ chào đời",
       "kind": "fact",
       "sources": [
         "nippon-com"
       ]
     },
     {
-      "id": "l17",
-      "text": "Nín thở.",
+      "id": "c16",
+      "text": "Nhớ một người đã đi xa",
+      "kind": "fact",
+      "sources": [
+        "nippon-com"
+      ]
+    },
+    {
+      "id": "c17",
+      "text": "Nín thở",
       "kind": "story",
       "sources": []
     },
     {
-      "id": "l18",
-      "text": "Ngày nay, máy tính châm ngòi.",
+      "id": "c18",
+      "text": "độ cao 45 → 770 m",
+      "kind": "story",
+      "sources": []
+    },
+    {
+      "id": "c19",
+      "text": "Rộng 800 mét",
+      "kind": "fact",
+      "sources": [
+        "nippon-com"
+      ]
+    },
+    {
+      "id": "c20",
+      "text": "Máy tính châm ngòi, chuẩn 0,01 giây",
       "kind": "fact",
       "sources": [
         "pyromate"
       ]
     },
     {
-      "id": "l19",
-      "text": "Và ba mươi ba nghìn drone vẽ tranh trên trời.",
+      "id": "c21",
+      "text": "33.615 drone Kỷ lục Guinness tại Trung Quốc, tháng 5/2026",
       "kind": "fact",
       "sources": [
         "guinness-world-records"
       ]
     },
     {
-      "id": "l20",
+      "id": "c22",
       "text": "Nhưng nó vẫn ồn. Vẫn khói. Và vẫn tắt.",
       "kind": "story",
       "sources": []
     },
     {
-      "id": "l21",
-      "text": "Nếu một ngày… nó không tắt nữa?",
+      "id": "c23",
+      "text": "Nếu một ngày nó không tắt nữa?",
       "kind": "story",
       "sources": []
     },
     {
-      "id": "l22",
-      "text": "Không khói. Không tiếng nổ.",
+      "id": "c24",
+      "text": "viễn tưởng Không khói. Không tiếng nổ.",
       "kind": "story",
       "sources": [
         "ieee-spectrum"
       ]
     },
     {
-      "id": "l23",
-      "text": "Nó nghe được nhịp tim bạn.",
+      "id": "c25",
+      "text": "Nó nghe được nhịp tim bạn",
       "kind": "story",
       "sources": [
         "ieee-spectrum"
       ]
     },
     {
-      "id": "l24",
-      "text": "Sao băng… rơi đúng giờ hẹn.",
+      "id": "c26",
+      "text": "Sao băng rơi đúng giờ hẹn Dự án thật của Nhật Bản, mục tiêu 2028",
       "kind": "fact",
       "sources": [
         "ale"
       ]
     },
     {
-      "id": "l25",
-      "text": "Màu đỏ ấy, màu xanh ấy… vốn sinh ra từ những vì sao.",
+      "id": "c27",
+      "text": "Giao thừa chạy quanh Trái Đất",
+      "kind": "story",
+      "sources": []
+    },
+    {
+      "id": "c28",
+      "text": "Màu đỏ ấy, màu xanh ấy… vốn sinh ra từ những vì sao",
       "kind": "fact",
       "sources": [
         "nature-2019",
@@ -357,22 +379,29 @@
       ]
     },
     {
-      "id": "l26",
-      "text": "Ta chỉ đưa chúng về nhà.",
-      "kind": "story",
-      "sources": []
+      "id": "c29",
+      "text": "Ta chỉ đưa chúng về nhà",
+      "kind": "fact",
+      "sources": [
+        "nature-2019",
+        "mpia"
+      ]
     },
     {
-      "id": "l27",
+      "id": "c30",
       "text": "Người xưa đi tìm sự bất tử…",
-      "kind": "story",
-      "sources": []
+      "kind": "fact",
+      "sources": [
+        "bao-hai-phong"
+      ]
     },
     {
-      "id": "l28",
-      "text": "…và tìm thấy vài giây này.",
-      "kind": "story",
-      "sources": []
+      "id": "c31",
+      "text": "…và tìm thấy vài giây này",
+      "kind": "fact",
+      "sources": [
+        "bao-hai-phong"
+      ]
     }
   ]
 }

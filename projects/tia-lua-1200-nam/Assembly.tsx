@@ -3,14 +3,11 @@ import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
 import film from "../../blender/tia-lua-1200-nam/film.json";
 import { useScene } from "../../core/workflow";
 import { Footage } from "../../styles/realistic/src/Footage";
-import { Labels } from "./Labels";
-import { Subtitles } from "./Subtitles";
-import type { Tracks } from "./Sound";
+import { Sound, type Tracks } from "./Sound";
 
 export type Inputs = {
   film?: string;
   clips?: string;
-  timing?: string;
   audio?: Tracks;
 };
 
@@ -50,14 +47,13 @@ export const ShotScene: React.FC = () => {
   });
 };
 
-// A continuous film has one decoder and one clock across all cuts.
+// A continuous film has one decoder and one clock across all cuts. Its captions are already in the pictures (`./tia film --words`).
 export const Assembly: React.FC = () => {
   const sources = useContext(Sources);
   return (
     <>
       {sources.film && <Footage src={sources.film} />}
-      <Labels />
-      <Subtitles key={sources.timing} timing={sources.timing} audio={sources.audio} />
+      {sources.audio && <Sound tracks={sources.audio} />}
     </>
   );
 };

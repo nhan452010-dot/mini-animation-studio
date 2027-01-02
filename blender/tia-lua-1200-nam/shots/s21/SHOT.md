@@ -7,5 +7,5 @@
 **Build.** Particles. The target points are exact in `previs/today.py` (33,615 of them, the record number; keep it). Paths without collisions: straight lines with staggered starts. Times: `drones` in shot.json. The bird is drawn by us from the common features of the motif, not traced from a photo of one drum. Plates for bank, crowd and water.
 **Cut in / out.** In: looking up. Out at 82.5: white, then the sound is cut.
 **Sound.** A choir of tiny motors that tunes itself to one note when the bird is complete (79.0). The finale as a drum roll that outruns the beat. At 82.5 everything is cut off in mid roll.
-**Never.** The number is said in the voice as "ba mươi ba nghìn" and written "33.615 DRONE". No logos, no flags, no text in the sky.
+**Never.** No logos, no flags, no text in the sky except the caption "33.615 drone", itself made of drones.
 **Done when.** A Vietnamese viewer says "chim Lạc" within half a second; between 81.5 and 82.5 every frame is brighter than the one before.

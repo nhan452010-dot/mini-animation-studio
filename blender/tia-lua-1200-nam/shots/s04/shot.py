@@ -5,7 +5,7 @@ import cv2
 import numba as nb
 import numpy as np
 
-from film import FILM, Frame, Segments, camera_at, shot, spark_at
+from film import Frame, Segments, camera_at, shot, spark_at
 from kits import world
 from kits.look import api as look
 from kits.pyro import grains
@@ -15,7 +15,7 @@ from previs.past import PLACE, STROKES, _next_picture
 S = shot("S04")
 BURN = S["burn"]
 HANDOFF = shot("S05")
-WORD_END = next(label["t1"] for label in FILM["labels"] if label["style"] == "word")
+WORD_END = 18.4                                                       # the characters let go of the paper
 COAL = black_body(np.array(1950.0))
 
 

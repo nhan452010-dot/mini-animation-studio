@@ -1,6 +1,6 @@
 # TIA LỬA 1.200 NĂM · a film about fireworks
 
-116 seconds, 1920×1080 (wide, 16:9), 30 pictures a second, Vietnamese voice, 28 shots. From the first accident with gunpowder (about 850) over the giant shells of today
+116 seconds, 1920×1080 (wide, 16:9), 30 pictures a second, captions in Vietnamese and music, no voice, 28 shots. From the first accident with gunpowder (about 850) over the giant shells of today
 to fireworks that do not exist yet. Look: realistic, cinematic. Owner: Kazan (reply in Vietnamese; everything in the repository is English).
 
 **This folder is built so that several agents, in several accounts, can work at the same time without waiting for each other.** Read `AGENTS.md` in this folder
@@ -34,12 +34,13 @@ Pictures go to `out/`. **This repository is public: never commit a render, a sou
 
 | Path | What | Who changes it |
 |---|---|---|
-| `film.json` | shots, cuts, lines, labels, all times in film seconds | nobody (frozen; ask with a request) |
+| `film.json` | shots, cuts, captions, all times in film seconds | nobody (frozen; ask with a request) |
 | `film/` | camera, curves, types: the common language | nobody |
 | `shots/sNN/shot.json` | camera, spark, fire, look of one shot | the card that owns the shot |
 | `shots/sNN/SHOT.md` | what the shot must be: feeling, picture, light, build, sound, acceptance | nobody |
 | `shots/sNN/shot.py` | the real shot. As long as it does not exist the storyboard stands in | the card that owns the shot |
-| `kits/pyro` `kits/world` `kits/look` `kits/sound` `kits/ember` | shared tools. Version 0 works; the names in each `api.py` are frozen, the inside gets better | one card each |
+| `kits/pyro` `kits/world` `kits/look` `kits/sound` `kits/ember` `kits/words` | shared tools (words: the captions). Version 0 works; the names in each `api.py` are frozen, the inside gets better | one card each |
+| `kits/score` | the film music, played by recorded instruments that stay outside the repository; its README has the credit line that every publication needs | music thread |
 | `previs/` | the moving storyboard, drawn by code | nobody |
 | `tasks/` | the cards, one per pull request; `reports/` and `requests/` | each card its own report |
 | `docs/` | LOOK, SOUND, PIPELINE, SOURCES (English) · KICH_BAN (the script in Vietnamese, for the owner) | nobody |

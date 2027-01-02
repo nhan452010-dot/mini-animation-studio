@@ -6,6 +6,6 @@
 **Light.** The ember, on the mist and on the water; stars in the water. When it changes colour the whole mist changes with it.
 **Build.** The same place as S23 (`previs/future.py: _quiet_river`): build it once. Mostly procedural: water with `kits/world` waves (calm: 1), sky, mist puffs lit by the ember; the camera travels past the two people, so from 82.5 to about 86 jetty, reeds and people (`kits.world.people`: `watch3`, `child`) are one traced layer with depth, laid into the painted view; after 86 they are out of the picture and everything is painted. The ember as in S01 (`kits/ember`, with `kelvin`, `tint` and `power` from the spark), seen close: cracks go dark, then light up blue from inside.
 **Cut in / out.** In out of white. Out at 89.0: ember and reflection are the seed of the first flower.
-**Sound.** 82.5 to 86.7: one drop of water, far reeds, the voice close and tired. 86.7: the hiss of quenching begins and is held back, as if time stops. 87.2: a pure high tone, very soft, the first sound of the future.
+**Sound.** 82.5 to 86.7: one drop of water, far reeds. 86.7: the hiss of quenching begins and is held back, as if time stops. 87.2: a pure high tone, very soft, the first sound of the future.
 **Never.** No magic sparkles, no music before 87. The two do not turn round and do not move: only the ember lives.
 **Done when.** Viewers expect it to die (test at 86.5); the gap between ember and mirror picture is visible at phone size; the turn of colour takes about one second and has no flicker.
