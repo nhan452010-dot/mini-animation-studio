@@ -56,7 +56,7 @@ def home(name: str, kind: str, previs: bool) -> Path:
     text = "" if drawn else "".join(p.read_text() for p in own.rglob("*.py"))
     others = {a or b or c for a, b, c in re.findall(r'shots\.s(\d\d)|\bs(\d\d)_\w+ import|shot\("s(\d\d)"\)', text, re.I)} - {own.name[1:]}
     files += [p for n in others for p in (HERE / "shots" / f"s{n}").rglob("*") if p.suffix in (".py", ".json")]
-    files += [p for k in (HERE / "kits").iterdir() if k.is_dir() and k.name not in ("sound", "words") for p in k.rglob("*.py")]
+    files += [p for k in (HERE / "kits").iterdir() if k.is_dir() and k.name not in ("sound", "score", "words") for p in k.rglob("*.py")]
     from film import FILM, shot
     code = hashlib.sha1(json.dumps([FILM["seconds"], FILM["fps"], shot(name)]).encode())
     for p in sorted(files):
