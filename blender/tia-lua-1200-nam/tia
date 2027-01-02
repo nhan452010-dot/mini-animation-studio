@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One door to the film.   ./tia sheet|still|clip|film|loop …  pictures      ./tia check  the film's data and cuts      ./tia scope A2  only my files changed?
+# One door to the film.   ./tia sheet|still|clip|film|loop …  pictures      ./tia cover  the cover      ./tia check  the film's data and cuts      ./tia scope A2  only my files changed?
 #    ./tia brief s08   all about one shot        ./tia status   who has done what        ./tia sound out/temp.wav        ./tia flash film.mp4   flashing light
 #    ./tia share a2 out/sheet-look.png   shows files to the owner in the private repository
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

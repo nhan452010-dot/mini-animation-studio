@@ -20,11 +20,10 @@ blender/tia-lua-1200-nam/tia film --previs --words --preset draft --jobs 4
 media="$(mktemp -d)"
 cp blender/tia-lua-1200-nam/out/film-draft-previs-words.mp4 "$media/board.mp4"
 npx remotion render Project-tia-lua-1200-nam-Main out/board.mp4 --public-dir="$media" --props='{"film":"board.mp4"}'
-npx remotion still Project-tia-lua-1200-nam-Cover out/cover.png --public-dir="$media" --props='{"film":"board.mp4"}'
 ```
 
 The film is 1920 × 1080 at 30 fps. The last frame is 3479. Use footage with its captions (`--words`), in film order, with no extra frame
-at the join. The single-frame cover uses the S17 bloom. The frame numbers of a scene composition start at zero. Without a source the edit
+at the join. The cover picture comes from `./tia cover --preset final`, lettered by the same kit. The frame numbers of a scene composition start at zero. Without a source the edit
 shows shot IDs and time on a dark field.
 
 ## Replace the media
@@ -48,5 +47,3 @@ Every clip begins at its cut in [film.json](../../blender/tia-lua-1200-nam/film.
 All audio tracks are optional and begin at film zero, including pauses. Use stereo 48 kHz files with enough headroom to sum.
 [Sound.tsx](Sound.tsx) sets preview levels. For delivery, master the original stems with the sound kit and mux once: the Remotion preview
 has no mastering limiter.
-
-The cover uses the REALISTIC font set (Be Vietnam Pro and Lora, SIL OFL 1.1 via the studio's installed Fontsource packages).

@@ -2,7 +2,6 @@ import { defineVideoProject } from "../../core/workflow";
 import { createStudioRegistry } from "../../styles";
 import { realisticFonts } from "../../styles/realistic/src/fonts";
 import { Assembly, ShotScene, withInputs } from "./Assembly";
-import { cover } from "./Cover";
 import narration from "./narration.json";
 import project from "./project.json";
 import script from "./script.json";
@@ -18,5 +17,5 @@ const video = defineVideoProject({
 
 export default {
   id: video.id,
-  compositions: [...video.compositions.map((def) => ({ ...def, component: withInputs(def.component) })), cover],
+  compositions: video.compositions.map((def) => ({ ...def, component: withInputs(def.component) })),
 };

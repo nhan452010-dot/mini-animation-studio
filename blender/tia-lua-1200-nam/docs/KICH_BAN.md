@@ -322,7 +322,6 @@ Cảnh 2, 12, 18, 20 để trống có chủ ý: hình đang nói. Lời và gi�
 - **Máy quay:** ống 25 mm, thẳng đứng lên trời, tăng tốc không ngừng từ 1,8 km tới 132 km, rồi chúi về phía chân trời.
 - **Ánh sáng:** đèn thành phố, sao, dải khí quyển xanh mỏng như sợi chỉ.
 - **Tiếng:** gió mỏng dần tới khi hết không khí. Sao băng không tiếng; thay vào đó là dàn dây rất cao.
-- **Chữ nhỏ:** Dự án thật: sao băng nhân tạo, mục tiêu 2028
 - **Nối:** hạt sáng rơi về phía đường nửa đêm.
 - **Chữ:** “Sao băng / rơi đúng giờ hẹn / Dự án thật của Nhật Bản, mục tiêu 2028” (95,6)
 
@@ -431,4 +430,4 @@ Cảnh 2, 12, 18, 20 để trống có chủ ý: hình đang nói. Lời và gi�
 
 - **Đăng trước Tết.** Mùng Một Tết 2027 là 6/2/2027; phim kết ở một khu vườn Tết nên hợp nhất trong hai tuần trước đó.
 - **Bản cắt 15 giây để câu người xem:** giây 57 đến 72 (nín thở, bay lên, im lặng, BÙM) đứng riêng vẫn trọn một câu chuyện.
-- **Ảnh bìa:** bóng phượng hoàng ở giây 27,2 hoặc quả cầu vàng trên thung lũng ở giây 66,5.
+- **Ảnh bìa:** quả cầu bảy màu ở giây 66,8, tên phim viết bằng cùng nét chữ cháy lửa (`./tia cover`).

@@ -66,6 +66,7 @@
     {"t": 113.5, "kind": "match", "how": "the same tip, closer"},
     {"t": 116.0, "kind": "loop", "how": "the last picture is the first one"}
   ],
+  "cover": {"at": 66.8, "title": {"t0": 66.18, "t1": 70.5, "anchor": "middle", "rows": [{"text": "Tia lửa", "face": "title", "size": 350, "at": [0.5, 0.68], "pen": 0.6}, {"text": "1.200 năm", "face": "voice", "size": 112, "track": 0.1, "at": [0.51, 0.895], "t0": 66.35}]}},
   "captions": [
     {"t0": 0.5, "t1": 3.7, "anchor": "middle", "rows": [{"text": "Tia lửa", "face": "title", "size": 230, "at": [0.72, 0.72], "pen": 0.9}, {"text": "1.200 năm", "face": "voice", "size": 76, "track": 0.08, "at": [0.735, 0.89], "t0": 1.3}]},
     {"t0": 4.3, "t1": 10.2, "rows": [{"text": "Khoảng năm 850 · Trung Hoa", "face": "brush", "size": 62, "at": [0.54, 0.12]}, {"text": "Các nhà giả kim đi tìm thuốc trường sinh:", "face": "voice", "size": 44, "at": [0.545, 0.215], "t0": 5.0}, {"text": "lưu huỳnh", "face": "voice", "size": 52, "at": [0.545, 0.305], "t0": 6.5, "ink": "yellow"}, {"text": "diêm tiêu", "face": "voice", "size": 52, "at": [0.685, 0.305], "t0": 7.6, "ink": "frost"}, {"text": "mật ong", "face": "voice", "size": 52, "at": [0.815, 0.305], "t0": 8.5}]},

@@ -7,5 +7,5 @@
 **Build.** The ember of S01: `kits/ember`, the same function, the same seconds. The background sinks into pure black between 114.4 and 115.4 (`room` in shot.json) and the exposure is that of S01, else the seam of the loop shows.
 **Cut out.** 116.0 = 0.0. The last frame is one picture before the first one, so the loop has no double frame.
 **Sound.** The heartbeat of the beginning comes in under the last word; the last sample joins the first without a click.
-**Never.** No end card, no logo, no "follow me": it would break the loop. The title is on the cover picture only.
+**Never.** No end card, no logo, no "follow me": it would break the loop. The title stands at the start of the film and on the cover picture.
 **Done when.** Played in a loop three times, nobody can say where the film starts (`./tia loop` shows 114 to 116 and 0 to 2 in one go).

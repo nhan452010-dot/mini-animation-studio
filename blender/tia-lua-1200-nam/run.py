@@ -5,6 +5,7 @@
     ./tia clip s08                       one shot as a video                                     (--preset look|draft|final)
     ./tia film                           the whole film                                          (--words writes the captions on it)
     ./tia loop                           seconds 114 to 116 and 0 to 2 in one go: is the seam visible?
+    ./tia cover                          the cover picture with the film's title ("cover" in film.json)   (--preset final)
 
 Presets: look 480x270 at 15 pictures a second, draft 960x540 at 30, final 1920x1080 at 30. A shot comes from shots/sNN/shot.py; as long as that file
 does not exist, or with --previs, the moving storyboard stands in. Finished pictures are kept, in a folder named after the code that made them: a second run
@@ -145,7 +146,7 @@ def encode(files, fps: int, path: Path, sound: Path | None = None, words: bool =
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=["sheet", "still", "clip", "film", "loop"])
+    p.add_argument("what", choices=["sheet", "still", "clip", "film", "loop", "cover"])
     p.add_argument("args", nargs="*")
     p.add_argument("--preset", choices=PRESETS, default="look")
     p.add_argument("--previs", action="store_true", help="always draw the storyboard")
@@ -168,6 +169,12 @@ def main():
             path = OUT / f"still-{t:07.3f}-{a.preset}{'-previs' if a.previs else ''}.png"
             cv2.imwrite(str(path), picture(t, a.preset, a.previs, a.words)[..., ::-1])
             print(path)
+        return
+    if a.what == "cover":
+        from kits.words.api import write
+        t, path = FILM["cover"]["at"], OUT / f"cover-{a.preset}.png"
+        cv2.imwrite(str(path), write(picture(t, a.preset)[..., ::-1], t, FILM["cover"]["title"]))
+        print(path)
         return
     ids = [i.upper() for i in (a.args or [i for i in a.shots.split(",") if i])] or [s["id"] for s in FILM["shots"]]
     kind = f"{a.preset}{'-previs' if a.previs else ''}"
