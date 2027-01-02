@@ -17,13 +17,13 @@
   "pyro": [],
   "meteors": {"count": 26, "t0": 95.92, "full": 97.75},
   "look": {
-    "exposure": 1.0,
+    "crisp": 1, "whiteAt": 5, "exposure": 1.2,
     "lightGain": 1.0,
     "bloom": 0.18,
     "ambient": [0.085, 0.098, 0.145],
     "haze": [0, 0, 0, 1000000000.0]
   },
-  "fstop": 8.0,
+  "fstop": 16.0,
   "focus": "spark",
   "events": [
     {"t": 95.9, "what": "out of the clouds"},

@@ -2,6 +2,7 @@
   "id": "S25",
   "camera": [
     {"t": 99.0, "pos": [-1.2, -13.6, 6.2], "look": [0.4, 0, 2.3], "vfov": 25.6, "roll": 6},
+    {"t": 101.0, "pos": [0.1, -16.6, 7.0], "look": [0.0, 0, 3.5], "vfov": 27, "roll": -8},
     {"t": 103.0, "pos": [1.8, -14.2, 5.6], "look": [0.2, 0, 2.6], "vfov": 25.6, "roll": -4}
   ],
   "spark": [
@@ -14,14 +15,15 @@
   ],
   "pyro": [],
   "midnight": {"t0": 99.0, "t1": 102.6, "count": 70, "from": -48, "to": -132},
+  "flyby": {"t": 101.8, "radius": 0.74, "stars": 680, "seed": 1818},
   "look": {
-    "exposure": 1.0,
+    "crisp": 1, "whiteAt": 5, "exposure": 1.2,
     "lightGain": 1.0,
     "bloom": 0.2,
     "ambient": [0.01, 0.012, 0.02],
     "haze": [0, 0, 0, 1000000000.0]
   },
-  "fstop": 8.0,
+  "fstop": 16.0,
   "events": [
     {"t": 99.35, "what": "the wave of blooms starts to run west with midnight"},
     {"t": 102.3, "what": "the spark leaves the Earth"}

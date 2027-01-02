@@ -22,13 +22,13 @@
     {"t": 107.5, "seconds": 0.12, "amount": 0.85}
   ],
   "look": {
-    "exposure": 1.0,
+    "crisp": 1, "whiteAt": 5, "exposure": 1.2,
     "lightGain": 1.0,
     "bloom": 0.24,
     "ambient": [0.004, 0.004, 0.008],
     "haze": [0, 0, 0, 1000000000.0]
   },
-  "fstop": 8.0,
+  "fstop": 16.0,
   "events": [
     {"t": 103.0, "what": "no sound at all"},
     {"t": 107.5, "what": "the cloud takes fire: copper blue inside, barium green, strontium red outside"}
