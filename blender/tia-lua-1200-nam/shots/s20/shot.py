@@ -33,7 +33,7 @@ def visible(points, planes):
 
 
 @nb.njit(cache=True)
-def integrate(a, b, rgb, r, one, keep, cell):
+def integrate(a, b, rgb, r, one, keep, pitch, eye):
     """Sum unresolved grains in subpixel volumes before the two sweeps.
 
     Keep both shutter endpoints and energy, so a dense patch follows its own velocity.
@@ -45,11 +45,15 @@ def integrate(a, b, rgb, r, one, keep, cell):
     for i in range(len(a)):
         if not keep[i]:
             continue
-        if cell > 0 and one[i] and r[i] < .04:
+        # A shell can surround the lens. Only its far side is unresolved.
+        d2 = (a[i, 0]-eye[0])**2 + (a[i, 1]-eye[1])**2 + (a[i, 2]-eye[2])**2
+        if pitch > 0 and one[i] and r[i] < .04 and d2 > 30**2:
+            level = int(np.sqrt(d2)/30)
+            cell = pitch*level
             x = int(np.floor(a[i, 0]/cell))
             y = int(np.floor(a[i, 1]/cell))
             z = int(np.floor(a[i, 2]/cell))
-            key = (x*1048576 + y)*1048576 + z
+            key = ((x*1048576 + y)*1048576 + z)*128 + level
             slot = ((x*73856093) ^ (y*19349663) ^ (z*83492791)) % len(table)
             j = table[slot]
             if j >= 0 and keys[j] == key:
@@ -86,9 +90,9 @@ def fire(t, cam, size):
     # Smoke hangs between the banks of outlets. Reveal the far volley again
     # through the last sheet of sparks as the camera leaves the bridge.
     gap = np.clip((abs(cam.pos[1]+4)-9)/13, 0., 1.)
-    transmission = .006 + .994*gap*gap*(3-2*gap)
+    transmission = gap*gap*(3-2*gap)
     for cue in S["pyro"]:
-        if t < cue["t"]:
+        if t < cue["t"] or (not transmission and cue["kind"] != "fountain"):
             continue
         if cue["kind"] == "fountain":
             curtains.extend(pyro.lights([cue], t))
@@ -111,31 +115,36 @@ def fire(t, cam, size):
         if cue["kind"] == "fountain":
             # A row of jets, not a continuous slit. Their streams mix as they fall.
             x, _, z = seg.a.T
-            jet = np.cos(2.7*x + cue["seed"]) * np.clip(z/29, 0, 1)
+            jet = np.cos(2.7*x + cue["seed"]) * np.clip(z/float(cue["pos"][2]), 0, 1)
             seg.rgb[:] *= (.48 + .38*jet)[:, None]
             seg.r[:] *= .64
+            # Cool the lower half of the fall into copper.
+            cold = np.clip(1 - z/cue["pos"][2], 0, 1)
+            seg.rgb[:, 1] *= 1 - .45*cold
+            seg.rgb[:, 2] *= 1 - .75*cold
         else:
             seg.rgb[:] *= transmission
         keep = visible(seg.a, planes)
         arrays = seg.a, seg.b, seg.rgb, seg.r, seg.one
-        distance = np.linalg.norm(cam.pos-cue["pos"]) - cue.get("radius", 0)
-        cell = .48*distance/cam.focal(size[1]) if distance > 45 and cue["kind"] == "shell" else 0.
-        n = integrate(*arrays, keep, cell)
+        pitch = .78*30/cam.focal(size[1]) if cue["kind"] == "shell" else 0.
+        n = integrate(*arrays, keep, pitch, cam.pos)
         if n:
             parts.append(Segments(*(v[:n].copy() for v in arrays)))
-    return Segments.join(parts), curtains + [Light(li.pos, li.rgb*transmission, li.size) for li in lights], len(curtains)
+    return Segments.join(parts), curtains + [Light(li.pos, li.rgb*transmission, li.size) for li in lights], len(curtains), transmission
 
 
 def frame(t, size, quality):
     cam = camera_at(S, t)
     move = tuple(replace(camera_at(S, t + dt, jolt=t), vfov=cam.vfov) for dt in (-SHUTTER/2, SHUTTER/2))
-    sparks, lights, ncurtains = fire(t, cam, size)
+    sparks, lights, ncurtains, transmission = fire(t, cam, size)
     if t > 77.58:
         # Let the embers and their reflected light die together before the cut.
         dim = np.clip((77.88-t)/.30, 0., 1.)**2
         sparks.rgb[:] *= dim
         lights = [Light(li.pos, li.rgb*dim, li.size) for li in lights]
     view = traced(cam, size, lights, S["look"], ncurtains)
+    if transmission < 1:
+        view.hdr[view.z > 100] *= .12 + .88*transmission
     puffs = pyro.puffs(S["pyro"], t)
     puffs.density *= np.clip(np.linalg.norm(puffs.pos - cam.pos, axis=1) / np.maximum(puffs.r, .01) - .55, 0, 1)
     return world.finish(S, t, cam, view, sparks, lights, puffs, move=move)

@@ -162,12 +162,12 @@ def surface(p, x, y, z, nx, ny, nz, dx, dy, dz, lamps, ambient):
         r, g, b = edge, edge*.48, edge*.14
     elif kind == STAY:
         # Amber grazes one side of the sheathing from the sockets below.
-        rim = .06 + .37 * (.5 + .5*ny)**2
+        rim = .026 + .29 * (.5 + .5*ny)**3
         groove = ((z + .08*np.arctan2(ny,nx)) % .65) < .07
         if groove:
             rim *= .53
         r, g, b = rim, .48*rim, .13*rim
-        shine = .07
+        shine = .14
     elif kind == STONE:
         a *= (.68 + .29*hash2(np.floor(x*4+y*3),int(z*7)) + .11*np.sin(2.1*z))
         if z % 3.6 < .085:
@@ -177,7 +177,7 @@ def surface(p, x, y, z, nx, ny, nz, dx, dy, dz, lamps, ambient):
             r, g, b = .012*stripe, .08*stripe, .16*stripe
     elif kind == ROAD and nz > .5:
         puddle = np.sin(.72*x+.8*y) + .6*np.sin(3*y-.35*x) + .1*np.sin(5*x+y)
-        shine = .03 + .12*max(0., puddle)
+        shine = .05 + .32*max(0., puddle)
         a *= .75 + .44*hash2(int(x*31),int(y*32))
         if abs(y) < .14 or abs(y) > 11 or (x%9 < 4.8 and abs(y)%3.6 < .17):
             a *= 6
@@ -243,15 +243,15 @@ def trace(nodes, origin, basis, focal, width, height, lamps, ambient):
                 x, y, z = ox+t*dx, oy+t*dy, abs(oz+t*dz)
                 vz = -dz if wet[j,i] else dz
                 hdr[j,i,0], hdr[j,i,1], hdr[j,i,2] = surface(nodes[k], x, y, z, nx, ny, nz, dx, dy, vz, lamps, ambient)
-                if wet[j,i] and abs(ox + water*dx) < 92:
-                    # The rippling surface picks up the gold directly under each outlet.
-                    across = oy + water*dy
-                    if abs(across) < 35:
-                        for light in lamps:
-                            if light[7]:
-                                dist = (light[0]-ox-water*dx)**2 + 6*(light[1]-across)**2 + light[6]
-                                for c in range(3):
-                                    hdr[j,i,c] += .003*light[c+3]/dist
+            if wet[j,i] and abs(ox + water*dx) < 92:
+                # The rippling surface picks up the gold directly under each outlet.
+                across = oy + water*dy
+                if abs(across) < 35:
+                    for light in lamps:
+                        if light[7]:
+                            dist = (light[0]-ox-water*dx)**2 + 6*(light[1]-across)**2 + light[6]
+                            for c in range(3):
+                                hdr[j,i,c] += .018*light[c+3]/(dist + 1.)
     return hdr, depth, sky, wet
 
 
