@@ -18,6 +18,7 @@ import importlib.util
 import json
 import multiprocessing as mp
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -50,14 +51,18 @@ def home(name: str, kind: str, previs: bool) -> Path:
     drawn = previs or not (own / "shot.py").exists()
     files = [*own.rglob("*.json"), *(HERE / "film").glob("*.py")]
     files += [p for p in (HERE / "previs").glob("*.py") if p.name != "words.py"] if drawn else [*own.rglob("*.py")]
+    # A shot may draw with the code or the data of another one (S23 stands on the jetty of S22, S26 ends in the first sparks of S27).
+    text = "" if drawn else "".join(p.read_text() for p in own.rglob("*.py"))
+    others = {a or b or c for a, b, c in re.findall(r'shots\.s(\d\d)|\bs(\d\d)_\w+ import|shot\("s(\d\d)"\)', text, re.I)} - {own.name[1:]}
+    files += [p for n in others for p in (HERE / "shots" / f"s{n}").rglob("*") if p.suffix in (".py", ".json")]
     files += [p for k in (HERE / "kits").iterdir() if k.is_dir() and k.name != "sound" for p in k.rglob("*.py")]
     from film import FILM, shot
     code = hashlib.sha1(json.dumps([FILM["seconds"], FILM["fps"], shot(name)]).encode())
     for p in sorted(files):
         code.update(p.relative_to(HERE).as_posix().encode() + p.read_bytes())
     folder = OUT / kind / f"{name.lower()}-{code.hexdigest()[:8]}"
-    others = sorted((p for p in (OUT / kind).glob(f"{name.lower()}-*") if p != folder), key=lambda p: p.stat().st_mtime)
-    for old in others[:-1]:
+    older = sorted((p for p in (OUT / kind).glob(f"{name.lower()}-*") if p != folder), key=lambda p: p.stat().st_mtime)
+    for old in older[:-1]:
         shutil.rmtree(old)
     folder.mkdir(parents=True, exist_ok=True)
     return folder

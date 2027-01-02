@@ -35,7 +35,7 @@ def field(x, y, n):
 
 
 @njit(cache=True)
-def march(w, h, origin, basis, age, source, glows, centre, salts):
+def march(w, h, origin, basis, age, source, glows, centre, salts, flare):
     out = np.zeros((h, w, 5), np.float32)
     front = 7.45*(1-math.exp(-max(0., age)/1.27))
     for i in range(h):
@@ -85,6 +85,12 @@ def march(w, h, origin, basis, age, source, glows, centre, salts):
                         r += (level-rim)*knot[5]+rim*knot[8]
                         g += (level-rim)*knot[6]+rim*knot[9]
                         blue += (level-rim)*knot[7]+rim*knot[10]
+                if flare > 0:
+                    lit = flare*3.6/(.12+d**1.35)
+                    far = d/(d+1.6)                     # white at the star, the copper blue of the heart further out
+                    r += lit*(1-.62*far)
+                    g += lit*(1-.24*far)
+                    blue += lit*(1+.42*far)
                 if age > 0:
                     radius = math.sqrt(d)
                     shock = radius*(1+.28*twist+.13*fog)/(front+.01)
