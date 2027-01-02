@@ -57,11 +57,14 @@ def burn(rgb, z, cam, R, light):
     # The edges facing the flame go first. Keep the shadowed facets dark within the ring.
     fuel = np.clip(rgb[:, :, 0] * 7, 0, 1)
     grain = np.random.default_rng(8).normal(size=(512, 512)).astype(np.float32)
-    fissure = cv2.remap(grain, x * 7 + 256, y * 7 + 256, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
-    fissure += 0.47 * cv2.remap(grain, x * 26 + 256, y * 26 + 256, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    # Shear only the texture coordinates. The front and spill travel along the bed.
+    up = (cam.pos[2] + z * (cam.forward[2] + cam.up[2] * (h / 2 - v - 0.5) / f)) * 1000
+    tx, ty = x + 0.83 * up.astype(np.float32), y + 0.57 * up.astype(np.float32)
+    fissure = cv2.remap(grain, tx * 7 + 256, ty * 7 + 256, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    fissure += 0.47 * cv2.remap(grain, tx * 26 + 256, ty * 26 + 256, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
     # Pitted, uneven crystal faces. The same inclusions turn luminous when
     # the front arrives. Keep this noise fixed to the bed as the camera sinks.
-    pores = cv2.remap(grain, x * 61 + 256, y * 61 + 256, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    pores = cv2.remap(grain, tx * 61 + 256, ty * 61 + 256, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
     rgb *= np.exp(0.46 * fissure + 0.37 * pores - 0.13)[..., None]
     if R > 0:
         spill = cv2.remap(light, x * 16 + 256, y * 16 + 256, cv2.INTER_LINEAR)
