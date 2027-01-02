@@ -10,6 +10,7 @@ from kits.pyro.palette import black_body
 from kits.world import people
 from kits import world
 from shots.s13.s13_raster import arrays
+from shots.s13.s13_guides import loader
 from shots.s13.s13_site import CREW, WORK, site, crane, yard
 from shots.s13.s13_kraft import PALETTE, load
 
@@ -44,7 +45,8 @@ def build(scene):
 
     put("site", *ground, False)
     put("crane", *rig, False)
-    men = [put(f"man{i}",*crew[k],True) for i,(*_,k) in enumerate(CREW)]
+    loaders = [loader(i,yaw,mats) for i,(_,_,yaw,k) in enumerate(CREW) if k]
+    men = [put(f"man{i}",*crew[k],True) for i,(*_,k) in enumerate(CREW) if not k]
     v,tri,mat = load()
     shell = put("shell",v,tri,mat,False)
 
@@ -54,8 +56,10 @@ def build(scene):
 
     def update(t):
         body = path_at(S["body"],t)
+        for pose in loaders:
+            pose(t)
         targets = iter(men)
-        guides(body,t,lambda xyz,*_: move(next(targets),xyz),crew)
+        watchers(body,lambda xyz,*_: move(next(targets),xyz),crew)
         move(shell,v@geo.rot([0,0,1],.083*np.sin(2*t)).T+body)
 
     return update
@@ -65,7 +69,7 @@ def build(scene):
 def models():
     # Use the same posed geometry as the Cycles set, before instancing.
     models = []
-    for m in people.figures(["crew","crew2"]):
+    for m in people.figures(["crew"]):
         v = np.empty((len(m.vertices),3),'f')
         m.vertices.foreach_get('co',v.ravel())
         t = np.empty((len(m.polygons),3),'i')
@@ -124,9 +128,11 @@ def texture():
     return np.maximum(.15,n)
 
 
-def guides(body,t,paint,crew):
+def watchers(body,paint,crew):
     from realkit import geo
     for x,y,yaw,k in CREW:
+        if k:
+            continue
         v,tri,mat = crew[k]
         v = v.copy()
         # The stock pose looks up. Follow the descending load around the neck,
@@ -137,31 +143,6 @@ def guides(body,t,paint,crew):
         y0,z0 = v[:,1]-.03,v[:,2]-1.46
         v[:,1] = .03+np.cos(angle)*y0-np.sin(angle)*z0
         v[:,2] = 1.46+np.sin(angle)*y0+np.cos(angle)*z0
-        if k:
-            # Bend the elbows up first. Meet the paper with the palms and
-            # withdraw just before the load passes the collar.
-            lift = np.clip((t-S["t0"]-.38)*2.6,0,1)*np.clip((body[2]-.75)*3,0,1)
-            dz = np.clip(body[2]-1.22,-.22,.65)
-            # Rotate about the shoulder rather than stretching out the forearm.
-            arm = np.maximum(np.clip((abs(v[:,0])-.144)*13,0,1),np.clip((v[:,1]-.145)*10,0,1))
-            arm *= np.clip((v[:,2]-.95)*12,0,1)*np.clip((1.46-v[:,2])*10,0,1)
-            # The far guide releases first. Bring the palms back down as
-            # the load clears the hands instead of holding an empty cradle.
-            drop = np.clip((.96-body[2]+.055*np.sign(x))/.55,0,1)
-            angle = (lift*(.36+1.42*dz)-.64*drop*drop*(3-2*drop))*arm
-            y0,z0 = v[:,1].copy(),v[:,2]-1.34
-            v[:,1] = np.cos(angle)*y0-np.sin(angle)*z0+.148*arm*lift
-            v[:,2] = np.sin(angle)*y0+np.cos(angle)*z0+1.34
-            # Brace outside the sacks. Keep the forward boot planted while
-            # the knees and hips take the shift in weight.
-            back = .115+.095*(v[:,0]*np.sign(x)>0)
-            v[:,1] -= back*np.clip((.79-v[:,2])/.55,0,1)
-            v[:,1] += .083*lift*np.exp(-((v[:,2]-.51)/.15)**2)
-            lean = np.clip((v[:,2]-.65)/.63,0,1)
-            v[:,1] += lean*(.058+.264*lift)
-            # Keep both hands just outside the wrapped paper.
-            reach = np.sqrt(x*x+y*y)-np.sqrt(np.maximum(0.,.614**2-(v[:,2]-body[2])**2-v[:,0]**2))
-            v[:,1] = np.minimum(v[:,1],reach)
         paint(v@geo.rot([0,0,1],np.radians(yaw)).T+[x,y,0],tri,mat)
 
 
