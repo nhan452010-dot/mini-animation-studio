@@ -9,7 +9,7 @@ from kits import world
 from kits.pyro import api as pyro
 from shots.s06.s06_trace import render
 from s07_gown import empress
-from s07_fire import filings
+from s07_fire import break_charge, filings
 from s07_silk import gild
 from s07_hall import SCREEN, stage
 
@@ -59,7 +59,7 @@ def frame(t, size, quality):
     view.hdr *= (1-body)[..., None]
     view.hdr += silk
     view.z = np.minimum(view.z, depth)
-    fire = pyro.segments(S["pyro"], t, .008)
+    fire = Segments.join([pyro.segments([FUSE, LEFT, RIGHT], t, .008), break_charge(BURST, t, cam.pos, .008)])
     fire.one = np.full(len(fire.r), 2, np.uint8)
     if t < FLASH:
         # A tapering trail on the floor, ending under the front rail.
