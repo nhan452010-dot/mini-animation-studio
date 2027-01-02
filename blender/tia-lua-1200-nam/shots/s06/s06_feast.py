@@ -33,15 +33,23 @@ def banquet(g, t):
     g.add(valance, quads=geo.grid_quads(len(u), len(x), False), mat=np.repeat([RED]*5+[GOLD, RED, GOLD, RED], len(x)-1))
     for x0 in np.linspace(-1.72, 1.72, 8):
         g.add(*geo.tube([(x0, 12, .78), (x0, 12, .865)], [.05, .106], 24, cap=False), mat=9)
-    fall = t - 21.95
-    # Each shard has the same initial angular velocity. At impact they scatter behind the lens.
+    # Land just left of the jet, 3.5 frames ahead of the original 22.35 cue.
+    impact = 22.35-3.5/30
+    fall = np.clip(t-impact+.374, 0, .374)
+    dt = max(0, t-impact)
+    # Keep a continuous rim until impact. Then each piece tumbles about its own centre.
+    edges = np.linspace(0, 2*np.pi, 13)+.112*np.sin(np.arange(13)*5*np.pi/6)
     for i in range(12):
-        a = np.linspace(i, i+1, 6) * np.pi / 6
+        a = np.linspace(edges[i], edges[i+1], 6)
         profile = np.array([[0, 0], [.04, 0], [.087, .044], [.105, .081], [.097, .082], [.083, .052], [.035, .013], [0, .013]])
         r, h = profile[:, :1], profile[:, 1:]
         v = np.stack((r*np.cos(a), r*np.sin(a), h+0*a), -1).reshape(-1, 3)
-        dt = max(fall-.4, 0)
-        v = v @ geo.rot([1, .24, .1], 8*max(0, fall)+dt*(i+5)).T
-        v += [.76 + .18*max(0, fall)+dt*np.cos(a[2]), 14.31 + .24*max(0, fall)+dt*np.sin(a[2]), max(.04, .78-4.905*max(0, fall)**2) + max(0, dt*(.62+.08*i-4.905*dt))]
+        v = v @ geo.rot([1, .24, .1], 8*fall).T
+        centre = v.mean(0)
+        spin = geo.rot([np.cos(i), np.sin(i), .4], dt*(12+15*np.sin(5*i)))
+        v = (v-centre) @ spin.T+centre
+        speed = 1.5+.65*np.sin(i*7)
+        bounce = max(0, dt*(1.05+.76*np.cos(4*i)-4.905*dt))
+        v += [-.09-.18*fall+dt*speed*np.cos(a[2]), 14.27+.38*fall-dt*speed*np.sin(a[2]), .78-4.905*fall**2+bounce]
         v[:, 2] = np.maximum(v[:, 2], .002)
         g.add(v, quads=geo.grid_quads(len(profile), len(a), False), mat=9)
