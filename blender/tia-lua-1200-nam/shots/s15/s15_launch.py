@@ -6,6 +6,9 @@ import numba as nb
 import numpy as np
 
 
+LAPS = 72                     # moments of one open shutter: fewer leave rings on the rim at 1080p
+
+
 @lru_cache(1)
 def pulp():
     rng = np.random.default_rng(420)
@@ -26,8 +29,8 @@ def rise(hdr, depth, forward, right, up, f, height, age, texture):
             z = forward[2]+u*right[2]+v*up[2]
             a = 1+u*u+v*v
             hit, light = 0,0.
-            for k in range(16):
-                t = age + ((k+.5)/16-.5)/60
+            for k in range(LAPS):
+                t = age + ((k+.5)/LAPS-.5)/60
                 d = height + 1.30 - 16.3*t
                 b = d*z
                 disc = b*b-a*(d*d-.36)
@@ -44,7 +47,7 @@ def rise(hdr, depth, forward, right, up, f, height, age, texture):
                 longitude = np.arctan2(ny,nx)+3*t
                 # Match the seven laps of kraft on the descending shell.
                 # The lifting slings are gone. Keep seams fixed to the paper
-                # through all sixteen shutter samples, including at the pole.
+                # through all shutter samples, including at the pole.
                 lat = np.arcsin(min(1.,max(-1.,nz)))*7/np.pi+3.5
                 row = min(6,int(lat))
                 count = round(63*np.sin((row+.5)*np.pi/7))
@@ -64,5 +67,5 @@ def rise(hdr, depth, forward, right, up, f, height, age, texture):
                 light += paper*(.05+.23*max(0.,nx-ny)+4*grazing**3)*np.exp(-10*max(t-.14,0))
             if hit:
                 for c in range(3):
-                    hdr[j,i,c] = hdr[j,i,c]*(1-hit/16)+light/16*(1.,.32,.066)[c]
+                    hdr[j,i,c] = hdr[j,i,c]*(1-hit/LAPS)+light/LAPS*(1.,.32,.066)[c]
                 depth[j,i] = min(depth[j,i],max(.01,height+.7-16.3*age))

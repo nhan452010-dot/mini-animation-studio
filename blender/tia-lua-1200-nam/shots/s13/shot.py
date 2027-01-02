@@ -53,20 +53,26 @@ def dusk(cam,size):
                       (y[:,None]*2410+np.sin(u*4)*30).astype('f'),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
     hdr *= (1+.34*(cloud-1)*np.exp(-abs(y[:,None]-.13)*8))[...,None]
     rng = np.random.default_rng(13)
-    for i in range(3):
-        a = np.linspace(-1,1,500)
-        ridges = .082-.026*i+.027*np.sin(a*13+i*5)+.009*np.sin(a*49+i)+rng.normal(0,.002,len(a))
+    for i in range(4):
+        a = np.linspace(-1,1,4000)
+        # Old, wooded mountains: long slopes, 1/f relief, a fine nap of trees. No saw teeth.
+        relief = sum(np.sin(a*f*(1+.13*i)+rng.uniform(0,6.3))*.030*(7./f)**1.55 for f in (7,12,19,31,53,88,141,230,380))
+        nap = np.interp(a,np.linspace(-1,1,1500),rng.normal(0,.00035,1500))
+        ridges = .098-.021*i+relief*(1-.12*i)+nap
         x,z,_ = cam.project(np.c_[a*900,np.full(len(a),900),ridges*900],size)
-        cv2.fillPoly(hdr,[np.rint(np.vstack([np.c_[x,z],[w*3,h*3],[-w*3,h*3]])).astype('i')],[(.112,.089,.107),(.053,.048,.072),(.023,.024,.04)][i])
-    n = 3400
-    p = rng.uniform([-170,70,1.4],[95,320,6],(n,3))
-    p[:,2] += 2*np.sin(p[:,0]*.18)
+        cv2.fillPoly(hdr,[np.rint(np.vstack([np.c_[x,z],[w*3,h*3],[-w*3,h*3]])*16).astype('i')],[(.150,.098,.108),(.082,.062,.086),(.042,.037,.060),(.018,.018,.032)][i],cv2.LINE_AA,4)
+    # The town lies on the valley floor: a thin chain, dense in two places, with its own glow on the haze.
+    n = 1500
+    px = np.r_[rng.normal(-95,38,n//2),rng.normal(70,30,n//3),rng.uniform(-260,260,n-n//2-n//3)]
+    p = np.c_[px,rng.uniform(420,620,n),1.+rng.exponential(2.4,n)]
     x,z,_ = cam.project(p,size)
-    brightness = rng.uniform(.05,1.,n)**5*4*black_body(1800+2500*rng.random(n)).T
-    radii = h*rng.uniform(.0001,.0016,n)
-    for i in np.where((x>0)&(x<w)&(z>0)&(z<h))[0]:
-        col = brightness[:,i].tolist()
-        cv2.circle(hdr,(round(x[i]),round(z[i])),int(radii[i]),col,-1)
+    yy = (np.arange(h)-horizon)/h
+    hdr += (np.exp(-abs(yy+.006)/.013)[:,None]*(.35+.65*np.exp(-((np.arange(w)/w-.34)/.2)**2)))[...,None]*[.050,.026,.010]
+    brightness = (rng.uniform(.05,1.,n)**4*9*black_body(1900+2300*rng.random(n)).T).T
+    glow = np.zeros_like(hdr)
+    for i in np.where((x>0)&(x<w-1)&(z>0)&(z<h-1))[0]:
+        glow[int(z[i]),int(x[i])] += brightness[i]*(h/1080)**2*6
+    hdr += cv2.GaussianBlur(glow,(0,0),h*.0009)+.25*cv2.GaussianBlur(glow,(0,0),h*.004)
     return cv2.GaussianBlur(hdr,(0,0),h*.0015)
 
 
