@@ -26,6 +26,8 @@ def breath(t):
 def field(t):
     pulse = breath(t)
     lights, blooms = [], []
+    # The last flower opens around us. The others step back to let it be the nearest thing in the sky.
+    behind = pulse * (1 - 0.42 * soft((t - S["near"]["t"]) / 0.9))
     for k, flower in enumerate(S["flowers"]):
         age = t - flower["t"]
         if age < 0:
@@ -36,12 +38,12 @@ def field(t):
         for hand, weight in zip(S["hands"], (0.44, 0.21) if k % 2 == 0 else (0.18, 0.47)):
             delta = np.array(hand["pos"]) - p
             pull += weight * soft((t - hand["t"]) / hand["duration"]) * delta / np.linalg.norm(delta)
-        blooms.append(grow(flower, k, t, pulse, pull))
+        blooms.append(grow(flower, k, t, behind, pull))
         colour = np.array(DYES[flower["colour"]])
-        lights.append(Light(p, colour * soft(age / 0.72) * r * r * pulse * 1.5, 0.53 * r))
+        lights.append(Light(p, colour * soft(age / 0.72) * r * r * behind * 0.6, 0.53 * r))
     near = S["near"]
     if t >= near["t"]:
-        blooms.append(grow(near, len(S["flowers"]), t, 0.52 + 0.46 * pulse))
+        blooms.append(grow(near, len(S["flowers"]), t, 0.74 + 0.42 * pulse))
         lights.append(Light(np.array(near["pos"]), np.array([0.34, 0.52, 0.85]) * soft((t - near["t"]) * 1.4) * pulse, 1.3))
     return blooms, lights
 
