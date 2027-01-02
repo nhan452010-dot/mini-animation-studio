@@ -7,7 +7,8 @@ from film import Frame, Light, camera_at, shot, path_at
 from kits import world
 from kits.pyro.palette import black_body
 from shots.s14.s14_bank import build
-from shots.s14.s14_washi import shade, town, taper
+from shots.s14.s14_washi import shade, town
+from shots.s14.s14_hand import taper
 import cv2
 
 S = shot("S14")
