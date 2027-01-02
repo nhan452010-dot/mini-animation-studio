@@ -9,7 +9,7 @@ from kits import world
 from kits.pyro import api as pyro
 from shots.s06.s06_trace import render
 from s07_gown import empress
-from s07_fire import break_charge, filings
+from s07_fire import break_charge, filings, rising_spark
 from s07_silk import gild
 from s07_hall import SCREEN, stage
 
@@ -68,5 +68,5 @@ def frame(t, size, quality):
         fire.b[:, 2] *= .52
         fire.r *= .42
     else:
-        fire = Segments.join([fire, filings(LEFT, t, cam.pos, .006), filings(RIGHT, t, cam.pos, .006)])
-    return world.finish(S, t, cam, view, fire, lights, pyro.puffs(S["pyro"], t), own_spark=DARK-.035 < t < FLASH)
+        fire = Segments.join([fire, rising_spark(S, t, cam, view), filings(LEFT, t, cam.pos, .006), filings(RIGHT, t, cam.pos, .006)])
+    return world.finish(S, t, cam, view, fire, lights, pyro.puffs(S["pyro"], t), own_spark=t > DARK-.035)

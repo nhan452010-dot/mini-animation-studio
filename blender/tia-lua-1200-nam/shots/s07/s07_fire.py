@@ -77,3 +77,35 @@ def break_charge(c, t, eye, shutter):
         keep = flash.r == c["radius"]
         parts.append(Segments(flash.a[keep], flash.b[keep], flash.rgb[keep], flash.r[keep]))
     return Segments.join(parts)
+
+
+def rising_spark(shot, t, cam, view):
+    """A white point on the match path, with grains falling behind at the turn."""
+    from film import spark_at
+    key = spark_at(shot, t)
+    p, power = key["pos"], key["power"]
+    h, w = view.z.shape
+    x, y, depth = cam.project(p, (w, h))
+    # Only scatter light where the hot particle can be seen.
+    if 0 <= x < w and 0 <= y < h and depth < view.z[int(y), int(x)]:
+        scale = cam.focal(h)/depth
+        radius = int(.19*scale)+1
+        i = slice(max(0, int(y)-radius), min(h, int(y)+radius+1))
+        j = slice(max(0, int(x)-radius), min(w, int(x)+radius+1))
+        d2 = ((np.arange(h)[i, None]+.5-y)**2+(np.arange(w)[None, j]+.5-x)**2)/scale**2
+        halo = .97*np.exp(-d2/.018**2)+.105*np.exp(-d2/.066**2)
+        view.hdr[i, j] += halo[..., None]*[1, .36, .048]*power
+
+    # Fixed birth times let each ember cool independently of render order.
+    ids = np.arange(int(t*690)-83, int(t*690)+1)
+    age = t-ids/690
+    u = age/.122
+    seed = ids*137.509+np.sin(ids*17.3)*31
+    q = np.stack([path_at(shot["spark"], moment) for moment in ids/690])
+    q[:, 0] += (.006+.034*u)*np.sin(seed)
+    q[:, 2] += .024*u*np.cos(7*seed)-4.905*age**2
+    heat = .00039*power*np.maximum(0, 1-u)**2*(.046+.954*np.cos(13*seed)**8)
+    rgb = np.column_stack((heat, heat*(.6-.52*u), heat*.15))
+    tail = Segments(q, q-[0, 0, .006], rgb, .00092+.00054*np.cos(seed), np.full(len(q), 2, np.uint8))
+    core = Segments(p[None], p[None], np.array([[.009, .008, .006]])*power, np.array([.004]))
+    return Segments.join([tail, core])
