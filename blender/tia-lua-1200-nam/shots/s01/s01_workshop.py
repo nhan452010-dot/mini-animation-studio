@@ -269,6 +269,13 @@ def stage():
     return scene, camera, lamp("spark"), lamp("hearth")
 
 
+def workshop_ember(t):
+    # Keep the same luminous radius for the lens and the lamp across the lip.
+    k = spark_at(S, t)
+    k["r"] *= sample([1.8, 2.1, 2.3, 2.45, 2.58, 3.35], [1, 1.15, 1.44, 1.66, 1.68, 1], t)
+    return k
+
+
 def trace(t, cam, size, quality):
     from realkit import bl, oidn
 
@@ -276,12 +283,12 @@ def trace(t, cam, size, quality):
     camera.matrix_world = bl.Matrix(np.column_stack((cam.right, cam.up, -cam.forward)).tolist()).to_4x4()
     camera.location = cam.pos
     focus, stop = lens_at(S, t)
-    # Stop down during the overhead pass to resolve the hearth behind the coal.
-    stop *= sample([0.85, 1.35, 2.6, 3.7], [1, 0.027, 0.055, 1], t)
+    # Let the aperture scatter the hot coals behind the falling ember.
+    stop *= sample([0.85, 1.35, 2.6, 3.7], [1, 0.3, 0.3, 1], t)
     camera.data.lens = cam.focal(1080) * camera.data.sensor_height / 1080
     camera.data.dof.focus_distance = focus
     camera.data.dof.aperture_fstop = camera.data.lens / (1000 * stop)
-    k = spark_at(S, t)
+    k = workshop_ember(t)
     spark.location = k["pos"]
     spark.data.energy = 3.6 * np.pi * 40 * np.pi * k["r"] ** 2 * S["look"]["sparkLight"]
     spark.data.color = black_body(k["kelvin"]) ** 0.43
@@ -310,4 +317,10 @@ def trace(t, cam, size, quality):
     rgba = pic["Combined"]
     lit = rgba[..., :3] + (1 - rgba[..., 3:]) * np.array([0.019, 0.005, 0.0017], np.float32)
     rgb = oidn.denoise(lit, pic["Denoising Albedo"], pic["Denoising Normal"], prefilter=False)
+    # Deepen the toe in the backlit hearth before adding the air and sharp ember.
+    contrast = sample([1, 1.4, 2.7, 3.45], [0, 1, 1, 0], t)
+    if contrast:
+        red = np.maximum(rgb[..., 0], 0)
+        gain = (0.12 + 1.65 * red**2 / (red**2 + 0.68**2))
+        rgb *= 1 + contrast * (gain[..., None] * np.array([1, 0.83, 0.62], np.float32) - 1)
     return rgb.clip(0), pic["Depth"]

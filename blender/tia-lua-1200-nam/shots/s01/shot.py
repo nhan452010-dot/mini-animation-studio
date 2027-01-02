@@ -3,9 +3,9 @@
 import cv2
 import numpy as np
 
-from s01_workshop import trace
+from s01_workshop import trace, workshop_ember
 from kits.world.paint import smoke_over
-from film import Light, Puffs, Segments, Frame, sample, camera_at, lens_at, shot, spark_at
+from film import Light, Puffs, Segments, Frame, sample, camera_at, lens_at, shot
 from kits import ember
 from kits.pyro import api as pyro
 from kits.look import api as look
@@ -54,7 +54,7 @@ def air(hdr, z, cam, t, k, room):
 
 
 def frame(t, size, quality):
-    cam, k = camera_at(S, t), spark_at(S, t)
+    cam, k = camera_at(S, t), workshop_ember(t)
     w, h = size
     hdr = np.zeros((h, w, 3), np.float32)
     z = np.full((h, w), np.inf, np.float32)
