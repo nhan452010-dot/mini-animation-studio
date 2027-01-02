@@ -9,6 +9,7 @@ from kits.world.paint import smoke_over
 from film import Light, Puffs, Frame, Segments, camera_at, lens_at, spark_at
 from kits import ember, world
 from kits.look import api as look
+from kits.look.sweep import sweep
 from kits.pyro import api as pyro
 from kits.pyro.palette import black_body, colour
 
@@ -87,19 +88,11 @@ def burn(rgb, z, cam, R, light):
     rgb[:, :, 2] += fire**2 * 1.85
 
 
-def trails(cam, size, seg):
-    # Integrate a continuous cooling trail at subpixel spacing. Short capsules
-    # leave regularly spaced bright joints on the long, near-camera paths.
-    x, y, _ = cam.project(seg.a, size)
-    u, v, _ = cam.project(seg.b, size)
-    n = np.clip(np.ceil(np.hypot(x-u, y-v) * 1.25), 4, 480).astype(int)
-    i = np.repeat(np.arange(len(n)), n)
-    q = (np.arange(n.sum()) - np.repeat(np.cumsum(n)-n, n) + 0.5) / n[i]
-    point = seg.a[i] + (seg.b[i] - seg.a[i]) * q[:, None]
-    white = np.exp(-q * 32)
-    tint = black_body(1100 + 2000 * (1 - q)**3 + 3700 * white)
-    power = seg.rgb[i, 0] / n[i] * (1-q)**2 * (1 + 9 * white)
-    return Segments(point, point, tint * power[:, None], seg.r[i] * (1.0 - 0.85*q))
+def needles(t, size, seg):
+    # Use the bed's optical scale so the sweep near plane clears this macro lens.
+    wide = Segments(seg.a * SCALE, seg.b * SCALE, seg.rgb, seg.r * SCALE, seg.one)
+    lines = sweep(wide, camera(t), camera(t - 1/120), camera(t + 1/120), size)
+    return Segments(lines.a / SCALE, lines.b / SCALE, lines.rgb, lines.r / SCALE, lines.one)
 
 
 def flying(t):
@@ -131,7 +124,7 @@ def flying(t):
     spin = age * 31 + np.arange(n)
     width = r * (1.7e-5 + 1.2e-5 * np.sin(spin)**2)
     power = rng.uniform(0.15, 1, n) * 1.5e-7 * (1 - u)**1.6
-    sparks = Segments(start[keep], end[keep], power[keep, None] * colour("white"), width[keep])
+    sparks = Segments(start[keep], end[keep], power[keep, None] * black_body(5400 - 3900*u[keep]), width[keep] / 3, np.ones(keep.sum(), np.uint8))
     offset = np.stack((np.cos(spin), np.sin(spin), np.sin(2 * spin)), 1) * r[:, None] * 0.00031
     # Shortening crystalline tips gather into rounded beads just ahead of ignition.
     melt = (kind == 2) & (age < 0) & (age > -0.1)
@@ -243,6 +236,7 @@ def frame(t, size, quality):
         clock = 10
         real = dict(
             cue,
+            kelvin=4500, uneven=0.8,
             speed=cue["speed"] * clock,
             drag=cue["drag"] * clock,
             life=cue["life"] / clock,
@@ -251,14 +245,18 @@ def frame(t, size, quality):
         )
         spray = pyro.segments([real], cue["t"] + (t - cue["t"]) / clock, shutter=1 / (60 * clock))
         spray.rgb *= 0.34
-        spray.r *= 0.135
+        spray.r *= 0.045
         fragments, beads = flying(t)
         look.sparks(rgb, z, cam, beads, lens=lens)
     rgb = look.defocus(rgb, z, cam, lens).clip(0)
     incandescent(rgb, R)
     look.sparks(rgb, z, cam, gas, lens=lens)
     if R > 0:
-        streaks = trails(cam, size, Segments.join([fragments, spray]))
+        sparks = Segments.join([fragments, spray, cinders(t, K["pos"])])
+        streaks = needles(t, size, sparks)
+        # Keep the closest streaks below saturation across the aperture disc.
+        depth = cam.view((streaks.a + streaks.b) * 0.5)[:, 2]
+        blur = (depth - lens[0]) / lens[0]
+        streaks.rgb *= (0.55 / (1 + (blur / 0.045)**2))[:, None]
         look.sparks(rgb, z, cam, streaks, lens=lens)
-        look.sparks(rgb, z, cam, cinders(t, K["pos"]), lens=lens)
     return Frame(rgb, z)
