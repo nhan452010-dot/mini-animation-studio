@@ -228,6 +228,13 @@ def _garden(track):
     put(track, synth.modes(g, 0.36, [124, 302, 1300], [0.35, 0.2, 0.06], [1, 0.7, 0.3]), 112.08, 0.11, -0.57)
 
 
+def _letters(track):
+    """The four great captions catch fire (title, the Empress, the question, the end): a breath of sparks, hardly more than a feeling."""
+    for t in (0.5, 26.05, 86.75, 112.4):
+        burn = synth.tt(synth.ns(0.9))
+        _ticks(track, t, t + 0.9, 160 * np.exp(-burn / 0.22) + 9, 0.10, 2600, 10500)
+
+
 def texture(track):
-    for scene in (_workshop, _court, _valley, _flight, _river, _garden):
+    for scene in (_workshop, _court, _valley, _flight, _river, _garden, _letters):
         scene(track)
