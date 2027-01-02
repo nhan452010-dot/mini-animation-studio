@@ -6,6 +6,6 @@
 **Light.** Moon: cold, from behind left, only edges. Fire: everything else. It must light the undersides of the pines, the smoke column and the ground between us and the door.
 **Build.** Plates work: the camera stands (its creep is a zoom). Lamps: door, windows, roof, sky side of the smoke. The house whole, the house with an open roof: two sets of plates, changed in the flash of 12.95. Debris: about 300 tiles and 30 beams on ballistic paths, rendered as a layer of their own. Fire and smoke: `realkit` effects "roof-fire", "window-fire", "smoke column" (already simulated and tested in earlier clips). Runners: `realkit` people in plain long robes, backlit, faces never lit.
 **Cut in / out.** In on white. Out at 16.0: one bright spark high left (it comes from the roof) stays where S04's brush tip is.
-**Sound.** The biggest bang so far, then debris on tiles, shouts without words far away, fire. The voice waits until 13.2.
+**Sound.** The biggest bang so far, then debris on tiles, shouts without words far away, fire. The words wait until 13.1.
 **Never.** No gore, nobody on fire. No readable face or detailed costume.
 **Done when.** The first six frames hit like a slap; at 13.5 both runners read as people within a quarter of a second; the roof does not intersect the walls when it lifts.

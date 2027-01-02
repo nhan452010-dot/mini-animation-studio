@@ -52,12 +52,6 @@ def data() -> None:
     need([c["t"] for c in film["cuts"]] == [s["t1"] for s in shots], "film.json: one cut for the end of every shot, in order")
     need(all(c["kind"] in KINDS for c in film["cuts"]), f"film.json: kinds of cuts are {sorted(KINDS)}")
     need(film["cuts"][-1]["kind"] == "loop", "film.json: the film must end in a loop")
-    for a, b in zip(film["lines"], film["lines"][1:]):
-        need(b["t0"] - a["t1"] >= 0.04, f'film.json: {a["id"]} and {b["id"]} are spoken without a breath')
-    for v in film["lines"]:
-        need(0 <= v["t0"] < v["t1"] <= end, f'film.json: {v["id"]} lies outside the film')
-        rate = len(v["text"].split()) / (v["t1"] - v["t0"])
-        need(rate < 4.7, f'film.json: {v["id"]} is too fast, {rate:.1f} syllables a second')
     folders = {p.name for p in (HERE / "shots").iterdir() if p.is_dir()}
     need(folders == {s["id"].lower() for s in shots}, "shots/: one folder for each shot, no others")
     for s in shots:
@@ -73,6 +67,38 @@ def data() -> None:
         need(all(5 <= k["vfov"] <= 110 for k in cam), f"{name}: vfov must lie between 5 and 110 degrees")
         need(rises(d.get("spark", [])), f"{name}: the keys of the spark must rise")
         need(all(s["t0"] - 1e-6 <= e["t"] <= s["t1"] + 1e-6 for e in d.get("events", [])), f"{name}: an event lies outside the shot")
+
+
+def captions() -> None:
+    """Words on the picture: one after the other, inside the frame, in letters that the font has, and long enough to read."""
+    from film import FILM
+    from kits.words import letters
+    from kits.words.api import INKS, pace
+    fonts = all((letters.HOME / f[0]).exists() for f in letters.FACES.values())
+    last = -1.0
+    for cap in FILM["captions"]:
+        name = f'film.json: caption "{cap["rows"][0]["text"]}" at {cap["t0"]}'
+        need(last <= cap["t0"] < cap["t1"] <= FILM["seconds"] - 1, f"{name} starts before the one above it has gone, or its embers would reach the loop")
+        last = cap["t1"]
+        for row in cap["rows"]:
+            need(row["face"] in letters.FACES and row.get("ink", cap.get("ink", "fire")) in {*INKS, "ink"}, f"{name}: unknown face or ink")
+            need(0.03 <= row["at"][0] <= 0.97 and 0.05 <= row["at"][1] <= 0.95, f"{name}: too near the edge")
+            _, whole, rate = pace(cap, row)
+            need(cap.get("cut") or (whole >= 0.6 and rate <= 4.8), f'{name}: "{row["text"]}" stands whole for {whole:.2f} s and asks for {rate:.1f} syllables a second')
+            if fonts:
+                from PIL import ImageFont
+                f = ImageFont.truetype(str(letters.HOME / letters.FACES[row["face"]][0]), 40)
+                none = bytes(f.getmask("\uffff"))
+                need(all(c == " " or bytes(f.getmask(c)) != none for c in row["text"]), f'{name}: {row["face"]} lacks a letter of "{row["text"]}"')
+    if fonts:
+        import numpy as np
+        from kits.words.api import write
+        grey = np.full((270, 480, 3), 40, np.uint8)
+        a, _, b = (write(grey, t) for t in (6.6, 15.0, 6.6))
+        need(np.array_equal(a, b) and not np.array_equal(a, grey), "kits/words: the same second gives two different pictures, or none")
+        need(all(np.array_equal(write(grey, t), grey) for t in (0.0, FILM["seconds"] - 1 / FILM["fps"])), "kits/words: letters or embers lie on the seam of the loop")
+    else:
+        print("the fonts of the captions are missing (setup.sh fetches them): their letters were not checked")
 
 
 def cuts() -> None:
@@ -179,6 +205,7 @@ def main() -> int:
     if a.shot:
         contract(a.shot.upper())
     elif not a.quick:
+        captions()
         cuts()
         kits()
         pictures(a.loop)

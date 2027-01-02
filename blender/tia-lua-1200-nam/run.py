@@ -3,12 +3,12 @@
     ./tia sheet                          a sheet of the film, three pictures per shot            (--shots s08,s09  --per 5)
     ./tia still 30.5 31.6                single pictures at film seconds                         (--preset draft)
     ./tia clip s08                       one shot as a video                                     (--preset look|draft|final)
-    ./tia film                           the whole film                                          (--words adds the text of the storyboard)
+    ./tia film                           the whole film                                          (--words writes the captions on it)
     ./tia loop                           seconds 114 to 116 and 0 to 2 in one go: is the seam visible?
 
 Presets: look 480x270 at 15 pictures a second, draft 960x540 at 30, final 1920x1080 at 30. A shot comes from shots/sNN/shot.py; as long as that file
 does not exist, or with --previs, the moving storyboard stands in. Finished pictures are kept, in a folder named after the code that made them: a second run
-only makes what is missing, a changed line of code starts again. So never edit while a long render runs. Words are written while the video is put together:
+only makes what is missing, a changed line of code starts again. So never edit while a long render runs. Captions are written while the video is put together:
 a new text needs no new picture.
 Several machines: --part 2/3 renders the second third. Everything goes to out/ (never into git). `./tia` is this program in the right Python.
 """
@@ -50,12 +50,12 @@ def home(name: str, kind: str, previs: bool) -> Path:
     own = HERE / "shots" / name.lower()
     drawn = previs or not (own / "shot.py").exists()
     files = [*own.rglob("*.json"), *(HERE / "film").glob("*.py")]
-    files += [p for p in (HERE / "previs").glob("*.py") if p.name != "words.py"] if drawn else [*own.rglob("*.py")]
+    files += [*(HERE / "previs").glob("*.py")] if drawn else [*own.rglob("*.py")]
     # A shot may draw with the code or the data of another one (S23 stands on the jetty of S22, S26 ends in the first sparks of S27).
     text = "" if drawn else "".join(p.read_text() for p in own.rglob("*.py"))
     others = {a or b or c for a, b, c in re.findall(r'shots\.s(\d\d)|\bs(\d\d)_\w+ import|shot\("s(\d\d)"\)', text, re.I)} - {own.name[1:]}
     files += [p for n in others for p in (HERE / "shots" / f"s{n}").rglob("*") if p.suffix in (".py", ".json")]
-    files += [p for k in (HERE / "kits").iterdir() if k.is_dir() and k.name != "sound" for p in k.rglob("*.py")]
+    files += [p for k in (HERE / "kits").iterdir() if k.is_dir() and k.name not in ("sound", "words") for p in k.rglob("*.py")]
     from film import FILM, shot
     code = hashlib.sha1(json.dumps([FILM["seconds"], FILM["fps"], shot(name)]).encode())
     for p in sorted(files):
@@ -82,8 +82,8 @@ def picture(t: float, preset: str, previs: bool = False, words: bool = False):
         f = module.frame(t, size, preset)
     img = look.develop(f.hdr, s, t)
     if words:
-        from previs.words import write
-        img = write(img, t)
+        from kits.words.api import write
+        img = write(img[..., ::-1], t)[..., ::-1]
     return img
 
 
@@ -113,7 +113,15 @@ def render(times, folder: Path, preset, previs, jobs, fps):
             print(f"{done}/{len(todo)} pictures, {(time.time() - start) / done:.2f} s each", flush=True)
 
 
-def encode(files, fps: int, path: Path, sound: Path | None = None, words: bool = False):
+def _worded(job):
+    """A finished picture with the captions of its second."""
+    import cv2
+    from kits.words.api import write
+    cv2.setNumThreads(1)
+    return write(cv2.imread(str(job[0])), job[1])
+
+
+def encode(files, fps: int, path: Path, sound: Path | None = None, words: bool = False, jobs: int = 1):
     """A video of finished pictures; files: (path, film second), in order."""
     import cv2
     h, w = cv2.imread(str(files[0][0])).shape[:2]
@@ -121,12 +129,13 @@ def encode(files, fps: int, path: Path, sound: Path | None = None, words: bool =
     cmd += ["-i", str(sound), "-c:a", "aac", "-b:a", "192k", "-shortest"] if sound else []
     cmd += ["-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-crf", "10" if "final" in path.stem else "18", "-preset", "medium", str(path)]          # finished shots are cut together later: keep them nearly lossless
     video = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    for file, t in files:
-        img = cv2.imread(str(file))
-        if words:
-            from previs.words import write
-            img = write(img[..., ::-1], t)[..., ::-1]
-        video.stdin.write(img.tobytes())
+    if words:
+        with mp.get_context("spawn").Pool(jobs) as pool:
+            for img in pool.imap(_worded, files, chunksize=4):
+                video.stdin.write(img.tobytes())
+    else:
+        for file, _ in files:
+            video.stdin.write(cv2.imread(str(file)).tobytes())
     video.stdin.close()
     if video.wait():
         raise SystemExit("ffmpeg could not make the video")
@@ -139,7 +148,7 @@ def main():
     p.add_argument("args", nargs="*")
     p.add_argument("--preset", choices=PRESETS, default="look")
     p.add_argument("--previs", action="store_true", help="always draw the storyboard")
-    p.add_argument("--words", action="store_true", help="write lines, labels and shot numbers into the picture")
+    p.add_argument("--words", action="store_true", help="write the captions of film.json on the pictures")
     p.add_argument("--shots", default="")
     p.add_argument("--per", type=int, default=3)
     p.add_argument("--jobs", type=int, default=os.cpu_count())
@@ -192,12 +201,12 @@ def main():
         print(name, shot(name)["name"], f"{len(part)} pictures", flush=True)
         render([f / fps for f in part], folder, a.preset, a.previs, a.jobs, fps)
         if a.what == "clip" and n == 1:
-            encode([(folder / f"{f:05d}.png", f / fps) for f in frames], fps, video(name.lower()), words=a.words)
+            encode([(folder / f"{f:05d}.png", f / fps) for f in frames], fps, video(name.lower()), words=a.words, jobs=a.jobs)
     if a.what in ("film", "loop") and n == 1:
         numbers = [(name, f) for name, frames in wanted.items() for f in frames]
         if a.what == "loop":
             numbers.sort(key=lambda x: (x[1] < two, x[1]))
-        encode([(folders[name] / f"{f:05d}.png", f / fps) for name, f in numbers], fps, video(a.what), a.sound, a.words)
+        encode([(folders[name] / f"{f:05d}.png", f / fps) for name, f in numbers], fps, video(a.what), a.sound, a.words, a.jobs)
 
 
 if __name__ == "__main__":

@@ -21,14 +21,14 @@
     "More than three strong flashes within one second",
     "End cards and calls to follow: they would break the loop"
   ],
-  "narration": "voice",
+  "narration": "none",
   "music": "yes",
   "assumptions": [
     "Look: realistic and cinematic, made with Blender as a Python module and our own fire (blender/tia-lua-1200-nam).",
     "1920 x 1080 (16:9, wide) at 30 pictures a second, as the owner wished on 2026-12-31; the studio's default is 1440 x 2560.",
     "116 seconds, 28 shots, a closed loop.",
     "The future: light that stays, without smoke or noise; shooting stars on order; a wave of light around the Earth at New Year; a nebula.",
-    "The voice is recorded later and stays outside this public repository.",
+    "No voice, as the owner wished on 2027-01-02: captions in the pictures tell the story, the music carries it.",
     "The request is quoted without its sentences about accounts and effort."
   ]
 }
