@@ -166,26 +166,28 @@ def jets(t, R):
 
         h = (0.0006 + 0.005 * r[i]) * heat * (0.79 + 0.32 * np.sin(i * 72 + t * 16))
         root = p * 0.001
-        cue = dict(kind="flame", pos=root, width=r[i] * 0.00155, height=h, t=S["front"]["t"], t1=S["t1"],
-                   whole=True, life=0.22, rate=290, power=heat**2 * 6e-7, colour=salt, seed=int(i) + 21)
-        gas = pyro.segments([cue], t)
-        # A very hot base turns to thin, nearly transparent salt vapour.
-        q = np.clip((gas.a[:, 2] - root[2]) / max(h, 1e-8), 0, 1)
-        gas.rgb *= ((1 - q)**1.65 * 1.65)[:, None]
-        gas.rgb += gas.rgb[:, 2:] * colour("white") * (4 * np.exp(-13*q))[:, None]
-        gas.r *= 0.18
-        parts.append(gas)
-        foot = root + [0, 0, 0.095 * h]
-        parts.append(Segments(root[None], foot[None], (colour("white") * heat**3 * r[i] * 2e-7)[None], np.array([r[i] * 0.000095])))
-    gas = Segments.join(parts)
-
-    def bend(point):
-        x, y, z = point.T * 1000
-        point[:, 0] += 0.000083 * z * np.sin(5 * z + 6 * x - 14 * t + np.sin(8 * y))
-        return point
-
-    knots = [bend(gas.a + (gas.b - gas.a) * u) for u in np.linspace(0, 1, 4)]
-    return Segments.join([Segments(a, b, gas.rgb / 3, gas.r) for a, b in zip(knots, knots[1:])]), light
+        # Thin sheets of vapour curl together, then fray as they rise.
+        strands = np.random.default_rng(i + 21)
+        n = 19
+        phase = strands.uniform(-1, 1, (n, 1))
+        wind = 13*t + i*71 + phase
+        q = np.linspace(0, 1, 16)[None, :]
+        height = h * (0.82 + 0.19 * np.sin(wind) + 0.14 * phase)
+        width = r[i] * 0.00052
+        side = strands.normal(size=(n, 2)) * width
+        bend = wind - 1.1*q - 4.6*q**2
+        x = side[:, :1] * (1-0.68*q) + height * q**1.4 * 0.16 * np.sin(bend)
+        y = side[:, 1:] * (1-0.68*q) + height * q**1.3 * 0.09 * np.cos(bend)
+        path = root + np.stack((x, y, height*q), axis=-1)
+        mid = (q[:, 1:] + q[:, :-1]) / 2
+        taper = (1-mid)**2 * (0.72 + 0.28*np.cos(wind - 6*mid))
+        tint = colour(salt) + np.exp(-10*mid.T) * [0.31, 0.27, 0.22]
+        power = (heat**2 * 5e-7 / taper.size) * taper[..., None] * tint
+        radii = width * (0.04 + 0.18 * taper)
+        parts.append(Segments(path[:, :-1].reshape(-1, 3), path[:, 1:].reshape(-1, 3), power.reshape(-1, 3), radii.ravel()))
+        halo = (colour(salt) + [0.5, 0.36, 0.14]) * heat**2 * 1.2e-7
+        parts.append(Segments(root[None], root[None], halo[None], np.array([width * 1.6])))
+    return Segments.join(parts), light
 
 
 def smoke(rgb, z, cam, t, R):
