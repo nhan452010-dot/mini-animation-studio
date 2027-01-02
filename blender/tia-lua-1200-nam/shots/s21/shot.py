@@ -2,10 +2,10 @@
 import cv2
 import numpy as np
 
-from film import Light, camera_at, shot
+from film import Segments, camera_at, shot
 from kits import world
 from kits.pyro import api as pyro
-from shots.s21.s21_flock import leds
+from shots.s21.s21_flock import leds, smooth
 from shots.s21.s21_quay import plates
 
 S = shot("S21")
@@ -48,18 +48,22 @@ def promenade(pair, lights, cam):
 
 def frame(t, size, quality):
     cam = camera_at(S, t)
-    # Keep the mouth of the rain above the top ray even at the start of the push.
-    cues = []
+    # Let each charge catch over several frames. Otherwise a break can outshine
+    # the following frame, even when the rest of the volley is still growing.
+    shells, rain = [], []
     for cue in S["pyro"]:
         if cue["kind"] == "fountain":
-            cue = {**cue, "pos": [*cue["pos"][:2], 19], "along": [*cue["along"][:2], 19], "speed": 36, "power": .23}
-        cues.append(cue)
+            # Keep the mouth above the top ray throughout the push.
+            rain.append({**cue, "pos": [*cue["pos"][:2], 19], "along": [*cue["along"][:2], 19], "speed": 36, "power": .23})
+        else:
+            gain = .015 + .985*smooth(0, .15, t-cue["t"])
+            shells.append({**cue, "power": cue["power"]*gain})
+    cues = shells + rain
     lights = pyro.lights(cues, t)
-    sparks = pyro.segments(cues, t)
-    # Ease the first break into the roll so its ignition flash cannot outshine the tail.
-    if 80.4 <= t < 80.55:
-        gain = .015 + .985*((t-80.4)/.15)**1.4
-        sparks.rgb[:] *= gain
-        lights = [Light(li.pos, li.rgb*gain, li.size) for li in lights]
+    drops = pyro.segments(rain, t)
+    if len(drops.a):
+        # The camera barely moves, but the falling grains cross many pixels.
+        drops.one[:] = 2
+    sparks = Segments.join([pyro.segments(shells, t), drops])
     view = promenade(plates(size, quality), lights, cam)
     return world.finish({**S, "look": LOOK}, t, cam, view, sparks, lights, pyro.puffs(cues, t), paint=leds(t, S["drones"]))
